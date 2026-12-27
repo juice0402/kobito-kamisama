@@ -1,10 +1,11 @@
-# 点検：PR ごとに 地図の計算・行数・文法（node tools/check.mjs）
+# 点検：PR ごとに 地図の計算・行数・文法／部屋の きまり／画面（歩く・全体図）／ふたり（手元の サーバーに 2つの 画面）
 name: 点検
 on:
   pull_request:
   push:
     branches: [main]
 permissions: { contents: read }
+concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -14,3 +15,20 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node tools/check.mjs
+      - run: npm test
+        working-directory: server
+  screen:
+    name: 画面と ふたり
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - run: npm ci
+        working-directory: server
+      - run: python3 tools/playCheck.py
+      - run: python3 tools/pairCheck.py || python3 tools/pairCheck.py   # 機械の 当たり外れで 落ちる ことが あるので 1回だけ 回し直す

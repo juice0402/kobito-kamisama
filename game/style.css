@@ -70,6 +70,40 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .seed{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;font-weight:600}
 .seed b{font-size:14px;font-variant-numeric:tabular-nums}
 
+/* ふたりの 部屋 */
+#pair{position:absolute;inset:0;z-index:7;display:grid;place-items:center;padding:calc(var(--st) + 16px) 16px calc(var(--sb) + 16px);background:rgba(10,22,52,.9);overflow:auto}
+.pbox{width:min(100%,340px);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.pbox h2{margin:0;font-size:22px}
+#pMsg{margin:0;min-height:2.6em;font-size:13px;font-weight:600;display:grid;place-items:center}
+#pMsg.bad{color:#ffd0a8}
+#pHome,#pRoom{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.pjoin{display:flex;gap:8px;width:min(100%,300px)}
+#pCode{flex:1;min-height:48px;padding:0 12px;font:inherit;font-size:20px;letter-spacing:.2em;text-align:center;text-transform:uppercase;color:#12244e;background:#fff;border:3px solid #9cc4ff;border-radius:14px}
+#pCode::placeholder{letter-spacing:0;font-size:14px;color:#8a96b0}
+.pcode small{display:block;font-size:12px;font-weight:600}
+.pcode b{font-size:38px;letter-spacing:.18em;font-variant-numeric:tabular-nums;color:var(--gold)}
+#pInvite{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600}
+#pQr{width:148px;height:148px;padding:6px;background:#fff;border-radius:10px}
+#pQr svg{display:block;width:100%;height:100%}
+.proles{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.prole{position:relative;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px 22px;background:linear-gradient(#5a8fe0,#3565bd);border:3px solid #9cc4ff;border-radius:14px;box-shadow:0 4px 0 rgba(8,16,40,.45)}
+.prole b{font-size:18px}.prole small{font-size:11px;font-weight:600}
+.prole .who{position:absolute;left:0;right:0;bottom:5px;font-style:normal;font-size:11px;min-height:1.3em;color:#dfeaff}
+.prole.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(255,201,58,.7)}
+.prole.on .who{color:var(--gold)}
+#pWait{margin:0;min-height:2.6em;font-size:13px;font-weight:600;display:grid;place-items:center}
+#mateBadge{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--st) + 104px);z-index:4;margin:0;padding:6px 12px;font-size:12px;background:rgba(10,22,52,.9);border:2px solid var(--ln);border-radius:14px;pointer-events:none;white-space:nowrap}
+#leaveAsk{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:8;width:min(calc(100% - 48px),280px);padding:16px;background:rgba(10,22,52,.96);border:2px solid var(--ln);border-radius:16px;text-align:center}
+#leaveAsk p{margin:0 0 12px;font-size:16px}
+#leaveAsk div{display:flex;gap:10px}
+#leaveAsk button{flex:1;min-height:46px}
+#leaveYes{border-color:#ffb08a;color:#ffd0b8}
+.title #mateBadge,.title #pinArrow,.title #leaveAsk{display:none}
+.pair #mapBtn{display:none}
+/* こびとの 画面：ピンが 画面の 外に ある ときの 矢印（合図は 光と 矢印だけ） */
+#pinArrow{position:absolute;left:0;top:0;z-index:2;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;display:grid;place-items:center;border-radius:50%;background:rgba(255,210,31,.25);box-shadow:0 0 12px rgba(255,210,31,.8)}
+#pinArrow i{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:20px solid #ffd21f;transform:rotate(var(--a,0deg)) translateY(-3px)}
+
 #toast{position:absolute;left:50%;top:38%;z-index:8;transform:translate(-50%,8px);padding:10px 16px;background:rgba(10,22,52,.92);border:2px solid var(--ln);border-radius:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:86%;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
