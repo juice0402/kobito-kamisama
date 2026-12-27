@@ -1,0 +1,63 @@
+// 動く物の形（こびと＝ペンギン・仲間のビーバーとカメ・コアの結晶・神さまのピン）。絵はコードだけ
+import { T, bx } from '../engine/core.js';
+
+const NAVY = 0x2a3148, WHITE = 0xffffff, ORANGE = 0xf5a623, HELMET = 0xf7c531;
+
+// こびと（ペンギン）。+z が 前
+export function makePenguin(parent) {
+  const g = new T.Group(), body = new T.Group(); g.add(body);
+  bx(body, .5, .55, .45, 0, .42, 0, NAVY, null, true); bx(body, .34, .4, .06, 0, .38, .23, WHITE);
+  bx(body, .44, .34, .4, 0, .84, 0, NAVY, null, true); bx(body, .3, .2, .05, 0, .82, .2, WHITE);
+  bx(body, .06, .07, .03, -.08, .86, .23, 0x1a1a22); bx(body, .06, .07, .03, .08, .86, .23, 0x1a1a22);
+  bx(body, .12, .07, .1, 0, .79, .25, ORANGE);
+  bx(body, .5, .12, .46, 0, 1.03, 0, HELMET, null, true); bx(body, .5, .05, .12, 0, .98, .26, HELMET);
+  bx(body, .36, .34, .14, 0, .46, -.29, 0xe07b2a);
+  const wl = bx(body, .08, .36, .26, -.29, .44, 0, NAVY), wr = bx(body, .08, .36, .26, .29, .44, 0, NAVY);
+  const fl = bx(g, .16, .07, .22, -.12, .035, .06, ORANGE), fr = bx(g, .16, .07, .22, .12, .035, .06, ORANGE);
+  parent.add(g);
+  // t：時間 m：歩いているか（0〜1）
+  g.userData.pose = (t, m) => {
+    const s = Math.sin(t * 13) * m;
+    body.position.y = Math.abs(s) * .06; body.rotation.z = s * .09;
+    fl.position.z = .06 + s * .12; fr.position.z = .06 - s * .12;
+    wl.rotation.x = s * .5; wr.rotation.x = -s * .5;
+  };
+  return g;
+}
+
+// 仲間：ビーバー（運ぶ係）
+export function makeBeaver(parent) {
+  const g = new T.Group(), B = 0x9a5f32, D = 0x6e4324;
+  bx(g, .42, .34, .5, 0, .22, 0, B, null, true); bx(g, .36, .3, .3, 0, .46, .22, B, null, true);
+  bx(g, .1, .1, .06, -.14, .64, .2, D); bx(g, .1, .1, .06, .14, .64, .2, D);
+  bx(g, .05, .06, .03, -.09, .5, .38, 0x1a1a22); bx(g, .05, .06, .03, .09, .5, .38, 0x1a1a22);
+  bx(g, .12, .1, .04, 0, .38, .38, WHITE); bx(g, .3, .06, .34, 0, .08, -.4, D);
+  bx(g, .3, .14, .24, 0, .46, -.08, 0xb9c0cc);
+  parent.add(g); return g;
+}
+
+// 仲間：カメ（砲台を 背負う）
+export function makeTurtle(parent) {
+  const g = new T.Group(), G = 0x6dbf3f, S = 0x9a6b3a, C = 0x2fb7c9;
+  bx(g, .5, .16, .64, 0, .12, 0, G); bx(g, .48, .26, .52, 0, .32, 0, S, null, true); bx(g, .34, .1, .38, 0, .48, 0, 0xb5803f);
+  bx(g, .24, .22, .24, 0, .26, .42, G, null, true); bx(g, .05, .06, .03, -.07, .3, .55, 0x1a1a22); bx(g, .05, .06, .03, .07, .3, .55, 0x1a1a22);
+  bx(g, .24, .16, .24, 0, .6, -.02, C, null, true); bx(g, .08, .08, .32, -.06, .62, .2, 0x248e9c); bx(g, .08, .08, .32, .06, .62, .2, 0x248e9c);
+  parent.add(g); return g;
+}
+
+// コアの結晶（ういて まわる）
+export function makeCoreGem(parent, x, z) {
+  const g = new T.Group(); g.position.set(x, 1.25, z);
+  const a = bx(g, .5, .5, .5, 0, 0, 0, 0x45d4ff, { emissive: 0x1e8fd0, emissiveIntensity: .7, roughness: .3 }, true); a.rotation.set(Math.PI / 4, 0, Math.PI / 4);
+  const b = bx(g, .28, .28, .28, 0, .42, 0, 0x9be8ff, { emissive: 0x1e8fd0, emissiveIntensity: .7, roughness: .3 }); b.rotation.set(Math.PI / 4, 0, Math.PI / 4);
+  parent.add(g); return g;
+}
+
+// 神さまの ピン（行き先の 印）。2人の 画面で 同じ 所に 出す
+export function makePin(parent) {
+  const g = new T.Group(), Y = 0xffd21f, o = { emissive: 0xffb300, emissiveIntensity: .8, roughness: .4 };
+  bx(g, .16, .7, .16, 0, .55, 0, Y, o); bx(g, .6, .6, .16, 0, 1.2, 0, Y, o); bx(g, .24, .24, .2, 0, 1.2, 0, 0xfff6c4, o);
+  const ring = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), new T.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: .45, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
+  g.userData.ring = ring; g.visible = false; parent.add(g); return g;
+}

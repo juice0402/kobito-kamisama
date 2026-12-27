@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>こびとと神さま（仮）</title>
+<meta name="theme-color" content="#2f7fc1">
+<link rel="modulepreload" href="game/main.js">
+<link rel="stylesheet" href="game/style.css">
+</head>
+<body>
+<div id="app" class="title v-kobito">
+  <div id="stage"></div>
+
+  <!-- 上：神さま＝攻略数・木材・鉄／こびと＝ハートと攻略数 -->
+  <div id="topKami" class="top">
+    <span class="chip"><svg viewBox="0 0 24 24" class="ic gem"><path d="M12 2 21 10 12 22 3 10z"/></svg><b class="nCore">0/4</b></span>
+    <span class="chip"><svg viewBox="0 0 24 24" class="ic wood"><rect x="3" y="8" width="18" height="9" rx="4.5"/><circle cx="17" cy="12.5" r="2.6" fill="#f4cf9a"/></svg><b id="nWood">0</b></span>
+    <span class="chip"><svg viewBox="0 0 24 24" class="ic iron"><path d="M6 8h12l4 9H2z"/></svg><b id="nIron">0</b></span>
+  </div>
+  <div id="topKobito" class="top">
+    <span class="hp"><svg viewBox="0 0 24 24" class="ic heart"><path d="M12 21 3.5 12.4a5 5 0 0 1 7-7.1L12 6.8l1.5-1.5a5 5 0 0 1 7 7.1z"/></svg><span class="bar"><i id="hpFill"></i></span></span>
+    <span class="chip"><svg viewBox="0 0 24 24" class="ic gem"><path d="M12 2 21 10 12 22 3 10z"/></svg><b class="nCore">0/4</b></span>
+  </div>
+
+  <button id="mapBtn" type="button" class="pill" data-t="map"></button>
+  <button id="backBtn" type="button" class="pill" data-t="back"></button>
+  <button id="homeBtn" type="button" class="pill" data-t="toTitle"></button>
+  <p id="slowNote" data-t="slow"></p>
+
+  <!-- 下：神さまのカード（5わく・中身はこれから） -->
+  <div id="cards">
+    <button type="button" class="card"><span data-t="card0"></span></button>
+    <button type="button" class="card"><span data-t="card1"></span></button>
+    <button type="button" class="card"><span data-t="card2"></span></button>
+    <button type="button" class="card"><span data-t="card3"></span></button>
+    <button type="button" class="card"><span data-t="card4"></span></button>
+  </div>
+
+  <!-- 下：こびとのスティック・仲間・ボタン3つ（中身はこれから） -->
+  <div id="stick"><i></i></div>
+  <div id="mates"><span class="mate m0"><b data-t="mate0"></b></span><span class="mate m1"><b data-t="mate1"></b></span></div>
+  <div id="acts">
+    <button type="button" class="act a0"><span data-t="act0"></span></button>
+    <button type="button" class="act a1"><span data-t="act1"></span></button>
+    <button type="button" class="act a2"><span data-t="act2"></span></button>
+  </div>
+
+  <!-- タイトル -->
+  <div id="title">
+    <h1><span data-t="title"></span><small data-t="kari"></small></h1>
+    <p data-t="lead"></p>
+    <button id="btnSolo" type="button" class="big" data-t="solo"></button>
+    <button id="btnPair" type="button" class="big" disabled><span data-t="pair"></span><small data-t="soon"></small></button>
+    <button id="btnPeek" type="button" class="sub" data-t="peek"></button>
+    <div class="seed"><span data-t="seed"></span> <b id="seedN"></b><button id="btnRemap" type="button" class="sub" data-t="remap"></button></div>
+  </div>
+
+  <div id="toast" role="status"></div>
+  <button id="tuneBtn" type="button" data-t="dev"></button>
+</div>
+<script type="module" src="game/main.js"></script>
+</body>
+</html>
