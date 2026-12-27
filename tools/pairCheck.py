@@ -52,8 +52,8 @@ async def main():
             await X.fill('#pCode', code); await X.click('#pJoin'); await X.wait_for_function('document.querySelector("#pMsg").textContent.includes("2人")'); await X.close()
             role = lambda pg: pg.evaluate('window.__k.pair.role()')
             ok(await role(A) == 'kobito' and await role(B) == 'kami', 'はじめの 役（作った 人＝こびと）')
-            await B.click('.prole[data-r=kobito]'); await A.wait_for_function('window.__k.pair.role() === "kami"'); ok(await role(B) == 'kobito', '役の 入れかえ')
-            await A.click('.prole[data-r=kobito]'); await B.wait_for_function('window.__k.pair.role() === "kami"')
+            await B.click('.prole[data-r=kobito]'); await A.wait_for_function('window.__k.pair.role() === "kami"'); await B.wait_for_function('window.__k.pair.role() === "kobito"')
+            await A.click('.prole[data-r=kobito]'); await B.wait_for_function('window.__k.pair.role() === "kami"'); await A.wait_for_function('window.__k.pair.role() === "kobito"')
             # はじめる：同じ 地図・それぞれの 視点
             await A.click('#pGo'); await A.wait_for_function('window.__k.S.playing && !window.__k.S.solo'); await B.wait_for_function('window.__k.S.playing && !window.__k.S.solo')
             sa, sb = await A.evaluate('[__k.S.seed, __k.S.view, __k.S.map.nodes.map(n => n.x + "," + n.y).join()]'), await B.evaluate('[__k.S.seed, __k.S.view, __k.S.map.nodes.map(n => n.x + "," + n.y).join()]')
@@ -67,7 +67,7 @@ async def main():
             # 神さまの ピン → こびとの 画面
             await B.mouse.click(195, 300); await A.wait_for_function('window.__k.pin.visible')
             qa, qb = await A.evaluate('__k.S.pin'), await B.evaluate('__k.S.pin'); ok(qa == qb, f'ピンの 場所が そろわない {qa} {qb}')
-            ok(await A.is_visible('#pinArrow'), 'こびとの 画面に ピンへの 矢印が 出ない')
+            await A.wait_for_function('!document.querySelector("#pinArrow").hidden')   # こびとの 画面に ピンへの 矢印
             # 切れても もどれる（読みこみ直し＝同じ 席・同じ 地図・ピンと 位置が もどる）
             await B.reload(); await B.wait_for_function('window.__boot'); await B.wait_for_function('window.__k && window.__k.S.playing && !window.__k.S.solo', timeout=15000)
             ok(await role(B) == 'kami' and await B.evaluate('__k.S.seed') == sa[0], '読みこみ直しても 同じ 席・同じ 地図')
