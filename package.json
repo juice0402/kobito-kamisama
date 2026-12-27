@@ -1,0 +1,1 @@
+{ "name": "kobito-kamisama", "private": true, "type": "module", "scripts": { "check": "node tools/check.mjs" } }
