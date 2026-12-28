@@ -106,6 +106,24 @@ async def gestures(pg,ok):
     await pg.evaluate("__k.setView('kobito');__k.newWorld(7)")
 
 
+async def hud_art(pg,ok):
+    # SVG参照切れ・透明なボタン・ゲージ潰れは、座標だけの判定では検出できない。
+    state=await pg.evaluate("""() => {
+      const sheet=document.querySelectorAll('#toyKit');
+      const drawn=el=>{
+        const use=el.querySelector('use');
+        if(!use || use.getAttribute('href')!=='#piece-'+el.dataset.art)return false;
+        const box=use.getBBox();
+        return box.width>0 && box.height>0;
+      };
+      const skin=(el,part=null)=>getComputedStyle(el,part).backgroundImage.includes('data:image/svg+xml');
+      return [sheet.length===1, [...document.querySelectorAll('[data-art]')].filter(el=>el.clientWidth>0).every(drawn),
+        skin(waveNote), ...(__k.S.view==='kami'?[skin(nWood.parentElement),cards.querySelectorAll('.card use').length===5]:
+        [skin(stick),skin(stick.firstElementChild,'::after'),skin(place),skin(trap),hpFill.parentElement.clientWidth>12])];
+    }""")
+    ok(all(state),f'{pg.viewport_size} ゲージ・ボタン枠・共通の絵 {state}')
+
+
 async def layouts(pg,ok):
     for w,h in [(320,480),(320,568),(390,844),(768,1024),(1024,768),(1024,1366),(1366,1024)]:
         await pg.set_viewport_size(dict(width=w,height=h))
@@ -120,6 +138,7 @@ async def layouts(pg,ok):
             [place,trap,switchGun,switchTrap,ask].every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1) &&
             r(wallet).left>=r(life).right && r(wallet).right<=r(document.querySelector('#topKobito .strategy')).left];
         }""")
+        await hud_art(pg,ok)
         safe = await pg.evaluate('''() => {
           const app=document.getElementById('app');
           app.style.setProperty('--sb','18px');
@@ -139,6 +158,7 @@ async def layouts(pg,ok):
           return Math.abs(at(1)-at(0))<=48.1 && a.x<k.kobito.x && b.x>k.kobito.x;
         }"""), f'{w}x{h} カメラが近すぎるか仲間が重なる')
         await pg.evaluate("__k.setView('kami')")
+        await hud_art(pg,ok)
         ok(await pg.evaluate("""() => {
           const top=waveNote.getBoundingClientRect().bottom, bottom=rail.getBoundingClientRect().top;
           const info=waveNote.getBoundingClientRect();

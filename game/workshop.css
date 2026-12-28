@@ -1,25 +1,26 @@
 /* ふたを開けた道具箱。小さい画面でも閉じるボタンを固定する。 */
 #workshop{box-sizing:border-box;width:min(94vw,472px);max-height:calc(96dvh - var(--st) - var(--sb));padding:0;
- background:linear-gradient(145deg,#183957,#0e223e 70%);border:3px solid #ffce76;color:var(--paper);
- border-radius:22px;box-shadow:0 4px 0 #7d4529,0 9px 0 #382923,0 14px 30px #0718319c;
+ background:linear-gradient(155deg,#373945,#1d202a 60%) padding-box,var(--steel) border-box;border:4px solid transparent;color:var(--paper);
+ border-radius:19px;box-shadow:0 2px 0 #3d3b43,0 5px 0 #1b1518,0 10px 24px #13101a9c,inset 0 0 0 2px #0f0d19;
  overscroll-behavior:contain;touch-action:pan-y}
 #workshop::backdrop{background:#06172caa}
 #workshop header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;
- background:repeating-linear-gradient(0deg,#733a2244 0 2px,transparent 2px 16px),linear-gradient(#c98240,#90471e);
- border-bottom:2px solid #ffc86a;z-index:2;padding:7px 14px 10px}
+ background:repeating-linear-gradient(125deg,#1e1e26 0 9px,#ff9921 9px 18px) left bottom/100% 6px no-repeat,
+    linear-gradient(#534f50,#282630 68%);
+ border-bottom:2px solid #100f16;z-index:2;padding:7px 14px 10px}
 #workshop h2{font-size:20px;text-shadow:0 2px #422218;margin:0;letter-spacing:.06em}
 #workshop h3{font-size:14px;color:#ffe196;margin:13px 0 6px;display:flex;align-items:center;gap:7px}
-#workshop h3:before{content:"";width:7px;height:7px;background:#68edff;transform:rotate(45deg);box-shadow:0 0 0 2px #adffff44}
+#workshop h3:before{content:"";width:7px;height:7px;background:#ffad21;transform:rotate(45deg);box-shadow:0 0 0 2px #adffff44}
 #workshop h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#edce8e75,transparent)}
 #workBody{padding:0 14px 10px}
 #workBody p{margin:7px 0;font-size:12px;color:#c5ddf2;font-weight:600}
-#workshop button,#btnPrep{min-height:44px;background:var(--plate);border:2px solid #547c9c;border-radius:12px;
- display:grid;align-items:center;justify-items:center;gap:2px;box-shadow:0 3px #081a30,inset 0 2px #ffffff12;
+#workshop button,#btnPrep{min-height:44px;background:var(--plate) padding-box,var(--steel) border-box;border:2px solid transparent;border-radius:12px;
+ display:grid;align-items:center;justify-items:center;gap:2px;box-shadow:0 3px #14131b,inset 0 2px #ffffff12;
  font-size:13px;padding:4px 2px;line-height:1.3}
-#workshop #workDone,#btnPrep{background:linear-gradient(#fff1aa,#f6ac32);color:#55310f;padding:4px 14px;border-color:#ffe8a5;box-shadow:var(--key)}
-#btnPrep{background:var(--plate);color:#ffebae}
+#workshop #workDone,#btnPrep{background:var(--amber);color:#321906;padding:4px 14px;border-color:#ffe8a5;box-shadow:var(--key)}
+#btnPrep{background:var(--plate);border-color:#cdc8c6;color:#ffebae}
 #workshop button:active:not(:disabled){transform:translateY(2px)}
-#workshop button[aria-pressed=true]{border-color:#ffe485;box-shadow:0 0 0 1px #df8621,0 3px #804117,inset 0 1px #fff4bf66;background:linear-gradient(#287fa1,#194761)}
+#workshop button[aria-pressed=true]{border-color:#ffe485;box-shadow:0 0 0 1px #df8621,0 3px #804117,inset 0 1px #fff4bf66;background:linear-gradient(#97510d,#62310b)}
 #workshop small{font-size:11px;color:#bddcf1}
 #workshop button[aria-pressed=true] small{color:#fff2b7}
 #workshop .pick,.pocket,.route{display:grid;gap:7px;grid-template-columns:repeat(3,1fr)}
@@ -48,12 +49,11 @@
 #workshop .legend i{width:24px}
 .legend div{min-height:29px;border-bottom:1px solid #ffffff16}
 #battleFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-.top .strategy{pointer-events:auto;min-height:40px;padding:0 7px 0 2px;gap:3px}
+.top .strategy{pointer-events:auto;min-height:40px;padding:0 11px 0 8px;gap:2px;background-image:var(--ribbon)}
 .strategy em{font-size:10px;font-style:normal;color:#ffe29b}
 .strategy.reward{border-color:#fff09b;background:linear-gradient(#cf772d,#97451f)}
 .strategy.reward em:before{content:"★";color:#ffe87d}
-#life{font-size:12px;padding:0 3px;color:#ffecdf}
-.hp .bar:after{display:none}
+#life{font-size:12px;padding:0 1px;color:#fff9ec}
 #fall{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--st) + 115px);padding:5px 9px;
  z-index:4;background:#152640ed;color:#fff2a4;border-radius:12px;font-size:12px;pointer-events:none}
 .title #fall,.v-kami #fall{display:none}
@@ -67,7 +67,7 @@
  #workshop .buddies button{grid-template-columns:1fr}
  #workshop .buddies i{grid-row:auto}
  #workshop .pocket button{font-size:11px}
- .top .strategy{padding-right:5px;gap:1px}
+ .top .strategy{padding-inline:7px 9px;gap:1px}
  .strategy i{width:26px}
  #wNext{font-size:10px}
 }

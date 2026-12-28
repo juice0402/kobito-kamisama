@@ -44,7 +44,7 @@ export function mountRoles(S,getSim,ui,reset) {
     if(r.coins>lastCoins){w.classList.remove('delivered');void w.offsetWidth;w.classList.add('delivered');}
     lastCoins=r.coins;
     $('switchGun').textContent='⇄ '+GUN[r.guns[1-r.active]][0];
-    $('ask').textContent=S.ask!=null?'取消':'道具・合図';
+    $('ask').querySelector('b').textContent=S.ask!=null?'取消':'道具・合図';
     $('ask').classList.toggle('on',S.ask!=null);
     const count=B.count(),limit=B.limit();
     art($('place').querySelector('i'),GUN[r.guns[r.active]][2]);

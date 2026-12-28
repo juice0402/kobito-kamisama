@@ -64,6 +64,7 @@ export function mountUi(h) {
   let endOn = -1;
   U.hud = o => {
     $('hpFill').style.width = Math.max(0, o.trip.life / o.maxLife * 100) + '%';
+    $('life').parentElement.classList.toggle('hurt',o.trip.life*3<=o.maxLife);
     $('life').textContent=o.trip.life+'/'+o.maxLife;
     $('trap').disabled=$('place').disabled=!!o.trip.down;
     $('fall').hidden=!o.trip.down && !o.trip.ice;
