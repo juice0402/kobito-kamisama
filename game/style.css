@@ -145,6 +145,7 @@ button:disabled{cursor:default}
  .pill,#homeBtn{padding:0 14px;font-size:14px}
  .chip,.hp{min-height:36px}
  .hp{flex-basis:220px}
+ .v-kobito :is(#waveNote,#toast){top:calc(var(--st) + 10px)}
  .chip{padding-right:15px;gap:8px}
  .chip small,#wNext,#wHp{font-size:13px}
  #wWave{font-size:15px}
