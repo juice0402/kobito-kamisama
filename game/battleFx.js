@@ -1,8 +1,41 @@
-// 一時的な予告と着弾だけを描く。両視点とも地面の座標から毎フレーム投影する。
+// 拠点の目印、攻撃予告と着弾。両視点とも地面の座標から毎フレーム投影する。
 import { terrainFx } from './supportView.js';
 import { captainSignals } from './captainView.js';
+// 地域の外周ににじむ光。攻撃の赤い実線や残り時間とは違う、切れ目のある柔らかい印。
+const glow={ice:'#c2fdff',lava:'#ffca6b',jungle:'#ebff93',ruins:'#f7d4ff'};
+function crest(color){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=256;
+  const g=tile.getContext('2d');
+  g.translate(128,128);
+  const haze=g.createRadialGradient(0,0,64,0,0,128);
+  haze.addColorStop(0,color+'00');haze.addColorStop(.63,color+'42');
+  haze.addColorStop(.77,color+'80');haze.addColorStop(1,color+'00');
+  g.fillStyle=haze;
+  for(let i=0;i<4;i++){
+    g.rotate(Math.PI/2);
+    g.beginPath();g.moveTo(0,0);g.arc(0,0,128,.11,Math.PI/2-.11);g.fill();
+    g.fillStyle=color+'dc';g.beginPath();
+    g.moveTo(100,0);g.lineTo(113,-8);g.lineTo(126,0);g.lineTo(113,8);g.fill();
+    g.fillStyle=haze;
+  }
+  return tile;
+}
 export function battleFx(canvas,S,views) {
   const g=canvas.getContext('2d');
+  const halos=new Map();
+  let sites=[];
+  function drawSites(sim){
+    sites.forEach((n,i)=>{
+      if(sim.trip.cleared(i))return;
+      const [x,y]=screen(n.x,n.y);
+      const [ax,ay]=screen(n.x+n.rad,n.y), [bx,by]=screen(n.x,n.y+n.rad);
+      const w=Math.hypot(ax-x,bx-x), h=Math.hypot(ay-y,by-y);
+      if(x+w<0||x-w>canvas.width||y+h<0||y-h>canvas.height)return;
+      if(!halos.has(n.biome))halos.set(n.biome,crest(glow[n.biome]));
+      g.drawImage(halos.get(n.biome),x-w,y-h,2*w,2*h);
+    });
+  }
   let current, idle, bolts=0, impacts=0, flashes=[], cores=0;
   const screen=(x,y)=>{
     const [X,Z]=S.world.toWorld(x,y);
@@ -29,12 +62,15 @@ export function battleFx(canvas,S,views) {
   }
   return (sim,dt)=>{
     const {trip:a}=sim.s;
-    if (current!==sim) { current=sim; idle=null; bolts=impacts=cores=0; flashes=[]; }
+    if (current!==sim) {
+      current=sim; idle=null; bolts=impacts=cores=0; flashes=[];
+      sites=S.map.nodes.filter(n=>n.kind==='boss');
+    }
     if (a.bolt && a.bolt.id!==bolts) { bolts=a.bolt.id; flashes.push({...a.bolt,bolt:true,t:1}); }
     if (a.impact && a.impact.id!==impacts) { impacts=a.impact.id; flashes.push({...a.impact,t:1}); }
     if (sim.s.cores>cores) {
       cores=sim.s.cores;
-      const node=S.map.nodes.filter(n=>n.kind==='boss')[a.route[cores-1]];
+      const node=sites[a.route[cores-1]];
       flashes.push({x:node.x,y:node.y,core:true,t:1});
     }
     const hasCaptain=sim.s.enemies.some(e=>e.cap);
@@ -51,11 +87,12 @@ export function battleFx(canvas,S,views) {
     const r=sim.s.run;
     if(!a.warning&&!flashes.length&&!hasCaptain&&!r.belts.length&&!r.stations.length&&!r.alert&&!a.rigs.length){
       const [x,y]=screen(r.heroX,r.heroY);
-      const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),r.bless].join();
+      const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),r.bless,cores,a.route].join();
       if(idle===key)return;
       idle=key;
     }else idle=null;
     g.clearRect(0,0,canvas.width,canvas.height);
+    drawSites(sim);
     terrainFx(g,sim,screen,ring,S);
     if(hasCaptain) S.labels=captainSignals(g,sim,screen,ring,S.view==='kami');
     const w=a.warning;

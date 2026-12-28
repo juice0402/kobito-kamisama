@@ -1,5 +1,5 @@
 import {paintIcons} from './icons.js';
-import {CARDS,GUN,TRAP,PET,GRACE,SIGNAL,miracles,pageCards} from './data/builds.js';
+import {CARDS,GUN,TRAP,GRACE,SIGNAL,miracles,pageCards} from './data/builds.js';
 import {t} from './data/text.js';
 const $=id=>document.getElementById(id);
 const names=['木','鉄','鉱','晶'];
@@ -40,12 +40,15 @@ export function mountRoles(S,getSim,ui,reset) {
     const w=$('wallet');
     w.classList.toggle('atHome',E.home());
     w.querySelector('b').textContent=r.coins;
+    w.setAttribute('aria-label','工房 コイン '+r.coins);
     w.title=E.home()?'工房で強化':'工房に戻って強化';
     if(r.coins>lastCoins){w.classList.remove('delivered');void w.offsetWidth;w.classList.add('delivered');}
     lastCoins=r.coins;
     $('switchGun').textContent='⇄ '+GUN[r.guns[1-r.active]][0];
-    $('ask').querySelector('b').textContent=S.ask!=null?'取消':'道具・合図';
-    $('ask').classList.toggle('on',S.ask!=null);
+    const ask=$('ask'), aiming=S.ask!=null;
+    ask.querySelector('b').textContent=aiming?t('cancelSignal'):r.ask?Math.ceil(r.ask)+'秒':t('signal');
+    ask.classList.toggle('on',aiming);
+    ask.disabled=!aiming && r.ask>0;
     const count=B.count(),limit=B.limit();
     art($('place').querySelector('i'),GUN[r.guns[r.active]][2]);
     $('place').querySelector('b').textContent=GUN[r.guns[r.active]][0];
@@ -62,12 +65,6 @@ export function mountRoles(S,getSim,ui,reset) {
     trap.classList.toggle('cooling',trapBlocked==='wait');
     $('switchTrap').textContent='⇄ '+next+(r.trapCd[other]?'\n'+Math.ceil(r.trapCd[other])+'秒':'');
     $('switchTrap').setAttribute('aria-label',next+'罠に切り替え');
-    const beaver=r.pets.includes(0),fighter=r.pets.find(i=>i!==0);
-    $('mode').textContent=t('autoPet');
-    art($('mode').parentElement.querySelector('i'),PET[fighter][2]);
-    art($('haul').parentElement.querySelector('i'),beaver?'beaver':'worker');
-    if(!beaver)$('haul').textContent=r.pouch.reduce((sum,n)=>sum+n,0)+'/'+E.capacity();
-    if(r.pets.length>1+Number(beaver))$('mode').textContent+=' ×'+(r.pets.length-Number(beaver));
     for(const c of document.querySelectorAll('#cards .card')){
       const id=+c.dataset.card,price=sim.industry.cost(id);
       const poor=price?.some((n,i)=>n>s.res[i]);
@@ -78,10 +75,6 @@ export function mountRoles(S,getSim,ui,reset) {
       c.classList.toggle('cooling',!!wait);
       c.setAttribute('aria-label',CARDS[id][0]+' '+text+(poor?' 不足':''));
     }
-    const tag=$('wNext');
-    tag.dataset.danger=r.alert;
-    if(S.view==='kami' && r.alert) tag.textContent=(r.alert===2?'⚠ 危険':'◆ 交戦')+'・'+t(sim.regions[s.trip.route[Math.min(3,s.cores)]]);
-    if(S.view==='kami' && !r.alert)tag.textContent='○ 安全 '+(s.left>0?'次 '+Math.ceil(s.left)+'秒':'');
     $('mining').textContent=vein?.res<2&&!r.stock[vein.node]?'端材を回収中':t('mining');
   }
   return {update,pin};

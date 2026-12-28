@@ -21,25 +21,23 @@
     <nav id="workTabs"></nav>
     <div id="workBody"></div>
   </dialog>
-  <div id="north" data-t="north"></div>
   <div id="playerMark"></div>
 
-  <!-- 上：神さま＝攻略数・木材・鉄／こびと＝ハートと攻略数 -->
-  <div id="topKami" class="top">
-    <button class="chip strategy" type="button"><i data-art="flag"></i><b class="nCore">0/4</b><em data-t="tactics"></em></button>
-    <span class="chip"><i data-art="wood"></i><small data-t="wood"></small><b id="nWood">0</b></span>
-    <span class="chip"><i data-art="iron"></i><small data-t="iron"></small><b id="nIron">0</b></span>
+  <!-- 拠点HPは両視点で共通。上端の1列だけを操作・表示用に確保する。 -->
+  <div id="statusBar" class="top">
+    <div id="baseHp" class="hp" role="meter" data-t-label="baseLife" aria-valuemin="0">
+      <i data-art="base"></i>
+      <span class="gauge"><span><small data-t="base"></small><b id="life"></b></span>
+        <span class="bar"><i id="hpFill"></i></span></span>
+    </div>
+    <button id="wallet" class="chip" type="button" aria-haspopup="dialog"><i data-art="coin"></i><b>0</b></button>
+    <span class="chip resource"><i data-art="wood"></i><small data-t="wood"></small><b id="nWood">0</b></span>
+    <span class="chip resource"><i data-art="iron"></i><small data-t="iron"></small><b id="nIron">0</b></span>
+    <button id="mapBtn" type="button" class="pill"><i data-art="map"></i><span data-t="map"></span></button>
+    <button id="backBtn" type="button" class="pill" data-t-label="back"><i data-art="return"></i><span data-t="back"></span><small id="slowNote" data-t="slow"></small></button>
+    <button id="homeBtn" type="button" class="pill"><i data-art="exit"></i><span data-t="toTitle"></span></button>
+    <div id="north" data-t="north"></div>
   </div>
-  <div id="topKobito" class="top">
-    <span class="hp" data-t-label="ownLife"><i class="pilot" data-art="worker"></i><i data-art="heart"></i><span class="bar"><i id="hpFill"></i></span><b id="life"></b></span>
-    <button id="wallet" class="chip"><i data-art="coin"></i><b>0</b></button>
-    <button class="chip strategy" type="button"><i data-art="flag"></i><b class="nCore">0/4</b><em data-t="tactics"></em></button>
-  </div>
-
-  <button id="mapBtn" type="button" class="pill"><i data-art="map"></i><span data-t="map"></span></button>
-  <button id="backBtn" type="button" class="pill"><i data-art="return"></i><span data-t="back"></span><small id="slowNote" data-t="slow"></small></button>
-  <button id="homeBtn" type="button" class="pill"><i data-art="home"></i><span data-t="toTitle"></span></button>
-  <p id="waveNote" role="status"><b id="wWave"></b><span id="wHp"></span><span id="wNext"></span><i id="wBar"></i></p>
 
   <div id="rail">
     <button data-page="0" data-t="battle"></button><button data-page="1" data-t="support"></button><button data-page="2" data-t="basic"></button>
@@ -56,7 +54,7 @@
     <button type="button" class="card"><i data-art="lamp"></i><span data-t="card4"></span><small></small></button>
   </div>
   <div id="stick"><i></i><span></span></div>
-  <div id="mates"><span><i data-art="beaver"></i><b id="haul"></b></span><button id="ask"><i data-art="chat"></i><b data-t="signal"></b></button><span><i data-art="turtle"></i><b id="mode"></b></span></div>
+  <button id="ask" type="button" aria-haspopup="dialog"><i data-art="chat"></i><b data-t="signal"></b></button>
   <div id="acts">
     <button id="place" class="act" data-t-label="drop" aria-describedby="price"><i data-art="tower"></i><b data-t="card0"></b><small id="price"></small></button>
     <button id="trap" class="act" aria-describedby="trapStatus"><i data-art="spring"></i><b></b><small id="trapStatus"></small></button>

@@ -11,7 +11,7 @@ const GROUND = {
   [BIOME.ruins]: [0xae88df, 0xa079da],
 };
 const ROAD = { [BIOME.grass]: [0xffda8a, 0xf6c475], [BIOME.lava]: [0xdd8450, 0xd36d38], [BIOME.ice]: [0xb9e6fb, 0xa2d6f2], [BIOME.jungle]: [0xd9cc9f, 0xcfc193], [BIOME.ruins]: [0xcdc3dd, 0xc1b6d3] };
-const PLAZA = [0xf6ca8c, 0xe3b579], SITE_BOSS = [null,[0x92402f,0xa84732],[0x84c4eb,0x93d2f0],[0xb3bd56,0xa8b343],[0x8972c6,0x775fb7]], SITE_RES = [0xcbb98d, 0xc0ad80], CLIFF = 0x975933, LAVA = 0xff7a1f;
+const LAWN = [0x79cf73, 0x6cc66a], SITE_BOSS = [null,[0x92402f,0xa84732],[0x84c4eb,0x93d2f0],[0xb3bd56,0xa8b343],[0x8972c6,0x775fb7]], SITE_RES = [0xcbb98d, 0xc0ad80], CLIFF = 0x975933, LAVA = 0xff7a1f;
 
 // 置く物の形：[幅, 高さ, 奥行き, 横, 下からの高さ, 奥, 色] を ならべる（大きさ 1 の とき）
 const SHAPES = {
@@ -66,6 +66,29 @@ const trim = [0xbee458,0xff7825,0xffffff,0x8edb68,0xe0adef];
 const FLOWER = [0xffffff, 0xff9ec4, 0xffd75a, 0xc79aff];
 const SPECK = { iron: 0xe3e9f1, gold: 0xffcf3a };
 
+// 広場の判定はそのまま。8本の道から続く飛び石と、すき間の低い花を地面と一緒に焼く。
+function courtyard(map, list, wx, wz) {
+  const home=map.nodes.find(n=>n.kind==='home'), stones=[];
+  for (const road of map.roads) {
+    for (const [x,y] of road.pts) {
+      const d=Math.hypot(x-home.x,y-home.y);
+      if(d>home.rad+.2)break;
+      if(d<1.9||stones.some(([px,py])=>Math.hypot(x-px,y-py)<.8))continue;
+      stones.push([x,y]);
+      const wide=Math.abs(x-home.x)<Math.abs(y-home.y);
+      list.push([wide?.65:.44,.035,wide?.44:.65,wx(x),.016,wz(y),0xf8d597]);
+    }
+  }
+  for(let i=0;i<16;i++){
+    const a=(i+.5)*Math.PI/8, d=home.rad-(i%2?.52:1.15);
+    const x=home.x+Math.cos(a)*d, y=home.y+Math.sin(a)*d;
+    if(stones.some(([px,py])=>Math.hypot(x-px,y-py)<.87))continue;
+    const X=wx(x), Z=wz(y);
+    list.push([.31,.12,.12,X-.09,.06,Z,0x3f9b55],[.13,.18,.13,X+.13,.09,Z+.03,0xb9e867],
+      [.33,.08,.16,X,.21,Z,0xfff7dc],[.16,.08,.33,X,.22,Z,0xfff7dc],[.13,.07,.13,X,.28,Z,0xffbb22]);
+  }
+}
+
 // map → 3D。返す：{ group, toWorld(x,y), tileAt(X,Z), dispose() }
 export function buildWorld(scene, map) {
   const { W, H, tile, biome, seed } = map, group = new T.Group(), list = [];
@@ -79,7 +102,7 @@ export function buildWorld(scene, map) {
     const b = biome[i], k = (hash(seed + 21, x, y) > .5) ^ ((x + y) & 1) ? 1 : 0;
     let c;
     if (t === TILE.road) c = ROAD[b][k];
-    else if (t === TILE.plaza) c = PLAZA[k];
+    else if (t === TILE.plaza) c = LAWN[k];
     else if (t === TILE.site) c = (b ? SITE_BOSS[b] : SITE_RES)[k];
     else c = b === BIOME.lava && Math.abs(noise(seed + 11, x * .33, y * .33) - .5) < .035 ? LAVA : GROUND[b][k];
     const low = t === TILE.road ? .05 : 0;
@@ -101,6 +124,7 @@ export function buildWorld(scene, map) {
     }
   }
 
+  courtyard(map,list,wx,wz);
   for (const p of map.props) {
     const s = p.k === 'home' || p.k === 'core' ? 1 : .85 + p.v * .4, X = wx(p.x), Z = wz(p.y);
     if (p.k === 'tree' || p.k === 'pine' || p.k === 'restree') {

@@ -59,6 +59,12 @@ async def main():
             sa, sb = await A.evaluate('[__k.S.seed, __k.S.view, __k.S.map.nodes.map(n => n.x + "," + n.y).join()]'), await B.evaluate('[__k.S.seed, __k.S.view, __k.S.map.nodes.map(n => n.x + "," + n.y).join()]')
             ok(sa[0] == sb[0] and sa[2] == sb[2], '2人の 地図が 同じ'); ok(sa[1] == 'kobito' and sb[1] == 'kami', 'それぞれの 視点')
             ok(await A.is_visible('#stick') and not await A.is_visible('#mapBtn') and await B.is_visible('#cards') and not await B.is_visible('#backBtn'), 'ふたりの 間の 画面の わく')
+            # 左上は両画面で同じ工房の残り。こびと個人の体力と区別する。
+            await A.evaluate('() => {__k.sim.s.hp=7; __k.sim.s.trip.life=2}')
+            for pg in (A,B):
+                await pg.wait_for_function('life.textContent==="7/10" && hpFill.style.width==="70%"',timeout=8000)
+            await A.evaluate('() => {__k.sim.s.hp=10; __k.sim.s.trip.life=__k.sim.trip.maxLife()}')
+            await B.wait_for_function('life.textContent==="10/10"',timeout=8000)
             # こびとが 歩く → 神さまの 画面でも 動く
             await A.evaluate('window.__k.stick.sim(1, 0.4)')
             await A.wait_for_function('Math.hypot(__k.kobito.x - __k.S.map.spawn.x, __k.kobito.y - __k.S.map.spawn.y) > 2')
@@ -87,7 +93,8 @@ async def main():
             for pg in (A,B):
                 await pg.wait_for_function('__k.sim.s.turrets[0]?.up && __k.sim.s.res[1] === 1', timeout=8000)
             await B.click('#cards .card:nth-child(2)')
-            await A.click('.strategy:visible')
+            await A.click('#wallet')
+            await A.click('[data-tab="2"]')
             await A.click('[data-region]:nth-child(3)')
             await A.click('#workDone')
             await B.click('#grace')

@@ -49,7 +49,7 @@ function routePanel(sim,prep,kami){
   const {s,regions,trip}=sim,a=s.trip;
   const order=prep?setup.order||regions:a.route.map(i=>regions[i]);
   const start=prep?0:trip.open();
-  const route=title('攻略順')+'<div class="route">'+order.map((region,i)=>{
+  const route=title(t('routeOrder')+(prep?'':'　'+s.cores+'/'+regions.length))+'<div class="route">'+order.map((region,i)=>{
     const label=!prep&&i<s.cores?t('conquered'):i<start?t('now'):i+1;
     return `<button class="${region}" data-region="${region}" ${i<start?'disabled':''}><strong>${label}</strong>${t(region)}</button>`;
   }).join('')+'</div>';
@@ -60,7 +60,7 @@ function routePanel(sim,prep,kami){
     note(t('captainHelp'))+title('作戦メモ')+
     note('鉄と木は建物に、金鉱石と水晶は上位設備に。撃破コインは工房で装備に交換。')+
     note('巨人の攻撃は赤い輪の外へ。巨人が工房に着いたら負け。')+
-    note('全体図では部隊の危険度と砂ぼこりが手がかり。カードを外すとピンを置けるよ。');
+    note('全体図では道の矢印と砂ぼこりが手がかり。カードを外すとピンを置けるよ。');
 }
 const purse=(s)=>'<div class="purse">● '+s.run.coins+'　木 '+s.res[0]+'　鉄 '+s.res[1]+'　金鉱石 '+s.res[2]+'　水晶 '+s.res[3]+'</div>';
 function shop(sim){
@@ -80,8 +80,12 @@ function kit(sim) {
     row(r.guns.map((id,i)=>btn('data-switch="'+i+'"',GUN[id][0],GUN[id][1],GUN[id][2],r.active===i)))+
     btn('data-recall','一番古い砲台を回収','上限なら次の投下で自動回収','return',false,!B.count())+
     title('罠を選ぶ ・ 右の丸ボタンで足元の道に設置')+row(r.traps.map((id,i)=>btn('data-trap="'+i+'"',TRAP[id][0],r.trapCd[i]?Math.ceil(r.trapCd[i])+'秒':TRAP[id][1],TRAP[id][2],r.trapSlot===i)))+
-    title('お願い ・ 合図を選び、地面をタップ')+row(SIGNAL.map((n,i)=>btn('data-ask="'+i+'"',n,r.ask?Math.ceil(r.ask)+'秒':'',null,false,!!r.ask)))+
     note('資源を自分で運ぶときは、産地の中央で拾って工房へ。');
+}
+// 戦場の吹き出しからは定型の合図だけ。送るのは従来通り番号と位置。
+function signals(){
+  const art=['flag','fire','base','alert','shield','drill','heart','bolt'];
+  return row(SIGNAL.map((n,i)=>btn('data-ask="'+i+'"',n,'',art[i])));
 }
 function blessings(sim) {
   const {run:r}=sim.s;
@@ -109,18 +113,22 @@ export function mountWorkshop(S,getSim,act,reset,toast){
     if(!dialog.open&&!force)return;
     const sim=getSim(),s=sim.s,a=s.trip,r=s.run,prep=!S.playing;
     if(s.phase&&!prep){dialog.close();return;}
+    if(tab==='signal'&&!force)return;
     const sig=[s.wave,s.cores,s.res,r.coins,r.perks,r.faith,r.choice,r.bless,Math.ceil(r.lock),Math.ceil(r.shield),r.draw,
       Math.ceil(r.ask),r.trapSlot,r.trapCd.map(Math.ceil),a.route,a.ranks,r.branch,r.stock,s.turrets.length,a.rigs.map(f=>f.level),r.belts,sim.economy.home(),a.hand].join();
     if(!force&&sig===last)return;
     last=sig;
-    const labels=prep?['こびと','神さま','攻略順']:kami()?['加護・信仰','設備','作戦']:['工房','道具・合図','作戦'];
-    $('workTitle').textContent=prep?'出発準備':kami()?'神さまの支援':'こびとの作戦';
+    const sending=tab==='signal';
+    const labels=prep?['こびと','神さま','攻略順']:kami()?['加護・信仰','設備','作戦']:['工房',t('kit'),'作戦'];
+    $('workTitle').textContent=sending?t('signal'):prep?'出発準備':kami()?'神さまの支援':'こびとの作戦';
     $('workDone').textContent=prep?'決定':'戻る';
-    tabs.innerHTML=labels.map((label,i)=>btn('data-tab="'+i+'"',label,'','',i===tab)).join('');
+    dialog.classList.toggle('signals',sending);
+    tabs.hidden=sending;
+    tabs.innerHTML=sending?'':labels.map((label,i)=>btn('data-tab="'+i+'"',label,'','',i===tab)).join('');
     const y=dialog.scrollTop;
-    body.innerHTML=tab===2?routePanel(sim,prep,kami()):prep?preparation(tab,pick):
+    body.innerHTML=sending?signals():tab===2?routePanel(sim,prep,kami()):prep?preparation(tab,pick):
       kami()?(tab?facilities(sim):blessings(sim)):(tab?kit(sim):shop(sim));
-    if(!prep&&!paused()&&(!kami()||tab!==0))body.innerHTML=note(t('active'))+body.innerHTML;
+    if(!sending&&!prep&&!paused()&&(!kami()||tab!==0))body.innerHTML=note(t('active'))+body.innerHTML;
     paintIcons(body);dialog.scrollTop=y;
   }
   tabs.onclick=e=>{
@@ -156,7 +164,7 @@ export function mountWorkshop(S,getSim,act,reset,toast){
     else if(d.switch!==undefined)r.active=+d.switch;
     else if(d.trap!==undefined)r.trapSlot=+d.trap;
     else if(d.ask!==undefined){
-      S.ask=+d.ask;dialog.close();toast('合図を送る場所をタップ');return;
+      S.ask=+d.ask;dialog.close();toast(t('sendSignal'));return;
     }
     render(true);
     if(d.slot)body.querySelector('[data-slot="'+d.slot+'"]')?.scrollIntoView({block:'center'});
@@ -167,10 +175,12 @@ export function mountWorkshop(S,getSim,act,reset,toast){
     dialog.showModal();render(true);dialog.scrollTop=0;
   }
   $('btnPrep').onclick=()=>show();
-  document.querySelectorAll('.strategy').forEach(b=>b.onclick=()=>show(2));
   $('wallet').onclick=()=>show();
   $('grace').onclick=()=>show();
-  $('ask').onclick=()=>{if(S.ask!=null)S.ask=null;else show(1);};
+  $('ask').onclick=()=>{
+    if(S.ask!=null){S.ask=null;toast(t('cancel'));}
+    else if(!getSim().s.run.ask) show('signal');
+  };
   $('workDone').onclick=()=>{
     if(!S.playing)try{localStorage.setItem(key,JSON.stringify(setup));}catch{}
     dialog.close();

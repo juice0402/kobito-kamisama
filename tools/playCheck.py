@@ -26,7 +26,7 @@ async def gestures(pg,ok):
     place = await center('#place',2)
     trap = await center('#trap',2)
     other = await center('#switchTrap',2)
-    ok(not await pg.locator('#order').count() and '自動' in await pg.inner_text('#mode'),'仲間の自動行動表示')
+    ok(not await pg.locator('#order,#mates,#mode,#haul').count(),'仲間の指示・常時表示が残っている')
     await dispatch('Start',trap)
     await dispatch('End')
     ok(await pg.evaluate('!__k.sim.s.traps.length && !__k.sim.s.run.trapCd[0] && toast.textContent.includes("ひろば")'),'広場の罠を拒否')
@@ -117,8 +117,17 @@ async def hud_art(pg,ok):
         return box.width>0 && box.height>0;
       };
       const skin=(el,part=null)=>getComputedStyle(el,part).backgroundImage.includes('data:image/svg+xml');
-      return [sheet.length===1, [...document.querySelectorAll('[data-art]')].filter(el=>el.clientWidth>0).every(drawn),
-        skin(waveNote), ...(__k.S.view==='kami'?[skin(nWood.parentElement),cards.querySelectorAll('.card use').length===5]:
+      const bar=document.getElementById('statusBar');
+      const els=[...bar.children].filter(el=>el.clientWidth>0);
+      const old=[nWood.textContent,nIron.textContent,wallet.querySelector('b').textContent];
+      nWood.textContent=nIron.textContent='999'; wallet.querySelector('b').textContent='1234';
+      const bounds=els.map(e=>e.getBoundingClientRect());
+      const fit=els.every((e,i)=>e.scrollWidth<=e.clientWidth+1 && bounds[i].right<=innerWidth-8 &&
+        (!i||bounds[i-1].right<=bounds[i].left) && (!e.matches('button')||bounds[i].height>=44));
+      const gauge=hpFill.parentElement.clientWidth>35 && life.getBoundingClientRect().left>=baseHp.querySelector('small').getBoundingClientRect().right-1;
+      [nWood.textContent,nIron.textContent,wallet.querySelector('b').textContent]=old;
+      return [fit,gauge,bar.offsetHeight<=48, !document.querySelector('#waveNote,.nCore,#mates'),sheet.length===1, [...document.querySelectorAll('[data-art]')].filter(el=>el.clientWidth>0).every(drawn),
+        skin(baseHp), ...(__k.S.view==='kami'?[skin(nWood.parentElement),cards.querySelectorAll('.card use').length===5]:
         [skin(stick),skin(stick.firstElementChild,'::after'),skin(place),skin(trap),hpFill.parentElement.clientWidth>12])];
     }""")
     ok(all(state),f'{pg.viewport_size} ゲージ・ボタン枠・共通の絵 {state}')
@@ -134,15 +143,15 @@ async def layouts(pg,ok):
           return [innerHeight-s.top-s.height/2, s.width, a.left>=8 && b.right<=innerWidth-8 &&
             s.left>=a.right-1 && s.right<=b.left+1, a.width>=44 && b.width>=44 &&
             r(switchGun).right<=s.left && r(switchTrap).left>=s.right && r(switchTrap).top>=b.bottom &&
-            q.height>=44 && [place,trap,stick,switchGun,switchTrap,...document.querySelectorAll('#mates span')].every(outside) &&
+            q.height>=44 && [place,trap,stick,switchGun,switchTrap].every(outside) &&
             [place,trap,switchGun,switchTrap,ask].every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1) &&
-            r(wallet).left>=r(life).right && r(wallet).right<=r(document.querySelector('#topKobito .strategy')).left];
+            r(wallet).left>=r(life).right && r(wallet).right<=r(mapBtn).left];
         }""")
         await hud_art(pg,ok)
         safe = await pg.evaluate('''() => {
           const app=document.getElementById('app');
           app.style.setProperty('--sb','18px');
-          const controls=[place,trap,stick,switchGun,switchTrap,ask,...document.querySelectorAll('#mates span')];
+          const controls=[place,trap,stick,switchGun,switchTrap,ask];
           const boxes=controls.map(b=>b.getBoundingClientRect());
           const valid=boxes.every((a,i)=>a.bottom<=innerHeight-18 && boxes.slice(i+1).every(b=>
             a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom));
@@ -160,9 +169,8 @@ async def layouts(pg,ok):
         await pg.evaluate("__k.setView('kami')")
         await hud_art(pg,ok)
         ok(await pg.evaluate("""() => {
-          const top=waveNote.getBoundingClientRect().bottom, bottom=rail.getBoundingClientRect().top;
-          const info=waveNote.getBoundingClientRect();
-          return info.left>homeBtn.getBoundingClientRect().right && info.right<backBtn.getBoundingClientRect().left
+          const top=document.getElementById("statusBar").getBoundingClientRect().bottom, bottom=rail.getBoundingClientRect().top;
+          return top<bottom
             && [...cards.children].every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1)
             && __k.S.map.nodes.filter(n=>n.kind==='boss').every(n=>{
               const [x,z]=__k.S.world.toWorld(n.x,n.y), [u,v]=__k.views.C.project({x,y:0,z});
@@ -172,7 +180,7 @@ async def layouts(pg,ok):
         # 陸地の投影面積と、横向きでも狙った位置に戻ること。四隅は陸の端まで測る。
         result = await pg.evaluate("""() => {
           const k=__k, {views,S}=k, m=S.map;
-          const us=[],vs=[], top=waveNote.getBoundingClientRect().bottom, bottom=rail.getBoundingClientRect().top;
+          const us=[],vs=[], top=document.getElementById("statusBar").getBoundingClientRect().bottom, bottom=rail.getBoundingClientRect().top;
           m.tile.forEach((t,i)=>{
             if (!t) return;
             const [x,z]=S.world.toWorld(i%m.W,Math.floor(i/m.W)),[u,v]=views.C.project({x,y:0,z});
@@ -230,13 +238,13 @@ async def main():
         await pg.click('#workDone')
         ok(await pg.is_visible('#stick') and await pg.is_visible('#acts') and not await pg.is_visible('#cards'), 'こびとの 画面の わくが 出ない')
         await gestures(pg,ok)
-        await pg.wait_for_function('wNext.textContent.startsWith("次 ")', timeout=8000)
         ok(await pg.evaluate("JSON.parse(localStorage.getItem('kobito.workshop.build.1')).guns[1]===2"),'編成を保存')
         await pg.evaluate("localStorage.removeItem('kobito.workshop.build.1')")
-        ok(await pg.evaluate('''() => {
-          const k=__k, w=k.sim.waves;
-          return wWave.textContent.endsWith('/'+w.length) && wNext.textContent.startsWith('次 ');
-        }'''), '最初の中隊予告と総数')
+        await pg.evaluate('() => {__k.sim.s.hp=3;__k.sim.s.trip.life=1;}')
+        await pg.wait_for_function('life.textContent==="3/10"',timeout=8000)
+        ok(await pg.evaluate('baseHp.classList.contains("hurt") && hpFill.style.width==="30%" && baseHp.ariaLabel==="拠点の体力"'),'拠点HPとこびとの体力が混在')
+        await pg.evaluate('__k.sim.s.hp=10')
+        await pg.wait_for_function('life.textContent==="10/10" && !baseHp.classList.contains("hurt")')
         # 8方向に 歩く：動く・いつも 陸の 上（まうえは すぐ ホームの 建物に 当たって 止まる）
         for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)]:
             r = await pg.evaluate('''([dx, dy]) => { const k = window.__k; k.kobito.reset(); const x0 = k.kobito.x, y0 = k.kobito.y;
@@ -261,9 +269,18 @@ async def main():
         ok(await pg.evaluate('__k.sim.s.run.bless===1 && !__k.sim.s.run.choice?.length') and stopped<await pg.evaluate('__k.sim.s.t'),'加護と止まらない信仰3択')
         await pg.click('#workDone')
         await pg.click('#backBtn'); ok(await pg.is_visible('#stick'), 'こびとの 画面に もどれない')
-        await pg.click('#ask')
+        await pg.click('#wallet')
+        await pg.click('[data-tab="1"]')
         await pg.click('[data-trap="1"]')
         ok(await pg.evaluate('__k.sim.s.run.trapSlot===1 && !__k.sim.s.traps.length'),'道具欄では罠を選ぶだけ')
+        await pg.click('#workDone')
+        await pg.click('#ask')
+        ok(await pg.evaluate('''workTabs.hidden && !workTabs.children.length && workBody.querySelectorAll('[data-ask]').length===8
+            && !workBody.querySelector('button:not([data-ask])') && !/砲台|攻略順|タレット|作戦/.test(workshop.innerText)'''),'合図に装備や作戦が混ざっている')
+        await pg.click('[data-ask="3"]')
+        await pg.click('#ask')
+        ok(await pg.evaluate('__k.S.ask==null && !__k.sim.s.run.request'),'合図の取り消し')
+        await pg.click('#ask')
         await pg.click('[data-ask="2"]')
         await pg.mouse.click(196,320)
         await pg.wait_for_selector('#request',state='visible',timeout=8000)
@@ -303,6 +320,7 @@ async def main():
         # 敵の 波：来る・映る。何も しないと 負けて「もう一度」（連打）→ 新しい 世界
         await pg.evaluate('(() => { const k = window.__k, c = { kx: 0, ky: 0, bx: 0, by: 0 }; for (let i = 0; i < 1100 && !k.sim.s.enemies.length; i++) k.sim.step(.05, c); })()')
         await pg.wait_for_function('__k.sim.s.run.alert>0')
+        ok(await pg.evaluate('!/WAVE|第[0-9]+波|撃破数/.test(app.innerText)'),'ウェーブ通知か撃破数の表示が残る')
         ok(await pg.evaluate('__k.simView.count().enemies===0 && __k.sim.s.enemies.length>0'),'神さまに通常兵が見える')
         await pg.click('#backBtn')
         try: await pg.wait_for_function('window.__k.simView.count().enemies === window.__k.sim.s.enemies.length && window.__k.sim.s.enemies.length > 0', timeout=8000)
@@ -318,6 +336,19 @@ async def main():
         except Exception: pass
         ok(not await pg.is_visible('#endBox') and await pg.evaluate('window.__k.sim.s.phase') == 0 and await pg.evaluate('window.__k.simView.count().turrets') == 0, '「もう一度」で 新しく ならない')
         await pg.goto(base + '?scene=map&seed=5&dev=1'); await pg.wait_for_function('window.__boot')
+        # 進路が通らない側の縁で、コアを壊すとその地域の光だけ消えることを確認。
+        await pg.evaluate("""() => {
+          const k=__k, g=battleFx.getContext('2d');
+          window.halos=()=>k.S.map.nodes.filter(n=>n.kind==='boss').map(n=>{
+            const [x,z]=k.S.world.toWorld(n.x+n.dir[0]*n.rad*.57,n.y+n.dir[1]*n.rad*.57);
+            const [u,v]=k.views.C.project({x,y:.06,z});
+            return g.getImageData(Math.round(u),Math.round(v),1,1).data[3]>25;
+          });
+        }""")
+        await pg.wait_for_function("halos().every(Boolean)", timeout=8000)
+        await pg.evaluate("__k.sim.s.cores=1")
+        await pg.wait_for_function("halos().every((lit,i)=>lit===(i!==__k.sim.s.trip.route[0]))",timeout=8000)
+        await pg.evaluate("__k.newWorld(5)")
         # 全体図で中隊長の印をタップ。全モデルが描画され、札なしで弱点が開く。
         for kind in range(4,14):
             await pg.evaluate('''kind=>{

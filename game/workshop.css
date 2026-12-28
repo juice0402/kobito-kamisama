@@ -49,12 +49,12 @@
 #workshop .legend i{width:24px}
 .legend div{min-height:29px;border-bottom:1px solid #ffffff16}
 #battleFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-.top .strategy{pointer-events:auto;min-height:40px;padding:0 11px 0 8px;gap:2px;background-image:var(--ribbon)}
-.strategy em{font-size:10px;font-style:normal;color:#ffe29b}
-.strategy.reward{border-color:#fff09b;background:linear-gradient(#cf772d,#97451f)}
-.strategy.reward em:before{content:"★";color:#ffe87d}
-#life{font-size:12px;padding:0 1px;color:#fff9ec}
-#fall{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--st) + 115px);padding:5px 9px;
+#workshop.signals{width:min(92vw,366px)}
+#workshop.signals .wide{margin:12px 0 6px;gap:9px}
+#workshop.signals [data-ask]{grid-template-columns:30px 1fr;min-height:52px;font-size:clamp(13px,3.8vw,15px);padding:5px 7px}
+#workshop.signals [data-ask] i{grid-row:auto;width:28px}
+#workshop.signals [data-ask]:active{background:var(--amber);color:#24180f}
+#fall{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--st) + 96px);padding:5px 9px;
  z-index:4;background:#152640ed;color:#fff2a4;border-radius:12px;font-size:12px;pointer-events:none}
 .title #fall,.v-kami #fall{display:none}
 #cards [data-card="1"]{--hi:#fff2a6;--mid:#d58033;--lo:#8a4121}
@@ -67,9 +67,6 @@
  #workshop .buddies button{grid-template-columns:1fr}
  #workshop .buddies i{grid-row:auto}
  #workshop .pocket button{font-size:11px}
- .top .strategy{padding-inline:7px 9px;gap:1px}
- .strategy i{width:26px}
- #wNext{font-size:10px}
 }
 @media(max-height:660px){#title{gap:8px}#title>i{display:none}#workshop header{padding-block:5px 8px}}
 

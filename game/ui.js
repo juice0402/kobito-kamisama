@@ -1,7 +1,6 @@
 import { paintIcons } from './icons.js';
 import { applyText, t } from './data/text.js';
 import {CARDS} from './data/builds.js';
-import { RULE } from './data/tune.js';
 
 const $ = id => document.getElementById(id);
 
@@ -60,17 +59,19 @@ export function mountUi(h) {
   };
   let delivered;
   U.reset = () => { delivered = null; };
-  // 世界の 数（体力・資源・波）。o＝{ hp, hpMax, wood, iron, wave, waves, left, phase, near, cost, host }
+  // こびと自身の残り体力とは独立した、ふたり共通の拠点耐久値。
   let endOn = -1;
   U.hud = o => {
-    $('hpFill').style.width = Math.max(0, o.trip.life / o.maxLife * 100) + '%';
-    $('life').parentElement.classList.toggle('hurt',o.trip.life*3<=o.maxLife);
-    $('life').textContent=o.trip.life+'/'+o.maxLife;
+    const base = $('baseHp');
+    $('hpFill').style.width = Math.max(0, Math.min(100, o.hp / o.hpMax * 100)) + '%';
+    base.classList.toggle('hurt',o.hp*3<=o.hpMax);
+    base.setAttribute('aria-valuenow',o.hp);
+    base.setAttribute('aria-valuemax',o.hpMax);
+    $('life').textContent=o.hp+'/'+o.hpMax;
     $('trap').disabled=$('place').disabled=!!o.trip.down;
     $('fall').hidden=!o.trip.down && !o.trip.ice;
     $('fall').textContent=o.trip.down?t('down').replace('{n}',Math.ceil(o.trip.down)):t('chill');
     $('nWood').textContent = o.wood; $('nIron').textContent = o.iron; $('mining').hidden = !o.near;
-    $('haul').textContent = t('haul'+o.haul);
     ['nWood','nIron'].forEach((id,i) => {
       if (delivered && delivered[i] < o.deposits[i]) {
         const el = $(id).parentElement;
@@ -78,12 +79,6 @@ export function mountUi(h) {
       }
     });
     delivered = [...o.deposits];
-    $('wBar').style.setProperty('--progress', (100 * o.wave / o.waves) + '%');
-    $('wNext').classList.toggle('urgent', !!o.next && o.left >= 0 && o.left <= 5);
-    $('wHp').textContent = t('homeHp').replace('{n}', o.hp);
-    $('wWave').textContent = t('wave').replace('{n}', o.wave).replace('{m}', o.waves);
-    $('wNext').textContent = !o.next ? t('waveLast') : o.left < 0 ? t('waveBoss') :
-      t('waveNext').replace('{area}',t(o.region)).replace('{team}', t(o.next.boss ? 'giant' : o.next.team)).replace('{s}', Math.ceil(o.left));
     if (o.phase !== endOn) {
       endOn = o.phase; $('endBox').hidden = !o.phase;
       if (o.phase) { $('endH').textContent = t(o.phase === 2 ? 'win' : 'lose'); $('endP').textContent = t(o.host ? (o.phase === 2 ? 'winSub' : 'loseSub') : 'endWait'); $('endRetry').hidden = !o.host; }
@@ -95,8 +90,10 @@ export function mountUi(h) {
     app.classList.toggle('v-kami', S.view === 'kami'); app.classList.toggle('v-kobito', S.view !== 'kami');
     app.classList.toggle('r-kami', S.role === 'kami');           // 神さま役（もどる ボタンを 出さない）
     app.classList.toggle('slow', S.playing && S.role === 'kobito' && S.view === 'kami');
-    for (const e of document.querySelectorAll('.nCore')) e.textContent = `${S.cores}/${RULE.cores}`;
-    $('homeBtn').querySelector('span').textContent = t(S.solo ? 'toTitle' : 'pLeave');
+    const exit=$('homeBtn'), label=t(S.solo ? 'toTitle' : 'pLeave');
+    exit.querySelector('span').textContent=label;
+    exit.setAttribute('aria-label',label);
+    exit.title=label;
     cards.forEach(c => {
       const i=Number(c.dataset.card);
       c.classList.toggle('on',i === S.card);

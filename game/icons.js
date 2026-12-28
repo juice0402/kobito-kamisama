@@ -197,6 +197,8 @@ detailed('iceTrap',trap('#8efaff','lens',outline('M32 1L46 14L32 28L17 14Z','sno
   path('M32 2L45 14H32L19 14L32 27Z','44c1ff')+line('M32 24L43 14','#cff',1.8)));
 detailed('baitTrap',trap('#ffa6ec','#ce4bd5',outline('M12 20V5H22L25 21L18 24Z','snow','#59323a',2)+
   outline('M38 20L41 5H51V20L44 24Z','snow','#59323a',2)));
+detailed('alert',outline('M28 8Q32 2 36 8L61 53Q64 59 57 59H7Q0 59 4 53Z','star','#40231b',3)+
+  path('M28 20H36L35 40H29Z','342636')+circle(32,48,4,'#342636'));
 detailed('chat',outline('M8 13Q13 6 31 6Q58 6 59 27Q60 48 31 48L13 59L17 47Q4 43 4 27Z','snow','#281f27',3.2)+
   [18,31,44].map(x=>circle(x,28,3.7,'blackout')).join('')+line('M16 13Q26 9 38 11','#fff',2));
 detailed('return',outline('M3 29L28 5V19H38Q59 19 59 40Q59 60 36 60H21V46H37Q45 46 45 39Q45 32 37 32H28V47Z','snow','#2c2023',3));
@@ -204,6 +206,17 @@ detailed('home',outline('M11 27H53V56H11Z','pine','#411c19',2.2)+
   outline('M39 20V7H49V24Z','chrome','#4b221d',2)+outline('M3 25L31 5L61 25V32L31 15L3 32Z','cherry','#532011',2.5)+
   line('M7 24L31 8L54 23','#ffd17d',2.3)+path('M24 56V41Q32 32 40 41V56Z','342432')+
   path('M14 34H21V44H14ZM43 34H50V44H43Z','ffec86')+circle(32,28,5,'star','#602f18',2));
+// 盤上と同じ橙の屋根、赤い縁の煙突2本。タイトルへ戻る扉とは形を変える。
+detailed('base',outline('M11 26V6H21V26M40 21V4H49V21','chrome','#372326',2)+
+  outline('M9 11V5H23V11ZM38 9V3H51V9Z','cherry','#562426',2)+
+  outline('M7 32H57V58H7Z','pine','#381b18',3)+
+  outline('M3 37V28L16 15H48L61 28V37Z','sun','#552317',3)+
+  line('M7 28H57M17 18H47','#ffed99',3)+line('M8 36H56','#ae3f18',3)+
+  path('M24 58V40H40V58Z','47283a')+path('M11 42H19V51H11ZM45 42H53V51H45Z','ffed9b')+
+  circle(32,33,8,'star','#813713',2)+bolt(32,33,4));
+detailed('exit',outline('M8 6H40V58H8Z','pine','#241823',3)+
+  outline('M13 10L35 15V59L13 54Z','sun','#593022',2)+circle(28,36,3,'snow')+
+  outline('M34 25H46V14L62 32L46 49V39H34Z','snow','#29202a',2.5));
 detailed('map',outline('M4 11L22 5L41 13L60 6V53L42 59L22 52L4 57Z','star','#6b3319',2.2)+
   path('M20 6L42 14V57L20 51Z','de863c')+path('M6 20L20 13L42 22L58 15V43L42 51L20 42L6 49Z','9bd13c')+
   line('M8 42L21 28L31 36L43 26','#fff4c6',5)+outline('M42 37C38 31 29 23 29 14A13 13 0 0 1 55 14C55 24 47 31 42 37','cherry','#762217',2.2)+circle(42,14,5,'#fffad6'));

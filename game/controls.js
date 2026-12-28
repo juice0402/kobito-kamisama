@@ -40,6 +40,7 @@ export function feet(player) {
 
 export function mountPlacement(S, views, player, getSim, commit, toast, reason) {
   const aim = $('aim'), hint = $('hint'), field = $('stage');
+  const inField=(x,y)=>x>=10 && x<=innerWidth-10 && y>$('statusBar').getBoundingClientRect().bottom && y<=innerHeight-10;
   let pressing = null, drag;
   function cancel() {
     drag = null; pressing = null; aim.hidden = hint.hidden = true;
@@ -68,9 +69,8 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
   function preview(e) {
     const x = e.clientX, y = e.clientY, sim = getSim();
     const hit = document.elementFromPoint(x, y);
-    const off = x < 10 || x > innerWidth-10 || y < 10 || y > innerHeight-10;
     let p;
-    if (!off && field.contains(hit) && y > $('waveNote').getBoundingClientRect().bottom) {
+    if (inField(x,y) && field.contains(hit)) {
       // 全体図で重なった隊長も、札を外して個別の印から指定できる。
       if(drag.card<0) {
         const mark=S.labels?.find(m=>Math.abs(m.x-x)<=13 && Math.abs(m.y-y)<=12);
@@ -93,7 +93,7 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
   }
   field.onpointerdown = e => {
     if(S.playing && S.view==='kobito' && S.ask!=null && e.button===0) {
-      if(e.clientX<10||e.clientX>innerWidth-10||e.clientY<105)return;
+      if(!inField(e.clientX,e.clientY))return;
       const p=views.ground(e.clientX,e.clientY);
       if(p && getSim().economy.ask(S.ask,...S.world.toTile(p.x,p.z)))S.ask=null;
       else toast(t('pinSea'));

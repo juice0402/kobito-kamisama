@@ -59,7 +59,7 @@ export function createViews(stage, el, TUNE) {
       overview(w,h,top,bot);
       shadow(0, 0, Math.max(V.map.W, V.map.H) / 2 + 8, 4);
     } else {
-      // 横長のタブレットは左右も使える。地上を少し下へ寄せ、工房の屋根を波の札から離す。
+      // 横長のタブレットは左右も使える。上は拠点HPの一列、下はスティックを避ける。
       const stickTop = (h < 540 ? 18 : 88) + 2*r;
       const reserve = w > h && h >= 680 ? 2*r : stickTop;
       C.setAngles(0, TUNE.kobitoEl);

@@ -108,19 +108,21 @@ function hud() {
   const blocked=local?sim.arsenal.canDrop(...at):'';
   const trapBlocked=local?sim.arsenal.canTrap(r.trapSlot,...at):'';
   roles.pin(sim,views);
-  const sig = [r.active,r.trapSlot,Math.ceil(r.trapCd[0]),Math.ceil(r.trapCd[1]),trapBlocked,r.pets,r.coins,r.perks,r.bless,r.alert,r.faith,r.choice,Math.ceil(r.lock),
-    Math.ceil(r.move),Math.ceil(r.miracle),sim.economy.home(),r.pouch,s.res,S.view,S.page,S.ask,S.from?.x,
-    sim.arsenal.count(),sim.arsenal.limit(),...s.trip.hand,...s.trip.route,s.trip.hero,s.trip.life,s.trip.ranks[0],Math.ceil(s.trip.down),Math.ceil(s.trip.ice),s.res[2],blocked,s.cores,s.bv.st,...s.deposits,s.hp, s.res[0], s.res[1], s.wave, Math.ceil(s.left), s.phase,near,vein?.node,vein && !r.stock[vein.node], TUNE.turretCost, host(), S.solo].join();
+  const sig = [r.active,r.trapSlot,Math.ceil(r.trapCd[0]),Math.ceil(r.trapCd[1]),trapBlocked,r.pets,r.coins,r.perks,r.bless,
+    r.faith,r.choice,Math.ceil(r.lock),Math.ceil(r.ask),Math.ceil(r.move),Math.ceil(r.miracle),sim.economy.home(),
+    s.res,S.view,S.page,S.ask,S.from?.x,sim.arsenal.count(),sim.arsenal.limit(),...s.trip.hand,s.trip.hero,
+    Math.ceil(s.trip.down),Math.ceil(s.trip.ice),blocked,s.cores,...s.deposits,s.hp,TUNE.homeHp,s.phase,
+    near,vein?.node,vein && !r.stock[vein.node],TUNE.turretCost,host(),S.solo].join();
   if (sig === hudSig) return; hudSig = sig;
   ui.hand(pageCards(s.trip.hand,S.page),S);
   kobito.equip(r.pets);
   kobito.model.userData.hero(s.trip.hero);
   if (S.cores !== s.cores) {
-    S.cores = s.cores; ui.view(S);
+    S.cores = s.cores;
     if(s.cores) ui.toast(t('areaClear').replace('{area}',t(sim.regions[s.trip.route[s.cores-1]])));
   }
-  ui.hud({ trip:s.trip, maxLife:sim.trip.maxLife(),
-    region:sim.regions[s.trip.route[Math.min(3,s.cores)]], blocked, haul:s.bv.st, deposits:s.deposits, hp: s.hp, hpMax: TUNE.homeHp, wood: s.res[0], iron: s.res[1], wave: s.wave, waves: sim.waves.length, next: sim.waves[s.wave], left: s.left, phase: s.phase, near, cost: TUNE.turretCost, host: S.solo || pair.isHost() });
+  ui.hud({trip:s.trip,deposits:s.deposits,hp:s.hp,hpMax:TUNE.homeHp,wood:s.res[0],iron:s.res[1],
+    phase:s.phase,near,host:S.solo || pair.isHost()});
   roles.update(sim,blocked,vein,trapBlocked);
 }
 
@@ -232,14 +234,6 @@ function frame(now) {
     }
     else sim.mirror(dt);
     if (sim.s.trip.down) stick.reset();
-    if (sim.s.wave !== st.wave) {
-      if (sim.s.wave > (st.wave ?? 0)) {
-        const wave = sim.waves[sim.s.wave - 1];
-        const label = wave.boss ? t('escort').replace('{team}', t(wave.team)) : t(wave.team);
-        ui.toast(t('waveCome').replace('{n}', sim.s.wave).replace('{team}', label));
-      }
-      st.wave = sim.s.wave;
-    }
     bv.busy=bv.id===0 && b.st>0;
     if(bv.busy){bv.x=b.x;bv.y=b.y;bv.face=b.f;}
   }
