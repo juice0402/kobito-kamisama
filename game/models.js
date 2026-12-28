@@ -12,6 +12,13 @@ export function makePenguin(parent) {
   bx(body, .12, .07, .1, 0, .79, .25, ORANGE);
   bx(body, .5, .12, .46, 0, 1.03, 0, HELMET, null, true); bx(body, .5, .05, .12, 0, .98, .26, HELMET);
   bx(body, .36, .34, .14, 0, .46, -.29, 0xe07b2a);
+  // 帽子のリブとヘッドライト、リュックのふたと留め具
+  bx(body,.36,.07,.38,0,1.12,0,0xffd550);
+  bx(body,.09,.04,.42,0,1.17,0,0xffe397);
+  bx(body,.16,.14,.06,0,1.07,.25,0x65492c);
+  bx(body,.1,.09,.05,0,1.07,.3,0xfff6bc);
+  bx(body,.4,.1,.19,0,.6,-.3,0xb95026);
+  bx(body,.1,.09,.04,0,.54,-.41,HELMET);
   const wl = bx(body, .08, .36, .26, -.29, .44, 0, NAVY), wr = bx(body, .08, .36, .26, .29, .44, 0, NAVY);
   const fl = bx(g, .16, .07, .22, -.12, .035, .06, ORANGE), fr = bx(g, .16, .07, .22, .12, .035, .06, ORANGE);
   parent.add(g);

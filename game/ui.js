@@ -1,12 +1,12 @@
-// 画面の わく（タイトル・上の 数・神さまの カード・こびとの ボタン）。中身の しくみは まだ 空（わくだけ）
+import { paintIcons } from './icons.js';
 import { applyText, t } from './data/text.js';
-import { RULE } from './data/tune.js';
+import { RULE, TUNE } from './data/tune.js';
 
 const $ = id => document.getElementById(id);
 
 export function mountUi(h) {
   const app = $('app'), toastEl = $('toast'); let toastT = 0;
-  applyText();
+  applyText(); paintIcons();
 
   const press = (el, fn) => el.addEventListener('click', e => { e.preventDefault(); fn(e); });
   const U = {};
@@ -22,25 +22,57 @@ export function mountUi(h) {
   U.home = () => app.classList.add('title');
   document.querySelectorAll('#cards .card').forEach((c, i) => press(c, () => h.onCard(i)));
   press($('endRetry'), () => h.onRetry());
-  // 掘る：押して いる 間 ずっと（連打でも 同じ 速さ）
-  const dig = $('actDig'); U.digging = false;
-  const digOff = () => { U.digging = false; dig.classList.remove('hold'); };
-  dig.addEventListener('pointerdown', e => { e.preventDefault(); U.digging = true; dig.classList.add('hold'); h.onDig(); });
-  for (const k of ['pointerup', 'pointercancel', 'pointerleave']) dig.addEventListener(k, digOff);
-  window.addEventListener('blur', digOff); document.addEventListener('visibilitychange', digOff);
-
+  // 第2の指では click が発生しない。離した場所まで確認して1回だけ切り替える。
+  const order = $('order');
+  let pointer = null;
+  order.onpointerdown = e => {
+    if (pointer !== null || e.button !== 0) return;
+    pointer = e.pointerId; order.setPointerCapture(pointer);
+  };
+  order.onpointerup = e => {
+    if (pointer !== e.pointerId) return;
+    pointer = null;
+    if (order.contains(document.elementFromPoint(e.clientX,e.clientY))) h.onOrder();
+  };
+  order.onpointercancel = order.onlostpointercapture = e => {
+    if (pointer === e.pointerId) pointer = null;
+  };
+  order.onclick = e => { if (e.detail === 0) h.onOrder(); };
+  const cards = [...document.querySelectorAll('#cards .card')];
+  for (const i of [1,4]) {
+    cards[i].disabled = true;
+    cards[i].querySelector('small').textContent = t('unavailable');
+  }
+  let delivered;
+  U.reset = () => { delivered = null; };
   // 世界の 数（体力・資源・波）。o＝{ hp, hpMax, wood, iron, wave, waves, left, phase, near, cost, host }
   let endOn = -1;
   U.hud = o => {
     $('hpFill').style.width = Math.max(0, o.hp / o.hpMax * 100) + '%';
-    $('nWood').textContent = o.wood; $('nIron').textContent = o.iron; $('cost0').textContent = o.cost;
+    $('nWood').textContent = o.wood; $('nIron').textContent = o.iron; $('mining').hidden = !o.near;
+    for (const [i, cost, have, name] of [[0,o.cost,o.iron,'iron'],[2,TUNE.trapCost,o.wood,'wood'],[3,TUNE.boltCost,o.wood,'wood']]) {
+      const price = t(name)+cost+(have < cost ? t('short') : '');
+      cards[i].querySelector('small').textContent = price;
+      cards[i].classList.toggle('poor',have < cost);
+      if (!i) { $('price').textContent = price; $('place').classList.toggle('poor',have < cost); }
+    }
+    $('haul').textContent = t('haul'+o.haul);
+    $('mode').textContent = t(o.guard ? 'guard' : 'follow');
+    $('command').textContent = t(o.guard ? 'here' : 'hold');
+    $('order').setAttribute('aria-pressed',!!o.guard);
+    ['nWood','nIron'].forEach((id,i) => {
+      if (delivered && delivered[i] < o.deposits[i]) {
+        const el = $(id).parentElement;
+        el.classList.remove('delivered'); void el.offsetWidth; el.classList.add('delivered');
+      }
+    });
+    delivered = [...o.deposits];
     $('wHp').textContent = t('homeHp').replace('{n}', o.hp);
     $('wWave').textContent = t('wave').replace('{n}', o.wave).replace('{m}', o.waves);
     $('wNext').textContent = o.wave >= o.waves ? t('waveLast') : t('waveNext').replace('{s}', Math.ceil(o.left));
-    dig.classList.toggle('ready', o.near); document.querySelector('#cards .card').classList.toggle('poor', o.iron < o.cost);
     if (o.phase !== endOn) {
       endOn = o.phase; $('endBox').hidden = !o.phase;
-      if (o.phase) { $('endH').textContent = t(o.phase === 2 ? 'win' : 'lose'); $('endP').textContent = t(o.host ? (o.phase === 2 ? 'winSub' : 'loseSub') : 'endWait'); $('endRetry').hidden = !o.host; digOff(); }
+      if (o.phase) { $('endH').textContent = t(o.phase === 2 ? 'win' : 'lose'); $('endP').textContent = t(o.host ? (o.phase === 2 ? 'winSub' : 'loseSub') : 'endWait'); $('endRetry').hidden = !o.host; }
     }
   };
 

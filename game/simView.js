@@ -4,26 +4,43 @@ import { T, bx } from '../engine/core.js';
 
 const RES_COL = [0xb9793a, 0x9aa7b8, 0xffc93a, 0x7fe3ff];   // 木材・鉄・金・水晶（山と 荷物の 色）
 
-function makeEnemy(parent) {   // 敵（仮の 形：むらさきの おばけ。種類は これから）
+function makeEnemy(parent, e, region) {
+  const boss = e.kind === 2, quick = e.kind === 1;
+  const color = boss ? {lava:0xd64f28,ice:0x558ee1,jungle:0x448a45,ruins:0x8746bc}[region] : quick ? 0xeb6330 : 0x7a4bd6;
   const g = new T.Group(), body = new T.Group(); g.add(body);
-  bx(body, .56, .5, .56, 0, .36, 0, 0x7a4bd6, null, true); bx(body, .44, .2, .44, 0, .68, 0, 0x8d5ff0, null, true);
+  bx(body, .56, .5, .56, 0, .36, 0, color, null, true); bx(body, .44, .2, .44, 0, .68, 0, quick ? 0xffb134 : color, null, true);
   bx(body, .1, .12, .04, -.12, .46, .29, 0xffffff); bx(body, .1, .12, .04, .12, .46, .29, 0xffffff);
   bx(body, .05, .06, .03, -.12, .44, .31, 0x1a1a22); bx(body, .05, .06, .03, .12, .44, .31, 0x1a1a22);
+  if (boss) {
+    for (const side of [-1,1]) {
+      bx(body,.24,.42,.34,side*.37,.36,0,color);
+      bx(body,.14,.3,.14,side*.2,.82,0,0xffc33a);
+    }
+    bx(body,.24,.18,.1,0,.24,.3,0x86efff);
+  }
+  if (quick) bx(body,.14,.24,.36,0,.78,-.13,0xffdc55);
+  const stun = bx(g,.44,.12,.44,0,.93,0,0x6cfaff);
   const bar = bx(g, .6, .07, .07, 0, 1.05, 0, 0xff5a6a, { emissive: 0xff2a3a, emissiveIntensity: .5 });
-  g.userData = { body, bar, t: Math.random() * 6, hit: 0 };
+  g.userData = { body, bar, stun, t: Math.random() * 6, hit: 0 };
   parent.add(g); return g;
 }
 function makeTurret(parent) {
   const g = new T.Group(), head = new T.Group(); head.position.y = .62; g.add(head);
   bx(g, .7, .22, .7, 0, .11, 0, 0x5a6478, null, true); bx(g, .44, .34, .44, 0, .39, 0, 0x7c88a0, null, true);
   bx(head, .46, .3, .46, 0, .12, 0, 0x2fb7c9, null, true); bx(head, .16, .16, .56, 0, .14, .42, 0x248e9c, null, true); bx(head, .2, .2, .1, 0, .14, .72, 0x1a2a3a);
+  bx(g,.58,.08,.58,0,.55,0,0xffad27);
+  bx(head,.2,.08,.26,0,.31,-.03,0x91f7ff);
+  bx(head,.22,.21,.09,0,.14,.63,0xffad27);
   g.userData = { head, grow: 0 };
   parent.add(g); return g;
 }
 
 export function createSimView(scene, getWorld) {
   const root = new T.Group(); scene.add(root);
-  const enemies = new Map(); let turrets = [], piles = [], rays = [], puffs = [];
+  const enemies = new Map(), traps = [], route = [];
+  // 進路は地面に沿わせ、直近の攻撃だけ赤く点滅
+  for (let i=0;i<10;i++) route.push(bx(root,.48,.05,.48,0,.06,0,0xff9221));
+  const danger = bx(root,1.6,.06,1.6,0,.11,0,0xff3d46); let turrets = [], piles = [], rays = [], puffs = [];
   const cargo = new T.Group(); root.add(cargo);
   const cargoBox = [0, 1, 2].map(i => bx(cargo, .24, .2, .24, 0, .68 + i * .2, -.06, 0xffffff, null, true));
   const rayMat = new T.MeshBasicMaterial({ color: 0xfff2a0, transparent: true, opacity: .95, depthWrite: false });
@@ -33,11 +50,19 @@ export function createSimView(scene, getWorld) {
   const V = {};
   V.reset = sim => {
     for (const g of [...enemies.values(), ...turrets, ...piles, ...rays.map(r => r.m), ...puffs.map(p => p.m)]) root.remove(g);
+    for (const p of puffs) p.m.material.dispose();
     enemies.clear(); turrets = []; rays = []; puffs = [];
     // 資源の 山：場所ごとに 箱を ならべて おく（数だけ 見せる）
     piles = sim.resNodes.map((n, k) => {
       const g = new T.Group(), c = RES_COL[['wood', 'iron', 'gold', 'crystal'].indexOf(n.res)]; at(g, n.x, n.y);
-      for (let i = 0; i < 9; i++) bx(g, .3, .24, .3, (i % 3 - 1) * .34, .12 + Math.floor(i / 3) * .25, (i % 2) * .18 - .09, c, null, true).visible = false;
+      for (let i = 0; i < 9; i++) {
+        const item = new T.Group(); g.add(item);
+        item.position.set((i%3-1)*.48,.12+Math.floor(i/3)*.25,(i%2)*.18-.09);
+        bx(item,.42,.21,.24,0,0,0,c,null,true);
+        if (n.res==='wood') bx(item,.04,.18,.2,-.21,0,0,0xffd597);
+        if (n.res==='iron') bx(item,.34,.04,.2,0,.12,0,0xe0efff);
+        item.visible=false;
+      }
       root.add(g); return g;
     });
     cargo.visible = false;
@@ -52,7 +77,7 @@ export function createSimView(scene, getWorld) {
   }
 
   // sim＝世界・dt・beaver＝ビーバーの 模型（荷物を のせる）
-  V.draw = (sim, dt, beaver) => {
+  V.draw = (sim, dt, beaver, overview) => {
     const s = sim.s;
     // できごと（1回だけ 見せる）
     for (const e of s.ev) {
@@ -63,10 +88,30 @@ export function createSimView(scene, getWorld) {
       else if (e.k === 'hurt') puff(e.x, e.y, 0xff4a5a, 12);
       else if (e.k === 'build') puff(e.x, e.y, 0x7fe3ff, 10);
     }
+    while (traps.length > s.traps.length) root.remove(traps.pop());
+    s.traps.forEach((t,i) => {
+      if (!traps[i]) {
+        const g = new T.Group(); root.add(g); traps.push(g);
+        bx(g,.84,.12,.84,0,.06,0,0x58677e);
+        bx(g,.44,.21,.44,0,.2,0,0x9aa7b8);
+        bx(g,.8,.12,.8,0,.36,0,0xffad27);
+      }
+      at(traps[i],t.x,t.y);
+    });
+    const lane = sim.enemyRoad + Math.min(3,s.cores);
+    route.forEach((dot,i) => {
+      dot.visible = !s.phase;
+      at(dot,...sim.at(lane,6+i*3-(s.t*2)%3));
+    });
+    const close = s.enemies.find(e=>e.p<8);
+    danger.visible = !!close && s.t%1<.65;
+    if (close) at(danger,...sim.at(close.r,4));
     // 敵
     const seen = new Set();
     for (const e of s.enemies) {
-      let g = enemies.get(e.id); if (!g) { g = makeEnemy(root); g.userData.hp = e.hp; enemies.set(e.id, g); }
+      let g = enemies.get(e.id); if (!g) { g = makeEnemy(root,e,sim.regions[e.r-sim.enemyRoad]); g.userData.hp = e.hp; enemies.set(e.id, g); }
+      g.scale.setScalar((e.kind === 2 ? 2.55 : e.kind === 1 ? .93 : 1.14) * (overview ? 1.65 : 1));
+      g.userData.stun.visible = e.freeze > 0;
       seen.add(e.id); const u = g.userData; u.t += dt;
       if (e.hp < u.hp) u.hit = .18; u.hp = e.hp; u.hit = Math.max(0, u.hit - dt);
       const [nx, ny] = sim.at(e.r, Math.max(0, e.p - .6)); at(g, e.x, e.y);
@@ -80,7 +125,7 @@ export function createSimView(scene, getWorld) {
     s.turrets.forEach((t, i) => {
       const g = turrets[i] || (turrets[i] = makeTurret(root)), u = g.userData;
       at(g, t.x, t.y); u.head.rotation.y = t.a;
-      u.grow = Math.min(1, u.grow + dt * 5); g.scale.setScalar(.4 + u.grow * .75);
+      u.grow = Math.min(1, u.grow + dt * 5); g.scale.setScalar((.4 + u.grow * .75)*(overview ? 1.55 : 1));
     });
     // 弾の 光（砲台 → 敵）
     for (const h of s.shots) {

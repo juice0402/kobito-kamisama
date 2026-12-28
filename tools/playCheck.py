@@ -13,6 +13,76 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+async def gestures(pg,ok):
+    session = await pg.context.new_cdp_session(pg)
+    await session.send('Emulation.setTouchEmulationEnabled', {'enabled':True,'maxTouchPoints':3})
+    async def dispatch(kind,*points):
+        await session.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=list(points)))
+    async def center(selector,i):
+        b = await pg.locator(selector).bounding_box()
+        return dict(x=b['x']+b['width']/2,y=b['y']+b['height']/2,id=i)
+    stick = await center('#stick',1)
+    stick['x'] += 44
+    place = await center('#place',2)
+    order = await center('#order',2)
+    await pg.evaluate('__k.sim.s.res[1]=6')
+    await dispatch('Start',stick)
+    await dispatch('Start',stick,place)
+    ok(await pg.is_visible('#aim'),'設置予告がない')
+    await dispatch('End',place)
+    ok(await pg.evaluate('__k.stick.vec().m>.5 && __k.sim.s.turrets.length===1'),'移動中のタップ設置')
+    await dispatch('Start',stick,order)
+    await dispatch('End',order)
+    ok(await pg.evaluate('!!__k.sim.s.guard && __k.stick.vec().m>.5'),'移動中の防衛')
+    await dispatch('End')
+    await pg.click('#order')
+    ok(await pg.evaluate('!__k.sim.s.guard && !__k.stick.vec().m'),'追従へ復帰')
+    await dispatch('Start',place)
+    await dispatch('Move',dict(x=3,y=310,id=2))
+    await dispatch('End')
+    ok(await pg.evaluate('__k.sim.s.turrets.length===1 && aim.hidden'),'端で取り消せない')
+    await dispatch('Start',place)
+    await dispatch('Cancel')
+    ok(await pg.evaluate('__k.sim.s.res[1]===4 && aim.hidden'),'中断で消費した')
+    await pg.evaluate("() => {__k.kobito.reset(); __k.step(1)}")
+    pt = await pg.evaluate('''() => {
+      const k=__k;
+      for (const dx of [3,-3,2,-2]) {
+        const a=k.kobito.x+dx,b=k.kobito.y+2;
+        if (k.sim.canBuild(a,b)) continue;
+        const [x,z]=k.S.world.toWorld(a,b);
+        return k.views.C.project({x,y:0,z});
+      }
+    }''')
+    await dispatch('Start',place)
+    await dispatch('Move',dict(x=pt[0],y=pt[1],id=2))
+    await dispatch('End')
+    ok(await pg.evaluate('__k.sim.s.turrets.length===2 && __k.sim.s.res[1]===2'),'ドラッグ設置')
+    await pg.evaluate('__k.newWorld(7)')
+
+
+async def layouts(pg,ok):
+    for w,h in [(320,480),(320,568),(390,844),(768,1024),(1024,768)]:
+        await pg.set_viewport_size(dict(width=w,height=h))
+        await pg.evaluate("() => {__k.setView('kobito'); __k.kobito.reset()}")
+        result = await pg.evaluate("""() => {
+          const r = e => e.getBoundingClientRect(), s=r(stick), a=r(place), b=r(order);
+          return [innerHeight-s.top-s.height/2, s.width, a.left>=8 && b.right<=innerWidth-8 &&
+            s.left>=a.right-1 && s.right<=b.left+1, a.width>=44 && b.width>=44];
+        }""")
+        rad = min(88, int(h*.15+.5)) if h<540 else 88
+        ok(result == [(18 if h<540 else 88)+rad,2*rad,True,True],f'{w}x{h} 操作位置 {result}')
+        await pg.evaluate("__k.setView('kami')")
+        ok(await pg.evaluate("""() => {
+          const top=waveNote.getBoundingClientRect().bottom, bottom=cards.getBoundingClientRect().top;
+          return [...cards.children].every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1)
+            && __k.S.map.nodes.filter(n=>n.kind==='boss').every(n=>{
+              const [x,z]=__k.S.world.toWorld(n.x,n.y), [u,v]=__k.views.C.project({x,y:0,z});
+              return u>10 && u<innerWidth-10 && v>top+8 && v<bottom-8;
+            });
+        }"""), f'{w}x{h} 四隅かカードが隠れる')
+
+
 async def main():
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -29,6 +99,7 @@ async def main():
         ok(await pg.is_visible('#title'), 'タイトルが 出ない')
         await pg.click('#btnSolo')
         ok(await pg.is_visible('#stick') and await pg.is_visible('#acts') and not await pg.is_visible('#cards'), 'こびとの 画面の わくが 出ない')
+        await gestures(pg,ok)
         # 8方向に 歩く：動く・いつも 陸の 上（まうえは すぐ ホームの 建物に 当たって 止まる）
         for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)]:
             r = await pg.evaluate('''([dx, dy]) => { const k = window.__k; k.kobito.reset(); const x0 = k.kobito.x, y0 = k.kobito.y;
@@ -40,7 +111,8 @@ async def main():
         ok(await pg.is_visible('#cards') and await pg.is_visible('#backBtn') and await pg.is_visible('#slowNote'), '全体図が 開かない')
         await pg.mouse.click(195, 420)
         ok(await pg.evaluate('window.__k && document.querySelector("#app").classList.contains("v-kami")'), '神さまの 視点で ない')
-        await pg.click('#cards .card:nth-child(2)'); ok(await pg.evaluate('window.__k.S.card') == 1, 'カードを えらべない')
+        ok(await pg.is_disabled('#cards .card:nth-child(2)'), '準備中のカードが押せる')
+        await pg.click('#cards .card:nth-child(3)'); ok(await pg.evaluate('window.__k.S.card') == 2, 'ばね罠を選べない')
         await pg.click('#backBtn'); ok(await pg.is_visible('#stick'), 'こびとの 画面に もどれない')
         # 神さまの 画面：陸を タップ → ピン・海を タップ → 出ない
         await pg.goto(base + '?scene=kami&seed=7&dev=1'); await pg.wait_for_function('window.__boot')
@@ -49,19 +121,24 @@ async def main():
         ok(await pg.evaluate('window.__k.pin.visible'), '陸を タップしても ピンが 出ない')
         await pg.evaluate('window.__k.pin.visible = false'); await pg.mouse.click(6, 420); await pg.wait_for_timeout(200)
         ok(not await pg.evaluate('window.__k.pin.visible'), '海を タップして ピンが 出た')
-        # 中身：掘る（ボタンを 押して いる 間）→ 山 → ビーバーが 運ぶ → 鉄が ふえる
+        # 中身：自動採掘→ 山 → ビーバーが 運ぶ → 鉄が ふえる
         await pg.goto(base + '?scene=solo&seed=7&dev=1'); await pg.wait_for_function('window.__boot')
         await pg.evaluate('(() => { const k = window.__k, v = k.sim.veins.find(v => v.res === 1); k.kobito.x = v.x + .9; k.kobito.y = v.y; })()')
-        await pg.wait_for_timeout(150); ok(await pg.evaluate('document.querySelector("#actDig").classList.contains("ready")'), '岩の そばで「掘る」が 光らない')
-        bx = await pg.locator('#actDig').bounding_box(); await pg.mouse.move(bx['x'] + 30, bx['y'] + 30); await pg.mouse.down()
+        await pg.wait_for_selector('#mining')
+        ok(not await pg.query_selector('#actDig'), '手動採掘が残っている')
         try: await pg.wait_for_function('(() => { const s = window.__k.sim.s; return s.piles[1] + s.bv.carry + s.res[1] >= 2; })()', timeout=15000)
         except Exception: pass
-        await pg.mouse.up()
+        await pg.evaluate('__k.kobito.reset()')
+        await pg.wait_for_selector('#mining',state='hidden')
+        hits = await pg.evaluate('__k.sim.veins.map(v=>v.hits)')
+        await pg.wait_for_timeout(600)
+        ok(hits == await pg.evaluate('__k.sim.veins.map(v=>v.hits)'), '離れても掘り続けた')
         ok(await pg.evaluate('(() => { const s = window.__k.sim.s; return s.piles[1] + s.bv.carry + s.res[1]; })()') >= 1, '掘っても 鉄が 出ない')
         await pg.evaluate('(() => { const k = window.__k, c = { kx: k.kobito.x, ky: k.kobito.y, bx: k.kobito.x, by: k.kobito.y }; for (let i = 0; i < 600; i++) k.sim.step(.05, c); })()')
         try: await pg.wait_for_function('+document.querySelector("#nIron").textContent >= 1', timeout=8000)   # 数は 次の こまで 変わる（おそい 機械でも 待つ）
         except Exception: pass
         ok(await pg.evaluate('window.__k.sim.s.res[1]') >= 1 and int(await pg.inner_text('#nIron')) >= 1, 'ビーバーが 運んでも 鉄の 数が ふえない')
+        ok(await pg.evaluate('nIron.parentElement.classList.contains("delivered") && !nWood.parentElement.classList.contains("delivered")'), '納品の印が違う')
         # 砲台：全体図で カードを えらんで 道の そばを タップ → 建つ・鉄が へる。鉄が ないと 建たない
         await pg.evaluate('window.__k.sim.s.res[1] = 2'); await pg.click('#mapBtn'); await pg.click('#cards .card:nth-child(1)')
         pt = await pg.evaluate('(() => { const k = window.__k, r = k.S.map.roads[k.sim.enemyRoad].pts[10], [X, Z] = k.S.world.toWorld(r[0] + 1.7, r[1]); return k.views.C.project({ x: X, y: 0, z: Z }); })()')
@@ -83,6 +160,7 @@ async def main():
         try: await pg.wait_for_selector('#endBox', state='hidden', timeout=8000)
         except Exception: pass
         ok(not await pg.is_visible('#endBox') and await pg.evaluate('window.__k.sim.s.phase') == 0 and await pg.evaluate('window.__k.simView.count().turrets') == 0, '「もう一度」で 新しく ならない')
+        await layouts(pg,ok)
         await pg.close(); await b.close()
     srv.shutdown()
     for e in errs[:8]: bad.append('ページの エラー：' + e)

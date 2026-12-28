@@ -15,8 +15,8 @@
   <!-- 上：神さま＝攻略数・木材・鉄／こびと＝ハートと攻略数 -->
   <div id="topKami" class="top">
     <span class="chip"><svg viewBox="0 0 24 24" class="ic gem"><path d="M12 2 21 10 12 22 3 10z"/></svg><b class="nCore">0/4</b></span>
-    <span class="chip"><svg viewBox="0 0 24 24" class="ic wood"><rect x="3" y="8" width="18" height="9" rx="4.5"/><circle cx="17" cy="12.5" r="2.6" fill="#f4cf9a"/></svg><b id="nWood">0</b></span>
-    <span class="chip"><svg viewBox="0 0 24 24" class="ic iron"><path d="M6 8h12l4 9H2z"/></svg><b id="nIron">0</b></span>
+    <span class="chip"><i data-art="wood"></i><small data-t="wood"></small><b id="nWood">0</b></span>
+    <span class="chip"><i data-art="iron"></i><small data-t="iron"></small><b id="nIron">0</b></span>
   </div>
   <div id="topKobito" class="top">
     <span class="hp"><svg viewBox="0 0 24 24" class="ic heart"><path d="M12 21 3.5 12.4a5 5 0 0 1 7-7.1L12 6.8l1.5-1.5a5 5 0 0 1 7 7.1z"/></svg><span class="bar"><i id="hpFill"></i></span></span>
@@ -29,24 +29,21 @@
   <p id="slowNote" data-t="slow"></p>
   <p id="waveNote" role="status"><span id="wHp"></span><b id="wWave"></b><span id="wNext"></span></p>
 
-  <!-- 下：神さまのカード（5わく・中身はこれから） -->
   <div id="cards">
-    <button type="button" class="card"><small class="cost"><svg viewBox="0 0 24 24" class="ic iron"><path d="M6 8h12l4 9H2z"/></svg><b id="cost0"></b></small><span data-t="card0"></span></button>
-    <button type="button" class="card"><span data-t="card1"></span></button>
-    <button type="button" class="card"><span data-t="card2"></span></button>
-    <button type="button" class="card"><span data-t="card3"></span></button>
-    <button type="button" class="card"><span data-t="card4"></span></button>
+    <button type="button" class="card"><i data-art="tower"></i><span data-t="card0"></span><small></small></button>
+    <button type="button" class="card"><i data-art="belt"></i><span data-t="card1"></span><small></small></button>
+    <button type="button" class="card"><i data-art="spring"></i><span data-t="card2"></span><small></small></button>
+    <button type="button" class="card"><i data-art="bolt"></i><span data-t="card3"></span><small></small></button>
+    <button type="button" class="card"><i data-art="lamp"></i><span data-t="card4"></span><small></small></button>
   </div>
-
-  <!-- 下：こびとのスティック・仲間・ボタン3つ（中身はこれから） -->
   <div id="stick"><i></i></div>
-  <div id="mates"><span class="mate m0"><b data-t="mate0"></b></span><span class="mate m1"><b data-t="mate1"></b></span></div>
+  <div id="mates"><span><i data-art="beaver"></i><b id="haul"></b></span><span><i data-art="turtle"></i><b id="mode"></b></span></div>
   <div id="acts">
-    <button type="button" class="act a0"><span data-t="act0"></span></button>
-    <button type="button" class="act a1" id="actDig"><span data-t="dig"></span></button>
-    <button type="button" class="act a2"><span data-t="act2"></span></button>
+    <button id="place" class="act"><i data-art="tower"></i><b data-t="card0"></b><small id="price"></small></button>
+    <button id="order" class="act"><i data-art="turtle"></i><b id="command"></b></button>
   </div>
-
+  <span id="aim" hidden></span><span id="hint" hidden></span>
+  <span id="mining" hidden data-t="mining"></span>
   <!-- タイトル -->
   <div id="title">
     <h1><span data-t="title"></span><small data-t="kari"></small></h1>

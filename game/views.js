@@ -25,12 +25,15 @@ export function createViews(stage, el, TUNE) {
 
   // view：'kobito' か 'kami'。pos：こびとの 世界の 位置（Vector3）
   V.set = (view, pos) => {
-    V.view = view; const [w, h] = size(), top = px('--top-h'), bot = px('--bot-h');
+    V.view = view; const [w, h] = size();
+    const r = h < 540 ? Math.min(88, Math.round(h * .15)) : 88;
+    el.parentElement.style.setProperty('--r', r + 'px');
+    const top = px('--top-h') + px('--st'), bot = px('--bot-h') + px('--sb');
     if (view === 'kami') {
       C.setAngles(0, TUNE.kamiEl); C.setView(w, h, top, bot); bounds(); C.fit(6);
       shadow(0, 0, Math.max(V.map.W, V.map.H) / 2 + 8, 4);
     } else {
-      C.setAngles(0, TUNE.kobitoEl); C.setView(w, h, top * .5, bot * .7); bounds();
+      C.setAngles(0, TUNE.kobitoEl); C.setView(w, h, top, Math.min(h * .5, (h < 540 ? 18 : 88) + 2*r + px('--sb'))); bounds();
       C.zoomTiles(TUNE.kobitoAcross, TUNE.kobitoAcross); C.follow(pos, 1);
     }
   };

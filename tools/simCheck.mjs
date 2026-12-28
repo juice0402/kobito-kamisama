@@ -37,10 +37,25 @@ for (const seed of [7, 123, 4242]) {
   ok(sim.build(-5, -5) === 'bSea' && sim.build(NaN, 1) === 'bSea', tag + '海に 建てられた');
   ok(sim.build(sim.home.x, sim.home.y + 3) === 'bSite', tag + 'ホームの ひろばに 建てられた');
 
+  const sample = createSim(map,TUNE), copy = createSim(map,TUNE);
+  sample.s.res[0] = 6;
+  const trap = road[14];
+  sample.order(...road[21]);
+  ok(!sample.build(...trap,2) && sample.s.res[0] === 4, tag+'ばねの設置');
+  ok(copy.load(sample.snap()) && copy.s.guard && copy.s.traps.length === 1, tag+'防衛と罠の同期');
+  sample.order(0,0);
+  run(sample,36,()=>k);
+  const foe = sample.s.enemies[0];
+  ok(!sample.build(foe.x,foe.y,3) && foe.freeze && sample.s.res[0] === 1,tag+'雷');
+  ok(copy.load(sample.snap()) && !copy.s.guard && copy.s.enemies[0].freeze === TUNE.stun,tag+'追従と雷の同期');
+  run(sample,43,()=>k);
+  ok(!sample.s.traps.length && sample.build(...trap,4) === 'unavailable',tag+'罠消費・未実装拒否');
   // 4. 砲台を ならべると 勝てる・写しが そろう
-  for (const p of spots) for (const o of [1.7, -1.7]) sim.build(p[0] + o, p[1] + .3);
+  for (const r of map.roads.filter(r=>r.to.startsWith('boss'))) {
+    for (const i of [9,12,15,18,21]) sim.build(...r.pts[i]);
+  }
   const mir = createSim(map, TUNE); let worst = 0, big = 0, shots = 0;
-  run(sim, 400, () => k, () => {
+  run(sim, 700, () => k, () => {
     shots += sim.s.shots.length;
     if (Math.round(sim.s.t * 20) % 5 === 0) {
       const raw = JSON.stringify(sim.snap()); big = Math.max(big, raw.length + 12);
@@ -51,6 +66,8 @@ for (const seed of [7, 123, 4242]) {
   });
   mir.load(JSON.parse(JSON.stringify(sim.snap())));   // おわった あとの 便り
   ok(sim.s.phase === 2, tag + '砲台を ならべても 勝てない（体力 ' + sim.s.hp + '・波 ' + sim.s.wave + '）');
+  console.log(tag,sim.s.t.toFixed(1),'秒',sim.s.cores,'地域');
+  ok(sim.s.cores === 4 && mir.s.cores === 4 && sim.s.t > 540 && sim.s.t < 660,tag+'4地域と時間');
   ok(shots > 20, tag + '砲台が 撃たない');
   ok(mir.s.phase === 2 && mir.s.turrets.length === sim.s.turrets.length && mir.s.hp === sim.s.hp, tag + '写しの 結果が ちがう');
   ok(worst < 1, tag + '写しの 敵が ずれる（' + worst.toFixed(2) + 'マス）');

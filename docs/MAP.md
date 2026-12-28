@@ -14,10 +14,11 @@
 - game/sim.js：**世界の しくみ（計算だけ・three なし）**。createSim(map, TUNE) → sim。sim.s＝いまの ようす（phase 0 あそび中・1 負け・2 勝ち／hp ホームの 体力／wave・left 波／res [木材, 鉄, 金, 水晶]／piles 資源の 山／enemies／turrets／bv ビーバー／shots・ev＝その こまの できごと）
   - 動かす 端末：sim.step(dt, {kx,ky,bx,by})・sim.mine(x,y) 掘る・sim.vein(x,y) そばの 資源・sim.canBuild(x,y)（'' か わけの 名前）・sim.build(x,y) 砲台
   - 写し（神さま役）：sim.load(便り)・sim.mirror(dt)。送る 形は sim.snap()（数字だけ・k:'st'）
-  - いまの 中身（うすく 1周）：資源の そばで 掘る → 山 → ビーバーが 道を 通って ホームへ → 鉄で 砲台 → 敵の 波（四隅の 1つ目の 道から）→ 5波 しのぐと 勝ち（ためし）・ホームの 体力 0 で 負け
+  - 以前の 中身（#3）：資源の そばで 掘る → 山 → ビーバーが 道を 通って ホームへ → 鉄で 砲台 → 敵の 波（四隅の 1つ目の 道から）→ 5波 しのぐと 勝ち（ためし）・ホームの 体力 0 で 負け
 - game/simView.js：sim を 映す（敵・砲台・資源の 山・ビーバーの 荷物・弾の 光・ぽんと 出る 印）。敵と 砲台の 形は ここ（仮）
 - game/models.js：動く物の形（ペンギン・ビーバー・カメ・コアの結晶・神さまのピン）
 - game/views.js：2つのカメラ。set('kobito'|'kami', pos)・follow(pos, dt)・ground(画面の点)。影の範囲もここ
+- game/controls.js：固定スティックと設置（タップで近く・ドラッグで指定・端やボタンに戻して取り消し）。game/icons.js：カードと資源の絵。
 - game/ui.js：画面のわくの出し入れ（#app の class：title・v-kobito・v-kami・r-kami・slow）
 - game/style.css：画面のわく。--top-h・--bot-h はカメラが読む（px の数字だけで書く）
 - game/data/tune.js：**数字の表**（TUNE）と調整パネルの行（TUNE_ROWS）・決まりの数（RULE）
@@ -32,9 +33,15 @@
 - game/pair.js：部屋の画面（作る・コードで入る・QR・役・はじめる・出る前の確かめ）と、ゲームの間のつなぎ（start・stop・mate・resync）。招待は「この住所＋?room=コード」
 - game/data/net.js：通信の数字（NET）。**送る中身を変えたら NET.ver を上げる**（ちがう版どうしは同じ部屋に入れない）
 - game/qr.js：QR を作る計算だけ（world-reroll から写した）
-- 世界の知らせ（link.world）の種類：{ k:'pin', x, y }（神さま → こびと）・{ k:'st', a, e, tw, p, b }＝世界の ようす（こびと役 → 神さま役。動きが ある 間 NET.stHz・ない 間 NET.stIdle 秒に 1回・2000字まで）・{ k:'build', x, y }＝砲台を 頼む（神さま役 → こびと役。こびと役が 確かめて 建てる）。足すときはここに書く
+- 世界の知らせ（link.world）の種類：{ k:'pin', x, y }（神さま → こびと）・{ k:'st', a, e, tw, p, b, g, tr }＝世界の ようす（こびと役 → 神さま役。動きが ある 間 NET.stHz・ない 間 NET.stIdle 秒に 1回・2000字まで）・{ k:'build', x, y, card }＝砲台0・ばね罠2・雷3を頼む（神さま役 → こびと役。こびと役が 確かめて 建てる）。足すときはここに書く
 - server/（kobito-api＝Cloudflare Workers＋Durable Objects）：src/logic.js＝部屋のきまり（計算だけ・席2つ・合鍵で同じ席にもどる・役はいつもちがう・はじめるのはホスト・30分だれもいなければ消す・部屋を作る回数の上限）／src/room.js＝部屋1つ（つなぎは休める形・ping は部屋を起こさずに答える・位置と知らせは読まずに保存せずに通すだけ）／src/index.js＝入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかは試しのページ）／test/＝きまりのテスト
 - 2台でためすページ：https://kobito-api.juice-juice-0402.workers.dev （main に入ると .github/workflows/server.yml が出す。リポジトリの Secrets＝CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID が要る）
+
+## k3 の試作
+- 近づくと自動採掘。納品累計で該当の数を光らせる。カメは追従と定点射撃を切り替える。
+- 3波ずつ四隅から来る。最後の巨人を倒すとその地域のコアが壊れる。巨人がホームに届くと負け。ハートはホームの体力。
+- st の a 末尾は攻略数・木と鉄の納品累計。e は7数ずつ（id・道・進み×10・体力・最大体力・種類・停止秒×10）。g は防衛座標、tr はばね罠の座標列（×10）。いずれも空は []。
+- 砲台は鉄、ばね罠と雷は木材を消費。コンベアと灯台は準備中。
 
 ## 場面を呼ぶ URL
 - ?scene=solo（こびと）・kami（神さま役の画面）・map（ソロの全体図）・なし＝タイトル
@@ -50,6 +57,6 @@
 - .github/workflows/check.yml：PR ごとに 上の4つ
 
 ## まだない物（次の段）
-- 敵の 種類・カメの 仕事・コンベア・ばね・雷・灯台・ボスと コア・貴重資源と 木材の 使い道・ホームの中（罠・装備）・こびとの 攻撃と 体力・セーブ・音・設定の画面（ロゴ＝連絡 B8）
+- コンベア・灯台・貴重資源の 使い道・ホームの中（罠・装備）・こびと自身の 体力・セーブ・音・設定の画面（ロゴ＝連絡 B8）
 - 数字は game/data/tune.js（掘る・運ぶ／砲台／敵の波）。?dev=1 の 調整パネルで ためせる
 - 自動のマージの係（reroll の形を写すのは司令塔と相談）

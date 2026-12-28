@@ -28,18 +28,22 @@ export const TUNE = {
   turretDmg: 1,      // 1発の強さ
   turretGap: 1.6,    // 砲台どうしの間（マス）
   turretMax: 24,     // 置ける数
+  trapCost: 2, trapMax: 12, trapPush: 4, trapRadius: 1.6,
+  boltCost: 3, boltRadius: 3, stun: 3, boltDmg: 4,
+  runnerSpeed: 1.45, bossSpeed: .75, bossHp: 30, bossGrowth: 6,
+  guardCd: 1.2, wavesPerArea: 3,
   // 敵の波とホーム
   homeHp: 10,        // ホームの体力
   firstWave: 35,     // 最初の波までの秒
-  waveGap: 32,       // 波と波の間（秒）
-  waves: 5,          // 波の数（全部しのいだら「ためしクリア」）
+  waveGap: 49,       // 波と波の間（秒）
+  waves: 12,          // 波の数（4地域×3波）
   waveBase: 4,       // 最初の波の敵の数
-  waveAdd: 1,        // 波ごとにふえる数
+  waveAdd: 0,        // 波ごとにふえる数
   spawnGap: 1.3,     // 敵が出る間（秒）
   enemyHp: 3,        // 敵の体力
-  enemyHpAdd: 1,     // 波ごとにふえる体力
+  enemyHpAdd: 0,     // 波ごとにふえる体力
   enemySpeed: .9,    // 敵の速さ（マス／秒）
-  enemyMax: 30,      // 同時にいる敵の上限
+  enemyMax: 24,      // 同時にいる敵の上限
 };
 
 // 調整パネルの行：[名前, ラベル, 最小, 最大, きざみ]
