@@ -67,16 +67,19 @@ export function farm(sim,map,T,setup){
   // 移動・投下・罠で交戦。放置した設備だけでは、復活した相手を攻撃し続けられない。
   let last=hero();
   const engage=(c,p)=>{
-    if(c.toys.length&&distance(p,c)<T.wildReach)c.engaged=s.t+8;
+    // 群れの末尾に着いたとき、バディだけで次の貯金箱まで追い立てない。
+    const reach=sim.first&&c.kind===PIG&&c.cycle===1?Math.min(4.35,T.wildReach):T.wildReach;
+    if(c.toys.length&&distance(p,c)<reach)c.engaged=s.t+8;
   };
   F.action=p=>{
     for(const c of camps)engage(c,p);
     if(f.big)engage(f.big,p);
   };
-  const free=(c,x,y)=>land(map,x,y)&&!c.blocks.some(b=>(x-b.x)**2+(y-b.y)**2<(b.r+.29)**2);
-  const clear=(c,x,y)=>free(c,x,y)||(
-    map.tile[Math.round(y)*map.W+Math.round(x)]===TILE.road&&
-    !c.blocks.some(b=>(x-b.x)**2+(y-b.y)**2<(b.r+.29)**2));
+  const free=(c,x,y,cross=false)=>{
+    const cell=map.tile[Math.round(y)*map.W+Math.round(x)];
+    return (cell===TILE.land||cross&&cell===TILE.road)&&
+      !c.blocks.some(b=>(x-b.x)**2+(y-b.y)**2<(b.r+.29)**2);
+  };
   function spawn(c) {
     c.cycle++;c.back=0;c.engaged=0;c.born=s.t;c.angle+=2.4;
     c.blocks=map.blocks.filter(b=>distance(b,c)<5);
@@ -86,7 +89,7 @@ export function farm(sim,map,T,setup){
       const e={x:c.x+.8*Math.sin(a),y:c.y+.8*Math.cos(a),wild:c.kind,slot:i,
         face:a,freeze:0,slow:0,wait:2,hit:0,hp,max:hp,leaked:0,angle:a,weak:false};
       scout(sim.first,c,e);
-      if(!clear(c,e.x,e.y)){e.x=c.x;e.y=c.y;}
+      if(!free(c,e.x,e.y,true)){e.x=c.x;e.y=c.y;}
       return e;
     });
   }
@@ -142,14 +145,14 @@ export function farm(sim,map,T,setup){
     if(near&&d<3.5&&(k===MOUSE||k===PIG||k===CAT)){
       dx=e.x-p.x;dy=e.y-p.y;speed=k===MOUSE?3.7:3;
     }
-    const route=escape(sim.first,c,e,near,s.t);
+    const route=escape(sim.first,c,e,near,d,s.t);
     if(route)({dx,dy,speed}=route);
     if(e.rush>0){e.rush-=dt;dx=Math.sin(e.face);dy=Math.cos(e.face);speed=6;}
     const len=Math.hypot(dx,dy);
     if(k!==CRAB&&len>.04)e.face=Math.atan2(dx,dy);
     const step=Math.min(1,dt*speed*(e.slow?.42:1)/Math.max(.001,len));
     const x=e.x+dx*step,y=e.y+dy*step;
-    if((x-c.x)**2+(y-c.y)**2<T.wildLeash**2&&(route?clear:free)(c,x,y)){e.x=x;e.y=y;}
+    if((x-c.x)**2+(y-c.y)**2<T.wildLeash**2&&free(c,x,y,route)){e.x=x;e.y=y;}
     else if(e.rush>0||k===MOUSE||k===PIG||k===CAT){
       e.freeze=e.rush>0?1.9:.7;e.rush=0;e.angle+=1.4;
     } else e.angle+=.7;

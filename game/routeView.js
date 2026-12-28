@@ -140,7 +140,10 @@ export function trail(g,screen,ring,S){
           screw(x,y+Math.sin(5*t-6*q),.47+.3*q);
         }
       }
-      if(near(S.map.spawn)<1.6)steps(S.map.spawn,{x:S.map.cx-p.side*5,y:S.map.spawn.y},t,2);
+      if(near(S.map.spawn)<2)for(const i of [0,1]){
+        const [x,y]=screen(S.map.cx-p.side*(3.6+i*.84),S.map.spawn.y+.14*i);
+        screw(x,y,.52);
+      }
     }
   }
   return sim=>{

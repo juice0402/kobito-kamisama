@@ -232,9 +232,15 @@ export function figureView(stage,S,k){
     for(const e of c.toys){
       const x=e.x-cx,z=e.y-cy,id=c.kind
       if(!local(x,z)||(!sky&&c.cold&&id<12))continue
-      if(e.scout===false&&!e.fleeing&&e.hp===e.max)continue
+      if(e.scout===false&&!e.fleeing&&e.hp===e.max){
+        p.at(x,.035,z,0,1,0,.15*sin(3*t))
+        p.add('leaves',b=>{
+          for(let i=-1;i<=1;i++)b.ball(i*.16,.19,0,.21,.57,.22,i?'65a944':'b7d954',[0,0,-i*.53],5)
+        })
+        continue
+      }
       animals++
-      const scale=(id===12?1.68:id>=13?1.3:id===0?.68:id>=6?1.08:.9)*(sky?1.62:1)
+      const scale=(id===12?1.68:id>=13?1.3:e.scout&&!e.fleeing?.83:id===0?.68:id>=6?1.08:.9)*(sky?1.62:1)
       const hit=e.hit||0,flying=id===4||id===14
       p.shade(x,z,.824*scale)
       p.at(x,.07+(flying?.82:.08)+sin(8*t+id)*.076,z,e.face||0,scale,e.tell?-.29:0,
@@ -243,7 +249,7 @@ export function figureView(stage,S,k){
       if(id===4)p.add('rotor',rotor,0,1.19,0,t*19)
       if(!id)p.add('key',key,0,.453,-.398,0,1,0,t*4)
       if(!id&&e.scout&&!e.fleeing){
-        p.add('resiron',b=>resource(b,'iron'),.15,-.02,.73+.11*sin(t*3),t,.54,t*3)
+        p.add('resiron',b=>resource(b,'iron'),-.09,.05,.64+.07*sin(t*3),t,.47,t*3)
       }
     }
   }

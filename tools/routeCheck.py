@@ -38,10 +38,14 @@ async def check_route(pg, base, ok):
             }
             const scout=test(s.farm.camps[0]);
             function go(o) {
-                for(let i=0;i<100;i++){
+                const n=Math.ceil(Math.hypot(o.x-k.x,o.y-k.y)/(.04*3));
+                for(let i=0;i<n;i++){
                     const dx=o.x-k.x,dy=o.y-k.y,d=Math.hypot(dx,dy);
                     if(d<.015)break;
-                    k.step(Math.min(.04,d/3),dx,dy,3);
+                    const dt=Math.min(.04,d/3);
+                    k.step(dt,dx,dy,3);
+                    sim.step(dt,{kx:k.x,ky:k.y,bx:k.x,by:k.y,mates:k.mates});
+                    s.ev.length=s.shots.length=0;
                     views.follow(k.model.position,.04);
                 }
                 views.follow(k.model.position,1);

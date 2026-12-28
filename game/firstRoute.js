@@ -59,11 +59,12 @@ export function scout(path,c,e){
 }
 
 // 追い出されたらネジの方へ短く走って振り返る。逃げ先は最短射程内。
-export function escape(path,c,e,active,time){
+export function escape(path,c,e,active,d,time){
   const mouse=c.kind===MOUSE;
   if(!path||c.cycle!==1||(!mouse&&c.kind!==PIG))return;
-  if(!active&&!e.fleeing){
-    e.face=path.side*(1.48+.4*Math.sin(time*2+e.slot));
+  if(!e.fleeing&&(!active||!mouse&&d>2.6&&e.hp===e.max)){
+    const look=mouse?.95+.48*Math.sin(time*2+e.slot):-1.08+.28*Math.sin(time*1.5);
+    e.face=path.side*look;
     return {dx:0,dy:0,speed:0};
   }
   if(!e.fleeing){

@@ -116,9 +116,14 @@ for(const lane of [0,1,2,3])for(const beaver of [true,false])for(const god of [0
   while(!den.back&&s.t<15)tick(sim,o,true);
   assert(den.back);
   walk(sim,o,p.mouse,true);
+  assert.equal(gap(pig.toys[0],p.piglet),0,'群れに着く前に貯金箱が遠ざかった');
   walk(sim,o,p.second,true);
   assert.equal(sim.arsenal.drop(p.second.x,p.second.y),'');
   walk(sim,o,p.trap,true);
+  if(!pig.back){
+    const toy=pig.toys[0];
+    assert(gap(toy,p.entry)<gap(p.piglet,p.entry)&&gap(toy,pig)<T.wildLeash);
+  }
   if(!pig.back)assert.equal(sim.arsenal.trap(1,p.trap.x,p.trap.y),'');
   walk(sim,o,p.entry,true);
   const v=sim.vein(o.x,o.y);
