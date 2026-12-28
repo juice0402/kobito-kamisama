@@ -20,6 +20,15 @@ export const TEXT = {
     wood: '木材', iron: '鉄', core: '攻略',
     pinSea: 'そこは海だよ',
     slow: '全体図のあいだは 時間が ゆっくり',
+    pMake: '部屋をつくる', pJoin: '入る', pCodeHint: 'コード', pCodeLabel: '部屋のコード', pQr: 'あいてにこの QR かコードを見せてね',
+    pMaking: '部屋をつくっています…', pJoining: '部屋に入っています…', pRetry: 'つなぎ直しています…',
+    pDown: 'いまは部屋を作れません。ソロで遊べます', pNone: 'その部屋は見つからなかったよ', pFull: 'その部屋はもう2人いるよ',
+    pVer: 'あいてと版がちがうみたい。ページを読みこみ直してね', pMany: '部屋を作りすぎたみたい。少し待ってね', pMoved: 'ほかの画面でこの部屋に入ったよ',
+    roleKobito: 'こびと', roleKobitoSub: '地上を走る', roleKami: '神さま', roleKamiSub: '空から見わたす',
+    pYou: 'あなた', pMate: 'あいて', pMateOff: 'あいて（お休み中）',
+    pGo: 'はじめる', pWaitMate: 'あいてを待っています…', pWaitHost: '部屋を作った人が「はじめる」を押すのを待ってね',
+    pLeave: '部屋を出る', pLeaveAsk: '部屋を出る？', pStay: 'やめる', pMateGone: 'あいてを待っています…', pMateLeft: 'あいてが部屋を出たよ', pMateBack: 'あいてがもどったよ',
+    pinHere: 'ピン',
     dev: '調整',
     devView: '視点をかえる',
   },
@@ -35,4 +44,5 @@ export function applyText(root = document) {
   document.documentElement.lang = LANG;
   for (const e of root.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
   for (const e of root.querySelectorAll('[data-t-label]')) e.setAttribute('aria-label', t(e.dataset.tLabel));
+  for (const e of root.querySelectorAll('[data-t-ph]')) e.setAttribute('placeholder', t(e.dataset.tPh));
 }

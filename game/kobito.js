@@ -18,7 +18,7 @@ export function createKobito(scene, getMap, getView) {
   const place = (o, x, y, face) => { const [X, Z] = getView().toWorld(x, y); o.position.set(X, 0, Z); o.rotation.y = face; };
 
   K.reset = () => {
-    const s = getMap().spawn; K.x = s.x; K.y = s.y; K.face = 0; K.moving = 0;
+    const s = getMap().spawn; K.x = s.x; K.y = s.y; K.face = 0; K.moving = 0; K.net = null;
     K.mates.forEach((m, i) => { m.x = s.x + (i ? 1.2 : -1.2); m.y = s.y + .7 + i * .2; m.face = 0; });
     K.draw(0);
   };
@@ -38,6 +38,10 @@ export function createKobito(scene, getMap, getView) {
       let a = Math.atan2(dx, dy) - K.face; a = Math.atan2(Math.sin(a), Math.cos(a)); K.face += a * Math.min(1, dt * 14);
     }
     K.moving += ((go ? 1 : 0) - K.moving) * Math.min(1, dt * 12);
+    mates(dt); K.draw(dt);
+  };
+
+  function mates(dt) {
     let lx = K.x, ly = K.y;
     for (const m of K.mates) {
       const ox = lx - m.x, oy = ly - m.y, d = Math.hypot(ox, oy);
@@ -47,7 +51,19 @@ export function createKobito(scene, getMap, getView) {
       }
       lx = m.x; ly = m.y;
     }
-    K.draw(dt);
+  }
+
+  // 相手の 画面（神さま役）：届いた 位置へ なめらかに 近づける。o＝{ x, y, f 向き, m 歩いて いるか }
+  K.net = null;
+  K.stepRemote = dt => {
+    const o = K.net;
+    if (o) {
+      const d = Math.hypot(o.x - K.x, o.y - K.y), k = d > 6 ? 1 : Math.min(1, dt * 12);   // 遠すぎる ときは すぐ 合わせる
+      K.x += (o.x - K.x) * k; K.y += (o.y - K.y) * k;
+      let a = o.f - K.face; a = Math.atan2(Math.sin(a), Math.cos(a)); K.face += a * Math.min(1, dt * 14);
+      K.moving += ((o.m ? 1 : 0) - K.moving) * Math.min(1, dt * 12);
+    }
+    mates(dt); K.draw(dt);
   };
 
   K.draw = dt => {

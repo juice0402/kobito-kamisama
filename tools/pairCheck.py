@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""ふたりの 点検：手元の サーバー（wrangler dev）に 2つの 画面で つないで、部屋の 流れを 通す。
+作る → コードで 入る → 役を 入れかえる → はじめる（同じ 地図）→ こびとが 歩くと 神さまの 画面でも 動く → 神さまの ピンが こびとの 画面に 出る
+→ 切れても もどれる → 出る。サーバーが ない ときは「いまは部屋を作れません」が 出て ソロで 遊べる。
+使い方:  (cd server && npm ci) のあと  python3 tools/pairCheck.py   → さいごに「ふたりの点検 OK」
+いる物:  Python の playwright（chromium）・server/node_modules の wrangler"""
+import asyncio, os, pathlib, signal, subprocess, sys, time, urllib.request
+from playwright.async_api import async_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PORT = 8798
+BASE = f'http://127.0.0.1:{PORT}'
+ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+bad, errs = [], []
+
+
+def ok(c, msg):
+    if not c: bad.append(msg)
+
+
+async def page(b, url):
+    pg = await b.new_page(viewport={'width': 390, 'height': 844})
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'WebSocket' not in m.text and 'ERR_CONNECTION' not in m.text and '404' not in m.text else None)
+    await pg.goto(url); await pg.wait_for_function('window.__boot'); return pg
+
+
+async def main():
+    subprocess.run(['node', 'tools/public.mjs'], cwd=ROOT / 'server', check=True, stdout=subprocess.DEVNULL)
+    srv = subprocess.Popen(['npx', 'wrangler', 'dev', '--port', str(PORT), '--ip', '127.0.0.1'], cwd=ROOT / 'server', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    stop = lambda: (os.killpg(srv.pid, signal.SIGKILL) if srv.poll() is None else None)   # wrangler の 子（workerd）も いっしょに 止める
+    try:
+        for _ in range(90):
+            try:
+                if urllib.request.urlopen(BASE + '/v1/health', timeout=2).status == 200: break
+            except Exception: time.sleep(1)
+        else:
+            print('NG  手元の サーバーが 立たない'); sys.exit(1)
+        async with async_playwright() as p:
+            b = await p.chromium.launch(args=ARGS)
+            A = await page(b, BASE + '/?dev=1'); await A.click('#btnPair'); await A.click('#pMake')
+            await A.wait_for_function('document.querySelector("#pCodeN").textContent.length === 5')
+            code = await A.text_content('#pCodeN')
+            ok(await A.is_visible('#pQr svg') and await A.is_disabled('#pGo'), '部屋を 作った あとの 画面（QR・はじめるは まだ 押せない）')
+            # ない 部屋・3人目
+            X = await page(b, BASE + '/?dev=1'); await X.click('#btnPair'); await X.fill('#pCode', 'zzzzz'); await X.click('#pJoin')
+            await X.wait_for_function('document.querySelector("#pMsg").classList.contains("bad")'); ok('見つからなかった' in await X.text_content('#pMsg'), 'ない 部屋の ひとこと')
+            # 2人目：招待の 住所（?room=）で 入る
+            B = await page(b, BASE + f'/?dev=1&room={code.lower()}')
+            await B.wait_for_function('!document.querySelector("#pRoom").hidden'); await A.wait_for_function('!document.querySelector("#pGo").disabled')
+            ok(not await A.is_visible('#pInvite'), '相手が 来たら QR を しまう'); ok(not await B.is_visible('#pGo'), 'ゲストに「はじめる」は 出ない')
+            await X.fill('#pCode', code); await X.click('#pJoin'); await X.wait_for_function('document.querySelector("#pMsg").textContent.includes("2人")'); await X.close()
+            role = lambda pg: pg.evaluate('window.__k.pair.role()')
+            ok(await role(A) == 'kobito' and await role(B) == 'kami', 'はじめの 役（作った 人＝こびと）')
+            await B.click('.prole[data-r=kobito]'); await A.wait_for_function('window.__k.pair.role() === "kami"'); await B.wait_for_function('window.__k.pair.role() === "kobito"')
+            await A.click('.prole[data-r=kobito]'); await B.wait_for_function('window.__k.pair.role() === "kami"'); await A.wait_for_function('window.__k.pair.role() === "kobito"')
+            # はじめる：同じ 地図・それぞれの 視点
+            await A.click('#pGo'); await A.wait_for_function('window.__k.S.playing && !window.__k.S.solo'); await B.wait_for_function('window.__k.S.playing && !window.__k.S.solo')
+            sa, sb = await A.evaluate('[__k.S.seed, __k.S.view, __k.S.map.nodes.map(n => n.x + "," + n.y).join()]'), await B.evaluate('[__k.S.seed, __k.S.view, __k.S.map.nodes.map(n => n.x + "," + n.y).join()]')
+            ok(sa[0] == sb[0] and sa[2] == sb[2], '2人の 地図が 同じ'); ok(sa[1] == 'kobito' and sb[1] == 'kami', 'それぞれの 視点')
+            ok(await A.is_visible('#stick') and not await A.is_visible('#mapBtn') and await B.is_visible('#cards') and not await B.is_visible('#backBtn'), 'ふたりの 間の 画面の わく')
+            # こびとが 歩く → 神さまの 画面でも 動く
+            await A.evaluate('window.__k.stick.sim(1, 0.4)'); await A.wait_for_function('Math.hypot(__k.kobito.x - __k.S.map.spawn.x, __k.kobito.y - __k.S.map.spawn.y) > 2'); await A.evaluate('window.__k.stick.sim(null)'); await A.wait_for_timeout(1200)
+            pa, pb = await A.evaluate('[__k.kobito.x, __k.kobito.y]'), await B.evaluate('[__k.kobito.x, __k.kobito.y]')
+            ok(abs(pa[0] - pb[0]) < .15 and abs(pa[1] - pb[1]) < .15, f'こびとの 位置が そろわない {pa} {pb}')
+            ok(await B.evaluate('__k.kobito.net && Math.hypot(__k.kobito.net.x - __k.S.map.spawn.x, __k.kobito.net.y - __k.S.map.spawn.y)') > 1.5, 'こびとが 歩いた ぶんが 届いて いない')
+            # 神さまの ピン → こびとの 画面
+            await B.mouse.click(195, 300); await A.wait_for_function('window.__k.pin.visible')
+            qa, qb = await A.evaluate('__k.S.pin'), await B.evaluate('__k.S.pin'); ok(qa == qb, f'ピンの 場所が そろわない {qa} {qb}')
+            await A.wait_for_function('!document.querySelector("#pinArrow").hidden')   # こびとの 画面に ピンへの 矢印
+            # 切れても もどれる（読みこみ直し＝同じ 席・同じ 地図・ピンと 位置が もどる）
+            await B.reload(); await B.wait_for_function('window.__boot'); await B.wait_for_function('window.__k && window.__k.S.playing && !window.__k.S.solo', timeout=15000)
+            ok(await role(B) == 'kami' and await B.evaluate('__k.S.seed') == sa[0], '読みこみ直しても 同じ 席・同じ 地図')
+            await B.wait_for_function('window.__k.kobito.net', timeout=8000)
+            pb = await B.evaluate('[__k.kobito.net.x, __k.kobito.net.y]'); ok(abs(pa[0] - pb[0]) < .15, 'もどった あと こびとの 位置が 届く')
+            # ホストが 地図を 変える → 2人とも 新しい 地図
+            await A.evaluate('window.__k.pair.restart()'); await B.wait_for_function(f'window.__k.S.seed !== {sa[0]}'); ok(await A.evaluate('__k.S.seed') == await B.evaluate('__k.S.seed'), 'やり直しの 地図が 同じ')
+            # 出る：2回 押す
+            await B.click('#homeBtn'); ok(await B.is_visible('#leaveAsk') and await B.evaluate('!__k.S.solo'), '出る 前の 確かめが 出ない')
+            await B.click('#leaveNo'); ok(not await B.is_visible('#leaveAsk') and await B.evaluate('!__k.S.solo'), '「やめる」で 部屋に のこる')
+            await B.click('#homeBtn'); await B.click('#leaveYes'); await B.wait_for_function('window.__k.S.solo && document.querySelector("#app").classList.contains("title")')
+            await A.wait_for_function('!document.querySelector("#mateBadge").hidden'); ok('待って' in await A.text_content('#mateBadge'), '相手が 出た あとの 札')
+            await A.close(); await B.close(); await b.close()
+        stop(); srv.wait(timeout=15); time.sleep(1)
+        # サーバーが ない とき：ひとことが 出て、ソロで 遊べる
+        async with async_playwright() as p:
+            b = await p.chromium.launch(args=ARGS)
+            import functools, http.server, threading
+            class Q(http.server.SimpleHTTPRequestHandler):
+                def log_message(self, *a): pass
+            st = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=st.serve_forever, daemon=True).start()
+            C = await page(b, f'http://127.0.0.1:{st.server_address[1]}/index.html?dev=1&api=http://127.0.0.1:{PORT}'); await C.click('#btnPair'); await C.click('#pMake')
+            await C.wait_for_function('document.querySelector("#pMsg").classList.contains("bad")', timeout=15000); ok('ソロで遊べます' in await C.text_content('#pMsg'), 'つながらない ときの ひとこと')
+            await C.click('#pLeave'); await C.click('#btnSolo'); ok(await C.evaluate('__k.S.playing && __k.S.solo'), 'つながらなくても ソロで 遊べる')
+            await b.close(); st.shutdown()
+    finally:
+        stop()
+    for e in errs[:8]: bad.append('ページの エラー：' + e)
+    print('\n'.join('NG  ' + x for x in bad) if bad else 'ふたりの点検 OK')
+    sys.exit(1 if bad else 0)
+
+
+asyncio.run(main())

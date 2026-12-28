@@ -51,10 +51,39 @@
     <h1><span data-t="title"></span><small data-t="kari"></small></h1>
     <p data-t="lead"></p>
     <button id="btnSolo" type="button" class="big" data-t="solo"></button>
-    <button id="btnPair" type="button" class="big" disabled><span data-t="pair"></span><small data-t="soon"></small></button>
+    <button id="btnPair" type="button" class="big" data-t="pair"></button>
     <button id="btnPeek" type="button" class="sub" data-t="peek"></button>
     <div class="seed"><span data-t="seed"></span> <b id="seedN"></b><button id="btnRemap" type="button" class="sub" data-t="remap"></button></div>
   </div>
+
+  <!-- ふたりの部屋 -->
+  <div id="pair" hidden>
+    <div class="pbox">
+      <h2 data-t="pair"></h2>
+      <p id="pMsg" role="status"></p>
+      <div id="pHome">
+        <button id="pMake" type="button" class="big" data-t="pMake"></button>
+        <div class="pjoin">
+          <input id="pCode" type="text" inputmode="email" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="8" data-t-ph="pCodeHint" data-t-label="pCodeLabel">
+          <button id="pJoin" type="button" class="sub" data-t="pJoin"></button>
+        </div>
+      </div>
+      <div id="pRoom" hidden>
+        <div class="pcode"><small data-t="pCodeLabel"></small><b id="pCodeN"></b></div>
+        <div id="pInvite"><div id="pQr"></div><small data-t="pQr"></small></div>
+        <div class="proles">
+          <button type="button" class="prole" data-r="kobito"><b data-t="roleKobito"></b><small data-t="roleKobitoSub"></small><i class="who"></i></button>
+          <button type="button" class="prole" data-r="kami"><b data-t="roleKami"></b><small data-t="roleKamiSub"></small><i class="who"></i></button>
+        </div>
+        <button id="pGo" type="button" class="big" data-t="pGo"></button>
+        <p id="pWait"></p>
+      </div>
+      <button id="pLeave" type="button" class="sub"></button>
+    </div>
+  </div>
+  <p id="mateBadge" role="status" hidden></p>
+  <div id="leaveAsk" hidden><p data-t="pLeaveAsk"></p><div><button id="leaveNo" type="button" class="sub" data-t="pStay"></button><button id="leaveYes" type="button" class="sub" data-t="pLeave"></button></div></div>
+  <div id="pinArrow" hidden><i></i></div>
 
   <div id="toast" role="status"></div>
   <button id="tuneBtn" type="button" data-t="dev"></button>
