@@ -1,4 +1,5 @@
 // こびと端末が報酬・納品・買物を確定する。鏡側は常に絶対値を上書きする。
+import {CAT} from './data/farm.js';
 import {rnd32,walkable} from './mapgen.js';
 import {validPair,PERK,GEAR,SIGNAL,GRACE,GOD} from './data/builds.js';
 export const num=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
@@ -16,7 +17,7 @@ export function economy(sim,map,T,setup) {
     stock:sim.resNodes.map(()=>T.rigFuel),ship:0,move:0,request:null,ask:0,alert:0,sector:0,
     heroX:map.spawn.x,heroY:map.spawn.y,served:0,paid:0,chosen:0,choice:null
   };
-  E.home=()=>Math.hypot(r.heroX-home.x,r.heroY-home.y)<=T.homeShop&&!a.down;
+  E.home=()=>Math.hypot(r.heroX-home.x,r.heroY-home.y)<=T.homeShop;
   E.bonus=i=>r.bless===i?1+r.perks[3]*.25:0;
   E.capacity=()=>T.carry+(a.hero===1?1:0)+a.ranks[2]+(r.pets.includes(0)?T.buddyCarry+a.ranks[7]:0);
   E.speed=()=>1+(r.god===7?.2:0)+(r.wind>0?.5:0);
@@ -25,6 +26,11 @@ export function economy(sim,map,T,setup) {
     r.shield=T.barrierWait/(1+(r.god===3?.5:0)+r.perks[3]*.2); return true;
   };
   const earn=n=>{r.earned+=n;r.coins+=n;};
+  E.award=(amount,e)=>{
+    const n=sim.farm.active(CAT)?Math.floor(amount*1.5):amount;
+    earn(n);
+    s.ev.push({k:'coin',x:e.x,y:e.y,n});
+  };
   E.progress=n=>{
     if(r.draw>=6) return;
     r.faith=Math.min(E.threshold()*2,r.faith+n);
@@ -61,7 +67,7 @@ export function economy(sim,map,T,setup) {
   };
   sim.trip.grow=i=>{
     if(!num(i,GEAR.length)||!pay(E.price(i))) return false;
-    a.ranks[i]++; if(i===0)a.life++;
+    a.ranks[i]++;
     return true;
   };
   E.evolve=n=>{
@@ -72,7 +78,7 @@ export function economy(sim,map,T,setup) {
     if(e.arrived||e.hp>0||e.rewarded)return;
     e.rewarded=true;
     const n=T.rewards[e.kind===2?2:e.cap?1:0]+(a.hero===4?1:0)+(r.pets.includes(7)?1:0);
-    earn(n);
+    E.award(n,e);
     if(e.kind===2||e.cap)E.progress(e.kind===2?9:4);
   };
   // 資源は山から取り出す時点で減らす。加工は同じ束に一度だけ。
@@ -95,7 +101,7 @@ export function economy(sim,map,T,setup) {
     for(let i=0;i<2;i++) r.trapCd[i]=Math.max(0,r.trapCd[i]-dt);
     if(r.request && (r.request.left-=dt)<=0) r.request=null;
     if(r.perks[5] && (r.gift-=dt)<=0) {r.gift=T.giftTime;earn(2*r.perks[5]);}
-    if(!r.pets.includes(0)&&!a.down){
+    if(!r.pets.includes(0)){
       if(E.home()) {
         r.pouch.forEach((n,i)=>{E.deposit(i,n);r.pouch[i]=0;});
       } else {

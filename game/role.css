@@ -75,3 +75,10 @@
  #mining:not([hidden]){bottom:calc(var(--base) + 64px + 1.55 * var(--r))}
  .act i{width:21px}
 }
+
+@media(min-height:540px){
+ #acts .act{width:min(clamp(60px,22vw,98px),calc(var(--reach)/2 - var(--r) - 1px))}
+ #acts .act i{width:45%}
+}
+#baseHp.threat .bar{box-shadow:0 0 7px 2px #ff7233}
+#baseHp.threat small:before{content:'! ';color:#ff9146}

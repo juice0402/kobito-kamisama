@@ -1,4 +1,4 @@
-// k7 の判定を時間固定で点検。ブラウザやネットワークがなくても実行できる。
+// k8 の判定を時間固定で点検。ブラウザやネットワークがなくても実行できる。
 import {makeMap} from '../game/mapgen.js';
 import {TUNE as T} from '../game/data/tune.js';
 import {defaultBuild,validHand,pageCards,miracles,equipment} from '../game/data/builds.js';
@@ -22,7 +22,7 @@ export function checkEconomy(ok) {
     const m=JSON.parse(JSON.stringify(sim.snap())), b=make();
     ok(b.load(m)&&b.load(m),name+' 同じ状態を再送');
     const two=b.snap();
-    for(const key of ['a','u','v','c','tw','e','p','tr'])ok(JSON.stringify(m[key])===JSON.stringify(two[key]),name+' 復元 '+key);
+    for(const key of ['a','u','v','c','tw','e','p','tr','f'])ok(JSON.stringify(m[key])===JSON.stringify(two[key]),name+' 復元 '+key);
     return b;
   };
   {

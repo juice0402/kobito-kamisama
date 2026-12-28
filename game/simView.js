@@ -2,6 +2,8 @@
 // 絵は コードだけ。こびと役でも 神さま役（写し）でも 同じ 物を 映す
 import { T, bx } from '../engine/core.js';
 
+import { WILD } from './data/farm.js';
+import { makeWildView } from './farmView.js';
 import { facility,blocks } from './supportView.js';
 import { dress } from './captainView.js';
 import { toyOf } from './data/captains.js';
@@ -17,6 +19,22 @@ function makeEnemy(parent, e, region) {
   bx(body, .56, .5, .56, 0, .36, 0, color, null, true); bx(body, .44, .2, .44, 0, .68, 0, quick ? 0xffb134 : color, null, true);
   bx(body, .1, .12, .04, -.12, .46, .29, 0xffffff); bx(body, .1, .12, .04, .12, .46, .29, 0xffffff);
   bx(body, .05, .06, .03, -.12, .44, .31, 0x1a1a22); bx(body, .05, .06, .03, .12, .44, .31, 0x1a1a22);
+  if(e.style) {
+    // 隊列の中で見分けられる記号を模型に付ける。
+    const add=(...v)=>bx(body,...v);
+    if(e.style==='bomb'){
+      add(.51,.22,.53,0,.88,0,0x28293a);add(.12,.26,.12,.12,1.07,0,0xff8131);
+    } else if(e.style==='medic'){
+      add(.52,.13,.14,0,.8,.23,0x7bffac);add(.13,.5,.14,0,.8,.23,0x7bffac);
+    } else if(e.style==='soldier'){
+      add(.63,.26,.63,0,.8,0,0xdb4438);add(.62,.08,.72,0,.7,.08,0xffc04a);
+      add(.13,.13,.08,0,.84,.31,0xffd368).rotation.z=.78;
+    } else if(e.style==='spring'||e.style==='dog'||e.style==='mouse'){
+      const h=e.style==='spring'?.48:.23;
+      for(const d of [-1,1])add(.18,h,.18,.2*d,.8+h*.32,0,e.style==='dog'?0x563625:0xffd67c).rotation.z=-d*.23;
+      if(e.style==='dog')add(.23,.12,.16,0,.31,.33,0x2a2022);
+    }
+  }
   if (boss) {
     // 地域ごとの耳・装甲と胸のコア。歩行中も前がわかる左右の大きな拳。
     const crest = {ice:0x94edff,lava:0xff9d26,jungle:0xb4ef56,ruins:0xf69bff}[region];
@@ -136,10 +154,12 @@ export function createSimView(scene, getWorld) {
   const BOX = cargoBox[0].geometry;
   const at = (o, x, y) => { const [X, Z] = getWorld().toWorld(x, y); o.position.x = X; o.position.z = Z; };
 
+  const wild=makeWildView(root,at);
   const fixtures = [];
   let lastView;
   const V = {};
   V.reset = sim => {
+    wild.reset();
     while (fixtures.length) root.remove(fixtures.pop());
     for (const g of [...enemies.values(), ...turrets, ...piles, ...rays.map(r => r.m), ...puffs.map(p => p.m)]) root.remove(g);
     for (const p of puffs) p.m.material.dispose();
@@ -176,6 +196,7 @@ export function createSimView(scene, getWorld) {
   // sim＝世界・dt・beaver＝ビーバーの 模型（荷物を のせる）
   V.draw = (sim, dt, beaver, overview) => {
     const s = sim.s;
+    wild.draw(sim,overview);
     if(lastView!==overview){
       lastView=overview;
       for(const r of rays)root.remove(r.m);
@@ -187,7 +208,10 @@ export function createSimView(scene, getWorld) {
       if (e.k === 'hit') puff(e.x, e.y, RES_COL[e.res], 3, .7);
       else if (e.k === 'pop') puff(e.x, e.y, RES_COL[e.res], 8);
       else if (e.k === 'dep') puff(e.x, e.y, RES_COL[e.res], 8);
-      else if (!overview && e.k === 'die') puff(e.x, e.y, 0xb48cff, 9);
+      else if (!overview && e.k==='die') puff(e.x,e.y,e.kind===3?0xc9d4e5:0xf8ae52,6,1.25,e.kind===3?'tin':'wood');
+      else if (!overview && e.k==='wild') puff(e.x,e.y,WILD[e.id][1],e.id>=12?19:9,1.34,e.id===10?'cloth':e.id===1?'plastic':'tin');
+      else if (!overview && e.k==='pulse') puff(e.x,e.y,0xff642f,7,1.2,'plastic');
+      else if (!overview && e.k==='fix') puff(e.x,e.y,0x82ffab,3);
       else if (e.k === 'hurt') puff(e.x, e.y, 0xff4a5a, 12);
       else if (e.k === 'build') puff(e.x, e.y, 0x7fe3ff, 10);
     }
@@ -212,7 +236,9 @@ export function createSimView(scene, getWorld) {
         if(g)root.remove(g);
         g=fixtures[index]=facility(root,id);
       }
-      at(g,p.x,p.y);g.scale.setScalar((overview?1.48:1)*(1+.06*(level-1)));index++;
+      at(g,p.x,p.y);
+      g.position.y=(id===5||id===11||id===12)?.044*(1+Math.sin(s.t*6+index)):0;
+      g.scale.setScalar((overview?1.48:1)*(1+.06*(level-1)));index++;
     };
     for(const t of s.run.stations)show(t.id,t,t.level);
     for(const f of s.trip.rigs)show(5,sim.resNodes[f.node],f.level);
@@ -237,8 +263,12 @@ export function createSimView(scene, getWorld) {
       seen.add(e.id); const u = g.userData; u.t += dt;
       if (e.hp < u.hp) u.hit = .18; u.hp = e.hp; u.hit = Math.max(0, u.hit - dt);
       const [nx, ny] = sim.at(e.r, Math.max(0, e.p - .6)); at(g, e.x, e.y);
-      if (Math.hypot(nx - e.x, ny - e.y) > .01) g.rotation.y = Math.atan2(nx - e.x, ny - e.y);
-      u.body.position.y = Math.abs(Math.sin(u.t * 6)) * .1; const k = 1 + u.hit * 2.2; u.body.scale.set(k, 2 - k, k);
+      if (Math.hypot(nx - e.x, ny - e.y) > .01) g.rotation.y = e.face??Math.atan2(nx - e.x, ny - e.y);
+      if(u.hit&&Number.isFinite(e.push)){
+        g.position.x+=Math.sin(e.push)*u.hit;g.position.z+=Math.cos(e.push)*u.hit;
+      }
+      u.body.rotation.z=e.tell?.26:Math.sin(u.t*8)*.075;
+      u.body.position.y = e.leap>0?.83*Math.sin(e.leap/.94*Math.PI):Math.abs(Math.sin(u.t*6))*.1; const k = 1 + u.hit * 2.2; u.body.scale.set(k, 2 - k, k);
       if(u.rage)u.rage(e.hp<=e.max*TUNE.bossRage,u.t);
       if(u.dress) u.dress(e,u.t);
       u.x=e.x;u.y=e.y;
@@ -264,7 +294,12 @@ export function createSimView(scene, getWorld) {
       }
       const u=g.userData;
       g.rotation.z=t.broken?1.08:0;
-      u.head.position.y=(t.type===-1?.59:.62)+(t.flash>0?.1:0);
+      const recoil=Math.max(0,((t.flash||0)-.08)/.16);
+      u.head.position.y=(t.type===-1?.59:.62)+recoil*.09;
+      u.head.position.x=-Math.sin(t.a)*recoil*.15;
+      u.head.position.z=-Math.cos(t.a)*recoil*.15;
+      if(!u.flash)u.flash=bx(u.head,.24,.24,.29,0,.14,.93,0xfff19c);
+      u.flash.visible=recoil>.25;u.flash.rotation.z=recoil*2;
       u.crown.visible=!!t.up;
       u.head.rotation.z=t.jam?.55:t.ink?-.3:0;
       at(g, t.x, t.y); u.head.rotation.y = t.a;
@@ -273,8 +308,9 @@ export function createSimView(scene, getWorld) {
     // 弾の 光（砲台 → 敵）
     if(!overview)for (const h of s.shots) {
       if(rays.length>=TUNE.shotMax)break;
+      puff(h.ex,h.ey,0xffe589,2,.58);
       const w = getWorld(), [x0, z0] = w.toWorld(h.x, h.y), [x1, z1] = w.toWorld(h.ex, h.ey), L = Math.hypot(x1 - x0, z1 - z0);
-      const m = new T.Mesh(BOX, rayMat); m.scale.set(.09, .09, L); m.position.set((x0 + x1) / 2, .78, (z0 + z1) / 2); m.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+      const m = new T.Mesh(BOX, rayMat); m.scale.set(.063, .063, L); m.position.set((x0 + x1) / 2, .78, (z0 + z1) / 2); m.rotation.y = Math.atan2(x1 - x0, z1 - z0);
       root.add(m); rays.push({ m, t: .09 });
     }
     rays = rays.filter(r => (r.t -= dt) > 0 || (root.remove(r.m), false));
@@ -294,6 +330,6 @@ export function createSimView(scene, getWorld) {
     s.ev.length = 0;
   };
   const mats = RES_COL.map(c => new T.MeshLambertMaterial({ color: c })), matOf = i => mats[i] || mats[0];
-  V.count = () => ({ enemies: enemies.size, turrets: turrets.length });
+  V.count = () => ({ enemies: enemies.size, wild:wild.count(), turrets: turrets.length });
   return V;
 }

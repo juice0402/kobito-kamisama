@@ -75,7 +75,7 @@ export function industry(sim,map,T) {
       if(card===13 && r.belts.includes(n))return 'beltExists';
     } else if(miracles.includes(card)) {
       if(r.miracle>0)return 'wait';
-      if(card===18&&s.hp>=T.homeHp&&a.life>=sim.trip.maxLife())return 'noRepair';
+      if(card===18&&s.hp>=T.homeHp)return 'noRepair';
       if([19,24].includes(card)&&!s.enemies.length&&!r.alert)return 'missed';
       // 落雷は不可視の兵も巻き込む。敵の有無で場所を探れないよう地面を狙える。
     } else {
@@ -96,8 +96,8 @@ export function industry(sim,map,T) {
     r.miracle=T.miracleWait*(r.god===0?.7:1);
     if(id===18){
       s.hp=Math.min(T.homeHp,s.hp+Math.round(2*boost));
-      if(!a.down)a.life=Math.min(sim.trip.maxLife(),a.life+Math.round(2*boost));
     }
+    if(id===3)sim.farm.bolt(p,Math.round(T.boltDmg*boost));
     if(id===20)r.wind=T.miracleTime*boost;
     if(id===25)a.grace=Math.max(a.grace,T.miracleTime*boost);
     for(const e of s.enemies) {

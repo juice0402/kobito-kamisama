@@ -112,6 +112,8 @@ for (const seed of [7, 123, 4242, 11]) {
 ok(Math.max(...durations) - Math.min(...durations) > 60, '引きによる時間の差が小さい');
 
 
+import {checkFarm} from './farmCheck.mjs';
+checkFarm(ok);
 import {checkEconomy} from './economyCheck.mjs';
 checkEconomy(ok);
 import {checkCaptains} from './captainCheck.mjs';
@@ -119,14 +121,14 @@ checkCaptains(ok);
 {
   const map=makeMap(5), T=TUNE, sim=createSim(map,T,{hero:1}),{s,trip:A}=sim;
   const ctx={kx:map.cx,ky:map.cy,bx:map.cx,by:map.cy}, a=s.trip;
-  ok(A.speed()>T.speed && A.maxLife()===T.life && !A.grow(0),'走り屋、強化不足');
+  ok(A.speed()>T.speed && !('life' in a)&&!('down' in a) && !A.grow(0),'走り屋、強化不足');
   s.res=[15,15,2,0];s.run.coins=21;
   ok(A.grow(0) && A.grow(1) && A.grow(2) && !A.grow(2) && !s.run.coins && s.res[2]===2,'強化はお金のみ');
   const r=map.roads[sim.enemyRoad].pts;
   ok(!sim.build(...r[12]) && !sim.build(...r[12],1) && sim.build(...r[12],1)==='maxTower' && s.res[1]===11,'強化の二重課金なし');
   ok(!sim.build(...r[17],4),'灯台の建設');
-  a.life=1;run(sim,3.2,()=>({...ctx,kx:r[17][0],ky:r[17][1]}));
-  ok(a.life===2,'灯台の回復');
+  a.ice=4;run(sim,3.2,()=>({...ctx,kx:r[17][0],ky:r[17][1]}));
+  ok(!a.ice,'灯台の減速解除');
   const n=sim.resNodes.find(n=>n.res==='wood');
   ok(!sim.build(n.x,n.y,5) && sim.build(n.x,n.y,5)==='rigExists','採掘機の設置と重複');
   run(sim,20,()=>ctx);ok(s.deposits[0]>0,'採掘機からビーバーを経由して納品');
@@ -137,7 +139,7 @@ checkCaptains(ok);
   ok(copy.load(m) && JSON.stringify(copy.snap().v)===JSON.stringify(m.v),'装備、成長、設備、順番が一致');
   m.v[2]=[1,1,2,3];
   ok(!copy.load(m) && copy.s.trip.route[0]===3,'壊れた順序は反映しない');
-  for(const mode of ['dodge','shield','hit','down','bolt','lava','jungle','ruins']) {
+  for(const mode of ['dodge','shield','hit','repeat','bolt','lava','jungle','ruins']) {
     const sim=createSim(map,T),s=sim.s,a=s.trip, id=sim.regions.indexOf(['lava','jungle','ruins'].includes(mode)?mode:'ice');
     const r=sim.enemyRoad+id, [x,y]=sim.at(r,21), local={...ctx,kx:x,ky:y};
     const giant={id:1,r,p:21,x,y,hp:30,max:30,kind:2,freeze:0};
@@ -146,18 +148,16 @@ checkCaptains(ok);
     if(mode==='jungle') ok(a.warning.r===T.jungleRadius,'密林の範囲');
     if(mode==='ruins') ok(a.warning.left===T.ruinsWait,'遺跡の速さ');
     if(mode==='shield') sim.economy.bless(2);
-    if(mode==='down') a.life=1;
     if(mode==='bolt') {s.res[0]=3;ok(!sim.build(x,y,3) && !a.warning && a.bolt,'雷で予告中断');}
     run(sim,1.8,()=>mode==='dodge'?ctx:local);
-    if(['dodge','shield','bolt'].includes(mode)) ok(a.life===sim.trip.maxLife() && !s.res[3],mode+' 無傷');
-    if(mode==='lava') ok(a.life===sim.trip.maxLife()-2,'溶岩は2ダメージ');
-    if(mode==='hit') ok(a.ice && a.life===sim.trip.maxLife()-1 && sim.trip.speed()<T.speed,'被弾で凍える');
-    if(mode==='down') {
-      ok(a.down && !sim.trip.speed() && !sim.mine(sim.veins[0].x,sim.veins[0].y),'ダウン中は移動と採掘を停止');
-      run(sim,3.1,()=>local);
-      ok(!a.down && a.life===sim.trip.maxLife() && s.ev.some(e=>e.k==='revive'),'復帰');
+    if(['dodge','shield','bolt'].includes(mode)) ok(!a.ice && !s.res[3],mode+' 妨害を回避');
+    else ok(a.ice && sim.trip.speed()>0 && sim.trip.speed()<T.speed && s.hp===T.homeHp,'減速だけ '+mode);
+    if(mode==='repeat') {
+      const before=a.ice;
+      sim.trip.hinder({x,y},3);
+      ok(a.ice===before && !('down' in a),'連続拘束なし');
     }
-    ok(copy.load(sim.snap()) && copy.s.trip.life===a.life && copy.s.trip.serial===a.serial,mode+' 着弾同期');
+    ok(copy.load(sim.snap()) && Math.abs(copy.s.trip.ice-a.ice)<.051 && copy.s.trip.serial===a.serial,mode+' 着弾同期');
     giant.hp=0;sim.step(.05,local);ok(s.cores===1 && s.run.coins===T.rewards[2] && !a.warning,'コアの報酬');
   }
 }

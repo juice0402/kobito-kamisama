@@ -241,7 +241,7 @@ async def main():
         await gestures(pg,ok)
         ok(await pg.evaluate("JSON.parse(localStorage.getItem('kobito.workshop.build.1')).guns[1]===2"),'編成を保存')
         await pg.evaluate("localStorage.removeItem('kobito.workshop.build.1')")
-        await pg.evaluate('() => {__k.sim.s.hp=3;__k.sim.s.trip.life=1;}')
+        await pg.evaluate('() => {__k.sim.s.hp=3;if("life" in __k.sim.s.trip)throw Error("個人HP");}')
         await pg.wait_for_function('life.textContent==="3/10"',timeout=8000)
         ok(await pg.evaluate('baseHp.classList.contains("hurt") && hpFill.style.width==="30%" && baseHp.ariaLabel==="拠点の体力"'),'拠点HPとこびとの体力が混在')
         await pg.evaluate('__k.sim.s.hp=10')
@@ -361,6 +361,27 @@ async def main():
             pos=await pg.evaluate('[__k.S.labels[0].x,__k.S.labels[0].y]')
             await pg.mouse.click(*pos)
             ok(await pg.evaluate('__k.sim.s.enemies[0].cap.weak>0 && __k.sim.s.enemies[0].hp===6'),f'中隊長{kind}の印から解除')
+        # 通常兵、巣の砲台と罠、両視点の情報差。ゲーム中のボタンから操作する。
+        await pg.goto(base + '?scene=solo&seed=5&dev=1'); await pg.wait_for_function('window.__boot')
+        await pg.evaluate("""() => {
+          const c=__k.sim.s.farm.camps.find(c=>c.kind===0);
+          Object.assign(__k.kobito,{x:c.x,y:c.y});
+          __k.sim.s.left=150;
+        }""")
+        await pg.wait_for_function('__k.simView.count().wild>=3')
+        await pg.click('#switchTrap'); await pg.click('#trap')
+        await pg.wait_for_function('__k.sim.s.farm.camps.find(c=>!c.kind).back>0')
+        ok(await pg.evaluate('__k.sim.s.run.coins>=9 && !__k.sim.s.traps.length'),'巣で爆発罠の報酬')
+        await pg.click('#place')
+        await pg.click('#wallet'); await pg.click('[data-tab="1"]')
+        before=await pg.evaluate('!!__k.sim.s.turrets[0].keep')
+        await pg.click('[data-keep="0"]')
+        ok(before!=await pg.evaluate('__k.sim.s.turrets[0].keep'),'タレットの個別保護')
+        await pg.click('#workDone'); await pg.click('#mapBtn')
+        await pg.wait_for_function('__k.S.view==="kami" && __k.simView.count().wild===0')
+        await pg.evaluate('__k.sim.s.farm.next=0')
+        await pg.wait_for_function('__k.sim.s.farm.big && __k.simView.count().wild>0')
+        await pg.evaluate('__k.newWorld(5)')
         await layouts(pg,ok)
         await pg.close(); await b.close()
     srv.shutdown()

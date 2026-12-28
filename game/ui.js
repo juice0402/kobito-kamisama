@@ -59,7 +59,7 @@ export function mountUi(h) {
   };
   let delivered;
   U.reset = () => { delivered = null; };
-  // こびと自身の残り体力とは独立した、ふたり共通の拠点耐久値。
+  // ふたり共通の拠点耐久値。
   let endOn = -1;
   U.hud = o => {
     const base = $('baseHp');
@@ -68,9 +68,8 @@ export function mountUi(h) {
     base.setAttribute('aria-valuenow',o.hp);
     base.setAttribute('aria-valuemax',o.hpMax);
     $('life').textContent=o.hp+'/'+o.hpMax;
-    $('trap').disabled=$('place').disabled=!!o.trip.down;
-    $('fall').hidden=!o.trip.down && !o.trip.ice;
-    $('fall').textContent=o.trip.down?t('down').replace('{n}',Math.ceil(o.trip.down)):t('chill');
+    $('fall').hidden=!o.trip.ice;
+    $('fall').textContent=t('chill');
     $('nWood').textContent = o.wood; $('nIron').textContent = o.iron; $('mining').hidden = !o.near;
     ['nWood','nIron'].forEach((id,i) => {
       if (delivered && delivered[i] < o.deposits[i]) {

@@ -60,10 +60,10 @@ async def main():
             ok(sa[0] == sb[0] and sa[2] == sb[2], '2人の 地図が 同じ'); ok(sa[1] == 'kobito' and sb[1] == 'kami', 'それぞれの 視点')
             ok(await A.is_visible('#stick') and not await A.is_visible('#mapBtn') and await B.is_visible('#cards') and not await B.is_visible('#backBtn'), 'ふたりの 間の 画面の わく')
             # 左上は両画面で同じ工房の残り。こびと個人の体力と区別する。
-            await A.evaluate('() => {__k.sim.s.hp=7; __k.sim.s.trip.life=2}')
+            await A.evaluate('() => {__k.sim.s.hp=7}')
             for pg in (A,B):
                 await pg.wait_for_function('life.textContent==="7/10" && hpFill.style.width==="70%"',timeout=8000)
-            await A.evaluate('() => {__k.sim.s.hp=10; __k.sim.s.trip.life=__k.sim.trip.maxLife()}')
+            await A.evaluate('() => {__k.sim.s.hp=10}')
             await B.wait_for_function('life.textContent==="10/10"',timeout=8000)
             # こびとが 歩く → 神さまの 画面でも 動く
             await A.evaluate('window.__k.stick.sim(1, 0.4)')
@@ -105,6 +105,15 @@ async def main():
             await A.evaluate('(() => { const k = window.__k, c = { kx: k.kobito.x, ky: k.kobito.y, bx: k.kobito.x, by: k.kobito.y }; k.sim.s.left=0; for (let i = 0; i < 40; i++) k.sim.step(.05, c); })()')
             await B.wait_for_function('window.__k.sim.s.run.alert>0 && __k.sim.s.enemies.length===0 && __k.simView.count().enemies===0 && window.__k.sim.s.wave === 1', timeout=8000)
             ok(await A.evaluate('__k.sim.s.enemies.length') > 0, 'こびと役に 敵が いない')
+            # こびと側で強化対象を倒し、神さまには巣の再出現と効果だけを届ける。
+            await A.evaluate("""() => {
+              const f=__k.sim.s.farm;
+              const camp=f.camps.find(c=>c.kind===6);
+              camp.cold=false;camp.toys[0].hp=0;
+              __k.sim.farm.finish();
+            }""")
+            farm_ok='__k.sim.farm.active(6)&&__k.sim.s.farm.camps.find(c=>c.kind===6).back>__k.sim.s.t&&__k.simView.count().wild===0'
+            await B.wait_for_function(farm_ok,timeout=8000)
             # 1体撃破したときのお金は再接続しても同じ。次の兵がいれば個別位置はやはり見えない。
             coins = await A.evaluate('''() => {
               const k=__k,s=k.sim.s;
@@ -121,6 +130,7 @@ async def main():
             pb = await B.evaluate('[__k.kobito.net.x, __k.kobito.net.y]'); ok(abs(pa[0] - pb[0]) < .15, 'もどった あと こびとの 位置が 届く')
             await B.wait_for_function('window.__k.sim.s.turrets[0]?.up && __k.sim.s.run.bless===1 && window.__k.sim.s.wave === 1', timeout=8000)   # 世界の ようすも もどる
             ok(await B.evaluate('__k.sim.s.run.coins')==coins, '再接続時にコインがずれた')
+            await B.wait_for_function(farm_ok,timeout=8000)
             # こびとの足元の罠。未攻略の別の道を選び、転送中の消費を避ける。
             await A.evaluate("""() => {
               const k=__k,r=k.sim.enemyRoad+k.sim.s.trip.route[1];

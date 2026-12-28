@@ -1,4 +1,5 @@
 // 拠点の目印、攻撃予告と着弾。両視点とも地面の座標から毎フレーム投影する。
+import { fieldHints } from './farmView.js';
 import { terrainFx } from './supportView.js';
 import { captainSignals } from './captainView.js';
 // 地域の外周ににじむ光。攻撃の赤い実線や残り時間とは違う、切れ目のある柔らかい印。
@@ -48,6 +49,7 @@ export function battleFx(canvas,S,views) {
     g.ellipse(u,v,Math.hypot(p-u,i-u),Math.hypot(q-v,j-v),0,-Math.PI/2,Math.PI*(2*amount-.5));
     g.lineWidth=2.5; g.strokeStyle=color; g.stroke();
   };
+  const hints=fieldHints(g,screen,ring,S);
   function light(x,y,f) {
     const [u,v]=screen(x,y);
     g.globalAlpha=f;
@@ -60,6 +62,8 @@ export function battleFx(canvas,S,views) {
     }
     ring(x,y,3-2*f,'#fffadc');
   }
+  // 地上では足跡・蒸気と短い演出が動く。全体図の再出現秒は毎秒だけ更新。
+  const sweeping=sim=>S.view!=='kami'||sim.s.farm.big;
   return (sim,dt)=>{
     const {trip:a}=sim.s;
     if (current!==sim) {
@@ -85,15 +89,16 @@ export function battleFx(canvas,S,views) {
     }
     // 静止時に加護を毎コマ描き直さない。地上は追従カメラが止まったときだけ再利用。
     const r=sim.s.run;
-    if(!a.warning&&!flashes.length&&!hasCaptain&&!r.belts.length&&!r.stations.length&&!r.alert&&!a.rigs.length){
+    if(!sweeping(sim)&&!a.warning&&!flashes.length&&!hasCaptain&&!r.belts.length&&!r.stations.length&&!r.alert&&!a.rigs.length){
       const [x,y]=screen(r.heroX,r.heroY);
-      const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),r.bless,cores,a.route].join();
+      const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),r.bless,cores,a.route,Math.floor(sim.s.t),sim.s.farm.until].join();
       if(idle===key)return;
       idle=key;
     }else idle=null;
     g.clearRect(0,0,canvas.width,canvas.height);
     drawSites(sim);
     terrainFx(g,sim,screen,ring,S);
+    hints(sim,dt);
     if(hasCaptain) S.labels=captainSignals(g,sim,screen,ring,S.view==='kami');
     const w=a.warning;
     if (w) {
@@ -123,5 +128,32 @@ export function battleFx(canvas,S,views) {
     }
     g.globalAlpha=1;
     if(flashes.length) flashes=flashes.filter(f=>f.t>0);
+  };
+}
+
+// 短いブリキの衝突音。連続撃破は同じノイズの響きだけ変える。音源は同時に増やさない。
+export function toyClicks() {
+  let ctx,noise,last=-2,combo=0;
+  function unlock(){
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio||ctx)return;
+    try{
+      ctx=new Audio();
+      noise=ctx.createBuffer(1,Math.ceil(.085*ctx.sampleRate),ctx.sampleRate);
+      const x=noise.getChannelData(0);
+      for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length)**4;
+      ctx.resume().catch(()=>{});
+    }catch {ctx=null;}
+  }
+  window.addEventListener('pointerdown',unlock,{once:true});
+  return (s,ground)=>{
+    if(!ground||ctx?.state!=='running'||document.hidden)return;
+    const n=s.ev.filter(e=>e.k==='coin').length;
+    if(!n||ctx.currentTime-last<.09)return;
+    combo=ctx.currentTime-last<1.1?Math.min(5,combo+n):0;last=ctx.currentTime;
+    const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+    filter.type='bandpass';filter.frequency.value=1150+combo*220;filter.Q.value=1.45;
+    gain.gain.value=.23;src.buffer=noise;
+    src.connect(filter);filter.connect(gain);gain.connect(ctx.destination);src.start();
   };
 }

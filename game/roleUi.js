@@ -37,6 +37,7 @@ export function mountRoles(S,getSim,ui,reset) {
     bless.querySelector('b').textContent=(r.choice?'★ ':'')+GRACE[r.bless][0]+(r.lock?' '+Math.ceil(r.lock):'');
     bless.classList.toggle('ready',!!r.choice);
     bless.style.setProperty('--faith',(r.draw===6?100:Math.min(100,r.faith*100/E.threshold()))+'%');
+    $('baseHp').classList.toggle('threat',r.sector===1&&r.alert===2);
     const w=$('wallet');
     w.classList.toggle('atHome',E.home());
     w.querySelector('b').textContent=r.coins;

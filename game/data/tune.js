@@ -1,5 +1,11 @@
 // 数字の表（調整はここだけ直す。?dev=1 の調整パネルでためせる）
 export const TUNE = {
+  // 野良おもちゃ。通常6、加護6、大型は同時1。時間は秒。
+  wildHp:[3,10,10,9,7,8,16,15,12,15,15,14,64,15,43],
+  wildCoins:[3,10,2,2,5,6,3,3,3,3,3,3,24,6,17],
+  wildReturn:38, buffReturn:88, buffTime:50, wildReach:5.3, wildLeash:2.45,
+  eventFirst:85, eventGap:104, eventLife:64, wildTell:1.15, wildLock:1.35,
+  farmRate:.5, farmPower:.18, guardRadius:8, jamGrace:3.2,
   // 地図
   mapW: 48,          // 横のマス
   mapH: 80,          // 縦のマス
@@ -46,15 +52,15 @@ export const TUNE = {
   runnerSpeed: 1.45, bossSpeed: .75, bossHp: 30, bossGrowth: 6,
   turtleCd: 1.2,
   // 出発準備・旅の中だけの成長
-  life: 3, runnerBoost: .24, minerBoost: .7, strideBonus: .12,
+  runnerBoost: .24, minerBoost: .7, strideBonus: .12,
   buddyCarry: 1,
   upgradeCost: 2, upgradeRadius: 1.9, upgradeDamage: 1, upgradeRange: .85,
-  lampCost: 4, lampMax: 3, lampRange: 4.5, healTime: 3,
-  rigCost: 2, rigRange: 3.6, rigTime: 5, homeHealRange: 4.5,
-  // 巨人の予告から着弾まで。氷雪＝減速、溶岩＝高威力、密林＝広域、遺跡＝短い予告
+  lampCost: 4, lampMax: 3, lampRange: 4.5,
+  rigCost: 2, rigRange: 3.6, rigTime: 5,
+  // 巨人の予告から着弾まで。氷雪＝減速、溶岩＝長めの妨害、密林＝広域、遺跡＝短い予告
   strikeReach: 7, strikeRadius: 1.7, strikeWait: 1.6, strikeGap: 4.4,
   jungleRadius: 2.6, ruinsWait: 1.1, iceTime: 2.4, iceFactor: .62,
-  lavaDamage: 2, downTime: 3, invincible: 2,
+  lavaDelay: 1.9, invincible: 3.2,
   // おもちゃ中隊長 [基礎体力、移動倍率、能力の間隔(秒)]
   leaders:{
     tin:[7,.86,6],bear:[6,.91,8],magnet:[7,.87,6],drum:[6,.93,5],train:[8,.86,7],

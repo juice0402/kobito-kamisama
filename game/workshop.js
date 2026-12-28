@@ -72,14 +72,17 @@ function shop(sim){
     }))+title('レンチ Lv.2 で分岐進化')+row(['連射を加速','弾丸が貫通'].map((name,i)=>
       btn('data-evolve="'+(i+1)+'"',name,r.branch===i+1?'進化済み':'●'+TUNE.evolvePrice,'upgrade',r.branch===i+1,
         !near||!!r.branch||a.ranks[4]<2||r.coins<TUNE.evolvePrice)))+
-    note('工房の近くで回復。装備とコインは今回の出発だけ有効。');
+    note('装備とコインは今回の出発だけ有効。');
 }
 function kit(sim) {
   const {s,arsenal:B}=sim,r=s.run;
   return title('足元のタレット ・ 無料 '+B.count()+'/'+B.limit())+
     row(r.guns.map((id,i)=>btn('data-switch="'+i+'"',GUN[id][0],GUN[id][1],GUN[id][2],r.active===i)))+
-    btn('data-recall','一番古い砲台を回収','上限なら次の投下で自動回収','return',false,!B.count())+
-    title('罠を選ぶ ・ 右の丸ボタンで足元の道に設置')+row(r.traps.map((id,i)=>btn('data-trap="'+i+'"',TRAP[id][0],r.trapCd[i]?Math.ceil(r.trapCd[i])+'秒':TRAP[id][1],TRAP[id][2],r.trapSlot===i)))+
+    title('タレットの保護')+note('工房の近くは自動で保護。上限では保護していない古い砲台から入替。')+
+    row(B.units().map((t,i)=>btn('data-keep="'+i+'"',GUN[t.type-1][0]+' '+(i+1),
+      t.keep?'保護中 ・ 外す':B.next()===t?'次の回収 ・ 保護':'保護する',t.keep?'shield':GUN[t.type-1][2],t.keep)))+
+    btn('data-recall','保護していない砲台を回収','古い順','return',false,!B.next())+
+    title('罠を選ぶ ・ 右のボタンで道や巣に設置')+row(r.traps.map((id,i)=>btn('data-trap="'+i+'"',TRAP[id][0],r.trapCd[i]?Math.ceil(r.trapCd[i])+'秒':TRAP[id][1],TRAP[id][2],r.trapSlot===i)))+
     note('資源を自分で運ぶときは、産地の中央で拾って工房へ。');
 }
 // 戦場の吹き出しからは定型の合図だけ。送るのは従来通り番号と位置。
@@ -160,6 +163,7 @@ export function mountWorkshop(S,getSim,act,reset,toast){
       else if(d.block!==undefined)act('god',[3]);
     }else if(d.rank!==undefined)sim.trip.grow(+d.rank);
     else if(d.evolve!==undefined)sim.economy.evolve(+d.evolve);
+    else if(d.keep!==undefined)sim.arsenal.protect(+d.keep);
     else if(d.recall!==undefined)sim.arsenal.recall(false);
     else if(d.switch!==undefined)r.active=+d.switch;
     else if(d.trap!==undefined)r.trapSlot=+d.trap;

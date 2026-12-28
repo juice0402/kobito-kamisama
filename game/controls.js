@@ -47,7 +47,7 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
   }
   function bindDrop(button, action) {
     const drop = () => {
-      if (!S.playing || S.view !== 'kobito' || getSim().s.phase || getSim().s.trip.down) return;
+      if (!S.playing || S.view !== 'kobito' || getSim().s.phase) return;
       const why = action(getSim(),feet(player));
       if(why)toast(reason(why));
     };

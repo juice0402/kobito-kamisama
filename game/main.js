@@ -22,8 +22,9 @@ import { mountWorkshop, setup } from './workshop.js';
 import { DEFAULT_HAND, validHand, GOD, pageCards } from './data/builds.js';
 import { acceptOrder,num } from './economy.js';
 import { mountRoles } from './roleUi.js';
-import { battleFx } from './battleFx.js';
+import { battleFx,toyClicks } from './battleFx.js';
 
+const clicks=toyClicks();
 let deckReady=false,seq=0, lastPin=-9;
 const $ = id => document.getElementById(id);
 const stageEl = $('stage'), q = new URLSearchParams(location.search);
@@ -94,14 +95,14 @@ function sendState(force) {
   if (!force && S.time-(st.checked??st.t)<1/NET.stHz) return;
   st.checked=S.time;
   const {run:r,trip:a}=sim.s;
-  const m=sim.snap(),busy=m.e.length||m.b[0]||a.down||r.request;
-  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.tw,m.p,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,r.branch,a.route]);
+  const m=sim.snap(),busy=m.e.length||m.b[0]||sim.s.farm.big||r.request;
+  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.tw,m.p,m.f,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,r.branch,a.route]);
   if (!force && S.time - st.t < (busy || sig !== st.sig ? 1 / NET.stHz : NET.stIdle)) return;
   st.t = S.time; st.sig = sig; pair.sendWorld(m);
 }
 function hud() {
   const s = sim.s, local = S.playing && S.view === 'kobito' && host();
-  const vein=local && !s.trip.down && sim.vein(kobito.x,kobito.y);
+  const vein=local && sim.vein(kobito.x,kobito.y);
   const near=!!vein;
   const r=s.run;
   const at=local && feet(kobito);
@@ -111,7 +112,7 @@ function hud() {
   const sig = [r.active,r.trapSlot,Math.ceil(r.trapCd[0]),Math.ceil(r.trapCd[1]),trapBlocked,r.pets,r.coins,r.perks,r.bless,
     r.faith,r.choice,Math.ceil(r.lock),Math.ceil(r.ask),Math.ceil(r.move),Math.ceil(r.miracle),sim.economy.home(),
     s.res,S.view,S.page,S.ask,S.from?.x,sim.arsenal.count(),sim.arsenal.limit(),...s.trip.hand,s.trip.hero,
-    Math.ceil(s.trip.down),Math.ceil(s.trip.ice),blocked,s.cores,...s.deposits,s.hp,TUNE.homeHp,s.phase,
+    Math.ceil(s.trip.ice),blocked,s.cores,...s.deposits,s.hp,TUNE.homeHp,s.phase,r.sector,r.alert,
     near,vein?.node,vein && !r.stock[vein.node],TUNE.turretCost,host(),S.solo].join();
   if (sig === hudSig) return; hudSig = sig;
   ui.hand(pageCards(s.trip.hand,S.page),S);
@@ -140,10 +141,10 @@ const ui = mountUi({
   onRemap: () => newWorld(S.seed % 100000 + 1),
   onCard: i => { S.from=null; S.card = S.card === i ? -1 : i; ui.view(S); },
   onSwitch: () => {
-    if (host() && !sim.s.phase && !sim.s.trip.down)sim.s.run.active=1-sim.s.run.active;
+    if (host() && !sim.s.phase)sim.s.run.active=1-sim.s.run.active;
   },
   onSwitchTrap: () => {
-    if (host() && !sim.s.phase && !sim.s.trip.down)sim.s.run.trapSlot=1-sim.s.run.trapSlot;
+    if (host() && !sim.s.phase)sim.s.run.trapSlot=1-sim.s.run.trapSlot;
   },
   onRetry: () => remap(),
 });
@@ -179,7 +180,7 @@ const pair = mountPair({
   },
 });
 
-const stick = mountStick($('stick'), () => S.playing && !sim.s.phase && !sim.s.trip.down && S.view === 'kobito');
+const stick = mountStick($('stick'), () => S.playing && !sim.s.phase && S.view === 'kobito');
 
 const cancelPlacement = mountPlacement(S, views, kobito, () => sim, tryBuild, ui.toast, reason);
 
@@ -229,11 +230,9 @@ function frame(now) {
   if (S.playing) {   // 世界の しくみ：動かす 端末は 計算・写しは なめらかに
     const bv=kobito.mates[0],b=sim.s.bv, fighter=kobito.mates[1];
     if (host()) { sim.mine(kobito.x, kobito.y); sim.step(dt, { kx: kobito.x, ky: kobito.y, moving:kobito.moving>.02, tx:fighter.x,ty:fighter.y, mates:kobito.mates, bx: bv.x, by: bv.y });
-      if (sim.s.ev.some(e=>e.k==='revive')) { kobito.reset(); stick.reset(); ui.toast(t('revive')); }
       if (!S.solo) sendState(false);
     }
     else sim.mirror(dt);
-    if (sim.s.trip.down) stick.reset();
     bv.busy=bv.id===0 && b.st>0;
     if(bv.busy){bv.x=b.x;bv.y=b.y;bv.face=b.f;}
   }
@@ -247,6 +246,7 @@ function frame(now) {
   for (const [i,g] of gems.entries()) { g.visible = !sim.trip.cleared(i); g.scale.setScalar(S.view === 'kami' ? 2.5 : 1); g.rotation.y = S.time * 1.2; g.position.y = 1.25 + Math.sin(S.time * 2) * .08; }
   if(S.time-lastPin>12)pin.visible=false;
   if (pin.visible) { pin.userData.t += dt; pin.position.y = Math.abs(Math.sin(pin.userData.t * 3)) * .25; const s = 1 + Math.sin(pin.userData.t * 4) * .12; pin.userData.ring.scale.set(s, s, 1); pin.userData.ring.position.y = .03 - pin.position.y; }
+  clicks(sim.s,S.playing&&S.view==='kobito');
   drawFx(sim,dt); work.render();
   simView.draw(sim, dt, kobito.mates[0].model, S.view === 'kami'); hud();
   drawArrow();

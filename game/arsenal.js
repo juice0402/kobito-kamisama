@@ -1,5 +1,6 @@
 // type 0=資源で建てた攻撃塔、-1=つみき砲、1〜8=こびとの装備。
 // 手動回収と上限時の入替で、装填・故障・妨害の残り時間は同じ枠に引き継ぐ。
+import {RED,BLUE,BEAR} from './data/farm.js';
 import {distance,num} from './economy.js';
 const mobile=t=>t.type>0;
 const basic=t=>t.type===-1;
@@ -11,42 +12,53 @@ export function arsenal(sim,map,T) {
   const counts=pred=>s.turrets.filter(pred).length;
   B.limit=()=>T.mobileMax+(a.hero===3?1:0)+a.ranks[3];
   B.count=()=>counts(mobile);
+  B.units=()=>s.turrets.filter(mobile);
+  B.next=()=>B.units().find(t=>!t.keep);
+  B.protect=i=>{
+    const t=B.units()[i];
+    if(!t||s.phase)return;
+    t.keep=!t.keep;
+  };
   B.add=(p,type)=>{
     const pred=type>0?mobile:basic, reserve=type>0?r.bag:r.blocks;
     const max=type>0?B.limit():T.blockMax;
     const n=type===0?0:counts(pred);
-    let delay=T.dropDelay;
+    let delay=T.dropDelay/(type>0&&sim.farm.active(BLUE)?2:1);
     if(n>=max) {
-      const old=s.turrets.splice(s.turrets.findIndex(pred),1)[0];
+      const target=type>0?B.next():s.turrets.find(basic);
+      if(!target)return;
+      const old=s.turrets.splice(s.turrets.indexOf(target),1)[0];
       delay=Math.max(delay,ready(old));
     } else if(n+reserve.length>=max)delay=Math.max(delay,reserve.shift());
-    s.turrets.push({...p,type,cd:delay,a:0,broken:0,jam:0,grace:0});
+    s.turrets.push({...p,type,keep:type>0&&distance(p,sim.home)<=T.guardRadius,cd:delay,a:0,broken:0,jam:0,grace:0});
   };
   B.recall=block=>{
     if(s.phase)return false;
-    const index=s.turrets.findIndex(block?basic:mobile);
+    const index=block?s.turrets.findIndex(basic):s.turrets.indexOf(B.next());
     if(index<0)return false;
     (block?r.blocks:r.bag).push(ready(s.turrets.splice(index,1)[0]));
     return true;
   };
-  B.canDrop=(x,y)=>s.phase||a.down?'bEnd':I.spot({x,y});
+  B.canDrop=(x,y)=>s.phase?'bEnd':B.count()>=B.limit()&&!B.next()?'locked':I.spot({x,y});
   B.drop=(x,y)=>{
     const why=B.canDrop(x,y);
     if(why)return why;
+    sim.farm.action({x,y});
     B.add({x,y},r.guns[r.active]+1);
     s.ev.push({k:'build',x,y}); return '';
   };
   B.canTrap=(slot,x,y)=>{
-    if(!num(slot,2)||a.down||s.phase)return 'bEnd';
+    if(!num(slot,2)||s.phase)return 'bEnd';
     if(r.trapCd[slot]>0)return 'wait';
     if(s.traps.length>=T.trapMax)return 'bTrapMax';
     const p={x,y},why=I.spot(p);
     if(why)return why;
-    return I.road(p)?'':'bRoad';
+    return I.road(p)||sim.farm.near(p)?'':'bRoad';
   };
   B.trap=(slot,x,y)=>{
     const why=B.canTrap(slot,x,y);
     if(why)return why;
+    sim.farm.action({x,y});
     s.traps.push({x,y,kind:r.traps[slot]});
     s.ev.push({k:'build',x,y});
     r.trapCd[slot]=T.trapWait*(a.hero===7?.55:1)/(1+.2*a.ranks[8]);return '';
@@ -54,6 +66,7 @@ export function arsenal(sim,map,T) {
   const freeze=(e,n)=>{e.slow=Math.max(e.slow||0,n);};
   B.trigger=(t,e)=>{
     const scale=1+.3*a.ranks[8]+.25*I.aura(10,t);
+    if(e.wild!==undefined)return sim.farm.trap(t,e,T.trapDmg*scale);
     C.spring(e);
     if(!t.kind){
       e.p=Math.min(map.roads[e.r].pts.length-1,e.p+T.trapPush*scale);
@@ -63,24 +76,28 @@ export function arsenal(sim,map,T) {
     } else if(t.kind===2)e.freeze=Math.max(e.freeze,T.stun*scale);
     else for(const o of s.enemies)if(distance(o,t)<4)freeze(o,5*scale);
   };
+  let targets=[];
   const target=(t,range,prefer)=>{
     let best=null,score=Infinity;
-    for(const e of s.enemies) {
+    for(const e of targets) {
       if(e.hp<=0||distance(e,t)>range)continue;
-      const rank=e.p-(prefer?.(e)?100:0);
+      // 道で拠点を守る塔は進軍を優先。道外で投下した砲台と仲間は狩りを優先。
+      const rank=(e.wild!==undefined?((t.type<=0||t.keep)?60:3)+distance(t,e):e.p)-(prefer?.(e)?100:0);
       if(rank<score){best=e;score=rank;}
     }
     return best;
   };
   function hit(t,e,dmg,from=t) {
     if(e.hp<=0)return;
-    e.hp=Math.round((e.hp-C.damage(e,t,dmg))*100)/100;
-    if(e.hp<=0)s.ev.push({k:'die',x:e.x,y:e.y});
+    if(e.wild!==undefined)sim.farm.strike(e,t,dmg);
+    else e.hp=Math.round((e.hp-C.damage(e,t,dmg))*100)/100;
+    e.push=Math.atan2(e.x-from.x,e.y-from.y);
+    if(e.hp<=0&&e.wild===undefined)s.ev.push({k:'die',x:e.x,y:e.y,kind:e.kind});
     if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y});
   }
   const attack=(t,dt)=>{
     if(t.broken>0){
-      const speed=1+.7*I.aura(16,t)+I.aura(26,t)+.4*r.perks[4];
+      const speed=1+(sim.farm.active(BLUE)?1:0)+.7*I.aura(16,t)+I.aura(26,t)+.4*r.perks[4];
       t.broken=Math.max(0,t.broken-dt*speed);return;
     }
     if(t.jam>0)return;
@@ -97,8 +114,8 @@ export function arsenal(sim,map,T) {
     t.cd=cd;t.flash=.24;
     if(!personal){hit(t,e,dmg);return;}
     const big=I.aura(15,t),fast=I.aura(7,t),strong=I.aura(8,t);
-    t.cd/=Math.min(3,1+fast*.45+.22*a.ranks[5]+.28*E.bonus(1)+(r.branch===1?.4:0));
-    amount*=Math.min(3,1+strong*.38+big*.22+.24*a.ranks[4]+(r.god===6?.2:0));
+    t.cd/=Math.min(3,1+(sim.farm.active(RED)?T.farmRate:0)+fast*.45+.22*a.ranks[5]+.28*E.bonus(1)+(r.branch===1?.4:0));
+    amount*=Math.min(3,1+s.farm.power*T.farmPower+strong*.38+big*.22+.24*a.ranks[4]+(r.god===6?.2:0));
     if(index===7 && e.cap?.weak)amount*=2;
     hit(t,e,amount);
     if(index===3)freeze(e,1.3);
@@ -108,14 +125,14 @@ export function arsenal(sim,map,T) {
       let prev=e;
       const seen=[e];
       for(let i=0;i<2;i++){
-        const o=s.enemies.find(v=>v.hp>0 && !seen.includes(v) && distance(v,prev)<3.2);
+        const o=targets.find(v=>v.hp>0 && !seen.includes(v) && distance(v,prev)<3.2);
         if(!o)break;
         hit(t,o,amount*.8,prev);seen.push(o);prev=o;
       }
     }
     const spread=1+big*.34+(a.hero===6?.4:0);
     const dx=Math.sin(t.a),dy=Math.cos(t.a);
-    for(const o of s.enemies) {
+    for(const o of targets) {
       if(o===e||o.hp<=0)continue;
       const x=o.x-t.x,y=o.y-t.y,along=x*dx+y*dy;
       if(index===1 && distance(o,e)<=2.5*spread)hit(t,o,amount*.85,e);
@@ -133,10 +150,10 @@ export function arsenal(sim,map,T) {
       const e=target(t,range,pet===4?o=>o.kind===5:pet===3?o=>o.cap?.weak:null);
       if(!e)return;
       const buff=1+I.aura(10,t)*.4+E.bonus(4)*.33+(r.god===6?.2:0);
-      const power=T.petAtk*buff*(1+a.ranks[7]*.42);
+      const power=T.petAtk*(sim.farm.active(BEAR)?2:1)*buff*(1+a.ranks[7]*.42);
       petCd[i]=(pet===1?T.turtleCd:1.55)/buff;
       if(pet===2)freeze(e,1.8);
-      if(pet===5&&e.kind!==2){
+      if(pet===5&&e.kind!==2&&e.wild===undefined){
         e.p=Math.min(map.roads[e.r].pts.length-1,e.p+.65);[e.x,e.y]=sim.at(e.r,e.p);
       }
       const critical=(pet===3&&e.cap?.weak)||(pet===4&&e.kind===5)||pet===6;
@@ -144,12 +161,13 @@ export function arsenal(sim,map,T) {
     });
   }
   B.tick=(dt,ctx)=>{
+    targets=sim.farm.targets.length?s.enemies.concat(sim.farm.targets):s.enemies;
     for(const reserve of [r.bag,r.blocks]) for(let i=0;i<reserve.length;i++)reserve[i]=Math.max(0,reserve[i]-dt);
     for(let i=extras.length-1;i>=0;i--){
       const shot=extras[i];
       if((shot.left-=dt)>0)continue;
       extras.splice(i,1);
-      if(shot.e.hp>0)hit(shot.t,shot.e,shot.amount);
+      if(shot.e.hp>0&&targets.includes(shot.e))hit(shot.t,shot.e,shot.amount);
     }
     for(const t of s.turrets){t.flash=Math.max(0,(t.flash||0)-dt);attack(t,dt);}
     companions(dt,ctx);

@@ -9,6 +9,9 @@ import { economy } from './economy.js';
 import { industry } from './industry.js';
 import { arsenal } from './arsenal.js';
 import { state } from './state.js';
+import { farm } from './farm.js';
+import { GREEN } from './data/farm.js';
+import { march } from './march.js';
 import { adventure } from './adventure.js';
 
 export const RES = ['wood', 'iron', 'gold', 'crystal'];
@@ -78,7 +81,9 @@ export function createSim(map, T, setup={}) {
   captains(sim,map,T);
   economy(sim,map,T,setup);
   industry(sim,map,T);
+  farm(sim,map,T);
   arsenal(sim,map,T);
+  const formation=march(sim,map,T);
   const a=s.trip,C=sim.captains, r=s.run, E=sim.economy;
   state(sim,map,T);
   // 道の 上の 位置（p＝点の 番号・小数）
@@ -95,14 +100,15 @@ export function createSim(map, T, setup={}) {
     return best;
   };
   sim.mine = (kx, ky) => {
-    if (s.phase || a.down || s.mineCd > 0) return null;
+    if (s.phase || s.mineCd > 0) return null;
     const v = sim.vein(kx, ky); if (!v) return null;
     s.mineCd = T.mineCd * (a.hero===2 ? T.minerBoost : 1)/(1+E.bonus(3)*.4+.22*a.ranks[6]); v.hits++;
     // 枯渇後も時間をかけて手で端材を拾える。採掘機だけで再生産するにはLv.5が必要。
     const scrap=v.res<2 && !r.stock[v.node];
     const pop = v.hits % (T.mineHits*(scrap?T.scrapHits:1))===0 && s.piles[v.node]<T.pileMax;
     if (pop) {
-      const n=v.res<2&&!scrap?Math.min(T.pileMax-s.piles[v.node],r.stock[v.node],a.hero===2?2:1):1;
+      const amount=(v.res<2&&!scrap&&a.hero===2?2:1)*(sim.farm.active(GREEN)?2:1);
+      const n=Math.min(amount,T.pileMax-s.piles[v.node],v.res<2&&!scrap?r.stock[v.node]:amount);
       if(v.res<2&&!scrap) r.stock[v.node]-=n;
       s.piles[v.node]+=n;
     }
@@ -167,7 +173,7 @@ export function createSim(map, T, setup={}) {
     const base = T.enemyHp + T.enemyHpAdd * (s.wave - 1) + w.area;
     const hp = toyOf[kind] ? T.leaders[toyOf[kind].stats][0]+w.area : kind === BOSS ? T.bossHp + w.area * T.bossGrowth : kind === ARMOR ? base * T.armorHp : base;
     const e = { id: s.id++, r, kind, freeze: 0, p: map.roads[r].pts.length - 1, hp, max: hp, x: 0, y: 0 };
-    C.attach(e); epos(e); s.enemies.push(e);
+    C.attach(e); formation.assign(e,w.units.length-s.queue-1,w.area); epos(e); s.enemies.push(e);
   }
 
   // ── 毎こま（こびと役の 端末） ──
@@ -176,21 +182,21 @@ export function createSim(map, T, setup={}) {
     if (s.phase) return;
     s.t += dt; s.mineCd -= dt;
     E.tick(dt,ctx); sim.industry.tick(dt);
-    advanceWave(dt); C.tick(dt,ctx);
+    advanceWave(dt); C.tick(dt,ctx); sim.farm.tick(dt);
     // 敵：道を ホームへ
     for (const e of s.enemies) {
       if (e.hp <= 0) continue;
       if(e.slow>0)e.slow=Math.max(0,e.slow-dt);
       if (e.freeze > 0) { e.freeze = Math.max(0,e.freeze-dt); continue; }
-      e.p -= speed(e)*dt; epos(e);
-      const j = s.traps.findIndex(t => Math.hypot(t.x-e.x,t.y-e.y) < T.trapRadius);
+      formation.step(e,speed(e),dt,ctx);
+      const j = e.leap>0?-1:s.traps.findIndex(t => Math.hypot(t.x-e.x,t.y-e.y) < T.trapRadius);
       if (j >= 0) {
         sim.arsenal.trigger(s.traps.splice(j,1)[0],e);
       }
       if (e.p <= stops[e.r]) { e.arrived=true; e.hp = 0; s.hp = e.kind === BOSS ? 0 : Math.max(0, s.hp - 1); s.ev.push({ k: 'hurt', x: e.x, y: e.y }); }
     }
     sim.arsenal.tick(dt,ctx);
-    C.finish(); sim.trip.tick(dt,ctx);
+    sim.farm.finish(); C.finish(); sim.trip.tick(dt,ctx);
     for (const e of s.enemies) if (e.kind === BOSS && e.hp <= 0 && s.hp) {
       s.cores++; sim.trip.clear(); s.ev.push({k:'core',r:e.r});
     }
@@ -211,6 +217,8 @@ export function createSim(map, T, setup={}) {
   sim.mirror = dt => {
     s.shots.length = 0;
     if (s.phase) return;
+    const tell=s.farm.big?.toys[0]?.tell;
+    if(tell)tell.left=Math.max(0,tell.left-dt);
     if (a.warning) a.warning.left=Math.max(0,a.warning.left-dt);
     s.t += dt; if (s.left > 0) s.left = Math.max(0, s.left - dt);
     for (const e of s.enemies) { e.p += (e.tp - e.p) * Math.min(1, dt * 6); if (e.freeze <= 0) e.tp -= speed(e)*dt; epos(e); }

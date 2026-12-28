@@ -1,4 +1,4 @@
-// k7。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
+// k8。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {validPair,validHand,HERO,GOD,GRACE,GEAR,PERK,SIGNAL,equipment} from './data/builds.js';
 import {num} from './economy.js';
@@ -19,8 +19,8 @@ export function state(sim,map,T){
     const visible=s.enemies.filter(e=>e.kind===2||e.cap);
     const w=a.warning,p=r.request,b=s.bv;
     return {
-      k:'st',seed:map.seed,a:[ten(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
-      v:[[a.hero,a.life,ten(a.down),ten(a.grace),ten(a.ice),ten(a.heal),ten(a.cooldown),a.serial],
+      k:'st',seed:map.seed,f:sim.farm.snap(),a:[ten(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
+      v:[[a.hero,ten(a.grace),ten(a.ice),ten(a.cooldown),a.serial],
         [...a.hand],[...a.route],[...a.ranks],a.rigs.flatMap(f=>[f.node,f.level,ten(f.left)]),
         w?[pos(w),ten(w.r),ten(w.left),ten(w.duration)]:[],event(a.bolt),event(a.impact)],
       u:[keys.map(k=>r[k]),timers.map(k=>ten(r[k])),[...r.pets],[...r.guns],[...r.traps],
@@ -43,8 +43,8 @@ export function state(sim,map,T){
     const [values,time,pets,guns,traps,perks,choice,pouch,cd,stock,belts,stations,ask,bag,blocks,where]=m.u;
     if(!num(A[1],3)||!num(A[3],waves.length+1)||!num(A[9],5)||!num(b[0],4)||!num(b[4],4)||
         A.slice(5).some(v=>v<0)||!num(A[2],T.homeHp+1)||m.p.some(v=>!num(v,T.pileMax+1))||
-        stats.length!==8||!num(stats[0],HERO.length)||!validHand(hand)||!validPair(route,4,4)||
-        ranks.length!==GEAR.length||ranks.some(v=>!num(v,4))||stats[1]<0||stats[1]>T.life+1+ranks[0]||
+        !sim.farm.valid(m.f)||stats.length!==5||!num(stats[0],HERO.length)||!validHand(hand)||!validPair(route,4,4)||
+        ranks.length!==GEAR.length||ranks.some(v=>!num(v,4))||stats.slice(1).some(n=>n<0)||
         rigs.length%3||rigs.length>6||!rigs.every((v,i)=>i%3===0?basic(v):i%3===1?v>0&&v<=5:v>=0)||
         (hit.length&&(hit.length!==4||!point(hit[0])||hit[1]<=0||hit[3]<=0||hit[2]<0))||
         [bolt,impact].some(v=>v.length&&(v.length!==2||!point(v[1]))))return;
@@ -65,8 +65,9 @@ export function state(sim,map,T){
     // すべての検証を終えてから書き込む。再送時にも購入・納品や報酬を再実行しない。
     const was=s.phase;
     s.t=A[0]/10;s.phase=A[1];s.hp=A[2];s.wave=A[3];s.left=A[4]/10;s.res=A.slice(5,9);s.cores=A[9];s.deposits=A.slice(10);
-    [a.hero,a.life]=stats;[a.down,a.grace,a.ice,a.heal,a.cooldown]=stats.slice(2,7).map(n=>n/10);
-    a.serial=stats[7];a.hand=[...hand];a.route=[...route];a.ranks=[...ranks];
+    sim.farm.load(m.f);
+    a.hero=stats[0];[a.grace,a.ice,a.cooldown]=stats.slice(1,4).map(n=>n/10);
+    a.serial=stats[4];a.hand=[...hand];a.route=[...route];a.ranks=[...ranks];
     a.rigs=Array.from({length:rigs.length/3},(_,i)=>({node:rigs[i*3],level:rigs[i*3+1],left:rigs[i*3+2]/10}));
     a.warning=hit.length?{...xy(hit[0]),r:hit[1]/10,left:hit[2]/10,duration:hit[3]/10}:null;
     a.bolt=read(bolt);a.impact=read(impact);

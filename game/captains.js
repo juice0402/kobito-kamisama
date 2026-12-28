@@ -118,7 +118,7 @@ export function captains(sim,map,T) {
       c.tap=Math.max(0,c.tap-dt); c.weak=Math.max(0,c.weak-dt);
       const gap=distance(hero,e);
       if(gap>T.capReach+.25) c.contact=false;
-      if(ctx.moving!==false && !s.trip.down && gap<=T.capReach && !c.contact) {
+      if(ctx.moving!==false && gap<=T.capReach && !c.contact) {
         c.contact=true; release(e,1); continue;
       }
       if(e.freeze || c.broken || c.weak || id==='nest') {c.active=0;continue;}
@@ -154,7 +154,7 @@ export function captains(sim,map,T) {
     }
     for(const t of s.turrets) {
       if(!ink) t.ink=false;
-      if(t.jam && !s.enemies.some(e=>e.id===t.source && e.hp>0 && !e.cap?.broken && !e.cap?.weak)) t.jam=0;
+      if(t.jam && t.source!==-1 && !s.enemies.some(e=>e.id===t.source && e.hp>0 && !e.cap?.broken && !e.cap?.weak)) t.jam=0;
     }
   };
   // 配列の添字で参照し、能力のある個体と影響中の設備だけ追加で送る。
