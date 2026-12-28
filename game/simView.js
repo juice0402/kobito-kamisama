@@ -12,11 +12,21 @@ function makeEnemy(parent, e, region) {
   bx(body, .1, .12, .04, -.12, .46, .29, 0xffffff); bx(body, .1, .12, .04, .12, .46, .29, 0xffffff);
   bx(body, .05, .06, .03, -.12, .44, .31, 0x1a1a22); bx(body, .05, .06, .03, .12, .44, .31, 0x1a1a22);
   if (boss) {
+    // 地域ごとの耳・装甲と胸のコア。歩行中も前がわかる左右の大きな拳。
+    const crest = {ice:0x94edff,lava:0xff9d26,jungle:0xb4ef56,ruins:0xf69bff}[region];
     for (const side of [-1,1]) {
+      bx(body,.22,.11,.36,side*.37,.56,0,crest);
+      bx(body,.2,.17,.23,side*.37,.21,.16,0x253b5b);
+      bx(body,.16,.046,.075,side*.13,.54,.292,0x20273e).rotation.z = side*.24;
+      bx(body,.13,.12,.13,side*.2,1.01,0,crest);
+      bx(body,.19,.14,.3,side*.16,.09,.06,0x283755);
       bx(body,.24,.42,.34,side*.37,.36,0,color);
       bx(body,.14,.3,.14,side*.2,.82,0,0xffc33a);
     }
-    bx(body,.24,.18,.1,0,.24,.3,0x86efff);
+    bx(body,.29,.16,.09,0,.23,.3,0x223951);
+    bx(body,.13,.13,.1,0,.23,.32,crest).rotation.z = Math.PI/4;
+    bx(body,.16,.12,.18,0,.78,.18,0xffc040);
+    bx(body,.08,.07,.09,0,.81,.245,crest);
   }
   // 重装兵：上からも見える銀の肩当てと金の帯
   if (heavy) {
@@ -25,8 +35,11 @@ function makeEnemy(parent, e, region) {
     bx(body,.12,.06,.62,0,.87,0,0xffc356);
   }
   if (quick) bx(body,.14,.24,.36,0,.78,-.13,0xffdc55);
-  const stun = bx(g,.44,.12,.44,0,.93,0,0x6cfaff);
-  const bar = bx(g, .6, .07, .07, 0, 1.05, 0, 0xff5a6a, { emissive: 0xff2a3a, emissiveIntensity: .5 });
+  if (!heavy && !boss && !quick) {
+    for (const side of [-1,1]) bx(body,.12,.17,.14,.2*side,.73,-.04,0xd997ff);
+  }
+  const stun = bx(g,.44,.12,.44,0,boss ? 1.16 : .99,0,0x6cfaff);
+  const bar = bx(g, .6, .07, .07, 0, boss ? 1.32 : 1.12, 0, 0xff5a6a, { emissive: 0xff2a3a, emissiveIntensity: .5 });
   g.userData = { body, bar, stun, t: Math.random() * 6, hit: 0 };
   parent.add(g); return g;
 }
@@ -37,6 +50,10 @@ function makeTurret(parent) {
   bx(g,.58,.08,.58,0,.55,0,0xffad27);
   bx(head,.2,.08,.26,0,.31,-.03,0x91f7ff);
   bx(head,.22,.21,.09,0,.14,.63,0xffad27);
+  for (const side of [-1,1]) {
+    bx(head,.08,.16,.29,side*.247,.11,0,0x1c7389);
+    bx(head,.1,.08,.12,side*.25,.1,0,0xffbd46);
+  }
   g.userData = { head, grow: 0 };
   parent.add(g); return g;
 }
@@ -45,7 +62,13 @@ export function createSimView(scene, getWorld) {
   const root = new T.Group(); scene.add(root);
   const enemies = new Map(), traps = [], route = [];
   // 進路は地面に沿わせ、直近の攻撃だけ赤く点滅
-  for (let i=0;i<10;i++) route.push(bx(root,.48,.05,.48,0,.06,0,0xff9221));
+  for (let i=0;i<10;i++) {
+    const arrow = new T.Group();
+    for (const side of [-1,1]) {
+      bx(arrow,.18,.05,.45,.13*side,.06,0,0xff8127).rotation.y = -side*Math.PI/4;
+    }
+    root.add(arrow); route.push(arrow);
+  }
   const danger = bx(root,1.6,.06,1.6,0,.11,0,0xff3d46); let turrets = [], piles = [], rays = [], puffs = [];
   const cargo = new T.Group(); root.add(cargo);
   const cargoBox = [0, 1, 2].map(i => bx(cargo, .24, .2, .24, 0, .68 + i * .2, -.06, 0xffffff, null, true));
@@ -107,7 +130,9 @@ export function createSimView(scene, getWorld) {
     const lane = sim.enemyRoad + Math.min(3,s.cores);
     route.forEach((dot,i) => {
       dot.visible = !s.phase;
-      at(dot,...sim.at(lane,6+i*3-(s.t*2)%3));
+      const p = 6+i*3-(s.t*2)%3, [x,y] = sim.at(lane,p), [nx,ny] = sim.at(lane,p-.6);
+      at(dot,x,y); dot.rotation.y = Math.atan2(nx-x,ny-y);
+      dot.scale.setScalar(overview ? 1.85 : 1);
     });
     const close = s.enemies.find(e=>e.p<8);
     danger.visible = !!close && s.t%1<.65;

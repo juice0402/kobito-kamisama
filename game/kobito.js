@@ -19,7 +19,8 @@ export function createKobito(scene, getMap, getView) {
 
   K.reset = () => {
     const s = getMap().spawn; K.x = s.x; K.y = s.y; K.face = 0; K.moving = 0; K.net = null;
-    K.mates.forEach((m, i) => { m.x = s.x + (i ? 1.2 : -1.2); m.y = s.y + .7 + i * .2; m.face = 0; });
+    // 出発時は左右に並ぶ。両方の間隔を追従距離内にして、直後に中央へ寄るのを防ぐ。
+    K.mates.forEach((m, i) => { m.x = s.x + (i ? .58 : -.58); m.y = s.y + .99; m.face = 0; });
     K.draw(0);
   };
   K.mates.forEach(m => m.model.scale.setScalar(1.3));

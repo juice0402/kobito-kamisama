@@ -21,7 +21,33 @@ export function createViews(stage, el, TUNE) {
     stage.shadowBox(R); const sc = stage.sun.shadow.camera; sc.far = 40 * far + R * 2; sc.updateProjectionMatrix();
   };
 
-  V.setMap = m => { V.map = m; };
+  // 地図の配列には外海も入る。地形の端だけを測り、海のために縮小しない。
+  V.setMap = m => {
+    V.map = m;
+    let l = m.W, r = 0, t = m.H, b = 0;
+    m.tile.forEach((land,i) => {
+      if (!land) return;
+      const x = i % m.W, z = Math.floor(i / m.W);
+      l = Math.min(l,x); r = Math.max(r,x+1);
+      t = Math.min(t,z); b = Math.max(b,z+1);
+    });
+    V.land = [l-m.W/2,r-m.W/2,t-m.H/2,b-m.H/2];
+  };
+
+  // 横長の端末では島の長辺を横に。投影もタップ判定も同じカメラを使う。
+  function overview(w,h,top,bot) {
+    const [l,r,t,b] = V.land;
+    const pad = 6 + Math.max(px('--sl'), px('--sr'));
+    const width = w - 2*pad, height = Math.max(1,h-top-bot);
+    const sideways = w > h && width / height > 1.27;
+    const across = sideways ? b-t : r-l, depth = sideways ? r-l : b-t;
+    const tilt = Math.asin(Math.min(1, height * across / (width * depth))) * 180 / Math.PI;
+    C.setAngles(sideways ? 90 : 0, Math.min(TUNE.kamiEl, Math.max(40, tilt)));
+    C.setView(w,h,top,bot);
+    C.setBounds(l,r,t,b,-1.3,2);
+    C.fit(pad);
+    el.parentElement.classList.toggle('north-right',sideways);
+  }
 
   // view：'kobito' か 'kami'。pos：こびとの 世界の 位置（Vector3）
   V.set = (view, pos) => {
@@ -30,11 +56,12 @@ export function createViews(stage, el, TUNE) {
     el.parentElement.style.setProperty('--r', r + 'px');
     const top = px('--top-h') + px('--st'), bot = px('--bot-h') + px('--sb');
     if (view === 'kami') {
-      C.setAngles(0, TUNE.kamiEl); C.setView(w, h, top, bot); bounds(); C.fit(6);
+      overview(w,h,top,bot);
       shadow(0, 0, Math.max(V.map.W, V.map.H) / 2 + 8, 4);
     } else {
       C.setAngles(0, TUNE.kobitoEl); C.setView(w, h, top, Math.min(h * .5, (h < 540 ? 18 : 88) + 2*r + px('--sb'))); bounds();
-      C.zoomTiles(TUNE.kobitoAcross, TUNE.kobitoAcross); C.follow(pos, 1);
+      const tiles = Math.max(TUNE.kobitoAcross, Math.min(w,h) / TUNE.tilePx);
+      C.zoomTiles(tiles, tiles); C.follow(pos, 1);
     }
   };
 

@@ -1,6 +1,6 @@
 /* こびとと神さま：画面の わく。3D は 全面。うしろのぼかし（backdrop-filter）は 使わない
    --top-h・--bot-h は カメラが「かくれる 高さ」として 読む（views.js）。数字だけ（px）で 書く */
-:root{color-scheme:dark;--top-h:130px;--bot-h:140px;--ink:#fff;--pl:rgba(16,30,66,.86);--ln:rgba(140,190,255,.45);--gold:#ffc93a;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:dark;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--ink:#fff;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;background:#2f7fc1;overscroll-behavior:none}
@@ -10,99 +10,182 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #stage{position:absolute;inset:0;touch-action:none}
 #stage canvas{display:block;width:100%;height:100%}
 
-/* 上の 数 */
-.top{position:absolute;left:0;right:0;top:0;z-index:3;display:none;align-items:center;gap:8px;padding:calc(var(--st) + 10px) 12px 0;pointer-events:none}
-.v-kami #topKami{display:flex;justify-content:space-between}
-.v-kobito #topKobito{display:flex;justify-content:space-between}
-.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 10px;background:var(--pl);border:2px solid var(--ln);border-radius:20px;font-size:18px;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 rgba(8,16,40,.35)}
-.ic{width:24px;height:24px;flex:none}
-.ic.gem{fill:#45d4ff;stroke:#c9f3ff;stroke-width:1.5}
-.ic.wood{fill:#c8843f}
-.ic.iron{fill:#c3cad6}
-.ic.heart{fill:#ff4d5e;stroke:#fff;stroke-width:1.5;width:34px;height:34px;margin-right:-8px;position:relative;z-index:1}
-.hp{display:inline-flex;align-items:center;flex:0 1 190px}
-.hp .bar{flex:1;height:18px;background:rgba(16,30,66,.8);border:2px solid #fff;border-radius:10px;overflow:hidden}
-#hpFill{display:block;height:100%;width:100%;background:linear-gradient(#ff6b78,#e9323f)}
-
-/* 小さい ボタン（全体図・もどる・タイトルへ） */
-.pill{position:absolute;z-index:4;display:none;min-height:40px;padding:0 16px;background:var(--pl);border:2px solid var(--ln);border-radius:20px;box-shadow:0 3px 0 rgba(8,16,40,.35)}
-.pill:active{transform:translateY(2px);box-shadow:none}
-#mapBtn{right:12px;top:calc(var(--st) + 60px)}
-#backBtn{right:12px;top:calc(var(--st) + 60px);border-color:var(--gold);color:var(--gold)}
-#homeBtn{left:12px;top:calc(var(--st) + 60px);font-size:12px;min-height:34px;padding:0 12px;opacity:.85}
-.v-kobito #mapBtn,.v-kami:not(.r-kami) #backBtn,#homeBtn{display:block}
-#slowNote{position:absolute;left:0;right:0;top:calc(var(--st) + 114px);z-index:3;margin:0;text-align:center;font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);display:none;pointer-events:none}
+/* 工房の道具箱。金属の縁は枠、木の段差は押せる物だけ。 */
+:root{
+ --top-h:114px;--bot-h:126px;--pl:#142b46f5;--ln:#ffdb80;--gold:#ffdb69;
+ --edge:#492d25;--paper:#fff6d7;--wood:#a35628;
+ --plate:linear-gradient(155deg,#2e4f71 0%,#163452 45%,#0e223b 100%);
+ --rim:inset 0 2px #ffffff26,inset 0 -2px #08192e66,0 1px 0 1px #332625cc,0 3px 4px #0a173638;
+ --key:inset 0 2px #fff9c572,inset 0 -3px #6f301844,0 2px 0 1px var(--wood),0 4px 0 1px var(--edge),0 6px 5px #15234550;
+ --pad:clamp(10px,3.2vw,26px);--deck:106px
+}
+#app{--r:88px;--base:calc(var(--sb) + 88px);--reach:min(94vw,466px)}
+button{appearance:none;-webkit-appearance:none}
+button:focus-visible{outline:3px solid #fffae2;outline-offset:4px}
+button:disabled{cursor:default}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 82% 52% at 90% -5%,#ffe9ab49,transparent 73%),radial-gradient(ellipse 85% 78% at 50% 45%,transparent 51%,#12234c62)}
+.v-kami #vig{background:linear-gradient(#042a546e,transparent 21% 77%,#06274b9c)}
+[data-art]{display:block;flex:none;width:30px}
+[data-art] svg{display:block;width:100%;filter:drop-shadow(0 2px 1px #0c1a32a8)}
+.top,.pill,#waveNote,#slowNote,#cards,#acts,#mates,#stick,#mining,#hint{position:absolute;display:none;z-index:3}
+.top{left:var(--sl);right:var(--sr);top:calc(var(--st) + 10px);justify-content:space-between;align-items:center;padding:0 var(--pad);gap:5px;pointer-events:none}
+.v-kami #topKami,.v-kobito #topKobito{display:flex}
+.chip,.hp,#waveNote,#mates span,#mining,#hint{
+ background:var(--plate);border:2px solid #f7cb7e;box-shadow:var(--rim);text-shadow:0 1px 2px #061b34;
+ font-variant-numeric:tabular-nums;white-space:nowrap
+}
+.chip,.hp{display:flex;align-items:center;gap:5px;border-radius:13px;min-height:35px;padding:0 10px 0 5px;font-size:18px}
+.chip b{line-height:1.2}
+.chip small{font-size:11px;color:#fff0c8}
+.chip i{width:31px}
+.hp{flex:0 1 184px;gap:0;border-radius:16px;padding:0 6px 0 0}
+.hp i{width:38px;margin:-4px -1px -4px -5px;z-index:1}
+.hp .bar{flex:1;position:relative;background:#080f29;height:16px;border:2px solid #0d1d35;border-radius:6px;overflow:hidden;box-shadow:0 1px #668299}
+.hp .bar:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(10% - 1px),#4c16286e calc(10% - 1px) 10%)}
+#hpFill{display:block;height:100%;background:linear-gradient(#ffb7ab,#ff5464 32%,#fd2845 64%,#b51f45);transition:width .25s}
+/* 上段の操作と、次の波。勝手に改行させず、中央は情報専用。 */
+.pill{z-index:4;top:calc(var(--st) + 55px);align-items:center;justify-content:center;min-height:44px;gap:4px;padding:0 10px;border-radius:13px;background:linear-gradient(#339bd1,#1b669e 56%,#235787);border:2px solid #ffe3a3;box-shadow:var(--key);font-size:13px;text-shadow:0 2px #182942b3;white-space:nowrap}
+#mapBtn,#backBtn{right:calc(var(--sr) + var(--pad))}
+#backBtn{background:linear-gradient(#ed9140,#b65423)}
+#homeBtn{left:calc(var(--sl) + var(--pad));background:var(--plate);font-size:11px;padding:0 7px}
+.v-kobito #mapBtn,.v-kami:not(.r-kami) #backBtn,#homeBtn{display:flex}
+.pill i{width:24px}
+.v-kami.slow #backBtn{display:grid;grid-template-columns:auto auto;column-gap:4px;row-gap:0;line-height:1.1;padding-block:4px}
+#backBtn i{grid-row:1/3}
+#slowNote{position:static;color:#fff1b5;font-size:10px;pointer-events:none}
+#north,#playerMark{display:none;position:absolute;pointer-events:none;z-index:2}
+.v-kami.north-right:not(.title) #north{display:flex;align-items:center;justify-content:center;gap:3px;top:calc(var(--st) + 56px);left:calc(50% + 108px);width:43px;height:43px;border-radius:50%;color:#ffe5a9;background:var(--plate);box-shadow:var(--rim);border:2px solid #e5b365;font-size:12px}
+#north:after{content:"";width:16px;height:13px;background:linear-gradient(#fff9d5 50%,#ff8566 50%);clip-path:polygon(0 0,100% 50%,0 100%,22% 50%)}
+.v-kami:not(.title) #playerMark{display:block;left:-8px;top:-23px;width:16px;height:11px;filter:drop-shadow(0 1px 1px #31251b)}
+#playerMark:before{content:"";display:block;height:100%;background:linear-gradient(90deg,#fff9bc 50%,#ffb526 50%);clip-path:polygon(0 0,100% 0,50% 100%)}
 .slow #slowNote{display:block}
-/* 波と ホームの 体力（2人とも 同じ 行） */
-#waveNote{position:absolute;left:50%;top:calc(var(--st) + 60px);z-index:3;transform:translateX(-50%);margin:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 12px 4px;background:rgba(10,22,52,.6);border-radius:12px;font-size:11px;line-height:1.25;color:#fff;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
-#waveNote b{font-size:14px;color:var(--gold)}
-.title #waveNote,.title #endBox{display:none}
-#endBox{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);z-index:7;width:min(calc(100% - 48px),300px);padding:18px 16px;background:rgba(10,22,52,.95);border:2px solid var(--gold);border-radius:18px;text-align:center}
-#endBox[hidden]{display:none}
+#waveNote{top:calc(var(--st) + 54px);left:50%;transform:translateX(-50%);margin:0;display:grid;grid-template-columns:auto auto;align-items:center;justify-items:center;column-gap:7px;row-gap:2px;padding:4px 10px 5px;font-size:11px;border-radius:12px;pointer-events:none}
+#wWave{grid-area:1/1;letter-spacing:.03em;color:var(--gold);font-size:13px}
+#wHp{grid-area:1/2;color:#fbeccd}
+#wNext,#wBar{grid-column:1/-1}
+#wNext.urgent{color:#ff9b72}
+#wBar{height:4px;width:100%;background:linear-gradient(90deg,#f9a324,#fff4a6 var(--progress),transparent var(--progress)),#061c31;box-shadow:0 1px #ffffff24;border-radius:4px}
+#endBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;width:min(calc(100% - 48px),320px);padding:14px 20px 24px;background:var(--plate);border:3px solid var(--gold);box-shadow:var(--key),0 0 0 100vmax #111e3b66;border-radius:22px;text-align:center}
+#endBox i{width:60px;margin:-45px auto 0}
 #endBox h2{margin:0 0 6px;font-size:22px;color:var(--gold)}
 #endBox p{margin:0 0 14px;font-size:13px;line-height:1.5}
-#endBox button{width:100%}
 
-/* 全体図はカメラの上下の余白に収める */
-#cards,#acts,#mates,#stick{position:absolute;display:none;z-index:3;left:50%;transform:translateX(-50%)}
-.v-kami #cards{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(4px,1.6vw,10px);bottom:calc(var(--sb) + 12px);width:min(94%,520px)}
-[data-art]{display:block;width:32px;flex:none}
-[data-art] svg{display:block;width:100%;filter:drop-shadow(0 2px 1px #10214066)}
-.chip{gap:4px;padding:0 9px;background:#0c2143f2}
-.chip small{font-size:11px}
-.card,.act{display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(#4985d3,#183778);border:2px solid #97d9ff;border-radius:14px;box-shadow:inset 0 2px #ffffff45,0 4px #142441a8;text-shadow:0 1px 2px #0b2036;padding:0;touch-action:none;font-size:clamp(11px,3.2vw,15px);white-space:nowrap}
-.card{height:clamp(82px,12vh,112px);gap:2px}
-.card i{width:min(78%,5.5vh,54px)}
-.card small,.act small{font-size:11px;color:#ffecaa}
-.card:disabled{background:linear-gradient(#556881,#24324d);border-color:#8697b0;color:#ccd6e7}
-.card:disabled i{opacity:.58}
-.card.on{border-color:#fff2a9;box-shadow:0 0 0 3px #ffbc23,0 0 16px #fcba23;transform:translateY(-4px)}
-.poor small{color:#ffdad4;background:#812f30;border-radius:6px;padding:0 3px}
-#app{--r:88px;--base:calc(var(--sb) + 88px);--reach:min(94vw,424px)}
-.v-kobito #stick{display:grid;bottom:var(--base);width:calc(2 * var(--r));height:calc(2 * var(--r));border-radius:50%;background:#132d461c;border:2px solid #ffffff90;place-items:center;touch-action:none;box-shadow:inset 0 0 0 5px #ffffff19}
-#stick i{width:33%;height:33%;border-radius:50%;background:#ffffff61;border:2px solid #ffffffb0;box-shadow:0 2px 6px #112a5044}
+/* 神さまの手札。背景は塗装した木札、使えないものには錠前。 */
+#cards,#acts,#mates,#stick,#hint,#mining{left:50%;transform:translateX(-50%)}
+.v-kami #cards{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(5px,1.8vw,12px);bottom:calc(var(--sb) + 12px);width:min(94%,558px)}
+.card,.act{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #ffdf95;box-shadow:var(--key);text-shadow:0 1px 2px #0b2036;padding:0;touch-action:none;font-size:clamp(11px,3.3vw,15px);white-space:nowrap}
+.card{--hi:#7ae8f5;--mid:#1e93b8;--lo:#13597d;height:var(--deck);gap:2px;justify-content:flex-end;padding:3px 2px 5px;border-radius:13px;background:linear-gradient(#284765 55%,#192e4d 58%,#12233a);transition:transform .15s}
+.card:nth-child(3){--hi:#ffea69;--mid:#e88721;--lo:#ab4825}
+.card:nth-child(4){--hi:#e8caff;--mid:#8651c8;--lo:#543180}
+.card i{width:100%;flex:1;min-height:0;display:grid;place-items:center;border-radius:8px 8px 5px 5px;box-shadow:inset 0 1px 3px #132343b3,0 1px #ffecb3;
+ background:repeating-conic-gradient(from 15deg at 50% 65%,#fff2 0deg 13deg,transparent 14deg 31deg),radial-gradient(ellipse at 50% 65%,var(--hi) 10%,var(--mid) 65%,var(--lo))}
+.card svg{height:100%;width:92%;max-height:calc(var(--deck) - 52px);filter:drop-shadow(0 2px 0 #1322387a)}
+.card span{margin-top:2px}
+.card small,.act small{color:#fff0ad;font-size:clamp(11px,2.8vw,13px);border-radius:5px;padding:0 4px;background:#0a1827d4}
+.card:disabled{--hi:#7695ae;--mid:#48647f;--lo:#2c4156;background:linear-gradient(#405976,#20314a);border-color:#8ea7ba;box-shadow:inset 0 1px #e5eef533,0 3px 0 #1b273d;color:#c6d6e2}
+.card:disabled small{background:none;color:#bccbd8;font-size:11px}
+.card:disabled svg{opacity:.58;filter:grayscale(.65)}
+.card:disabled:after{content:"";position:absolute;right:6px;top:10px;width:7px;height:6px;border:2px solid #cfdeec;background:#273a4b;border-radius:2px;box-shadow:0 -4px 0 -2px #283541,0 -5px 0 -1px #cfdeec}
+.card.on{border-color:#fff7cc;box-shadow:inset 0 0 0 1px #fbb527,0 0 0 3px #ffbf1c,0 5px 0 2px #a4610c,0 0 18px #ffd03b;transform:translateY(-5px)}
+.card.on:after{content:"";position:absolute;top:-6px;width:10px;height:10px;transform:rotate(45deg);background:#ffbf14;border:2px solid #fff5ad;box-shadow:0 1px 3px #5131187d}
+.poor small{color:#fff7e2;background:#a8362b;padding:0 2px}
+
+/* 下中央。外輪・目盛・つまみ。動かすのはつまみだけ。 */
+.v-kobito #stick{display:grid;bottom:var(--base);width:calc(2 * var(--r));height:calc(2 * var(--r));border-radius:50%;background:radial-gradient(circle,#fcf5cf18 40%,#1d34403d 70%);border:2px solid #fff7dba3;place-items:center;touch-action:none;box-shadow:inset 0 0 0 4px #fffbdc24,0 1px 2px #11243d3b}
+#stick span{position:absolute;inset:7px;border:1px dashed #fffce794;border-radius:50%;pointer-events:none}
+#stick span:before,#stick span:after{content:"";position:absolute;inset:0;background:#fffbddcb;clip-path:polygon(50% 2%,56% 9%,44% 9%,50% 2%,50% 98%,44% 91%,56% 91%,50% 98%)}
+#stick span:after{transform:rotate(90deg)}
+#stick i{z-index:1;display:grid;place-items:center;width:33%;height:33%;border-radius:50%;background:radial-gradient(circle at 40% 25%,#fffbeeb0,#feeed390 45%,#eac27880);border:2px solid #fff8dcce;box-shadow:inset 0 -4px #a0753840,0 3px 4px #112a5044}
+#stick i:after{content:"";width:24%;height:24%;transform:rotate(45deg);border:2px solid #fffce6b8;border-radius:3px}
+#stick.held i{background:#ffce68c4;box-shadow:0 0 13px #ffe477}
 .v-kobito #acts,.v-kobito #mates{display:flex;justify-content:space-between;width:var(--reach);pointer-events:none}
 #acts{bottom:calc(var(--base) + 1.55 * var(--r))}
-.act{width:clamp(58px,18vw,82px);aspect-ratio:1;pointer-events:auto;border-radius:50%;background:radial-gradient(circle at 50% 30%,#138fa6,#082b52);border-color:#7cf3ff;line-height:1.15}
-.act i{width:45%}
-#order{background:radial-gradient(circle at 50% 30%,#dda134,#883611);border-color:#ffe291}
-#order[aria-pressed=true]{border-radius:20px;background:#225235}
-#mates{bottom:calc(var(--sb) + 22px);width:min(86vw,380px)}
-#mates span,#mining,#hint{display:flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;background:var(--pl);font-size:12px}
-#mates i{width:26px}
-#mining,#hint{position:absolute;bottom:calc(var(--sb) + 24px);left:50%;transform:translateX(-50%);pointer-events:none;z-index:4;white-space:nowrap}
-#hint{bottom:calc(var(--base) + var(--r) * 2 + 6px);border:2px solid white}
-.v-kami #hint{bottom:calc(var(--sb) + clamp(82px,12vh,112px) + 24px)}
-#aim{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed currentColor;color:#96ffcc;text-shadow:0 1px 3px black;width:36px;height:36px;text-align:center;line-height:30px;font-size:24px;box-shadow:0 0 0 2px #13335385}
+.act{width:clamp(58px,19vw,90px);aspect-ratio:1;pointer-events:auto;border-radius:50%;background:radial-gradient(ellipse at 50% 15%,#70ebf4,#168ca7 44%,#105177 76%,#1e3551);line-height:1.13;box-shadow:var(--key),0 0 0 3px #553420}
+.act:before{content:"";position:absolute;inset:3px;border-radius:inherit;border:1px solid #fff2c45e;pointer-events:none}
+.act i{width:48%;margin-top:-3px}
+.act small{font-size:11px}
+#order{background:radial-gradient(ellipse at 50% 15%,#ffe87a,#e78024 54%,#a44311 80%,#713625)}
+#order i{width:53%}
+#order[aria-pressed=true]{border-radius:20px;background:linear-gradient(#4fb578,#206047);border-color:#efffc0}
+#app :is(.pill,.act,.big,.sub,.card):active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 2px 5px #24203280,0 1px var(--edge)}
+.v-kobito #mates{bottom:calc(var(--sb) + 22px);width:min(92vw,422px)}
+#mates span,#mining,#hint{align-items:center;gap:5px;padding:3px 9px 3px 4px;border-radius:14px;font-size:12px;pointer-events:none}
+#mates span{display:flex}
+#mates i{width:28px}
+#mining:not([hidden]),#hint:not([hidden]){display:block;z-index:4;bottom:calc(var(--sb) + 26px);padding:5px 8px}
+#hint:not([hidden]){bottom:calc(var(--base) + var(--r) * 2 + 8px)}
+.v-kami #hint:not([hidden]){bottom:calc(var(--sb) + var(--deck) + 30px)}
+#aim{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed currentColor;color:#96ffcc;text-shadow:0 1px 3px black;width:36px;height:36px;text-align:center;line-height:30px;font-size:24px;box-shadow:0 0 0 2px #13335385;background:#0a2a3a60}
 #aim.bad{color:#ff9999;border-radius:8px}
 @keyframes delivered{30%{background:#995b0e;box-shadow:0 0 0 3px #ffdb64;transform:scale(1.06)}}
 .delivered{animation:delivered .65s ease-out}
-#slowNote{top:calc(var(--st) + 107px);left:auto;right:30px}
-.pill,#homeBtn{padding:0 10px;min-height:44px;font-size:12px}
-@media(max-width:370px){.chip{padding:0 6px;font-size:16px}.chip small{display:none}.poor small{font-size:10px;padding:0 1px}.top{gap:3px}.act{font-size:10px}#mates span{padding:2px 6px}}
-@media(max-height:539px){
- #app{--base:calc(var(--sb) + 18px)}
- #mates{bottom:var(--base)}
- #mates span{padding:2px;flex-direction:column;font-size:10px}
- #mining{bottom:var(--sb)}
- .act{width:54px;font-size:10px}
- #hint{bottom:calc(var(--base) + var(--r) * 1.65)}
-}
-/* タイトル */
-#title{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;background:linear-gradient(rgba(14,34,80,.5),rgba(14,34,80,.82));text-align:center}
+
+/* 木の看板と押しボタン */
+#title{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;padding:calc(var(--st) + 18px) 16px calc(var(--sb) + 18px);background:linear-gradient(#142a4169,#10263cca);text-align:center;overflow:auto}
 .title #title{display:flex}
-.title :is(.top,.pill,#cards,#stick,#acts,#mates,#slowNote){display:none!important}
-#title h1{margin:0;font-size:clamp(28px,9vw,44px);line-height:1.15;text-shadow:0 3px 0 rgba(8,16,40,.5)}
-#title h1 small{display:block;font-size:.4em;opacity:.8}
-#title p{text-wrap:balance;margin:0 0 10px;font-size:14px;font-weight:600;max-width:20em}
-.big{width:min(100%,300px);min-height:58px;font-size:18px;border-radius:16px;background:linear-gradient(#ffd75a,#f2a81d);color:#402a00;border:3px solid #fff3c2;box-shadow:0 5px 0 rgba(8,16,40,.45)}
+#title>*{flex-shrink:0}
+.title :is(.top,.pill,#cards,#stick,#acts,#mates,#slowNote,#hint,#mining,#waveNote,#endBox){display:none!important}
+#title i{width:86px;margin-bottom:-28px;z-index:1;transform:rotate(-7deg)}
+#title h1{position:relative;margin:0;font-size:clamp(26px,8vw,44px);line-height:1.15;letter-spacing:.02em;color:#fff7c7;text-shadow:0 3px #673016,1px 0 #673016,-1px 0 #673016;
+ border:3px solid #ffe59f;border-radius:18px;padding:17px 22px 10px;box-shadow:var(--key);background:repeating-linear-gradient(0deg,#71381f55 0 2px,transparent 2px 18px),linear-gradient(#dc8d43,#934528)}
+#title h1:before,#title h1:after{content:"";position:absolute;left:8px;top:45%;width:6px;height:6px;border-radius:50%;background:#ffe099;box-shadow:0 2px #6f361a}
+#title h1:after{left:auto;right:8px}
+#title h1 small{display:block;font-size:13px;color:#ffe1a8;margin-top:6px;text-shadow:0 1px #663614}
+#title p{text-wrap:balance;margin:5px 0 10px;font-size:14px;text-shadow:0 1px 3px #142739;max-width:20em}
+.big,.sub{box-shadow:var(--key);border:2px solid #ffe5a4}
+.big{width:min(100%,300px);min-height:58px;font-size:18px;border-radius:16px;background:linear-gradient(#ffe388,#ffbf32 50%,#f29a1c);color:#492c15}
+#btnPair{color:white;background:linear-gradient(#54c7ed,#1985b6 55%,#12679b);text-shadow:0 2px #123f65}
 .big small{display:block;font-size:11px}
-.big:disabled{background:linear-gradient(#8fa0bd,#6b7c99);color:#e8eefc;border-color:#b9c6dd;opacity:.85}
-.big:active:not(:disabled),.sub:active{transform:translateY(3px);box-shadow:none}
-.sub{min-height:42px;padding:0 16px;border-radius:21px;background:var(--pl);border:2px solid var(--ln)}
+.big:disabled{background:#718195;color:#e8eefc;border-color:#b9c6dd;opacity:.85}
+.sub{min-height:44px;padding:0 16px;border-radius:14px;background:var(--plate)}
 .seed{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;font-weight:600}
 .seed b{font-size:14px;font-variant-numeric:tabular-nums}
+@media(min-width:680px){
+ :root{--deck:116px;--bot-h:143px}
+ .pill,#homeBtn{padding:0 14px;font-size:14px}
+ .chip,.hp{min-height:36px}
+ .hp{flex-basis:220px}
+ .chip{padding-right:15px;gap:8px}
+ .chip small,#wNext,#wHp{font-size:13px}
+ #wWave{font-size:15px}
+ #waveNote{column-gap:13px;padding:3px 16px 5px}
+ .v-kami #cards{width:min(78%,594px)}
+}
+@media(max-width:380px){
+ .chip{padding:0 6px;font-size:16px}
+ .chip small{display:none}
+ .poor small,.act small,#mates span{font-size:10px;padding:1px 2px}
+ .pill,#homeBtn{flex-direction:column;padding:1px 6px;gap:0;font-size:10px}
+ .pill i{width:21px}
+ .v-kami.slow #backBtn{display:flex;gap:1px;padding-inline:7px}
+ .slow #backBtn i{display:none}
+ .act{font-size:10px}
+ .act i{width:42%}
+ .v-kobito #mates span{padding:2px 5px}
+}
+@media(max-height:660px){
+ :root{--deck:85px;--bot-h:109px;--top-h:108px}
+ .top{top:calc(var(--st) + 6px)}
+ .pill,#homeBtn,#waveNote{top:calc(var(--st) + 49px)}
 
+ .card{font-size:11px;gap:1px}
+ .card small{font-size:10px}
+ #title{gap:10px}
+ #title i{width:58px;margin-bottom:-21px}
+ #title p,.seed{margin:0}
+}
+@media(max-height:539px){
+ #app{--base:calc(var(--sb) + 18px)}
+ .v-kobito #mates{bottom:var(--base)}
+ .v-kobito #mates span{padding:2px;flex-direction:column;font-size:10px}
+ #mining:not([hidden]){bottom:var(--sb)}
+ .act{width:54px;font-size:10px}
+ #hint:not([hidden]){bottom:calc(var(--base) + var(--r) * 1.65)}
+ #title h1{font-size:24px}
+ #title i{display:none}
+ .big{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){.card,#hpFill{transition:none}.delivered{animation:none;border-color:#ffed9e}}
 /* ふたりの 部屋 */
 #pair{position:absolute;inset:0;z-index:7;display:grid;place-items:center;padding:calc(var(--st) + 16px) 16px calc(var(--sb) + 16px);background:rgba(10,22,52,.9);overflow:auto}
 .pbox{width:min(100%,340px);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
@@ -137,8 +220,9 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #pinArrow{position:absolute;left:0;top:0;z-index:2;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;display:grid;place-items:center;border-radius:50%;background:rgba(255,210,31,.25);box-shadow:0 0 12px rgba(255,210,31,.8)}
 #pinArrow i{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:20px solid #ffd21f;transform:rotate(var(--a,0deg)) translateY(-3px)}
 
-#toast{position:absolute;left:50%;top:calc(var(--st) + 58px);z-index:8;transform:translate(-50%,8px);padding:6px 10px;background:rgba(10,22,52,.92);border:2px solid var(--ln);border-radius:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:86%;text-align:center}
+#toast{position:absolute;left:50%;top:calc(var(--st) + 52px);z-index:8;transform:translate(-50%,0);padding:5px 4px;background:#102642;border:2px solid var(--ln);border-radius:14px;opacity:0;pointer-events:none;width:min(176px,calc(100% - 242px));text-align:center;font-size:12px;min-height:54px;display:grid;place-items:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+#app:has(#toast.on) #waveNote{visibility:hidden}
 
 /* 調整パネル（?dev=1 のときだけ） */
 #tuneBtn{position:absolute;left:12px;top:calc(var(--st) + 102px);z-index:5;font-size:12px;min-height:34px;padding:0 12px;background:var(--pl);border:1px solid var(--ln);border-radius:17px}
@@ -151,3 +235,6 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #tune .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 #tune .row button{flex:1;font-size:13px;min-height:42px;border:0;background:#20261f;color:#f6f3ea}
 #tune .row button.sub{background:#e3dfd2;color:#20261f;border-radius:0}
+@media(max-width:380px){#toast{width:min(158px,calc(100% - 160px))}}
+@media(max-width:540px){.v-kami.north-right:not(.title) #north{display:none}}
+@media(max-height:660px){#toast{top:calc(var(--st) + 48px)}}

@@ -62,7 +62,7 @@ async def gestures(pg,ok):
 
 
 async def layouts(pg,ok):
-    for w,h in [(320,480),(320,568),(390,844),(768,1024),(1024,768)]:
+    for w,h in [(320,480),(320,568),(390,844),(768,1024),(1024,768),(1024,1366),(1366,1024)]:
         await pg.set_viewport_size(dict(width=w,height=h))
         await pg.evaluate("() => {__k.setView('kobito'); __k.kobito.reset()}")
         result = await pg.evaluate("""() => {
@@ -72,6 +72,11 @@ async def layouts(pg,ok):
         }""")
         rad = min(88, int(h*.15+.5)) if h<540 else 88
         ok(result == [(18 if h<540 else 88)+rad,2*rad,True,True],f'{w}x{h} 操作位置 {result}')
+        ok(await pg.evaluate("""() => {
+          const k=__k, at=x=>k.views.C.project({x,y:0,z:0})[0];
+          const [a,b]=k.kobito.mates;
+          return Math.abs(at(1)-at(0))<=48.1 && a.x<k.kobito.x && b.x>k.kobito.x;
+        }"""), f'{w}x{h} カメラが近すぎるか仲間が重なる')
         await pg.evaluate("__k.setView('kami')")
         ok(await pg.evaluate("""() => {
           const top=waveNote.getBoundingClientRect().bottom, bottom=cards.getBoundingClientRect().top;
@@ -83,6 +88,26 @@ async def layouts(pg,ok):
               return u>10 && u<innerWidth-10 && v>top+8 && v<bottom-8;
             });
         }"""), f'{w}x{h} 四隅かカードが隠れる')
+        # 陸地の投影面積と、横向きでも狙った位置に戻ること。四隅は陸の端まで測る。
+        result = await pg.evaluate("""() => {
+          const k=__k, {views,S}=k, m=S.map;
+          const us=[],vs=[], top=waveNote.getBoundingClientRect().bottom, bottom=cards.getBoundingClientRect().top;
+          m.tile.forEach((t,i)=>{
+            if (!t) return;
+            const [x,z]=S.world.toWorld(i%m.W,Math.floor(i/m.W)),[u,v]=views.C.project({x,y:0,z});
+            us.push(u);vs.push(v);
+          });
+          const l=Math.min(...us),r=Math.max(...us),a=Math.min(...vs),b=Math.max(...vs);
+          const accurate=m.nodes.every(n=>{
+            const [x,z]=S.world.toWorld(n.x,n.y),p=views.ground(...views.C.project({x,y:0,z}));
+            return p && Math.hypot(p.x-x,p.z-z)<.05;
+          });
+          return [l>3 && r<innerWidth-3 && a>top && b<bottom, accurate, (r-l)/innerWidth,(b-a)/(bottom-top)];
+        }""")
+        ok(result[0] and result[1] and result[2] > (.66 if h<540 else .84) and result[3]>.81,
+           f'{w}x{h} 全体図の表示範囲かタップ判定 {result}')
+        if w>h:
+            ok(await pg.is_visible('#north'),'横持ちの北表示がない')
 
 
 async def main():

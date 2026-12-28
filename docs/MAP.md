@@ -17,7 +17,7 @@
   - 以前の 中身（#3）：資源の そばで 掘る → 山 → ビーバーが 道を 通って ホームへ → 鉄で 砲台 → 敵の 波（四隅の 1つ目の 道から）→ 5波 しのぐと 勝ち（ためし）・ホームの 体力 0 で 負け
 - game/simView.js：sim を 映す（敵・砲台・資源の 山・ビーバーの 荷物・弾の 光・ぽんと 出る 印）。敵と 砲台の 形は ここ（仮）
 - game/models.js：動く物の形（ペンギン・ビーバー・カメ・コアの結晶・神さまのピン）
-- game/views.js：2つのカメラ。set('kobito'|'kami', pos)・follow(pos, dt)・ground(画面の点)。影の範囲もここ
+- game/views.js：2つのカメラ。set('kobito'|'kami', pos)・follow(pos, dt)・ground(画面の点)。影の範囲もここ。全体図は陸地と画面の比率で俯角を調整。横長のときは北を右にして投影とタップをそろえる。地上は短辺のマス数と TUNE.tilePx で近づきすぎを防ぐ
 - game/controls.js：固定スティックと設置（タップで近く・ドラッグで指定・端やボタンに戻して取り消し）。game/icons.js：カードと資源の絵。
 - game/ui.js：画面のわくの出し入れ（#app の class：title・v-kobito・v-kami・r-kami・slow）
 - game/style.css：画面のわく。--top-h・--bot-h はカメラが読む（px の数字だけで書く）

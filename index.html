@@ -11,23 +11,25 @@
 <body>
 <div id="app" class="title v-kobito">
   <div id="stage"></div>
+  <div id="vig"></div>
+  <div id="north" data-t="north"></div>
+  <div id="playerMark"></div>
 
   <!-- 上：神さま＝攻略数・木材・鉄／こびと＝ハートと攻略数 -->
   <div id="topKami" class="top">
-    <span class="chip"><svg viewBox="0 0 24 24" class="ic gem"><path d="M12 2 21 10 12 22 3 10z"/></svg><b class="nCore">0/4</b></span>
+    <span class="chip"><i data-art="gem"></i><b class="nCore">0/4</b></span>
     <span class="chip"><i data-art="wood"></i><small data-t="wood"></small><b id="nWood">0</b></span>
     <span class="chip"><i data-art="iron"></i><small data-t="iron"></small><b id="nIron">0</b></span>
   </div>
   <div id="topKobito" class="top">
-    <span class="hp"><svg viewBox="0 0 24 24" class="ic heart"><path d="M12 21 3.5 12.4a5 5 0 0 1 7-7.1L12 6.8l1.5-1.5a5 5 0 0 1 7 7.1z"/></svg><span class="bar"><i id="hpFill"></i></span></span>
-    <span class="chip"><svg viewBox="0 0 24 24" class="ic gem"><path d="M12 2 21 10 12 22 3 10z"/></svg><b class="nCore">0/4</b></span>
+    <span class="hp"><i data-art="heart"></i><span class="bar"><i id="hpFill"></i></span></span>
+    <span class="chip"><i data-art="gem"></i><b class="nCore">0/4</b></span>
   </div>
 
-  <button id="mapBtn" type="button" class="pill" data-t="map"></button>
-  <button id="backBtn" type="button" class="pill" data-t="back"></button>
-  <button id="homeBtn" type="button" class="pill" data-t="toTitle"></button>
-  <p id="slowNote" data-t="slow"></p>
-  <p id="waveNote" role="status"><span id="wHp"></span><b id="wWave"></b><span id="wNext"></span></p>
+  <button id="mapBtn" type="button" class="pill"><i data-art="map"></i><span data-t="map"></span></button>
+  <button id="backBtn" type="button" class="pill"><i data-art="return"></i><span data-t="back"></span><small id="slowNote" data-t="slow"></small></button>
+  <button id="homeBtn" type="button" class="pill"><i data-art="home"></i><span data-t="toTitle"></span></button>
+  <p id="waveNote" role="status"><b id="wWave"></b><span id="wHp"></span><span id="wNext"></span><i id="wBar"></i></p>
 
   <div id="cards">
     <button type="button" class="card"><i data-art="tower"></i><span data-t="card0"></span><small></small></button>
@@ -36,7 +38,7 @@
     <button type="button" class="card"><i data-art="bolt"></i><span data-t="card3"></span><small></small></button>
     <button type="button" class="card"><i data-art="lamp"></i><span data-t="card4"></span><small></small></button>
   </div>
-  <div id="stick"><i></i></div>
+  <div id="stick"><i></i><span></span></div>
   <div id="mates"><span><i data-art="beaver"></i><b id="haul"></b></span><span><i data-art="turtle"></i><b id="mode"></b></span></div>
   <div id="acts">
     <button id="place" class="act"><i data-art="tower"></i><b data-t="card0"></b><small id="price"></small></button>
@@ -46,6 +48,7 @@
   <span id="mining" hidden data-t="mining"></span>
   <!-- タイトル -->
   <div id="title">
+    <i data-art="worker"></i>
     <h1><span data-t="title"></span><small data-t="kari"></small></h1>
     <p data-t="lead"></p>
     <button id="btnSolo" type="button" class="big" data-t="solo"></button>
@@ -82,7 +85,7 @@
   <p id="mateBadge" role="status" hidden></p>
   <div id="leaveAsk" hidden><p data-t="pLeaveAsk"></p><div><button id="leaveNo" type="button" class="sub" data-t="pStay"></button><button id="leaveYes" type="button" class="sub" data-t="pLeave"></button></div></div>
   <div id="pinArrow" hidden><i></i></div>
-  <div id="endBox" hidden><h2 id="endH"></h2><p id="endP"></p><button id="endRetry" type="button" class="big" data-t="retry"></button></div>
+  <div id="endBox" hidden><i data-art="worker"></i><h2 id="endH"></h2><p id="endP"></p><button id="endRetry" type="button" class="big" data-t="retry"></button></div>
 
   <div id="toast" role="status"></div>
   <button id="tuneBtn" type="button" data-t="dev"></button>

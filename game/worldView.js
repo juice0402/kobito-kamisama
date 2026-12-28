@@ -4,14 +4,14 @@ import { TILE, BIOME, hash, noise } from './mapgen.js';
 
 // 地面の色（2色を まぜて ならべる）
 const GROUND = {
-  [BIOME.grass]: [0x7cc152, 0x75bb4c],
+  [BIOME.grass]: [0x98d54f, 0x8bd34c],
   [BIOME.lava]: [0x4b3441, 0x3f2b38],
-  [BIOME.ice]: [0xeaf2fb, 0xdbe7f5],
-  [BIOME.jungle]: [0x2f9a62, 0x298c58],
-  [BIOME.ruins]: [0x9b80ca, 0x8c71bc],
+  [BIOME.ice]: [0xf2fbff, 0xdbf3ff],
+  [BIOME.jungle]: [0x29ab78, 0x31b679],
+  [BIOME.ruins]: [0xae88df, 0xa079da],
 };
-const ROAD = { [BIOME.grass]: [0xe4d5ad, 0xdbcba1], [BIOME.lava]: [0x9c8f8a, 0x90837e], [BIOME.ice]: [0xcfd8e2, 0xc4ced9], [BIOME.jungle]: [0xd9cc9f, 0xcfc193], [BIOME.ruins]: [0xcdc3dd, 0xc1b6d3] };
-const PLAZA = [0xdad4c6, 0xcdc6b7], SITE_BOSS = [0xa3a9b4, 0x979daa], SITE_RES = [0xcbb98d, 0xc0ad80], CLIFF = 0x878d98, LAVA = 0xff7a1f;
+const ROAD = { [BIOME.grass]: [0xffda8a, 0xf6c475], [BIOME.lava]: [0xdd8450, 0xd36d38], [BIOME.ice]: [0xb9e6fb, 0xa2d6f2], [BIOME.jungle]: [0xd9cc9f, 0xcfc193], [BIOME.ruins]: [0xcdc3dd, 0xc1b6d3] };
+const PLAZA = [0xf6ca8c, 0xe3b579], SITE_BOSS = [null,[0x92402f,0xa84732],[0x84c4eb,0x93d2f0],[0xb3bd56,0xa8b343],[0x8972c6,0x775fb7]], SITE_RES = [0xcbb98d, 0xc0ad80], CLIFF = 0x975933, LAVA = 0xff7a1f;
 
 // 置く物の形：[幅, 高さ, 奥行き, 横, 下からの高さ, 奥, 色] を ならべる（大きさ 1 の とき）
 const SHAPES = {
@@ -44,6 +44,25 @@ const SHAPES = {
     [.6, .6, .6, -2.4, 0, 1, 0xc79a54], [.5, .5, .5, -2.2, 0, 1.7, 0xb98a45], [.56, .3, .4, 2.4, 0, 1.1, 0xb9c0cc], [.56, .3, .4, 2.5, .3, 1.2, 0xa9b0bc],
   ],
 };
+// 看板、軒先、瓦の差し色は静物に含める。影で入り口が潰れないよう灯りを手前に出す。
+const roof = SHAPES.home;
+for (const side of [-1,1]) {
+  for (const [x,y] of [[1.88,1.85],[1.44,2.19],[.97,2.49],[.44,2.65]]) {
+    roof.push([.38,.05,.32,x*side,y,-1.13,0xffc266],[.23,.04,.56,x*side,y,.55,0xde6523]);
+  }
+  roof.push([.14,.18,3.52,side*2.1,1.51,0,0xa43820],
+    [.7,.1,.19,side*1.24,.6,1.57,0x563923],[.08,.47,.06,side*1.29,.68,1.56,0xb56425],
+    [.14,.26,.24,side*1.81,.95,1.71,0xffd453],[.22,.08,.3,side*1.81,1.22,1.71,0x573733],
+    [.31,.2,.26,side*.9,2.26,1.64,0xbd4321]);
+}
+roof.push([.96,.88,.18,0,1.45,1.68,0x693e32],[.78,.7,.19,0,1.54,1.69,0xffd36c],
+  [.12,.46,.1,-.04,1.62,1.83,0x774622],[.43,.19,.1,0,1.94,1.84,0x545366],
+  [.12,1.17,.12,1.59,1.93,-1.15,0x6c4023],[.68,.45,.12,1.95,2.62,-1.15,0xe43d30],
+  [.26,.3,.12,2.39,2.69,-1.15,0xffc456],[.16,.16,.16,1.59,3.09,-1.15,0xffda65]);
+for (const x of [-1,1]) for (const z of [-1,1]) {
+  SHAPES.core.push([.34,.1,.34,x*.88,.42,z*.88,0xffe086],[.2,.36,.2,x*.88,.53,z*.88,0x49c5df]);
+}
+const trim = [0xbee458,0xff7825,0xffffff,0x8edb68,0xe0adef];
 const FLOWER = [0xffffff, 0xff9ec4, 0xffd75a, 0xc79aff];
 const SPECK = { iron: 0xe3e9f1, gold: 0xffcf3a };
 
@@ -53,21 +72,40 @@ export function buildWorld(scene, map) {
   const wx = x => x - (W - 1) / 2, wz = y => y - (H - 1) / 2;
   const sea = (x, y) => x < 0 || y < 0 || x >= W || y >= H || !tile[y * W + x];
 
+  // 同じ色の地面は横に結合し、減った箱の分を海岸と足元の目印にまわす。
+  let row;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, t = tile[i]; if (!t) continue;
+    const i = y * W + x, t = tile[i]; if (!t) { row = null; continue; }
     const b = biome[i], k = (hash(seed + 21, x, y) > .5) ^ ((x + y) & 1) ? 1 : 0;
     let c;
     if (t === TILE.road) c = ROAD[b][k];
     else if (t === TILE.plaza) c = PLAZA[k];
-    else if (t === TILE.site) c = (b ? SITE_BOSS : SITE_RES)[k];
+    else if (t === TILE.site) c = (b ? SITE_BOSS[b] : SITE_RES)[k];
     else c = b === BIOME.lava && Math.abs(noise(seed + 11, x * .33, y * .33) - .5) < .035 ? LAVA : GROUND[b][k];
     const low = t === TILE.road ? .05 : 0;
-    list.push([1, .4, 1, wx(x), -.2 - low, wz(y), c]);
-    if (sea(x - 1, y) || sea(x + 1, y) || sea(x, y - 1) || sea(x, y + 1)) list.push([1, .9, 1, wx(x), -.85, wz(y), CLIFF]);
+    const X = wx(x), Z = wz(y), d = hash(seed+23,x,y);
+    if (x && row && row[6] === c && row[4] === -.2-low) { row[0]++; row[3] += .5; }
+    else { row = [1,.4,1,X,-.2-low,Z,c]; list.push(row); }
+    if (t === TILE.road && d < .29) {
+      list.push([.44,.018,.24,X+d-.26,-low,Z+.17, b===BIOME.ice ? 0xe3f6ff : 0xffdfac]);
+    } else if (t === TILE.land && d < .16) {
+      list.push([.29,.06,.17,X+.16,.025,Z-.18,trim[b]], [.16,.1,.12,X-.12,.043,Z+.07,trim[b]]);
+    } else if (t === TILE.site && d < .22) {
+      list.push([.56,.035,.13,X,.01,Z-.17,b ? trim[b] : 0xfed798]);
+    }
+    if (sea(x - 1, y) || sea(x + 1, y) || sea(x, y - 1) || sea(x, y + 1)) {
+      list.push([1,.9,1,X,-.85,Z,b===BIOME.ice ? 0x5ea5cc : CLIFF]);
+      // 浅瀬のタイルを島側に少しもぐらせ、島の形に沿わせる。
+      list.push([2.65,.08,2.65,X,-.27,Z,0x41dacc],[3.75,.08,3.75,X,-.37,Z,0x25aacb]);
+      if (d < .55) list.push([.68,.04,.16,X+(sea(x+1,y)?1:-1),-.19,Z,0xd7ffff]);
+    }
   }
 
   for (const p of map.props) {
     const s = p.k === 'home' || p.k === 'core' ? 1 : .85 + p.v * .4, X = wx(p.x), Z = wz(p.y);
+    if (p.k === 'tree' || p.k === 'pine' || p.k === 'restree') {
+      list.push([.32,.23,.32,X-.36*s,.82*s,Z+.31*s,p.k==='pine'?0xf2fcff:0x79c83d]);
+    }
     if (p.k === 'flower') { list.push([.06, .2, .06, X, .1, Z, 0x4f9a3a], [.16, .12, .16, X, .26, Z, FLOWER[Math.floor(p.v * 4) % 4]]); continue; }
     for (const q of SHAPES[p.k]) list.push([q[0] * s, q[1] * s, q[2] * s, X + q[3] * s, (q[4] + q[1] / 2) * s, Z + q[5] * s, q[6] || SPECK[p.res] || 0xe3e9f1]);
   }

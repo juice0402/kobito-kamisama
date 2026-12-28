@@ -130,7 +130,15 @@ const stick = mountStick($('stick'), () => S.playing && !sim.s.phase && S.view =
 const cancelPlacement = mountPlacement(S, views, kobito, () => sim, tryBuild, ui.toast, reason);
 
 // こびとの 画面で、ピンが 画面の 外に ある とき：はしに 矢印
+const playerMark = $('playerMark');
+let lastMark = '';
 function drawArrow() {
+  // 全体図ではこびとの場所を示す。画面を引いても指示のピンと区別できる。
+  if (S.view === 'kami') {
+    const [u,v] = views.C.project(kobito.model.position);
+    const transform = 'translate(' + Math.round(u) + 'px,' + Math.round(v) + 'px)';
+    if (lastMark !== transform) { playerMark.style.transform = transform; lastMark = transform; }
+  }
   const show = S.playing && S.view === 'kobito' && pin.visible;
   if (show) {
     const [sx, sy] = views.C.project(pin.position), w = stageEl.clientWidth, h = stageEl.clientHeight, pad = 34, top = 110, bot = 190;

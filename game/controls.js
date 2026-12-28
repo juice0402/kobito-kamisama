@@ -7,7 +7,7 @@ export function mountStick(el, enabled) {
     x = dx / Math.max(1, length); y = dy / Math.max(1, length);
     knob.style.transform = `translate(${x * 100}%,${y * 100}%)`;
   }
-  function reset() { owner = null; move(0, 0); }
+  function reset() { el.classList.remove('held'); owner = null; move(0, 0); }
   function track(e) {
     if (owner !== e.pointerId) return;
     const b = el.getBoundingClientRect(), r = b.width / 2;
@@ -15,7 +15,7 @@ export function mountStick(el, enabled) {
   }
   el.onpointerdown = e => {
     if (owner !== null || !enabled() || e.button !== 0) return;
-    owner = e.pointerId; el.setPointerCapture(owner); track(e);
+    el.classList.add('held'); owner = e.pointerId; el.setPointerCapture(owner); track(e);
   };
   el.onpointermove = track;
   el.onpointerup = el.onpointercancel = el.onlostpointercapture = e => { if (owner === e.pointerId) reset(); };

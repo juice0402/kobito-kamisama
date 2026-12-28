@@ -67,6 +67,8 @@ export function mountUi(h) {
       }
     });
     delivered = [...o.deposits];
+    $('wBar').style.setProperty('--progress', (100 * o.wave / o.waves) + '%');
+    $('wNext').classList.toggle('urgent', !!o.next && o.left >= 0 && o.left <= 5);
     $('wHp').textContent = t('homeHp').replace('{n}', o.hp);
     $('wWave').textContent = t('wave').replace('{n}', o.wave).replace('{m}', o.waves);
     $('wNext').textContent = !o.next ? t('waveLast') : o.left < 0 ? t('waveBoss') :
@@ -83,8 +85,11 @@ export function mountUi(h) {
     app.classList.toggle('r-kami', S.role === 'kami');           // 神さま役（もどる ボタンを 出さない）
     app.classList.toggle('slow', S.playing && S.role === 'kobito' && S.view === 'kami');
     for (const e of document.querySelectorAll('.nCore')) e.textContent = `${S.cores}/${RULE.cores}`;
-    $('homeBtn').textContent = t(S.solo ? 'toTitle' : 'pLeave');
-    document.querySelectorAll('#cards .card').forEach((c, i) => c.classList.toggle('on', i === S.card));
+    $('homeBtn').querySelector('span').textContent = t(S.solo ? 'toTitle' : 'pLeave');
+    cards.forEach((c,i) => {
+      c.classList.toggle('on',i === S.card);
+      c.setAttribute('aria-pressed', i === S.card);
+    });
   };
   U.seed = n => { $('seedN').textContent = n; };
   U.toast = msg => {
