@@ -23,6 +23,10 @@ export function makePenguin(parent) {
   bx(body,.54,.085,.51,0,.65,0,0xf44725);
   bx(body,.13,.22,.07,-.16,.55,.25,0xde3427);
   for (const side of [-1,1]) bx(body,.07,.27,.05,.21*side,.41,.226,0xb86427);
+  // 帽子のラインは職種ごとに切り替える。共用の材質を塗り直さない。
+  const stripes=[0xffce38,0x25e4ff,0xff567d].map(color=>bx(body,.17,.065,.46,0,1.18,0,color));
+  g.userData.hero=i=>stripes.forEach((stripe,k)=>{stripe.visible=i===k;});
+  g.userData.hero(0);
   const wl = bx(body, .08, .36, .26, -.29, .44, 0, NAVY), wr = bx(body, .08, .36, .26, .29, .44, 0, NAVY);
   const fl = bx(g, .16, .07, .22, -.12, .035, .06, ORANGE), fr = bx(g, .16, .07, .22, .12, .035, .06, ORANGE);
   parent.add(g);

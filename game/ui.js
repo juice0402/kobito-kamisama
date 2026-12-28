@@ -1,4 +1,4 @@
-import { paintIcons } from './icons.js';
+import { paintIcons, cardArt } from './icons.js';
 import { applyText, t } from './data/text.js';
 import { RULE, TUNE } from './data/tune.js';
 
@@ -20,7 +20,7 @@ export function mountUi(h) {
   press($('homeBtn'), () => { if (h.onTitle() !== false) app.classList.add('title'); });
   U.play = () => app.classList.remove('title');
   U.home = () => app.classList.add('title');
-  document.querySelectorAll('#cards .card').forEach((c, i) => press(c, () => h.onCard(i)));
+  document.querySelectorAll('#cards .card').forEach((c, i) => press(c, () => h.onCard(Number(c.dataset.card ?? i))));
   press($('endRetry'), () => h.onRetry());
   // 第2の指では click が発生しない。離した場所まで確認して1回だけ切り替える。
   const order = $('order');
@@ -39,21 +39,41 @@ export function mountUi(h) {
   };
   order.onclick = e => { if (e.detail === 0) h.onOrder(); };
   const cards = [...document.querySelectorAll('#cards .card')];
-  for (const i of [1,4]) {
-    cards[i].disabled = true;
-    cards[i].querySelector('small').textContent = t('unavailable');
-  }
+  let handKey = '';
+  U.hand = (hand,S) => {
+    const key=hand.join(',');
+    if (handKey===key) return;
+    handKey=key;
+    cards.forEach((c,i)=>{
+      c.dataset.card=hand[i];
+      c.querySelector('i').dataset.art=cardArt[hand[i]];
+      c.querySelector('span').textContent=t('card'+hand[i]);
+      c.title=t('art'+hand[i]);
+    });
+    paintIcons($('cards'));
+    if (!hand.includes(S.card)) S.card=-1;
+    U.view(S);
+  };
   let delivered;
   U.reset = () => { delivered = null; };
   // 世界の 数（体力・資源・波）。o＝{ hp, hpMax, wood, iron, wave, waves, left, phase, near, cost, host }
   let endOn = -1;
   U.hud = o => {
-    $('hpFill').style.width = Math.max(0, o.hp / o.hpMax * 100) + '%';
+    $('hpFill').style.width = Math.max(0, o.trip.life / o.maxLife * 100) + '%';
+    $('life').textContent=o.trip.life+'/'+o.maxLife;
+    $('order').disabled=$('place').disabled=!!o.trip.down;
+    $('fall').hidden=!o.trip.down && !o.trip.ice;
+    $('fall').textContent=o.trip.down?t('down').replace('{n}',Math.ceil(o.trip.down)):t('chill');
+    for (const b of document.querySelectorAll('.strategy')) {
+      b.classList.toggle('reward',!!(o.trip.stars || o.gold) && o.local);
+    }
     $('nWood').textContent = o.wood; $('nIron').textContent = o.iron; $('mining').hidden = !o.near;
-    for (const [i, cost, have, name] of [[0,o.cost,o.iron,'iron'],[2,TUNE.trapCost,o.wood,'wood'],[3,TUNE.boltCost,o.wood,'wood']]) {
+    const prices=[o.cost,TUNE.upgradeCost,TUNE.trapCost,TUNE.boltCost,TUNE.lampCost,TUNE.rigCost];
+    for (const c of cards) {
+      const i=Number(c.dataset.card), cost=prices[i], name=[0,1,5].includes(i)?'iron':'wood', have=o[name];
       const price = t(name)+cost+(have < cost ? t('short') : '');
-      cards[i].querySelector('small').textContent = price;
-      cards[i].classList.toggle('poor',have < cost);
+      c.querySelector('small').textContent = price;
+      c.classList.toggle('poor',have < cost);
       if (!i) {
         const why = o.blocked;
         $('price').textContent = why ? '× ' + t('drop_' + why) : price;
@@ -76,7 +96,7 @@ export function mountUi(h) {
     $('wHp').textContent = t('homeHp').replace('{n}', o.hp);
     $('wWave').textContent = t('wave').replace('{n}', o.wave).replace('{m}', o.waves);
     $('wNext').textContent = !o.next ? t('waveLast') : o.left < 0 ? t('waveBoss') :
-      t('waveNext').replace('{team}', t(o.next.boss ? 'giant' : o.next.team)).replace('{s}', Math.ceil(o.left));
+      t('waveNext').replace('{area}',t(o.region)).replace('{team}', t(o.next.boss ? 'giant' : o.next.team)).replace('{s}', Math.ceil(o.left));
     if (o.phase !== endOn) {
       endOn = o.phase; $('endBox').hidden = !o.phase;
       if (o.phase) { $('endH').textContent = t(o.phase === 2 ? 'win' : 'lose'); $('endP').textContent = t(o.host ? (o.phase === 2 ? 'winSub' : 'loseSub') : 'endWait'); $('endRetry').hidden = !o.host; }
@@ -90,7 +110,8 @@ export function mountUi(h) {
     app.classList.toggle('slow', S.playing && S.role === 'kobito' && S.view === 'kami');
     for (const e of document.querySelectorAll('.nCore')) e.textContent = `${S.cores}/${RULE.cores}`;
     $('homeBtn').querySelector('span').textContent = t(S.solo ? 'toTitle' : 'pLeave');
-    cards.forEach((c,i) => {
+    cards.forEach(c => {
+      const i=Number(c.dataset.card);
       c.classList.toggle('on',i === S.card);
       c.setAttribute('aria-pressed', i === S.card);
     });

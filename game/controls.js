@@ -44,7 +44,7 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     drag = null; pressing = null; aim.hidden = hint.hidden = true;
   }
   function drop() {
-    if (!S.playing || S.view !== 'kobito' || getSim().s.phase) return;
+    if (!S.playing || S.view !== 'kobito' || getSim().s.phase || getSim().s.trip.down) return;
     commit(...feet(player), 0);
   }
   button.onpointerdown = e => {
@@ -65,6 +65,12 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     const off = x < 10 || x > innerWidth-10 || y < 10 || y > innerHeight-10;
     let p;
     if (!off && field.contains(hit) && y > $('waveNote').getBoundingClientRect().bottom) {
+      // 全体図で重なった隊長も、札を外して個別の印から指定できる。
+      if(drag.card<0) {
+        const mark=S.labels?.find(m=>Math.abs(m.x-x)<=13 && Math.abs(m.y-y)<=12);
+        const captain=mark && sim.s.enemies.find(o=>o.id===mark.id && o.cap);
+        if(captain) return [captain.x,captain.y,captain.id];
+      }
       const g = views.ground(x, y);
       if (g) p = S.world.toTile(g.x, g.z).map(v => Math.round(v*10)/10);
     }
@@ -74,7 +80,7 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     const [X,Z] = S.world.toWorld(...p), [sx,sy] = views.C.project({x:X,y:0,z:Z});
     aim.style.left = sx+'px'; aim.style.top = sy+'px';
     aim.classList.toggle('bad', !!why); aim.textContent = why ? '×' : '○';
-    hint.textContent = why ? '× '+reason(why) : t(drag.card === 3 ? 'readyBolt' : 'valid');
+    hint.textContent = why ? '× '+reason(why) : t(drag.card === 3 ? 'readyBolt' : drag.card===1 ? 'upgradeOK' : 'valid');
     return p;
   }
   field.onpointerdown = e => {
@@ -91,7 +97,7 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     const {card,x,y} = drag;
     if (card >= 0 || Math.hypot(x-e.clientX,y-e.clientY) <= 10) {
       const p = preview(e);
-      if (p) commit(...p, card);
+      if (p) commit(p[0],p[1],card,p[2]);
       else if (card >= 0) toast(t('cancel'));
     }
     cancel();

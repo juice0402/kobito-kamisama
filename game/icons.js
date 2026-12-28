@@ -32,7 +32,9 @@ const art = {
   tower: steel(2,31,27,7)+steel(8,21,15,10)+gold(4,21,22,4)+cyan(3,10,22,12)
     +path('M5 11H21V13H5ZM6 16H9V19H6Z','cdfffb')+cyan(16,16,15,7)+gold(25,16,6,8)+steel(30,16,4,8)
     +path('M30 17h4v6h-4zM6 34h4v2H6zM21 34h4v2h-4z','1a2a3a'),
-  belt: steel(3,24,27,10)+path('M3 24L16 6H38L30 24Z','314867')+path('M9 22l9-6 6 6M15 15l9-6 6 6','ffcf36'),
+  upgrade: steel(3,29,27,8)+gold(7,23,20,6)+path('M20 1L2 18H12V28H28V18H38Z','f7941d')
+    +path('M20 3L8 15H16V24H24V15H32Z','fff790')+shine,
+  drill: steel(4,30,25,7)+gold(4,11,25,10)+steel(10,23,14,5)+path('M4 16H31V20H4ZM11 28H24L18 36Z','314867'),
   spring: steel(3,31,27,6)+path('M9 17h17v14H9Z','354667')+steel(8,26,18,3)+steel(8,19,18,3)
     +gold(2,10,29,7)+path('M9 13l8-6 8 6h-5l-3-2-3 2z','fffac0'),
   bolt: shine+path('M30 31h2v3h3v2h-3v3h-2v-3h-3v-2h3Z','ffc757')+path('M22 2L4 24H16L10 40L37 14H24L32 2Z','5beaff')+path('M23 4L10 21H20L15 32L31 17H21L28 4Z','fffde0'),
@@ -43,8 +45,9 @@ const art = {
     +path('M11 26h18v7H11Z','ffec90')+path('M15 28h10v2H15Z','405535')+path('M10 17h2v2h-2zM25 17h2v2h-2z','ffffff'),
   beaver: path('M4 6h9v9H4zM27 6h9v9h-9z','7d4425')+face('c57e42')+path('M10 25h20v9H10zM10 8h20v3H10z','f5b86f')+path('M15 25h10v4H15z','392520')+path('M17 29h6v6h-6z','fffde8'),
 };
-export function paintIcons() {
-  document.querySelectorAll('[data-art]').forEach(el => {
+export const cardArt = ['tower','upgrade','spring','bolt','lamp','drill'];
+export function paintIcons(root=document) {
+  root.querySelectorAll('[data-art]').forEach(el => {
     el.innerHTML = '<svg aria-hidden="true" viewBox="0 0 40 40">'+art[el.dataset.art]+'</svg>';
   });
 }

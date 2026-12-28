@@ -1,0 +1,206 @@
+// 中隊長の判定。物理演出は各端末で再生。こびと側だけがこの時計を進める。
+import {toyOf} from './data/captains.js';
+
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const tenth=x=>Math.round(10*x);
+export function captains(sim,map,T) {
+  const {s}=sim,C=sim.captains={};
+  const spec=e=>toyOf[e.kind];
+  const stats=e=>T.leaders[spec(e).stats];
+  const attached=e=>e.hp>0 && e.cap;
+  const towers=()=>s.guard?[...s.turrets,s.guard]:s.turrets;
+  const radius=T.specialRadius;
+  C.radius=radius; C.warning=T.telegraph;
+  const close=(e,r=radius)=>s.enemies.filter(o=>o!==e && o.hp>0 && o.kind!==2 && distance(o,e)<=r);
+  C.available=kind=>!toyOf[kind] || (!s.enemies.some(e=>e.kind===kind) && s.enemies.filter(attached).length<T.capLimit);
+  C.attach=e=>{
+    if (!spec(e)) return;
+    e.cap={time:T.windup,active:0,weak:0,who:0,tap:0,contact:false,calls:0,broken:false,spent:false};
+  };
+  C.scale=e=>e.cap?stats(e)[1]:1;
+  const expose=(e,who=0)=>{
+    const c=e.cap;
+    if (!c) return;
+    c.weak=T.comboTime; c.who=who; c.active=0; c.time=stats(e)[2];
+    if (['bear','drum','doll','magnet','ink'].includes(spec(e).id)) c.broken=true;
+  };
+  // 波及は一段のみ。ボスを巻き込まず、他の中隊長の効果は止められる。
+  const burst=(e,dmg)=>{
+    for (const o of close(e)) {
+      o.hp-=dmg;
+      if (o.cap) expose(o);
+    }
+  };
+  function release(e,who) {
+    const c=e.cap, combo=c.weak>0 && c.who && c.who!==who;
+    if (!c.weak) burst(e,T.burstDamage);
+    e.hp-=combo?7:3;
+    expose(e,who);
+  }
+  C.near=(x,y)=>{
+    if (!Number.isFinite(x)||!Number.isFinite(y)) return null;
+    let d=T.pinRadius, best=null;
+    for(const e of s.enemies) if (attached(e)) {
+      const gap=distance(e,{x,y});
+      if(gap<d) {best=e;d=gap;}
+    }
+    return best;
+  };
+  C.tap=(x,y,id)=>{
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const e=id===undefined?C.near(x,y):s.enemies.find(o=>attached(o)&&o.id===id&&distance(o,{x,y})<=T.pinRadius);
+    if(s.phase || !e || e.cap.tap>0) return false;
+    e.cap.tap=T.disarmTime;release(e,2);
+    return true;
+  };
+  C.spring=e=>{ if (attached(e)) { release(e,0); e.cap.broken=true; } };
+  C.damage=(e,t,dmg)=>{
+    if (!e.cap) return dmg;
+    const c=e.cap,id=spec(e).id;
+    if (c.weak || e.freeze || (c.active && ['box','yo'].includes(id))) return dmg+2;
+    if(id==='tin') {
+      const [x,y]=sim.at(e.r,e.p-1);
+      const facing=(x-e.x)*(t.x-e.x)+(y-e.y)*(t.y-e.y);
+      return facing>0 ? dmg*.5 : dmg+2;
+    }
+    return dmg;
+  };
+  // 呼び出しと分裂は道の上のみ。子どもは能力のない通常兵で再帰を止める。
+  function spawn(e,kind,offset) {
+    if(s.enemies.length>=T.enemyMax) return;
+    const p=Math.min(map.roads[e.r].pts.length-1,e.p+offset), [x,y]=sim.at(e.r,p);
+    s.enemies.push({kind,x,y,id:s.id++,r:e.r,p,hp:2,max:2,freeze:0,child:true});
+  }
+  function jam(t,e,time) {
+    if (t.grace>0) return;
+    t.jam=time; t.source=e.id; t.grace=time+T.towerGrace;
+  }
+  const act={
+    tin(e){ if(close(e,1.3).some(o=>o.kind===3)) { burst(e,2);expose(e); } },
+    bear(e){ if(e.cap.calls++<T.maxCalls) spawn(e,0,1); },
+    magnet(e){
+      for(const t of towers()) if(distance(t,e)<radius) jam(t,e,T.effectTime);
+      for(const o of close(e)) if(o.kind===3 || spec(o)?.material==='tin') {
+        o.p+=(e.p-o.p)*.45;[o.x,o.y]=sim.at(o.r,o.p);o.hp-=2;expose(o);
+      }
+    },
+    drum(e){for (const o of close(e)) o.haste=true;},
+    train(e){ e.cap.spent=false; },
+    yo(e){
+      for(const t of towers()) if(distance(e,t)<radius) jam(t,e,T.effectTime);
+      burst(e,2);
+    },
+    box(e){ if(e.cap.calls++<T.maxCalls) spawn(e,1,1); },
+    doll(e){ if(e.cap.calls++<T.maxCalls) e.hp=Math.min(e.max,e.hp+2); },
+    ink(e){for(const o of close(e)) o.ink=true;},
+    nest(){}, // 分裂は撃破時
+  };
+  function collision(e) {
+    const c=e.cap;
+    if(c.spent) return;
+    const other=close(e,1.1)[0];
+    const t=towers().find(t=>distance(e,t)<1.1);
+    if(!other && !t && !map.blocks.some(b=>distance(e,b)<b.r+.55)) return;
+    if(other) {other.hp-=spec(other)?.id==='box'?other.hp:5; expose(other);}
+    if(t) jam(t,e,T.effectTime);
+    c.spent=true;expose(e);e.freeze=Math.max(e.freeze,1);e.hp-=2;
+  }
+  C.tick=(dt,ctx)=>{
+    const hero={x:ctx.kx,y:ctx.ky};
+    for (const t of towers()) {
+      t.jam=Math.max(0,(t.jam||0)-dt);
+      t.grace=Math.max(0,(t.grace||0)-dt);
+      t.ink=false;
+    }
+    for(const e of s.enemies) {e.haste=false; e.ink=false;}
+    for(const e of s.enemies) {
+      if(!attached(e)) continue;
+      const c=e.cap,id=spec(e).ability;
+      c.tap=Math.max(0,c.tap-dt); c.weak=Math.max(0,c.weak-dt);
+      const gap=distance(hero,e);
+      if(gap>T.capReach+.25) c.contact=false;
+      if(ctx.moving!==false && !s.trip.down && gap<=T.capReach && !c.contact) {
+        c.contact=true; release(e,1); continue;
+      }
+      if(e.freeze || c.broken || c.weak || id==='nest') {c.active=0;continue;}
+      c.active=Math.max(0,c.active-dt);
+      if ((c.time-=dt)<=0) {
+        c.time=stats(e)[2]; c.active=T.effectTime; act[id](e);
+      }
+      if (!c.active) continue;
+      if(id==='train') collision(e);
+      if(id==='drum') act.drum(e);
+      if(id==='ink') {
+        act.ink(e);
+        for(const t of towers()) if(distance(e,t)<radius) t.ink=true;
+      }
+    }
+  };
+  C.speed=e=>(e.haste?T.boostSpeed:1)*(e.ink?T.inkSpeed:1)*
+    (e.cap?.active && spec(e).id==='train'?T.trainSpeed:1);
+  C.finish=()=>{
+    for(const e of s.enemies) if(e.cap && e.hp<=0 && !e.arrived) {
+      const id=spec(e).id;
+      if(id==='nest') {
+        spawn(e,0,1);
+        if(!e.cap.weak && !e.cap.broken) spawn(e,1,2);
+      }
+      if(id==='bear' && !e.cap.broken) burst(e,T.burstDamage);
+    }
+    const plays=id=>s.enemies.some(e=>attached(e) && spec(e).id===id && e.cap.active && !e.cap.broken);
+    const haste=plays('drum'), ink=plays('ink');
+    for(const e of s.enemies) {
+      if (!haste) e.haste=false;
+      if (!ink) e.ink=false;
+    }
+    for(const t of towers()) {
+      if(!ink) t.ink=false;
+      if(t.jam && !s.enemies.some(e=>e.id===t.source && e.hp>0 && !e.cap?.broken && !e.cap?.weak)) t.jam=0;
+    }
+  };
+  // 配列の添字で参照し、能力のある個体と影響中の設備だけ追加で送る。
+  C.snap=()=>{
+    const leaders=[], effects=[], buildings=[];
+    s.enemies.forEach((e,i)=>{
+      const c=e.cap;
+      if(c) leaders.push(i,tenth(c.time),tenth(c.active),tenth(c.weak),c.who,tenth(c.tap),+c.broken);
+      const flags=(e.haste?1:0)+(e.ink?2:0)+(e.child?4:0);
+      if(flags) effects.push(i,flags);
+    });
+    towers().forEach((t,i)=>{if(t.jam||t.ink) buildings.push(i,tenth(t.jam||0),+t.ink);});
+    return [leaders,effects,buildings];
+  };
+  C.valid=(data,E,n)=>{
+    if(!Array.isArray(data)||data.length!==3) return false;
+    const expected=[];
+    for(let j=0;j<E.length;j+=7) {
+      const kind=E[j+5];
+      if(toyOf[kind]) expected.push(j/7);
+      else if(![0,1,2,3].includes(kind)) return false;
+    }
+    if (expected.length>T.capLimit) return false;
+    return data.every((a,k)=>{
+      const step=[7,2,3][k],max=k===2?n:E.length/7;
+      return Array.isArray(a) && !(a.length%step) && a.length<=max*step &&
+        (k || a.length===expected.length*step) &&
+        a.every((v,i)=>Number.isSafeInteger(v) && v>=0 && (i%step || (v<max && (k || v===expected[i/step]))));
+    });
+  };
+  C.load=([leaders,effects,buildings])=>{
+    const list=towers();
+    for(const t of list) {t.jam=0;t.ink=false;}
+    for(const e of s.enemies) {e.haste=false;e.ink=false;e.child=false;e.cap=null;}
+    for(let i=0;i<leaders.length;i+=7) {
+      const [n,time,active,weak,who,tap,broken]=leaders.slice(i,i+7);
+      s.enemies[n].cap={time:time/10,active:active/10,weak:weak/10,who,tap:tap/10,broken:!!broken};
+    }
+    for(let i=0;i<effects.length;i+=2) {
+      const e=s.enemies[effects[i]], f=effects[i+1];
+      e.haste=!!(f&1);e.ink=!!(f&2);e.child=!!(f&4);
+    }
+    for(let i=0;i<buildings.length;i+=3) {
+      const t=list[buildings[i]];
+      t.jam=buildings[i+1]/10;t.ink=!!buildings[i+2];
+    }
+  };
+}

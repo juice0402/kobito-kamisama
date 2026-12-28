@@ -2,11 +2,16 @@
 // 絵は コードだけ。こびと役でも 神さま役（写し）でも 同じ 物を 映す
 import { T, bx } from '../engine/core.js';
 
+import { dress } from './captainView.js';
+import { toyOf } from './data/captains.js';
+import { TUNE } from './data/tune.js';
+
 const RES_COL = [0xb9793a, 0x9aa7b8, 0xffc93a, 0x7fe3ff];   // 木材・鉄・金・水晶（山と 荷物の 色）
 
 function makeEnemy(parent, e, region) {
   const boss = e.kind === 2, quick = e.kind === 1, heavy = e.kind === 3;
-  const color = boss ? {lava:0xd64f28,ice:0x558ee1,jungle:0x448a45,ruins:0x8746bc}[region] : quick ? 0xeb6330 : heavy ? 0x394967 : 0x7a4bd6;
+  const toy=toyOf[e.kind];
+  const color = toy ? toy.color : boss ? {lava:0xd64f28,ice:0x558ee1,jungle:0x448a45,ruins:0x8746bc}[region] : quick ? 0xeb6330 : heavy ? 0x394967 : 0x7a4bd6;
   const g = new T.Group(), body = new T.Group(); g.add(body);
   bx(body, .56, .5, .56, 0, .36, 0, color, null, true); bx(body, .44, .2, .44, 0, .68, 0, quick ? 0xffb134 : color, null, true);
   bx(body, .1, .12, .04, -.12, .46, .29, 0xffffff); bx(body, .1, .12, .04, .12, .46, .29, 0xffffff);
@@ -35,12 +40,22 @@ function makeEnemy(parent, e, region) {
     bx(body,.12,.06,.62,0,.87,0,0xffc356);
   }
   if (quick) bx(body,.14,.24,.36,0,.78,-.13,0xffdc55);
-  if (!heavy && !boss && !quick) {
+  if (!toy && !heavy && !boss && !quick) {
     for (const side of [-1,1]) bx(body,.12,.17,.14,.2*side,.73,-.04,0xd997ff);
   }
   const stun = bx(g,.44,.12,.44,0,boss ? 1.16 : .99,0,0x6cfaff);
   const bar = bx(g, .6, .07, .07, 0, boss ? 1.32 : 1.12, 0, 0xff5a6a, { emissive: 0xff2a3a, emissiveIntensity: .5 });
   g.userData = { body, bar, stun, t: Math.random() * 6, hit: 0 };
+  if (toy) {
+    g.userData.dress=dress(body,toy);
+    bar.position.y=toy.id==='bear'?2.25:1.48; stun.position.y=bar.position.y-.12;
+    g.userData.toy=toy;
+  }
+  if (boss) {
+    const crown=new T.Group();body.add(crown);
+    for (let i=-2;i<=2;i++) bx(crown,.11,.23+(i%2?.03:.14),.11,i*.115,1.12,0,0xff9d20);
+    g.userData.crown=crown;
+  }
   parent.add(g); return g;
 }
 function makeTurret(parent) {
@@ -54,7 +69,10 @@ function makeTurret(parent) {
     bx(head,.08,.16,.29,side*.247,.11,0,0x1c7389);
     bx(head,.1,.08,.12,side*.25,.1,0,0xffbd46);
   }
-  g.userData = { head, grow: 0 };
+  const crown = new T.Group(); head.add(crown);
+  bx(crown,.58,.08,.47,0,.32,0,0xffc338);
+  bx(crown,.12,.12,.12,0,.42,0,0xffed8f);
+  g.userData = { head, crown, grow: 0 };
   parent.add(g); return g;
 }
 
@@ -76,8 +94,28 @@ export function createSimView(scene, getWorld) {
   const BOX = cargoBox[0].geometry;
   const at = (o, x, y) => { const [X, Z] = getWorld().toWorld(x, y); o.position.x = X; o.position.z = Z; };
 
+  const fixtures = [];
+  function facility(lamp) {
+    const g = new T.Group();root.add(g); fixtures.push(g);
+    bx(g,.96,.22,.96,0,.11,0,0x4e5e78);
+    if (lamp) {
+      bx(g,.56,.8,.56,0,.59,0,0xfff2cf);
+      bx(g,.66,.44,.66,0,1.2,0,0xffd545,{emissive:0xf7b332});
+      bx(g,.84,.2,.84,0,1.51,0,0xd85028);
+      bx(g,.46,.19,.46,0,1.68,0,0xff7848);
+      bx(g,.44,.12,.12,0,.62,.3,0x169e58);
+      bx(g,.12,.44,.12,0,.62,.3,0x169e58);
+    } else {
+      bx(g,.52,.76,.52,0,.56,0,0x6b829a);
+      bx(g,.86,.44,.84,0,1.08,0,0xfab42d);
+      bx(g,.4,.22,.4,0,1.4,0,0x405b74);
+      bx(g,.5,.12,.15,0,1.06,.44,0x4f3b2d);
+    }
+    return g;
+  }
   const V = {};
   V.reset = sim => {
+    while (fixtures.length) root.remove(fixtures.pop());
     for (const g of [...enemies.values(), ...turrets, ...piles, ...rays.map(r => r.m), ...puffs.map(p => p.m)]) root.remove(g);
     for (const p of puffs) p.m.material.dispose();
     enemies.clear(); turrets = []; rays = []; puffs = [];
@@ -98,7 +136,7 @@ export function createSimView(scene, getWorld) {
   };
 
   function puff(x, y, col, n = 5, up = 1) {
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n && puffs.length<48; i++) {
       const m = new T.Mesh(BOX, new T.MeshBasicMaterial({ color: col, transparent: true })); m.scale.setScalar(.14);
       at(m, x, y); m.position.y = .5; root.add(m);
       const a = Math.random() * 6.28; puffs.push({ m, vx: Math.cos(a) * 1.4, vz: Math.sin(a) * 1.4, vy: 2.2 * up + Math.random(), t: .45 });
@@ -127,7 +165,21 @@ export function createSimView(scene, getWorld) {
       }
       at(traps[i],t.x,t.y);
     });
-    const lane = sim.enemyRoad + Math.min(3,s.cores);
+    // 挿入順とは無関係に灯台と採掘機の描画を分ける。
+    let lamp=0,rig=0;
+    for (const g of fixtures) {
+      const obj=g.userData.lamp?s.trip.lamps[lamp++]:sim.resNodes[s.trip.rigs[rig++]?.node];
+      g.visible=!!obj;
+      if (obj) { at(g,obj.x,obj.y); g.scale.setScalar(overview?1.55:1); }
+    }
+    for (const isLamp of [true,false]) {
+      const list=isLamp?s.trip.lamps:s.trip.rigs;
+      for(let i=isLamp?lamp:rig;i<list.length;i++){
+        const g=facility(isLamp), p=isLamp?list[i]:sim.resNodes[list[i].node];
+        g.userData.lamp=isLamp; at(g,p.x,p.y);
+      }
+    }
+    const lane = sim.trip.lane();
     route.forEach((dot,i) => {
       dot.visible = !s.phase;
       const p = 6+i*3-(s.t*2)%3, [x,y] = sim.at(lane,p), [nx,ny] = sim.at(lane,p-.6);
@@ -141,20 +193,34 @@ export function createSimView(scene, getWorld) {
     const seen = new Set();
     for (const e of s.enemies) {
       let g = enemies.get(e.id); if (!g) { g = makeEnemy(root,e,sim.regions[e.r-sim.enemyRoad]); g.userData.hp = e.hp; enemies.set(e.id, g); }
-      g.scale.setScalar((e.kind === 2 ? 2.55 : e.kind === 1 ? .93 : 1.14) * (overview ? 1.65 : 1));
+      g.scale.setScalar((e.kind === 2 ? 2.55 : e.cap ? 1.58 : e.child ? .79 : e.kind === 1 ? .93 : 1.14) * (overview ? 1.65 : 1));
       g.userData.stun.visible = e.freeze > 0;
       seen.add(e.id); const u = g.userData; u.t += dt;
       if (e.hp < u.hp) u.hit = .18; u.hp = e.hp; u.hit = Math.max(0, u.hit - dt);
       const [nx, ny] = sim.at(e.r, Math.max(0, e.p - .6)); at(g, e.x, e.y);
       if (Math.hypot(nx - e.x, ny - e.y) > .01) g.rotation.y = Math.atan2(nx - e.x, ny - e.y);
       u.body.position.y = Math.abs(Math.sin(u.t * 6)) * .1; const k = 1 + u.hit * 2.2; u.body.scale.set(k, 2 - k, k);
+      if(u.crown) u.crown.visible=e.hp<=e.max*TUNE.bossRage;
+      if(u.dress) u.dress(e,u.t);
+      u.x=e.x;u.y=e.y;
       u.bar.scale.x = .6 * Math.max(.05, e.hp / (e.max || e.hp)); u.bar.visible = e.hp < (e.max || e.hp);
     }
-    for (const [id, g] of enemies) if (!seen.has(id)) { root.remove(g); enemies.delete(id); }
+    for (const [id, g] of enemies) if (!seen.has(id)) {
+      const u=g.userData;
+      if(u.toy) {
+        const col={cloth:0xfff2df,tin:0xcce6fc,wood:0xffac56,plastic:u.toy.color};
+        puff(u.x,u.y,col[u.toy.material],8,1.6);
+        puff(u.x,u.y,u.toy.color,5);
+      }
+      if(u.crown) puff(u.x,u.y,0xffda5d,23,1.9);
+      root.remove(g); enemies.delete(id);
+    }
     // 砲台
     while (turrets.length > s.turrets.length) root.remove(turrets.pop());
     s.turrets.forEach((t, i) => {
       const g = turrets[i] || (turrets[i] = makeTurret(root)), u = g.userData;
+      u.crown.visible=!!t.up;
+      u.head.rotation.z=t.jam?.55:t.ink?-.3:0;
       at(g, t.x, t.y); u.head.rotation.y = t.a;
       u.grow = Math.min(1, u.grow + dt * 5); g.scale.setScalar((.4 + u.grow * .75)*(overview ? 1.55 : 1));
     });

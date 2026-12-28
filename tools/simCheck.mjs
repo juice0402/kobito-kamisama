@@ -76,7 +76,7 @@ for (const seed of [7, 123, 4242]) {
   ok(!sample.build(foe.x,foe.y,3) && foe.freeze && sample.s.res[0] === 1,tag+'雷');
   ok(copy.load(sample.snap()) && !copy.s.guard && copy.s.enemies[0].freeze === TUNE.stun,tag+'追従と雷の同期');
   run(sample,43,()=>k);
-  ok(!sample.s.traps.length && sample.build(...trap,4) === 'unavailable',tag+'罠消費・未実装拒否');
+  ok(!sample.s.traps.length && sample.build(...trap,5) === 'unavailable',tag+'罠消費・未編成拒否');
   // 4. 砲台を ならべると 勝てる・写しが そろう
   for (const r of map.roads.filter(r=>r.to.startsWith('boss'))) {
     for (const i of [9,12,15,18,21]) sim.build(...r.pts[i]);
@@ -84,7 +84,7 @@ for (const seed of [7, 123, 4242]) {
   const mir = createSim(map, TUNE); let worst = 0, big = 0, shots = 0;
   const seen = new Set(), arrived = [];
   run(sim, 1200, () => k, () => {
-    for (const e of sim.s.enemies) if (!seen.has(e.id)) {
+    for (const e of sim.s.enemies) if (!e.child && !seen.has(e.id)) {
       seen.add(e.id); arrived.push([e.r, e.kind]);
     }
     shots += sim.s.shots.length;
@@ -110,6 +110,55 @@ for (const seed of [7, 123, 4242]) {
   ok(!mir.load({ a: [1, 2], e: [], tw: [], p: [], b: [] }) && !mir.load({ a: 'x' }) && !mir.load({ a: [0, 0, 1, 1, 1, 0, 0, 0, 0], e: ['a'], tw: [], p: [], b: [] }), tag + 'こわれた 便りを 受けた');
 }
 ok(Math.max(...durations) - Math.min(...durations) > 60, '引きによる時間の差が小さい');
+
+
+import {checkCaptains} from './captainCheck.mjs';
+checkCaptains(ok);
+{
+  const map=makeMap(5), T=TUNE, sim=createSim(map,T,{hero:1,hand:[0,1,2,4,5]}),{s,trip:A}=sim;
+  const ctx={kx:map.cx,ky:map.cy,bx:map.cx,by:map.cy}, a=s.trip;
+  ok(A.speed()>T.speed && A.maxLife()===T.life && !A.grow(0),'走り屋、強化不足');
+  s.res=[15,15,2,0];a.stars=1;
+  ok(A.grow(0) && A.grow(1) && A.grow(2) && !A.grow(2) && !a.stars && !s.res[2],'星優先の強化');
+  const r=map.roads[sim.enemyRoad].pts;
+  ok(!sim.build(...r[12]) && !sim.build(...r[12],1) && sim.build(...r[12],1)==='maxTower' && s.res[1]===11,'強化の二重課金なし');
+  ok(!sim.build(...r[17],4),'灯台の建設');
+  a.life=1;run(sim,3.2,()=>({...ctx,kx:r[17][0],ky:r[17][1]}));
+  ok(a.life===2,'灯台の回復');
+  const n=sim.resNodes.find(n=>n.res==='wood');
+  ok(!sim.build(n.x,n.y,5) && sim.build(n.x,n.y,5)==='rigExists','採掘機の設置と重複');
+  run(sim,20,()=>ctx);ok(s.deposits[0]>0,'採掘機からビーバーを経由して納品');
+  ok(A.choose(3) && a.route[0]===3,'地域を選択');
+  s.left=0;sim.step(.05,ctx);
+  ok(s.enemies[0].r===sim.enemyRoad+3 && !A.choose(3) && A.choose(2) && a.route[1]===2,'開戦後は次地域を選択');
+  const copy=createSim(map,T), m=sim.snap();
+  ok(copy.load(m) && JSON.stringify(copy.snap().v)===JSON.stringify(m.v),'装備、成長、設備、順番が一致');
+  m.v[2]=[1,1,2,3];
+  ok(!copy.load(m) && copy.s.trip.route[0]===3,'壊れた順序は反映しない');
+  for(const mode of ['dodge','shield','hit','down','bolt','lava','jungle','ruins']) {
+    const sim=createSim(map,T),s=sim.s,a=s.trip, id=sim.regions.indexOf(['lava','jungle','ruins'].includes(mode)?mode:'ice');
+    const r=sim.enemyRoad+id, [x,y]=sim.at(r,21), local={...ctx,kx:x,ky:y};
+    const giant={id:1,r,p:21,x,y,hp:30,max:30,kind:2,freeze:0};
+    s.enemies.push(giant);sim.step(.05,local);
+    ok(a.warning && copy.load(sim.snap()) && !!copy.s.trip.warning,mode+' 予告を同期');
+    if(mode==='jungle') ok(a.warning.r===T.jungleRadius,'密林の範囲');
+    if(mode==='ruins') ok(a.warning.left===T.ruinsWait,'遺跡の速さ');
+    if(mode==='shield') s.res[3]=1;
+    if(mode==='down') a.life=1;
+    if(mode==='bolt') {s.res[0]=3;ok(!sim.build(x,y,3) && !a.warning && a.bolt,'雷で予告中断');}
+    run(sim,1.8,()=>mode==='dodge'?ctx:local);
+    if(['dodge','shield','bolt'].includes(mode)) ok(a.life===sim.trip.maxLife() && !s.res[3],mode+' 無傷');
+    if(mode==='lava') ok(a.life===sim.trip.maxLife()-2,'溶岩は2ダメージ');
+    if(mode==='hit') ok(a.ice && a.life===sim.trip.maxLife()-1 && sim.trip.speed()<T.speed,'被弾で凍える');
+    if(mode==='down') {
+      ok(a.down && !sim.trip.speed() && !sim.mine(sim.veins[0].x,sim.veins[0].y),'ダウン中は移動と採掘を停止');
+      run(sim,3.1,()=>local);
+      ok(!a.down && a.life===sim.trip.maxLife() && s.ev.some(e=>e.k==='revive'),'復帰');
+    }
+    ok(copy.load(sim.snap()) && copy.s.trip.life===a.life && copy.s.trip.serial===a.serial,mode+' 着弾同期');
+    giant.hp=0;sim.step(.05,local);ok(s.cores===1 && a.stars===1 && !a.warning,'コアの報酬');
+  }
+}
 
 // 任意のバランス計測。鉄の採掘開始を8.5秒後と仮定し、納品された鉄で各道5基を順番に建てる。
 // 実際の指操作と全体図の減速は含めない。時間は勝利した地図のみ。

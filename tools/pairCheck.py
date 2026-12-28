@@ -74,7 +74,16 @@ async def main():
             pt = await B.evaluate('(() => { const k = window.__k, r = k.S.map.roads[k.sim.enemyRoad].pts[10], [X, Z] = k.S.world.toWorld(r[0] + 1.7, r[1]); return k.views.C.project({ x: X, y: 0, z: Z }); })()')
             await B.mouse.click(pt[0], pt[1]); await A.wait_for_function('window.__k.sim.s.turrets.length === 1', timeout=8000); await B.wait_for_function('window.__k.sim.s.turrets.length === 1 && window.__k.sim.s.res[1] === 3', timeout=8000)
             ok(await A.evaluate('__k.sim.s.res[1]') == 3 and not await B.evaluate('__k.pin.visible && __k.S.pin.x > 900'), '砲台の 値段が 引かれない')
-            await B.click('#cards .card:nth-child(1)')
+            await B.click('#cards .card:nth-child(2)')
+            await B.mouse.click(*pt)
+            for pg in (A,B):
+                await pg.wait_for_function('__k.sim.s.turrets[0]?.up && __k.sim.s.res[1] === 1', timeout=8000)
+            await B.click('#cards .card:nth-child(2)')
+            await B.click('.strategy:visible')
+            await B.click('[data-region]:nth-child(3)')
+            await B.click('#workDone')
+            for pg in (A,B):
+                await pg.wait_for_function('__k.sim.s.trip.route[0]===2',timeout=8000)
             await A.evaluate('(() => { const k = window.__k, c = { kx: k.kobito.x, ky: k.kobito.y, bx: k.kobito.x, by: k.kobito.y }; for (let i = 0; i < 760; i++) k.sim.step(.05, c); })()')
             await B.wait_for_function('window.__k.sim.s.enemies.length > 0 && window.__k.simView.count().enemies > 0 && window.__k.sim.s.wave === 1', timeout=8000)
             ok(await A.evaluate('__k.sim.s.enemies.length') > 0, 'こびと役に 敵が いない')

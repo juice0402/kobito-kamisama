@@ -145,7 +145,23 @@ async def main():
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
         await pg.goto(base + '?seed=7&dev=1'); await pg.wait_for_function('window.__boot')
         ok(await pg.is_visible('#title'), 'タイトルが 出ない')
+        await pg.click('#btnPrep')
+        await pg.click('[data-hero="1"]')
+        await pg.click('[data-buddy="1"]')
+        await pg.click('[data-slot="4"]')
+        await pg.click('[data-region="lava"]')
+        await pg.click('#workDone')
         await pg.click('#btnSolo')
+        ok(await pg.evaluate('''() => { const {s,regions}=__k.sim, a=s.trip;
+          return a.hero===1 && a.buddy===1 && a.hand[4]===5 && regions[a.route[0]]==='lava'; }'''), '出発時の人選・手札・行き先')
+        await pg.evaluate('__k.sim.s.trip.stars=1')
+        await pg.click('.strategy:visible')
+        stopped=await pg.evaluate('__k.sim.s.t')
+        await pg.click('[data-rank="0"]')
+        await pg.click('[data-region="ice"]')
+        ok(await pg.evaluate('''() => { const {s,regions}=__k.sim;
+          return s.trip.ranks[0]===1 && regions[s.trip.route[0]]==='ice' && s.trip.stars===0; }''') and stopped==await pg.evaluate('__k.sim.s.t'), '作戦中の停止・強化・行き先')
+        await pg.click('#workDone')
         ok(await pg.is_visible('#stick') and await pg.is_visible('#acts') and not await pg.is_visible('#cards'), 'こびとの 画面の わくが 出ない')
         await gestures(pg,ok)
         ok(await pg.evaluate('''() => {
@@ -163,7 +179,7 @@ async def main():
         ok(await pg.is_visible('#cards') and await pg.is_visible('#backBtn') and await pg.is_visible('#slowNote'), '全体図が 開かない')
         await pg.mouse.click(195, 420)
         ok(await pg.evaluate('window.__k && document.querySelector("#app").classList.contains("v-kami")'), '神さまの 視点で ない')
-        ok(await pg.is_disabled('#cards .card:nth-child(2)'), '準備中のカードが押せる')
+        await pg.click('#cards .card:nth-child(2)'); ok(await pg.evaluate('__k.S.card')==1,'強化を選べない')
         await pg.click('#cards .card:nth-child(3)'); ok(await pg.evaluate('window.__k.S.card') == 2, 'ばね罠を選べない')
         await pg.click('#backBtn'); ok(await pg.is_visible('#stick'), 'こびとの 画面に もどれない')
         # 神さまの 画面：陸を タップ → ピン・海を タップ → 出ない
@@ -212,6 +228,18 @@ async def main():
         try: await pg.wait_for_selector('#endBox', state='hidden', timeout=8000)
         except Exception: pass
         ok(not await pg.is_visible('#endBox') and await pg.evaluate('window.__k.sim.s.phase') == 0 and await pg.evaluate('window.__k.simView.count().turrets') == 0, '「もう一度」で 新しく ならない')
+        await pg.goto(base + '?scene=map&seed=5&dev=1'); await pg.wait_for_function('window.__boot')
+        # 全体図で中隊長の印をタップ。全モデルが描画され、札なしで弱点が開く。
+        for kind in range(4,14):
+            await pg.evaluate('''kind=>{
+              const {sim}=__k, s=sim.s, p=16, r=sim.enemyRoad, [x,y]=sim.at(r,p);
+              const e={x,y,p,r,id:s.id++,kind,hp:9,max:9,freeze:0};
+              sim.captains.attach(e); s.enemies=[e]; s.left=35;
+            }''',kind)
+            await pg.wait_for_function('__k.S.labels?.[0]?.id===__k.sim.s.enemies[0]?.id')
+            pos=await pg.evaluate('[__k.S.labels[0].x,__k.S.labels[0].y]')
+            await pg.mouse.click(*pos)
+            ok(await pg.evaluate('__k.sim.s.enemies[0].cap.weak>0 && __k.sim.s.enemies[0].hp===6'),f'中隊長{kind}の印から解除')
         await layouts(pg,ok)
         await pg.close(); await b.close()
     srv.shutdown()

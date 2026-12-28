@@ -33,6 +33,25 @@ export const TUNE = {
   boltCost: 3, boltRadius: 3, stun: 3, boltDmg: 4,
   runnerSpeed: 1.45, bossSpeed: .75, bossHp: 30, bossGrowth: 6,
   guardCd: 1.2,
+  // 出発準備・旅の中だけの成長
+  life: 3, runnerBoost: .24, minerBoost: .7, strideBonus: .12,
+  buddyCarry: 1, buddyCd: .72, goldCost: 1, shieldCost: 1,
+  upgradeCost: 2, upgradeRadius: 1.9, upgradeDamage: 1, upgradeRange: .85,
+  lampCost: 4, lampMax: 3, lampRange: 4.5, healTime: 3,
+  rigCost: 2, rigRange: 3.6, rigTime: 5, homeHealRange: 4.5,
+  // 巨人の予告から着弾まで。氷雪＝減速、溶岩＝高威力、密林＝広域、遺跡＝短い予告
+  strikeReach: 7, strikeRadius: 1.7, strikeWait: 1.6, strikeGap: 4.4,
+  jungleRadius: 2.6, ruinsWait: 1.1, iceTime: 2.4, iceFactor: .62,
+  lavaDamage: 2, downTime: 3, invincible: 2,
+  // おもちゃ中隊長 [基礎体力、移動倍率、能力の間隔(秒)]
+  leaders:{
+    tin:[7,.86,6],bear:[6,.91,8],magnet:[7,.87,6],drum:[6,.93,5],train:[8,.86,7],
+    yo:[7,.88,6],box:[6,.82,8],doll:[7,.86,5],ink:[6,.95,6],nest:[6,.92,6]
+  },
+  capLimit:3, capReach:1.6, pinRadius:2.25, disarmTime:1.8, comboTime:2.6,
+  specialRadius:3.8, telegraph:1.25, effectTime:1.6, towerGrace:2.5, burstDamage:3,
+  boostSpeed:1.34, inkSpeed:.62, windup:3.6, trainSpeed:2.2, maxCalls:2,
+  bossRage:.5, rageSpeed:1.08, rageReach:.55,
   // 敵の波とホーム
   homeHp: 10,        // ホームの体力
   firstWave: 35,     // 最初の波までの秒
