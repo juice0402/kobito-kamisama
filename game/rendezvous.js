@@ -3,11 +3,13 @@ import {drillTitles} from './coop.js';
 const $=id=>document.getElementById(id);
 const bit=v=>v===0||v===1;
 export function rendezvous({pair,S,ui,work,room,launch,sync}){
-  let run=0,seed,base,swap=0,mine=0,other=0,want=0,mate=0,restarting=false;
+  let known=false,run=0,seed,base,swap=0,mine=0,other=0,want=0,mate=0,restarting=false;
   const role=()=>swap?(base==='kami'?'kobito':'kami'):base;
   const tell=()=>pair.sendWorld({k:'ready',seed,run,drill:S.drill||0,swap,yes:mine,active:+S.playing});
   function show(){
     document.querySelector('#meeting .hill span').textContent=S.drill?'90秒・'+drillTitles[S.drill]:'防衛ごっこ';
+    if(!known)document.querySelector('#meeting .hill span').textContent='作戦を確認中…';
+    $('ready').disabled=!known;
     const pilot=role()==='kobito';
     $('leftName').textContent=pilot?'あなた':'相棒';
     $('rightName').textContent=pilot?'相棒':'あなた';
@@ -28,7 +30,8 @@ export function rendezvous({pair,S,ui,work,room,launch,sync}){
     run=no;seed=id;base=seat;mine=other=mate=want=0;restarting=false;
     S.solo=false;S.playing=false;S.waiting=true;ui.play();
     if(replay)return start();
-    S.drill=pair.isHost()?+$('roomDrill').value:0;
+    known=pair.isHost();
+    S.drill=known?+$('roomDrill').value:0;
     $('meeting').hidden=false;
     show();tell();
   }
@@ -61,6 +64,11 @@ export function rendezvous({pair,S,ui,work,room,launch,sync}){
         mate=m.want;if(!$('endBox').hidden)votes();
       }
     }else if(bit(m.active)&&bit(m.yes)&&bit(m.swap)){
+      // 初回は部屋を作った側の選択、復帰時は進行中の相手の選択を使う。
+      if(!S.playing&&(!pair.isHost()||m.active)){
+        if(![0,1,2,3].includes(m.drill))return true;
+        S.drill=m.drill;known=true;
+      }
       if(S.playing){
         if(!m.active)resync();
       }else if(m.active){
@@ -68,7 +76,7 @@ export function rendezvous({pair,S,ui,work,room,launch,sync}){
       }else{
         other=m.yes;
         if(mine&&other)start();
-        else{show();if(mine)tell()}
+        else{show();if(mine||pair.isHost()&&!other)tell()}
       }
     }
     return true;

@@ -186,7 +186,6 @@ async def main():
             await A.evaluate("""() => {
               const {sim}=__k, b=sim.s.enemies[0];
               b.freeze=15;b.hp=7;
-              for(const m of __k.kobito.mates)m.id=0;
             }""")
             await A.click('#ask'); await A.click('[data-ask="7"]')
             await A.wait_for_function('__k.S.labels?.length')
@@ -205,6 +204,9 @@ async def main():
               sim.step(.05,{kx:b.x,ky:b.y,moving:true,bx:b.x,by:b.y});
             }""")
             await B.wait_for_function('__k.sim.s.relay.serial===1')
+            await B.reload()
+            await B.wait_for_function('window.__boot && __k.S.playing && __k.S.drill===3 && __k.sim.s.relay.serial===1')
+            ok(await B.evaluate('__k.S.seed===30 && __k.S.role==="kami"'),'90秒の作戦を復元')
             await A.evaluate("""() => {
               const {sim}=__k;
               for(let i=0;i<1800&&!sim.s.phase;i++){
