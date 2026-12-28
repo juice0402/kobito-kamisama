@@ -124,14 +124,17 @@ export function figureView(stage,S,k){
       const rare=o.res,type=o.type
       const scale=o.scale*(cover(o.x,o.z,1)?.49:1)
       if(!sky||o.res)p.shade(o.x,o.z,.812*scale)
-      p.at(o.x,.014,o.z,rare?.29:o.angle,scale)
+      const dig=rare&&!sky&&hypot(o.x-nearX,o.z-nearZ)<TUNE.mineReach
+      const twist=dig?max(0,s.mineCd/TUNE.mineCd):0
+      p.at(o.x,.014+twist*.23,o.z,rare?.29+twist*1.38:o.angle,scale)
       if(rare)p.add('res'+type,b=>resource(b,type))
       else p.add('prop'+type,b=>grove(b,type))
     }
     for(let i=0;i<4;i++){
       const n=m.nodes[i+1],x=n.x-cx,z=n.y-cy
       const open=s.wave&&sim.trip.lane()===i&&(s.queue>0||s.left===-1&&s.enemies.some(e=>e.kind===2&&e.p>m.roads[i].pts.length-4))
-      lids[i]+=((open?1:0)-lids[i])*min(1,dt*8)
+      const winding=sim.first&&!s.wave&&s.left<5&&sim.trip.lane()===i
+      lids[i]+=((open?1:winding?.17+.12*sin(t*14):0)-lids[i])*min(1,dt*8)
       if(!local(x,z))continue
       const done=sim.trip.cleared(i),color=done?mint:region[['','lava','ice','jungle','ruins'].indexOf(n.biome)]
       p.shade(x,z,1.97)
@@ -229,6 +232,7 @@ export function figureView(stage,S,k){
     for(const e of c.toys){
       const x=e.x-cx,z=e.y-cy,id=c.kind
       if(!local(x,z)||(!sky&&c.cold&&id<12))continue
+      if(e.scout===false&&!e.fleeing&&e.hp===e.max)continue
       animals++
       const scale=(id===12?1.68:id>=13?1.3:id===0?.68:id>=6?1.08:.9)*(sky?1.62:1)
       const hit=e.hit||0,flying=id===4||id===14
@@ -238,6 +242,9 @@ export function figureView(stage,S,k){
       p.add('wild'+id+'-'+(id===13&&e.slot?1:0),b=>wild(b,id,e.slot))
       if(id===4)p.add('rotor',rotor,0,1.19,0,t*19)
       if(!id)p.add('key',key,0,.453,-.398,0,1,0,t*4)
+      if(!id&&e.scout&&!e.fleeing){
+        p.add('resiron',b=>resource(b,'iron'),.15,-.02,.73+.11*sin(t*3),t,.54,t*3)
+      }
     }
   }
 

@@ -71,6 +71,15 @@ async def main():
                 await pg.wait_for_function('life.textContent==="7/10" && hpFill.style.width==="70%"',timeout=8000)
             await A.evaluate('() => {__k.sim.s.hp=10}')
             await B.wait_for_function('life.textContent==="10/10"',timeout=8000)
+            # 初打の産地。個体位置と未納品のネジは共有在庫へ出さない。
+            intro = await A.evaluate("""() => {
+              const a=__k.sim,p=a.first;
+              a.mine(p.entry.x,p.entry.y);
+              return a.snap().j;
+            }""")
+            await B.wait_for_function('v=>__k.sim.snap().j===v',arg=intro,timeout=8000)
+            ok(await B.evaluate('__k.simView.count().wild===0 && __k.sim.s.res.every(v=>!v)'),
+               '産地発見と納品を区別')
             # こびとが 歩く → 神さまの 画面でも 動く
             await A.evaluate('window.__k.stick.sim(1, 0.4)')
             await A.wait_for_function('Math.hypot(__k.kobito.x - __k.S.map.spawn.x, __k.kobito.y - __k.S.map.spawn.y) > 2')
@@ -137,6 +146,7 @@ async def main():
             await B.wait_for_function('window.__k.sim.s.turrets[0]?.up && __k.sim.s.run.bless===1 && window.__k.sim.s.wave === 1', timeout=8000)   # 世界の ようすも もどる
             ok(await B.evaluate('__k.sim.s.run.coins')==coins, '再接続時にコインがずれた')
             await B.wait_for_function(farm_ok,timeout=8000)
+            ok(await B.evaluate('__k.sim.snap().j')==intro,'復帰後の初期方面と発見済みの産地')
             # こびとの足元の罠。未攻略の別の道を選び、転送中の消費を避ける。
             await A.evaluate("""() => {
               const k=__k,r=k.sim.enemyRoad+k.sim.s.trip.route[1];

@@ -255,6 +255,7 @@ export function fieldHints(g,screen,ring,S) {
         g.fillStyle=color;g.fillRect(ax-29,ay+11,58*Math.min(1,ratio),3);
       }
       for(const e of c.toys){
+        if(e.scout===false&&!e.fleeing&&e.hp===e.max)continue;
         const [u,v]=screen(e.x,e.y);
         if(!onScreen(u,v))continue;
         tell(e);
@@ -280,7 +281,7 @@ export function fieldHints(g,screen,ring,S) {
       for(const e of s.enemies)if(e.tell)tell(e);
       // 巣が見えない間は一番近い場所へ短い足跡。危険な時は帰路を優先。
       const danger=r.alert===2&&r.sector===1;
-      if((nearest&&shortest>3.8||danger)&&!s.trip.warning){
+      if((nearest&&shortest>3.8&&(!sim.first||s.wave)||danger)&&!s.trip.warning){
         const goal=danger?home:nearest;
         const d=Math.hypot(goal.x-r.heroX,goal.y-r.heroY)||1;
         for(let i=0;i<4;i++){

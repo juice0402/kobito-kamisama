@@ -1,3 +1,4 @@
+import {firstPaths,reserved} from './routePlan.js';
 // 地図を作る計算だけ（three を使わない・同じタネからは必ず同じ地図＝2人の画面でそろう）
 // 形：まん中にホーム。道は8本＝四隅（ボス）・左右（一般資源）・上下（貴重資源）
 export const TILE = { sea: 0, land: 1, road: 2, plaza: 3, site: 4 };
@@ -98,6 +99,9 @@ export function makeMap(seed, o = {}) {
       }
     }
   }
+  const spawn={x:cx,y:cy+2.9};
+  const tracks=firstPaths({W,H,cx,cy,spawn,props,tile,roads,nodes,blocks},TILE);
+  const habitatBlocks=blocks.slice();
   const DECO = [
     [['tree', .7, .32], ['rock', .82, .5], ['flower', 1, 0]],
     [['spire', .5, .42], ['ember', 1, .4]],
@@ -111,11 +115,15 @@ export function makeMap(seed, o = {}) {
     const h = hash(seed + 7, x, y), d = dens * (.45 + noise(seed + 3, x * .12, y * .12) * 1.3);
     if (h < d) {
       const q = hash(seed + 9, x, y), row = DECO[biome[i]].find(e => q <= e[1]);
-      put(row[0], x + (hash(seed + 13, x, y) - .5) * .5, y + (hash(seed + 15, x, y) - .5) * .5, row[2], { b: biome[i] });
+      const px=x+(hash(seed+13,x,y)-.5)*.5, py=y+(hash(seed+15,x,y)-.5)*.5;
+      if(row[2])habitatBlocks.push({x:px,y:py,r:row[2]});
+      // 装飾の抽選列と既存の90秒試遊の生息地を保つ。
+      if(row[2]&&reserved(tracks,px,py,row[2]))r();
+      else put(row[0],px,py,row[2],{b:biome[i]});
     } else if (biome[i] === BIOME.grass && h > .93) put(h > .965 ? 'flower' : 'tuft', x + (h - .96) * 6, y, 0, { b: 0 });
   }
 
-  return { seed, W, H, cx, cy, tile, biome, nodes, roads, props, blocks, spawn: { x: cx, y: cy + 2.9 } };
+  return { seed, W, H, cx, cy, tile, biome, nodes, roads, props, blocks, spawn,tracks,habitatBlocks };
 }
 
 // 歩けるマスか

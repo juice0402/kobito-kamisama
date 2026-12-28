@@ -1,6 +1,7 @@
-// k11。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
+// k12。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {validPair,validHand,HERO,GOD,GRACE,GEAR,PERK,SIGNAL,equipment} from './data/builds.js';
+import {routeAt} from './firstRoute.js';
 import {num} from './economy.js';
 
 const ten=n=>Math.round(n*10), pos=o=>ten(o.x)*2048+ten(o.y);
@@ -21,7 +22,7 @@ export function state(sim,map,T){
     const visible=s.enemies.filter(e=>e.kind===2||e.cap);
     const w=a.warning,p=r.request,b=s.bv,z=s.relay;
     return {
-      k:'st',seed:map.seed,f:sim.farm.snap(),a:[ten(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
+      k:'st',seed:map.seed,j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[ten(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
       z:[z.clear,z.first,ten(z.born),z.serial,z.target,pos(z),ten(z.time),z.track,ten(z.rest)],
       v:[[a.hero,ten(a.grace),ten(a.ice),ten(a.cooldown),a.serial],
         [...a.hand],[...a.route],[...a.ranks],a.rigs.flatMap(f=>[f.node,f.level,ten(f.left)]),
@@ -38,7 +39,7 @@ export function state(sim,map,T){
   const point=p=>p>=0&&p%2048<map.H*10&&Math.floor(p/2048)<map.W*10;
   const basic=i=>['wood','iron'].includes(resNodes[i]?.res);
   function unpack(m){
-    if(m?.k!=='st'||m.seed!==map.seed||!list(m.a,12)||!list(m.e)||!list(m.tw)||!list(m.tr)||
+    if(m?.k!=='st'||!num(m.j,16)||m.seed!==map.seed||!list(m.a,12)||!list(m.e)||!list(m.tw)||!list(m.tr)||
        !list(m.b,6)||!list(m.p,resNodes.length)||!Array.isArray(m.v)||m.v.length!==8||
        !Array.isArray(m.u)||m.u.length!==16||![...m.v,...m.u].every(v=>list(v)))return;
     const {a:A,e:en,tw:tw,tr,b}=m;
@@ -76,6 +77,8 @@ export function state(sim,map,T){
     if(link)s.ev.push({k:'link',x:z.x,y:z.y});
     synced=true;lastTime=A[0];
     s.t=A[0]/10;s.phase=A[1];s.hp=A[2];s.wave=A[3];s.left=A[4]/10;s.res=A.slice(5,9);s.cores=A[9];s.deposits=A.slice(10);
+    if(s.first.lane!==m.j%4 && sim.first)sim.first=routeAt(map,m.j%4);
+    s.first={lane:m.j%4,found:m.j>>2};
     sim.farm.load(m.f);
     a.hero=stats[0];[a.grace,a.ice,a.cooldown]=stats.slice(1,4).map(n=>n/10);
     a.serial=stats[4];a.hand=[...hand];a.route=[...route];a.ranks=[...ranks];

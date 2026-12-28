@@ -30,7 +30,7 @@ export function arsenal(sim,map,T) {
       const old=s.turrets.splice(s.turrets.indexOf(target),1)[0];
       delay=Math.max(delay,ready(old));
     } else if(n+reserve.length>=max)delay=Math.max(delay,reserve.shift());
-    s.turrets.push({...p,type,keep:type>0&&distance(p,sim.home)<=T.guardRadius,cd:delay,a:0,broken:0,jam:0,grace:0});
+    s.turrets.push({...p,type,keep:type>0&&distance(p,sim.home)<=T.guardRadius&&counts(t=>mobile(t)&&t.keep)<max-1,cd:delay,a:0,broken:0,jam:0,grace:0});
   };
   B.recall=block=>{
     if(s.phase)return false;
@@ -82,7 +82,8 @@ export function arsenal(sim,map,T) {
     for(const e of targets) {
       if(e.dig||e.hp<=0||distance(e,t)>range)continue;
       // 道で拠点を守る塔は進軍を優先。道外で投下した砲台と仲間は狩りを優先。
-      const rank=(e.wild!==undefined?((t.type<=0||t.keep)?60:3)+distance(t,e):e.p)-(prefer?.(e)?100:0);
+      const exposed=e.style==='mole'&&e.used&&e.freeze>0;
+      const rank=exposed?-110:(e.wild!==undefined?((t.type<=0||t.keep)?60:3)+distance(t,e):e.p)-(prefer?.(e)?100:0);
       if(rank<score){best=e;score=rank;}
     }
     return best;

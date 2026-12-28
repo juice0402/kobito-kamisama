@@ -14,7 +14,7 @@ export function checkFarm(ok) {
       step(sim,typeof p==='function'?p(i):p);sim.s.ev.length=0;
     }
   };
-  ok(NET.ver==='k11','ファームを持つ通信版');
+  ok(NET.ver==='k12','ファームを持つ通信版');
   const starts=new Set();
   for(const [W,H] of [[36,56],[48,80],[64,110]])for(let seed=1;seed<=40;seed++){
     const m=makeMap(seed,{W,H}),a=createSim(m,T),b=createSim(m,T),c=a.s.farm.camps;
@@ -42,8 +42,11 @@ export function checkFarm(ok) {
     if(k>=RED)ok(Math.abs(camp(b,k).back-c.back)<.051&&b.farm.active(k),'神さまに残り時間を復元');
     const invalid={...m,f:m.f.slice(1),a:[...m.a]};invalid.a[2]=0;
     ok(!b.load(invalid)&&b.s.hp===T.homeHp,'壊れた便りは全部拒否');
-    run(a,c,2*T.buffReturn);
-    ok(c.toys.length&&c.cycle===2&&s.run.coins===coins&&!a.farm.active(k),'放置した砲台で再出現直後に自動撃破できる '+k);
+    // 隣の巣も交戦する。最後の操作から8秒の交戦が切れた後の収入を比較する。
+    run(a,c,9);
+    const idleCoins=s.run.coins;
+    run(a,c,2*T.buffReturn-9);
+    ok(c.toys.length&&c.cycle===2&&s.run.coins===idleCoins&&!a.farm.active(k),'放置した砲台で再出現直後に自動撃破できる '+k);
     ok(c.toys[0].x!==x,'再出現位置に変化');
   }
   {
@@ -60,6 +63,8 @@ export function checkFarm(ok) {
     const a=make(),s=a.s,B=a.arsenal;
     for(let i=0;i<3;i++)ok(!B.drop(...map.roads[i].pts[5]),'防衛の3基');
     const first=s.turrets[0],last=s.turrets[2];
+    ok(B.next()===last&&first.keep,'最終枠まで自動保護しない');
+    B.protect(2);
     const c=camp(a,RED);
     ok(B.drop(c.x,c.y)==='locked'&&!B.recall(false),'保護した防衛線は勝手に撤去しない');
     B.protect(1);

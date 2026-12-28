@@ -1,3 +1,4 @@
+import './routeCheck.mjs';
 import './toyCheck.mjs';
 import './coopCheck.mjs';
 // しくみの 点検（node だけ）：掘る → ビーバーが 運ぶ → 砲台 → 敵の 波 → 勝ち負け・写しが そろう

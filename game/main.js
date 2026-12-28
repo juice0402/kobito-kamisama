@@ -63,7 +63,12 @@ function newWorld(seed,run) {
   for (const g of gems) stage.scene.remove(g);
   S.world = figures?simView.build(S.map):buildWorld(stage.scene, S.map);
   gems = figures?[]:S.map.props.filter(p => p.k === 'core').map(p => makeCoreGem(stage.scene, ...S.world.toWorld(p.x, p.y)));
-  sim = createSim(S.map, TUNE, S.solo || !host() ? {...setup,bless:profile.bless,drill:S.drill} : {...setup,god:0,hand:DEFAULT_HAND,drill:S.drill}); simView.reset(sim); st = { t: -9, sig: '' }; hudSig = '';
+  const build=S.solo || !host() ? {...setup,bless:profile.bless,drill:S.drill} : {...setup,god:0,hand:DEFAULT_HAND,drill:S.drill};
+  if(S.solo&&!S.drill&&/^[0-3]$/.test(q.get('corner'))){
+    const order=S.map.nodes.slice(1,5).map(n=>n.biome);
+    order.unshift(...order.splice(+q.get('corner'),1));build.order=order;
+  }
+  sim=createSim(S.map,TUNE,build); simView.reset(sim); st = { t: -9, sig: '' }; hudSig = '';
   if(sim.coop.spawn)S.map.spawn=sim.coop.spawn;
   views.setMap(S.map); kobito.reset(); kobito.equip(sim.s.run.pets); pin.visible = false; S.pin = null; setView(S.view);
   ui.seed(seed);
@@ -111,7 +116,7 @@ function sendState(force) {
   st.checked=S.time;
   const {run:r,trip:a}=sim.s;
   const m=sim.snap(),busy=m.e.length||m.b[0]||sim.s.farm.big||r.request;
-  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.z,m.tw,m.p,m.f,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,r.branch,a.route]);
+  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.z,m.j,r.pouch,m.tw,m.p,m.f,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,r.branch,a.route]);
   if (!force && S.time - st.t < (busy || sig !== st.sig ? 1 / NET.stHz : NET.stIdle)) return;
   st.t = S.time; st.sig = sig; pair.sendWorld({...m,skin:S.skin,...(S.drill?{run:S.coopRun}:{})});
 }
@@ -297,6 +302,6 @@ if(sceneName==='coop'){
   practice();
 }else if (sceneName === 'solo' || sceneName === 'map') { ui.start('solo'); if (sceneName === 'map') setView('kami'); }
 else if (sceneName === 'kami') ui.start('peek');
-if (isDev) window.__k = { renderer:stage.renderer, get drawn(){return drawn;}, get sim() { return sim; }, simView, S, kobito, views, stick, pin, pair, newWorld, setView, placePin, step: (n, dt = .05) => { for (let i = 0; i < n; i++) { const v = stick.vec(); kobito.step(dt, v.x, v.y, TUNE.speed); } views.follow(kobito.model.position, 1); } };
+if (isDev) window.__k = { stage, renderer:stage.renderer, get drawn(){return drawn;}, get sim() { return sim; }, simView, S, kobito, views, stick, pin, pair, newWorld, setView, placePin, step: (n, dt = .05) => { for (let i = 0; i < n; i++) { const v = stick.vec(); kobito.step(dt, v.x, v.y, TUNE.speed); } views.follow(kobito.model.position, 1); } };
 requestAnimationFrame(frame);
 window.__boot = performance.now();

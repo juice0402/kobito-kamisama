@@ -5,6 +5,7 @@
 import asyncio, functools, http.server, pathlib, sys, threading
 from playwright.async_api import async_playwright
 from roomCheck import check_room
+from routeCheck import check_route
 from figureCheck import check_figures
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -385,6 +386,7 @@ async def main():
         await pg.evaluate('__k.newWorld(5)')
         await layouts(pg,ok)
         await check_figures(pg,base,ok)
+        await check_route(pg,base,ok)
         await pg.close(); await b.close()
     srv.shutdown()
     for e in errs[:8]: bad.append('ページの エラー：' + e)

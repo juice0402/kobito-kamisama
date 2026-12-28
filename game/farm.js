@@ -1,3 +1,4 @@
+import {arrange,scout,escape} from './firstRoute.js';
 // フィールド内の中立目標。巣は同じタネから作り、戦闘を確定するのはこびと側だけ。
 import {TILE,rnd32} from './mapgen.js';
 import {distance,num} from './economy.js';
@@ -19,7 +20,7 @@ function habitats(m) {
   };
   // 木や岩を避けた歩ける草地。最初の2か所だけ工房寄りにする。
   const blocked=new Uint8Array(m.W*m.H);
-  for(const b of m.blocks)for(let x=Math.max(0,Math.floor(b.x-4));x<=Math.min(m.W-1,b.x+4);x++)
+  for(const b of m.habitatBlocks||m.blocks)for(let x=Math.max(0,Math.floor(b.x-4));x<=Math.min(m.W-1,b.x+4);x++)
     for(let y=Math.max(0,Math.floor(b.y-4));y<=Math.min(m.H-1,b.y+4);y++)
       if((x-b.x)**2+(y-b.y)**2<(b.r+1.4)**2)blocked[y*m.W+x]=1;
   for(let y=2;y<m.H-2;y++)for(let x=2;x<m.W-2;x++) {
@@ -47,12 +48,15 @@ function habitats(m) {
     if(p)camps.push({...p,kind,cycle:0,back:0,toys:[],angle:random()*tau});
   }
   const events=[pick(far),pick(far),pick(far)].filter(Boolean);
-  return {camps,events,first:Math.floor(random()*3)};
+  return {camps,events,all,first:Math.floor(random()*3)};
 }
 
-export function farm(sim,map,T){
+export function farm(sim,map,T,setup){
   const {s,economy:E}=sim,r=s.run,F=sim.farm={};
-  const {camps,events,first}=habitats(map);
+  const pool=habitats(map),{camps,events,first}=pool;
+  const lane=s.trip.route[0];
+  sim.first=setup.drill?null:arrange(map,pool,lane);
+  s.first={lane,found:0};
   const f=s.farm={camps,until:Array(6).fill(0),big:null,next:T.eventFirst,round:0,power:0,engaged:false};
   const special=camps.filter(c=>c.kind>=RED);
   F.active=kind=>f.until[kind-RED]>s.t;
@@ -70,14 +74,20 @@ export function farm(sim,map,T){
     if(f.big)engage(f.big,p);
   };
   const free=(c,x,y)=>land(map,x,y)&&!c.blocks.some(b=>(x-b.x)**2+(y-b.y)**2<(b.r+.29)**2);
+  const clear=(c,x,y)=>free(c,x,y)||(
+    map.tile[Math.round(y)*map.W+Math.round(x)]===TILE.road&&
+    !c.blocks.some(b=>(x-b.x)**2+(y-b.y)**2<(b.r+.29)**2));
   function spawn(c) {
     c.cycle++;c.back=0;c.engaged=0;c.born=s.t;c.angle+=2.4;
     c.blocks=map.blocks.filter(b=>distance(b,c)<5);
     const n=c.kind===MOUSE||c.kind===TRAIN?3:1;
     c.toys=Array.from({length:n},(_,i)=>{
       const a=c.angle+i*tau/n,hp=T.wildHp[c.kind];
-      return {x:c.x+.8*Math.sin(a),y:c.y+.8*Math.cos(a),wild:c.kind,slot:i,
+      const e={x:c.x+.8*Math.sin(a),y:c.y+.8*Math.cos(a),wild:c.kind,slot:i,
         face:a,freeze:0,slow:0,wait:2,hit:0,hp,max:hp,leaked:0,angle:a,weak:false};
+      scout(sim.first,c,e);
+      if(!clear(c,e.x,e.y)){e.x=c.x;e.y=c.y;}
+      return e;
     });
   }
   for(const c of camps)spawn(c);
@@ -132,16 +142,18 @@ export function farm(sim,map,T){
     if(near&&d<3.5&&(k===MOUSE||k===PIG||k===CAT)){
       dx=e.x-p.x;dy=e.y-p.y;speed=k===MOUSE?3.7:3;
     }
+    const route=escape(sim.first,c,e,near,s.t);
+    if(route)({dx,dy,speed}=route);
     if(e.rush>0){e.rush-=dt;dx=Math.sin(e.face);dy=Math.cos(e.face);speed=6;}
     const len=Math.hypot(dx,dy);
     if(k!==CRAB&&len>.04)e.face=Math.atan2(dx,dy);
     const step=Math.min(1,dt*speed*(e.slow?.42:1)/Math.max(.001,len));
     const x=e.x+dx*step,y=e.y+dy*step;
-    if((x-c.x)**2+(y-c.y)**2<T.wildLeash**2&&free(c,x,y)){e.x=x;e.y=y;}
+    if((x-c.x)**2+(y-c.y)**2<T.wildLeash**2&&(route?clear:free)(c,x,y)){e.x=x;e.y=y;}
     else if(e.rush>0||k===MOUSE||k===PIG||k===CAT){
       e.freeze=e.rush>0?1.9:.7;e.rush=0;e.angle+=1.4;
     } else e.angle+=.7;
-    e.weak=!!e.freeze||((k===HELI||k===RABBIT)&&t%3>1.8);
+    e.weak=!!e.freeze||(!!route&&!route.speed&&e.fleeing)||((k===HELI||k===RABBIT)&&t%3>1.8);
   }
   function run(c,p,dt,moved){
     if(c.back){

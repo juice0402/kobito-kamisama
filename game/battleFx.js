@@ -1,3 +1,4 @@
+import {trail,ratchet} from './routeView.js';
 // 拠点の目印、攻撃予告と着弾。両視点とも地面の座標から毎フレーム投影する。
 import {cue,stars,ping} from './coopView.js';
 import { fieldHints } from './farmView.js';
@@ -50,6 +51,7 @@ export function battleFx(canvas,S,views) {
     g.ellipse(u,v,Math.hypot(p-u,i-u),Math.hypot(q-v,j-v),0,-Math.PI/2,Math.PI*(2*amount-.5));
     g.lineWidth=2.5; g.strokeStyle=color; g.stroke();
   };
+  const route=trail(g,screen,ring,S);
   const hints=fieldHints(g,screen,ring,S);
   function light(x,y,f) {
     const [u,v]=screen(x,y);
@@ -93,13 +95,14 @@ export function battleFx(canvas,S,views) {
     const r=sim.s.run;
     if(!sweeping(sim)&&!a.warning&&!flashes.length&&!hasCaptain&&!r.belts.length&&!r.stations.length&&!r.alert&&!a.rigs.length){
       const [x,y]=screen(r.heroX,r.heroY);
-      const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),r.bless,cores,a.route,Math.floor(sim.s.t),sim.s.farm.engaged,sim.s.farm.until].join();
+      const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),r.bless,cores,a.route,S.card,S.page,sim.s.res,sim.s.first.found,r.pouch,sim.s.bv.st,sim.s.turrets.length,Math.floor(sim.s.t),sim.s.farm.engaged,sim.s.farm.until].join();
       if(idle===key)return;
       idle=key;
     }else idle=null;
     g.clearRect(0,0,canvas.width,canvas.height);
     drawSites(sim);
     terrainFx(g,sim,screen,ring,S);
+    route(sim);
     hints(sim,dt);
     cue(g,sim,screen,ring,S);
     if(hasCaptain) S.labels=captainSignals(g,sim,screen,ring,S.view==='kami',S.card);
@@ -137,7 +140,7 @@ export function battleFx(canvas,S,views) {
 
 // 短いブリキの衝突音。連続撃破は同じノイズの響きだけ変える。音源は同時に増やさない。
 export function toyClicks() {
-  let ctx,noise,last=-2,combo=0;
+  let ctx,noise,last=-2,combo=0,warned;
   function unlock(){
     const Audio=window.AudioContext||window.webkitAudioContext;
     if(!Audio||ctx)return;
@@ -154,7 +157,10 @@ export function toyClicks() {
     if(ctx?.state!=='running'||document.hidden)return;
     const link=s.ev.some(e=>e.k==='link');
     if(link||s.ev.some(e=>e.k==='open'))ping(ctx,link);
+    if(!s.wave&&s.left<=5&&warned!==s){warned=s;ratchet(ctx,noise,'box');}
     if(!ground)return;
+    const strike=s.ev.find(e=>(e.k==='hit'||e.k==='pop')&&e.res<2);
+    if(strike)ratchet(ctx,noise,strike.k);
     const n=s.ev.filter(e=>e.k==='coin').length;
     if(!n||ctx.currentTime-last<.09)return;
     combo=ctx.currentTime-last<1.1?Math.min(5,combo+n):0;last=ctx.currentTime;
