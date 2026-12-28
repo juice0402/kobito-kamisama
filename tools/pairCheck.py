@@ -114,6 +114,19 @@ async def main():
             pb = await B.evaluate('[__k.kobito.net.x, __k.kobito.net.y]'); ok(abs(pa[0] - pb[0]) < .15, 'もどった あと こびとの 位置が 届く')
             await B.wait_for_function('window.__k.sim.s.turrets[0]?.up && __k.sim.s.run.bless===1 && window.__k.sim.s.wave === 1', timeout=8000)   # 世界の ようすも もどる
             ok(await B.evaluate('__k.sim.s.run.coins')==coins, '再接続時にコインがずれた')
+            # こびとの足元の罠。未攻略の別の道を選び、転送中の消費を避ける。
+            await A.evaluate("""() => {
+              const k=__k,r=k.sim.enemyRoad+k.sim.s.trip.route[1];
+              const [x,y]=k.S.map.roads[r].pts.find(([x,y])=>!k.sim.arsenal.canTrap(1,Math.round(x*10)/10,Math.round(y*10)/10));
+              Object.assign(k.kobito,{x,y});
+            }""")
+            await A.click('#switchTrap')
+            await A.click('#trap')
+            await B.wait_for_function('__k.sim.s.run.trapSlot===1 && __k.sim.s.traps.length===1',timeout=8000)
+            placed = await A.evaluate('__k.sim.s.traps[0]')
+            ok(placed == await B.evaluate('__k.sim.s.traps[0]') and await B.evaluate('__k.sim.s.run.trapCd[1]>0'),
+               '罠の位置・種類・待ち時間が一致しない')
+            ok(not await B.is_visible('#trap'), '神さまに足元の設置ボタンが表示された')
             # ホストが 地図を 変える → 2人とも 新しい 地図
             await A.evaluate('window.__k.pair.restart()'); await B.wait_for_function(f'window.__k.S.seed !== {sa[0]}'); ok(await A.evaluate('__k.S.seed') == await B.evaluate('__k.S.seed'), 'やり直しの 地図が 同じ')
             # 出る：2回 押す

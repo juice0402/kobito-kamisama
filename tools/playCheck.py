@@ -120,6 +120,17 @@ async def layouts(pg,ok):
             [place,trap,switchGun,switchTrap,ask].every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1) &&
             r(wallet).left>=r(life).right && r(wallet).right<=r(document.querySelector('#topKobito .strategy')).left];
         }""")
+        safe = await pg.evaluate('''() => {
+          const app=document.getElementById('app');
+          app.style.setProperty('--sb','18px');
+          const controls=[place,trap,stick,switchGun,switchTrap,ask,...document.querySelectorAll('#mates span')];
+          const boxes=controls.map(b=>b.getBoundingClientRect());
+          const valid=boxes.every((a,i)=>a.bottom<=innerHeight-18 && boxes.slice(i+1).every(b=>
+            a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom));
+          app.style.removeProperty('--sb');
+          return valid;
+        }''')
+        ok(safe,f'{w}x{h} 下端に安全域を入れるとボタンが重なる')
         rad = min(88, int(h*.15+.5)) if h<540 else 88
         ok(result == [(18 if h<540 else 88)+rad,2*rad,True,True],f'{w}x{h} 操作位置 {result}')
         ok(await pg.evaluate("""() => {

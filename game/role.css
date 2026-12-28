@@ -21,7 +21,7 @@
 #switchTrap{white-space:pre-line}
 #mates #ask{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:88px;border-color:#ffd57f}
 #mates #ask:active{transform:translate(-50%,2px)}
-#mining:not([hidden]){bottom:calc(var(--sb) + 70px);left:max(4vw,calc(50% - 211px));transform:none;font-size:11px}
+#mining:not([hidden]){bottom:calc(var(--sb) + 59px);left:max(4vw,calc(50% - 211px));transform:none;font-size:11px}
 #wallet{pointer-events:auto;flex:none;min-height:41px;color:var(--gold);font-size:16px;gap:1px}
 #wallet.atHome{background:linear-gradient(#87451a,#592815);border-color:#fff096}
 #wallet i{width:25px}
@@ -71,7 +71,7 @@
 @media(max-height:539px){
  :root{--deck:72px;--bot-h:141px;--top-h:102px}
  #rail button{min-height:42px}
- #kit button{min-height:42px}
+ .v-kobito:not(.title) #kit{bottom:calc(var(--base) + min(var(--r)*.7, var(--r)*1.55 - 51px))}
  .card svg{max-height:28px}
  .v-kobito #mates{bottom:calc(var(--sb) + 4px)}
  .v-kobito #mates span{flex-direction:row;padding:2px 4px}

@@ -20,7 +20,7 @@ export const TEXT = {
     active:'協力プレイ中は時間が進みます', pause:'作戦中は時間が止まります', onlyHero:'こびと役が強化します',
     pickTower:'砲台を選んでね', maxTower:'強化済みだよ', pickMine:'木か鉄の産地を選んでね', rigExists:'採掘機があります', maxLamp:'灯台がいっぱい', needIron:'鉄が不足', needWood:'木材が不足',
     areaClear:'{area} 攻略！', upgradeOK:'○ 強化', iceHit:'氷雪の巨人', lavaHit:'溶岩の巨人', ruinsHit:'遺跡の巨人', jungleHit:'密林の巨人',
-    dodge:'赤い範囲から離れて！', homeRest:'工房や灯台のそばで回復', serve:'砲台のボタンで足元に投下',
+    dodge:'赤い範囲から離れて！', homeRest:'工房や灯台のそばで回復', serve:'左で砲台、右で道に罠',
     title: 'こびとと神さま',
     kari: '（仮）',
     lead: '地上を走るこびとと、空から見わたす神さま。',

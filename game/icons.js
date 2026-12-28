@@ -12,6 +12,8 @@ const face = c => path('M5 12H10V7H30V12H35V31H29V36H11V31H5Z',c)
   + path('M10 17h5v6h-5zM25 17h5v6h-5z','12233a');
 // 40四方の玩具。盤上と同じ砲身・金の帯・金属の台座を使う。
 const shine = path('M6 5h2v3h3v2H8v3H6v-3H3V8h3z','fffbd9');
+// 足元の罠は盤上の台座・天板・突起を合わせ、砲種やオトモの絵と区別する。
+const trapBase=steel(3,31,27,6)+path('M9 17h17v14H9Z','354667')+steel(8,26,18,3)+steel(8,19,18,3);
 const art = {
   coin:gold(4,12,25,22)+box(8,14,17,18,'e38117','ffa82e','ad461d')+path('M14 15h6v3h3v4h-3v5h-6v-5h-3v-4h3Z','ffed79')+shine,
   blocks:box(2,29,28,8,'d68340','ffe6a2','a54425')+box(5,14,18,15,'ee623b','ffb654','a33f29')+gold(14,11,14,10)+path('M22 10h4v17h-4Z','472923'),
@@ -53,8 +55,13 @@ const art = {
   upgrade: steel(3,29,27,8)+gold(7,23,20,6)+path('M20 1L2 18H12V28H28V18H38Z','f7941d')
     +path('M20 3L8 15H16V24H24V15H32Z','fff790')+shine,
   drill: steel(4,30,25,7)+gold(4,11,25,10)+steel(10,23,14,5)+path('M4 16H31V20H4ZM11 28H24L18 36Z','314867'),
-  spring: steel(3,31,27,6)+path('M9 17h17v14H9Z','354667')+steel(8,26,18,3)+steel(8,19,18,3)
-    +gold(2,10,29,7)+path('M9 13l8-6 8 6h-5l-3-2-3 2z','fffac0'),
+  flashTrap:trapBase+box(2,16,29,7,'ef5735','ff9870','a32d32')+gold(12,10,10,6)
+    +path('M3 8H9V11H3ZM30 5H33V9H30ZM18 0H21V4H18Z','fff69a'),
+  iceTrap:trapBase+box(2,16,29,7,'49dff5','acfeff','117da6')
+    +path('M19 0L29 10L19 20L9 10Z','eaffff')+path('M19 3L26 10L19 17Z','75caff'),
+  baitTrap:trapBase+box(2,16,29,7,'d960dc','ffacf2','813988')
+    +box(6,8,5,9,'ffe6c6','fffae0','db9c72')+box(22,8,5,9,'ffe6c6','fffae0','db9c72'),
+  spring:trapBase+gold(2,10,29,7)+path('M9 13l8-6 8 6h-5l-3-2-3 2z','fffac0'),
   bolt: shine+path('M30 31h2v3h3v2h-3v3h-2v-3h-3v-2h3Z','ffc757')+path('M22 2L4 24H16L10 40L37 14H24L32 2Z','5beaff')+path('M23 4L10 21H20L15 32L31 17H21L28 4Z','fffde0'),
   lamp: steel(5,31,24,6)+steel(11,19,12,12)+gold(9,11,16,10)+path('M4 11L19 1L35 11Z','ff6441'),
   iron: steel(2,21,24,10)+steel(8,14,22,9),
