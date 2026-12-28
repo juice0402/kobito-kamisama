@@ -10,6 +10,8 @@ export function march(sim,map,T) {
     e.file=[0,-1,1][index%3];
     e.style=e.kind===1?(k<2?'mouse':area&&k===2?'dog':'spring'):
       e.kind===3?(k<2?'bomb':'guard'):area&&k===1?'medic':'soldier';
+    // 後半の先頭に時々1体。攻略中の道は変えず、外側だけの防衛をすり抜ける。
+    if(area>0&&!index&&k<2)e.style='mole';
     e.side=e.file*.68;
   }
   function step(e,speed,dt,{kx,ky}){
@@ -29,6 +31,18 @@ export function march(sim,map,T) {
       // カーブの内側の草を通る。道が直線でも狙いは防衛線の外側。
       const [a,b]=sim.at(e.r,e.p-4);
       offset=((a-x)*nx+(b-y)*ny>0?1:-1)*1.48;
+    }
+    if(e.style==='mole'&&!e.used&&e.p<=T.moleStart){
+      // 足音、地面の罠、支援設備の振動で掘り出せる。潜るのは一度だけ。
+      if(e.p<=T.moleEnd||Math.hypot(kx-e.x,ky-e.y)<T.digReach||
+          s.run.stations.some(t=>distance(e,t)<T.digReach)||
+          s.traps.some(t=>distance(e,t)<T.trapRadius)){
+        e.dig=false;e.used=true;e.freeze=T.digRest;
+        s.ev.push({k:'pulse',x:e.x,y:e.y});
+      }else{
+        e.dig=true;
+        speed=T.molePace;
+      }
     }
     if(friend){
       friend.hp=Math.min(friend.max,friend.hp+1.5);e.used=true;

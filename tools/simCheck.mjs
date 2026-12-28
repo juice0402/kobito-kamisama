@@ -114,6 +114,23 @@ ok(Math.max(...durations) - Math.min(...durations) > 60, '引きによる時間�
 
 import {checkFarm} from './farmCheck.mjs';
 checkFarm(ok);
+// 地域の先頭だけが潜る候補。第1地域と中隊長・ボスには混ぜない。
+{
+  let moles=0;
+  for(let seed=1;seed<=10;seed++){
+    const x=createSim(makeMap(seed),TUNE);
+    for(const area of [0,1,2,3]){
+      const w=x.waves.findIndex(o=>o.area===area);
+      x.s.wave=w;x.s.cores=area;x.s.left=0;x.s.queue=0;x.s.gap=0;x.s.enemies=[];
+      x.step(.05,{kx:x.home.x,ky:x.home.y,bx:x.home.x,by:x.home.y});
+      const lead=x.s.enemies[0];
+      if(lead.style==='mole'){
+        moles++;ok(area>0&&!lead.cap&&lead.kind!==2,'モグラの出現地域と種類');
+      }
+    }
+  }
+  ok(moles>0&&moles<30,'モグラは毎回同じ隊にいない');
+}
 import {checkEconomy} from './economyCheck.mjs';
 checkEconomy(ok);
 import {checkCaptains} from './captainCheck.mjs';

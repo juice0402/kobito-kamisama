@@ -14,7 +14,7 @@ const RES_COL = [0xb9793a, 0x9aa7b8, 0xffc93a, 0x7fe3ff];   // 木材・鉄・�
 function makeEnemy(parent, e, region) {
   const boss = e.kind === 2, quick = e.kind === 1, heavy = e.kind === 3;
   const toy=toyOf[e.kind];
-  const color = toy ? toy.color : boss ? {lava:0xd64f28,ice:0x558ee1,jungle:0x448a45,ruins:0x8746bc}[region] : quick ? 0xeb6330 : heavy ? 0x394967 : 0x7a4bd6;
+  const color = e.style==='mole'?0x7a4b44:toy ? toy.color : boss ? {lava:0xd64f28,ice:0x558ee1,jungle:0x448a45,ruins:0x8746bc}[region] : quick ? 0xeb6330 : heavy ? 0x394967 : 0x7a4bd6;
   const g = new T.Group(), body = new T.Group(); g.add(body);
   bx(body, .56, .5, .56, 0, .36, 0, color, null, true); bx(body, .44, .2, .44, 0, .68, 0, quick ? 0xffb134 : color, null, true);
   bx(body, .1, .12, .04, -.12, .46, .29, 0xffffff); bx(body, .1, .12, .04, .12, .46, .29, 0xffffff);
@@ -22,7 +22,13 @@ function makeEnemy(parent, e, region) {
   if(e.style) {
     // 隊列の中で見分けられる記号を模型に付ける。
     const add=(...v)=>bx(body,...v);
-    if(e.style==='bomb'){
+    if(e.style==='mole'){
+      // 真ちゅうの坑夫灯、桃色の鼻、大きな爪。潜っている間は土と灯りだけ。
+      add(.68,.14,.63,0,.79,0,0xd77b1a);add(.30,.27,.18,0,.89,.24,0xffdc68);
+      add(.16,.15,.08,0,.89,.36,0xfff7b0);
+      add(.19,.13,.15,0,.36,.34,0xff9d97);
+      for(const d of [-1,1])add(.22,.17,.38,.35*d,.23,.24,0xffe6bb).rotation.y=d*.32;
+    } else if(e.style==='bomb'){
       add(.51,.22,.53,0,.88,0,0x28293a);add(.12,.26,.12,.12,1.07,0,0xff8131);
     } else if(e.style==='medic'){
       add(.52,.13,.14,0,.8,.23,0x7bffac);add(.13,.5,.14,0,.8,.23,0x7bffac);
@@ -53,18 +59,27 @@ function makeEnemy(parent, e, region) {
     bx(body,.08,.07,.09,0,.81,.245,crest);
   }
   // 重装兵：上からも見える銀の肩当てと金の帯
-  if (heavy) {
+  if (heavy && e.style!=='mole') {
     for (const side of [-1,1]) bx(body,.2,.34,.58,side*.34,.5,0,0xa9bfd3);
     bx(body,.62,.12,.6,0,.79,0x647fa7);
     bx(body,.12,.06,.62,0,.87,0,0xffc356);
   }
-  if (quick) bx(body,.14,.24,.36,0,.78,-.13,0xffdc55);
-  if (!toy && !heavy && !boss && !quick) {
+  if (quick && e.style!=='mole') bx(body,.14,.24,.36,0,.78,-.13,0xffdc55);
+  if (!toy && !heavy && !boss && !quick && e.style!=='mole') {
     for (const side of [-1,1]) bx(body,.12,.17,.14,.2*side,.73,-.04,0xd997ff);
   }
   const stun = bx(g,.44,.12,.44,0,boss ? 1.16 : .99,0,0x6cfaff);
   const bar = bx(g, .6, .07, .07, 0, boss ? 1.32 : 1.12, 0, 0xff5a6a, { emissive: 0xff2a3a, emissiveIntensity: .5 });
   g.userData = { body, bar, stun, t: Math.random() * 6, hit: 0 };
+  if(e.style==='mole'){
+    const burrow=new T.Group();g.add(burrow);
+    for(let i=0;i<5;i++){
+      const d=i*.21;
+      bx(burrow,.43-d*.26,.32-d*.25,.31,Math.sin(i*4)*.19,.1,.1-d,i%2?0xb77539:0x90522c);
+    }
+    bx(burrow,.25,.16,.25,0,.26,.17,0xffcf43);
+    g.userData.burrow=burrow;
+  }
   if (toy) {
     g.userData.dress=dress(body,toy);
     bar.position.y=toy.id==='bear'?2.25:1.48; stun.position.y=bar.position.y-.12;
@@ -280,10 +295,14 @@ export function createSimView(scene, getWorld) {
       }
       u.body.rotation.z=e.tell?.26:Math.sin(u.t*8)*.075;
       u.body.position.y = e.leap>0?.83*Math.sin(e.leap/.94*Math.PI):Math.abs(Math.sin(u.t*6))*.1; const k = 1 + u.hit * 2.2; u.body.scale.set(k, 2 - k, k);
+      if(u.burrow){
+        u.body.visible=!e.dig;u.burrow.visible=!!e.dig;
+        u.burrow.position.y=Math.abs(Math.sin(u.t*17))*.09;
+      }
       if(u.rage)u.rage(e.hp<=e.max*TUNE.bossRage,u.t);
       if(u.dress) u.dress(e,u.t);
       u.x=e.x;u.y=e.y;
-      u.bar.scale.x = .6 * Math.max(.05, e.hp / (e.max || e.hp)); u.bar.visible = e.hp < (e.max || e.hp);
+      u.bar.scale.x = .6 * Math.max(.05, e.hp / (e.max || e.hp)); u.bar.visible = !e.dig && e.hp < (e.max || e.hp);
     }
     for (const [id, g] of enemies) if (!seen.has(id)) {
       const u=g.userData;

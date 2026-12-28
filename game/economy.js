@@ -119,7 +119,8 @@ export function economy(sim,map,T,setup) {
     let near=0,front=Infinity;
     for(const e of s.enemies){
       if(Math.hypot(e.x-r.heroX,e.y-r.heroY)<5)near++;
-      front=Math.min(front,e.p);
+      // 潜った時点で内側の土煙と帰還の合図を出す。神さまに個体情報は渡さない。
+      front=Math.min(front,e.dig?7:e.p);
     }
     r.alert=front<8||near>=4?2:front<Infinity?1:0;
     r.sector=!r.alert?0:front<10?1:front<20?2:3;

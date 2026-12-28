@@ -6,6 +6,8 @@ export const TUNE = {
   wildReturn:38, buffReturn:88, buffTime:50, wildReach:5.3, wildLeash:2.45,
   eventFirst:85, eventGap:104, eventLife:64, wildTell:1.15, wildLock:1.35,
   farmRate:.5, farmPower:.18, flankBonus:.45, guardRadius:8, jamGrace:3.2,
+  // 第2地域から一部の先頭兵が潜る。数字は進路の点と地上で足止めできる距離。
+  moleStart:26, moleEnd:6.6, molePace:2, digReach:2.1, digRest:.65,
   // 地図
   mapW: 48,          // 横のマス
   mapH: 80,          // 縦のマス
@@ -32,7 +34,7 @@ export const TUNE = {
   mobileMax:3, blockMax:3, blockDamage:.48, blockInterval:1.65, blockRange:3.9,
   gunStats:[[.72,.39,4.9],[2.4,1.55,4.6],[1.25,1.05,4.6],[1,.72,5],[.48,.34,3.7],[2.2,1.5,7],[1.1,1.32,5.1],[3,1.86,8]],
   dropDelay:.45, breakTime:8, trapWait:13, trapDmg:5, petRange:4.8, petAtk:1.1,
-  homeShop:6, rankPrices:[7,21,46], evolvePrice:24, rewards:[2,6,18],
+  homeShop:6, rankPrices:[7,29,79], evolvePrice:32, rewards:[2,6,18],
   stash:999, workshopMax:12, auraRadius:5.8, blessingWait:5, barrierWait:14, faithStep:18, faithAdd:17,
   giftTime:21, signalWait:4, signalTime:6, moveWait:4, transferTime:2.8,
   rigIntervals:[5,3.5,2.5,2,1.5], rigPrices:[2,3,4,6], rigFuel:40, rigBackup:5, scrapHits:3,

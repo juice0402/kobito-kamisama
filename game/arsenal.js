@@ -80,7 +80,7 @@ export function arsenal(sim,map,T) {
   const target=(t,range,prefer)=>{
     let best=null,score=Infinity;
     for(const e of targets) {
-      if(e.hp<=0||distance(e,t)>range)continue;
+      if(e.dig||e.hp<=0||distance(e,t)>range)continue;
       // 道で拠点を守る塔は進軍を優先。道外で投下した砲台と仲間は狩りを優先。
       const rank=(e.wild!==undefined?((t.type<=0||t.keep)?60:3)+distance(t,e):e.p)-(prefer?.(e)?100:0);
       if(rank<score){best=e;score=rank;}
@@ -88,7 +88,7 @@ export function arsenal(sim,map,T) {
     return best;
   };
   function hit(t,e,dmg,from=t) {
-    if(e.hp<=0)return;
+    if(e.dig||e.hp<=0)return;
     if(e.wild!==undefined)sim.farm.strike(e,t,dmg);
     else e.hp=Math.round((e.hp-C.damage(e,t,dmg))*100)/100;
     e.push=Math.atan2(e.x-from.x,e.y-from.y);
@@ -125,7 +125,7 @@ export function arsenal(sim,map,T) {
       let prev=e;
       const seen=[e];
       for(let i=0;i<2;i++){
-        const o=targets.find(v=>v.hp>0 && !seen.includes(v) && distance(v,prev)<3.2);
+        const o=targets.find(v=>!v.dig && v.hp>0 && !seen.includes(v) && distance(v,prev)<3.2);
         if(!o)break;
         hit(t,o,amount*.8,prev);seen.push(o);prev=o;
       }

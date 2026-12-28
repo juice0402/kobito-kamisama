@@ -1,4 +1,4 @@
-// k8 の判定を時間固定で点検。ブラウザやネットワークがなくても実行できる。
+// k9 の判定を時間固定で点検。ブラウザやネットワークがなくても実行できる。
 import {makeMap} from '../game/mapgen.js';
 import {TUNE as T} from '../game/data/tune.js';
 import {defaultBuild,validHand,pageCards,miracles,equipment} from '../game/data/builds.js';

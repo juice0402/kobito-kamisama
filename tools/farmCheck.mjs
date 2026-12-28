@@ -14,7 +14,7 @@ export function checkFarm(ok) {
       step(sim,typeof p==='function'?p(i):p);sim.s.ev.length=0;
     }
   };
-  ok(NET.ver==='k8','ファームを持つ通信版');
+  ok(NET.ver==='k9','ファームを持つ通信版');
   const starts=new Set();
   for(const [W,H] of [[36,56],[48,80],[64,110]])for(let seed=1;seed<=40;seed++){
     const m=makeMap(seed,{W,H}),a=createSim(m,T),b=createSim(m,T),c=a.s.farm.camps;
@@ -105,6 +105,31 @@ export function checkFarm(ok) {
     const c0=s.run.coins;s.left=300;
     run(a,a.home,T.eventLife+.25);
     ok(!s.farm.big&&s.run.coins===c0&&s.hp===T.homeHp,'見送った大型は無報酬で退出');
+  }
+  // 入り口の砲台だけでは地下を狙えない。足音・足元罠・設備のどれでも引き出せる。
+  for(const help of ['wait','walk','trap','tower']){
+    const sim=make(), {s}=sim,r=sim.trip.lane(), [x,y]=sim.at(r,18);
+    const e={id:1,r,kind:0,p:18,hp:7,max:7,freeze:0,x,y,file:0,side:0,style:'mole'};
+    s.left=500;s.enemies.push(e);
+    sim.arsenal.add({x,y},1);
+    run(sim,sim.home,.6);
+    const copy=make();
+    ok(e.dig&&e.hp===7&&copy.load(sim.snap())&&!copy.s.enemies.length&&copy.s.run.alert===2&&copy.s.run.sector===1,
+      '潜った兵は個別に見せず、工房方面の危険だけ伝える');
+    if(help==='trap')s.traps.push({kind:0,x:e.x,y:e.y});
+    if(help==='tower')s.run.stations.push({id:7,level:1,x:e.x,y:e.y});
+    const p=help==='walk'?{x:e.x,y:e.y}:sim.home;
+    step(sim,p);
+    if(help==='wait'){
+      ok(e.dig,'砲台は潜った相手を掘り出さない');
+      run(sim,p,6);
+      ok(e.used&&!e.dig&&e.p<=T.moleEnd,'防衛線を越えた後に地上へ戻る');
+      run(sim,p,8);ok(s.hp===T.homeHp-1&&!s.enemies.length,'対処せずにいると侵入する');
+    }else{
+      ok(!e.dig&&e.used&&e.freeze>0&&s.traps.length===0,'迎撃手段 '+help);
+      run(sim,p,2);
+      ok(e.hp<7&&!e.dig,'掘り出したモグラは再度潜らず攻撃が届く '+help);
+    }
   }
   const seen=new Set();
   for(let i=1;i<=20&&seen.size<3;i++){
