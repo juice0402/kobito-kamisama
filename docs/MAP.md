@@ -2,6 +2,14 @@
 
 出口は index.html（ビルドなし・ES モジュール）。three.js は assets/ から読む（ネットはいらない）。
 
+## フィギュアの試作（標準の描画）
+- 造形の基準は比較動画 TinKing-3D.mp4 の右側。黄・紺・アイボリーのつや消し、丸い面、動く小物を使う。動画ファイルはゲームに含めない。
+- game/figure/stage.js が地図と sim の状態を読む。敵の姿勢、砲身、ふた、破片や光は表示専用。攻撃予告と着弾は sim に合わせる。俯瞰では通常兵と小さな野良を描かない。
+- game/figure/king.js は王冠、ひげ、歯車の盾、ハンマーとゼンマイを備えたブリキ王の関節と動き。地域ごとのボスはこの試作では同じ模型を使う。cast.js はこびとと仲間、toys.js は兵・中隊長・野良。
+- game/figure/field.js は地形・道・木・資源。workshop.js は城とおもちゃ箱・砲台・罠・設備。shape.js は面・法線・頂点色、batch.js は静物の区画分け、可動部品の InstancedMesh と接地影。
+- ?scene=solo&seed=7&perf=1 で地上、?scene=map&seed=7&perf=1 で俯瞰。game/figure/meter.js が毎秒の描画枚数、直近の描画回数と三角形数を出す。旧模型を比べるときは &art=classic を足す。
+- node tools/figureCheck.mjs は模型の予算と描画前後の便りの一致を点検。tools/figureCheck.py は playCheck から実行。戦闘24体に描画だけの48体を足して比較する。仮想 Chromium の値と実機の速度・発熱の記録は分ける。
+
 ## いまある物（土台①：世界・2つのカメラ・ソロの画面／土台②：ふたりの部屋）
 - index.html：画面のわく（タイトル・上の数・神さまのカード5わく・こびとのスティックとボタン）。字は data-t で game/data/text.js から入る
 - game/main.js：はじまりと毎こまの流れ。S＝いまのようす（seed・role この端末の役・view いまの視点・solo〔false＝ふたり〕・card・pin）。newWorld(タネ)・setView('kobito'|'kami')・placePin(x,y,fromNet)・sendPos・resync
@@ -9,13 +17,13 @@
   - nodes：home＋boss0〜3（四隅・biome＝lava/ice/jungle/ruins を入れかえ）＋common0〜1（左右・res＝wood/iron）＋rare0〜1（上下・res＝gold/crystal・名前は仮）
   - roads：ホームから8本（{ to, pts }＝1マスおきの点。コンベアや敵の道にも使える）
   - props：置く物（k＝種類）／blocks：通れない丸（x・y・r）／TILE・BIOME・walkable(map,x,y)
-- game/worldView.js：地図のデータを箱にして置く（動かない物は batch で1回）。地面の色 GROUND・ROAD、物の形 SHAPES（1行＝[幅,高さ,奥行き,横,下からの高さ,奥,色]）。toWorld(x,y)・toTile(X,Z)
+- game/worldView.js（旧描画）：地図のデータを箱にして置く（動かない物は batch で1回）。地面の色 GROUND・ROAD、物の形 SHAPES（1行＝[幅,高さ,奥行き,横,下からの高さ,奥,色]）。toWorld(x,y)・toTile(X,Z)
 - game/kobito.js：こびとの動き（360度・海と丸に当たる）と仲間2〜3匹がついてくる動き。位置は「マスの数字」。stepRemote(dt)＝相手の画面用（K.net に届いた位置へなめらかに）
 - game/sim.js：**世界の しくみ（計算だけ・three なし）**。createSim(map, TUNE) → sim。sim.s＝いまの ようす（phase 0 あそび中・1 負け・2 勝ち／hp ホームの 体力／wave・left 波／res [木材, 鉄, 金鉱石, 水晶]／piles 資源の 山／enemies／turrets／bv ビーバー／shots・ev＝その こまの できごと）
   - 動かす 端末：sim.step(dt, {kx,ky,bx,by})・sim.mine(x,y) 掘る・sim.vein(x,y) そばの 資源・sim.canBuild(x,y)（'' か わけの 名前）・sim.build(x,y) 砲台
   - 写し（神さま役）：sim.load(便り)・sim.mirror(dt)。送る 形は sim.snap()（数字だけ・k:'st'）
   - 以前の 中身（#3）：資源の そばで 掘る → 山 → ビーバーが 道を 通って ホームへ → 鉄で 砲台 → 敵の 波（四隅の 1つ目の 道から）→ 5波 しのぐと 勝ち（ためし）・ホームの 体力 0 で 負け
-- game/simView.js：sim を 映す（敵・砲台・資源の 山・ビーバーの 荷物・弾の 光・ぽんと 出る 印）。敵と 砲台の 形は ここ（仮）
+- game/simView.js（旧描画）：sim を 映す（敵・砲台・資源の 山・ビーバーの 荷物・弾の 光・ぽんと 出る 印）
 - game/models.js：動く物の形（ペンギン・ビーバー・カメ・コアの結晶・神さまのピン）
 - game/views.js：2つのカメラ。set('kobito'|'kami', pos)・follow(pos, dt)・ground(画面の点)。影の範囲もここ。全体図は陸地と画面の比率で俯角を調整。横長のときは北を右にして投影とタップをそろえる。地上は短辺のマス数と TUNE.tilePx で近づきすぎを防ぐ
 - game/controls.js：固定スティック。こびとの攻撃はボタンを押した瞬間に足元へ砲台を1基投下。無料。置けないときは理由を表示。神さまのカードは指で場所を指定・端へ戻して取り消し。game/icons.js：拠点、扉、合図、資源、砲台、罠などの共通絵と、金属枠・スティックの部品。起動時に一度だけSVGの絵を登録し、表示は参照を切り替える。
