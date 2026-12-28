@@ -31,15 +31,19 @@ export const TUNE = {
   trapCost: 2, trapMax: 12, trapPush: 4, trapRadius: 1.6,
   boltCost: 3, boltRadius: 3, stun: 3, boltDmg: 4,
   runnerSpeed: 1.45, bossSpeed: .75, bossHp: 30, bossGrowth: 6,
-  guardCd: 1.2, wavesPerArea: 3,
+  guardCd: 1.2,
   // 敵の波とホーム
   homeHp: 10,        // ホームの体力
   firstWave: 35,     // 最初の波までの秒
-  waveGap: 49,       // 波と波の間（秒）
-  waves: 12,          // 波の数（4地域×3波）
-  waveBase: 4,       // 最初の波の敵の数
-  waveAdd: 0,        // 波ごとにふえる数
-  spawnGap: 1.3,     // 敵が出る間（秒）
+  // 地域ごとの中隊数を抽選。後半は頭数を増やし、隊内の間隔と撃破後の猶予を短くする
+  squadsMin: 3, squadsMax: 7,    // 最後の1隊は巨人を護衛
+  waveBase: 4, waveAdd: 1,       // 基本人数・地域ごとの増員
+  spawnGap: 1.55, gapDrop: .23,  // 隊内の間隔・地域ごとの短縮（秒）
+  waveGap: 47, waveDrop: 6,      // 次の隊までの上限・地域ごとの短縮（秒）
+  regroup: 10, regroupDrop: 2,   // 早く倒したときの次の隊までの秒数
+  areaBreak: 16,                 // 巨人の隊を倒して次の地域に移る猶予
+  reserveGap: 5,                 // 増援の後続が来るまで（秒）
+  armorSpeed: .78, armorHp: 2,   // 重装兵の移動・体力倍率
   enemyHp: 3,        // 敵の体力
   enemyHpAdd: 0,     // 波ごとにふえる体力
   enemySpeed: .9,    // 敵の速さ（マス／秒）
@@ -62,7 +66,7 @@ export const TUNE_ROWS = [
   ['turretRange', '砲台の届く遠さ', 2, 9, .2],
   ['turretCd', '砲台の撃つ間', .2, 2, .05],
   ['firstWave', '最初の波まで（秒）', 5, 90, 5],
-  ['waveGap', '波の間（秒）', 10, 90, 2],
+  ['waveGap', '波の間の上限（秒）', 30, 90, 1],
   ['enemyHp', '敵の体力', 1, 20, 1],
   ['enemySpeed', '敵の速さ', .3, 3, .1],
 ];

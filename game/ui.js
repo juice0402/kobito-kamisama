@@ -69,7 +69,8 @@ export function mountUi(h) {
     delivered = [...o.deposits];
     $('wHp').textContent = t('homeHp').replace('{n}', o.hp);
     $('wWave').textContent = t('wave').replace('{n}', o.wave).replace('{m}', o.waves);
-    $('wNext').textContent = o.wave >= o.waves ? t('waveLast') : t('waveNext').replace('{s}', Math.ceil(o.left));
+    $('wNext').textContent = !o.next ? t('waveLast') : o.left < 0 ? t('waveBoss') :
+      t('waveNext').replace('{team}', t(o.next.boss ? 'giant' : o.next.team)).replace('{s}', Math.ceil(o.left));
     if (o.phase !== endOn) {
       endOn = o.phase; $('endBox').hidden = !o.phase;
       if (o.phase) { $('endH').textContent = t(o.phase === 2 ? 'win' : 'lose'); $('endP').textContent = t(o.host ? (o.phase === 2 ? 'winSub' : 'loseSub') : 'endWait'); $('endRetry').hidden = !o.host; }

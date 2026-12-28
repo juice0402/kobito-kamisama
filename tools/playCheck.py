@@ -75,7 +75,9 @@ async def layouts(pg,ok):
         await pg.evaluate("__k.setView('kami')")
         ok(await pg.evaluate("""() => {
           const top=waveNote.getBoundingClientRect().bottom, bottom=cards.getBoundingClientRect().top;
-          return [...cards.children].every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1)
+          const info=waveNote.getBoundingClientRect();
+          return info.left>homeBtn.getBoundingClientRect().right && info.right<backBtn.getBoundingClientRect().left
+            && [...cards.children].every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1)
             && __k.S.map.nodes.filter(n=>n.kind==='boss').every(n=>{
               const [x,z]=__k.S.world.toWorld(n.x,n.y), [u,v]=__k.views.C.project({x,y:0,z});
               return u>10 && u<innerWidth-10 && v>top+8 && v<bottom-8;
@@ -100,6 +102,10 @@ async def main():
         await pg.click('#btnSolo')
         ok(await pg.is_visible('#stick') and await pg.is_visible('#acts') and not await pg.is_visible('#cards'), 'こびとの 画面の わくが 出ない')
         await gestures(pg,ok)
+        ok(await pg.evaluate('''() => {
+          const k=__k, w=k.sim.waves;
+          return wWave.textContent.endsWith('/'+w.length) && wNext.textContent.startsWith('次 ');
+        }'''), '最初の中隊予告と総数')
         # 8方向に 歩く：動く・いつも 陸の 上（まうえは すぐ ホームの 建物に 当たって 止まる）
         for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)]:
             r = await pg.evaluate('''([dx, dy]) => { const k = window.__k; k.kobito.reset(); const x0 = k.kobito.x, y0 = k.kobito.y;
@@ -147,7 +153,7 @@ async def main():
         await pg.mouse.click(pt[0] + 40, pt[1]); await pg.wait_for_timeout(200)
         ok(await pg.evaluate('window.__k.sim.s.turrets.length') == 1 and not await pg.evaluate('window.__k.pin.visible'), '鉄が ないのに 建った・ピンが 出た')
         # 敵の 波：来る・映る。何も しないと 負けて「もう一度」（連打）→ 新しい 世界
-        await pg.evaluate('(() => { const k = window.__k, c = { kx: 0, ky: 0, bx: 0, by: 0 }; for (let i = 0; i < 1100; i++) k.sim.step(.05, c); })()')
+        await pg.evaluate('(() => { const k = window.__k, c = { kx: 0, ky: 0, bx: 0, by: 0 }; for (let i = 0; i < 1100 && !k.sim.s.enemies.length; i++) k.sim.step(.05, c); })()')
         try: await pg.wait_for_function('window.__k.simView.count().enemies === window.__k.sim.s.enemies.length && window.__k.sim.s.enemies.length > 0', timeout=8000)
         except Exception: pass
         r = await pg.evaluate('(() => { const k = window.__k; return { e: k.sim.s.enemies.length, v: k.simView.count().enemies, w: k.sim.s.wave }; })()')

@@ -5,8 +5,8 @@ import { T, bx } from '../engine/core.js';
 const RES_COL = [0xb9793a, 0x9aa7b8, 0xffc93a, 0x7fe3ff];   // 木材・鉄・金・水晶（山と 荷物の 色）
 
 function makeEnemy(parent, e, region) {
-  const boss = e.kind === 2, quick = e.kind === 1;
-  const color = boss ? {lava:0xd64f28,ice:0x558ee1,jungle:0x448a45,ruins:0x8746bc}[region] : quick ? 0xeb6330 : 0x7a4bd6;
+  const boss = e.kind === 2, quick = e.kind === 1, heavy = e.kind === 3;
+  const color = boss ? {lava:0xd64f28,ice:0x558ee1,jungle:0x448a45,ruins:0x8746bc}[region] : quick ? 0xeb6330 : heavy ? 0x394967 : 0x7a4bd6;
   const g = new T.Group(), body = new T.Group(); g.add(body);
   bx(body, .56, .5, .56, 0, .36, 0, color, null, true); bx(body, .44, .2, .44, 0, .68, 0, quick ? 0xffb134 : color, null, true);
   bx(body, .1, .12, .04, -.12, .46, .29, 0xffffff); bx(body, .1, .12, .04, .12, .46, .29, 0xffffff);
@@ -17,6 +17,12 @@ function makeEnemy(parent, e, region) {
       bx(body,.14,.3,.14,side*.2,.82,0,0xffc33a);
     }
     bx(body,.24,.18,.1,0,.24,.3,0x86efff);
+  }
+  // 重装兵：上からも見える銀の肩当てと金の帯
+  if (heavy) {
+    for (const side of [-1,1]) bx(body,.2,.34,.58,side*.34,.5,0,0xa9bfd3);
+    bx(body,.62,.12,.6,0,.79,0x647fa7);
+    bx(body,.12,.06,.62,0,.87,0,0xffc356);
   }
   if (quick) bx(body,.14,.24,.36,0,.78,-.13,0xffdc55);
   const stun = bx(g,.44,.12,.44,0,.93,0,0x6cfaff);

@@ -1,11 +1,49 @@
 // 世界の しくみ（計算だけ・three なし）：掘る・ビーバーが 運ぶ・砲台・敵の 波・ホームの 体力
 // 動かすのは こびと役の 端末（sim.step）。神さま役は 写し（sim.load で 受けて sim.mirror で なめらかに）
 // 位置は「マスの 数字」。相手に 送るのは 数字だけ（sim.snap）
-import { TILE, walkable } from './mapgen.js';
+import { TILE, walkable, rnd32 } from './mapgen.js';
 
 export const RES = ['wood', 'iron', 'gold', 'crystal'];
 export const PHASE = ['play', 'lose', 'win'];
 const R10 = v => Math.round(v * 10);
+
+// 地形の抽選とは独立。地図のタネが同じなら、途中から写す端末も同じ隊列を再現できる。
+const NORMAL = 0, RUNNER = 1, BOSS = 2, ARMOR = 3;
+const teams = ['swarm', 'rush', 'armor', 'reserve'];
+
+function rollWaves(seed, areas, T) {
+  const random = rnd32(seed ^ 0x51acc0de);
+  const pick = n => Math.floor(random() * n);
+  const waves = [];
+  let last = -1;
+  for (let area = 0; area < areas; area++) {
+    const count = T.squadsMin + pick(T.squadsMax - T.squadsMin + 1);
+    for (let i = 0; i < count; i++) {
+      // 同じ中隊が続かないよう、前の種類を除いて引く
+      const index = last < 0 ? pick(teams.length) : (last + 1 + pick(teams.length - 1)) % teams.length;
+      last = index;
+      const team = teams[index], boss = i === count - 1;
+      const n = T.waveBase + T.waveAdd * area + pick(2);
+      const units = [], gap = Math.max(.4, T.spawnGap - T.gapDrop * area);
+      let split = 0;
+      if (team === 'swarm') {
+        // 数で押す。後半は列の途中に俊足も混じる
+        for (let j = 0; j < n + 2; j++) units.push(j > 0 && j <= area ? RUNNER : NORMAL);
+      } else if (team === 'rush') {
+        for (let j = 0; j < n; j++) units.push(j % 3 === 2 ? NORMAL : RUNNER);
+      } else if (team === 'armor') {
+        for (let j = 0; j < n - 1; j++) units.push(j % 3 === 0 ? ARMOR : NORMAL);
+      } else {
+        // 先発の後に間を空け、俊足が追いついてくる
+        split = Math.ceil(n / 2);
+        for (let j = 0; j < n + 1; j++) units.push(j < split ? NORMAL : RUNNER);
+      }
+      if (boss) units.push(BOSS);
+      waves.push({ area, team, units, split, boss, gap });
+    }
+  }
+  return waves;
+}
 
 export function createSim(map, T) {
   const home = map.nodes.find(n => n.kind === 'home');
@@ -24,7 +62,8 @@ export function createSim(map, T) {
     cores: 0, guard: null, traps: [], deposits: [0,0], mineCd: 0, id: 1, shots: [], ev: [],
   };
   const regions = map.nodes.filter(n=>n.kind === 'boss').map(n=>n.biome);
-  const sim = { s, regions, veins, resNodes, home, enemyRoad };
+  const waves = rollWaves(map.seed, regions.length, T);
+  const sim = { s, waves, regions, veins, resNodes, home, enemyRoad };
 
   // 道の 上の 位置（p＝点の 番号・小数）
   sim.at = (r, p) => {
@@ -139,25 +178,39 @@ export function createSim(map, T) {
     if (Math.hypot(ctx.kx - b.x, ctx.ky - b.y) < 1.6) b.st = 0;
   }
 
-  const speed = e => T.enemySpeed * (e.kind === 2 ? T.bossSpeed : e.kind === 1 ? T.runnerSpeed : 1);
+  const speed = e => T.enemySpeed * (e.kind === BOSS ? T.bossSpeed :
+    e.kind === RUNNER ? T.runnerSpeed : e.kind === ARMOR ? T.armorSpeed : 1);
+
+  function advanceWave(dt) {
+    // 直前の隊が出きるまでは次の隊で上書きしない。巨人戦の間は次の地域を待たせる。
+    if (s.left >= 0 && s.wave < waves.length) {
+      s.left = Math.max(0, s.left - dt);
+      if (!s.left && !s.queue) {
+        const w = waves[s.wave++];
+        s.queue = w.units.length;
+        s.gap = 0;
+        s.left = w.boss ? -1 : Math.max(1, T.waveGap - T.waveDrop * w.area);
+        s.ev.push({ k: 'wave', n: s.wave });
+      }
+    }
+    if (!s.queue || (s.gap -= dt) > 0 || s.enemies.length >= T.enemyMax) return;
+    const w = waves[s.wave - 1], r = enemyRoad + w.area;
+    const kind = w.units[w.units.length - s.queue];
+    s.queue--;
+    const reinforcements = w.units.length - s.queue === w.split;
+    s.gap = s.queue ? (reinforcements ? T.reserveGap : w.gap) : 0;
+    const base = T.enemyHp + T.enemyHpAdd * (s.wave - 1) + w.area;
+    const hp = kind === BOSS ? T.bossHp + w.area * T.bossGrowth : kind === ARMOR ? base * T.armorHp : base;
+    const e = { id: s.id++, r, kind, freeze: 0, p: map.roads[r].pts.length - 1, hp, max: hp, x: 0, y: 0 };
+    epos(e); s.enemies.push(e);
+  }
+
   // ── 毎こま（こびと役の 端末） ──
   sim.step = (dt, ctx) => {
     s.shots.length = 0;
     if (s.phase) return;
     s.t += dt; s.mineCd -= dt;
-    // 波
-    if (s.wave < T.waves) {
-      s.left -= dt;
-      if (s.left <= 0) { s.wave++; s.queue += T.waveBase + T.waveAdd * (s.wave - 1); s.left = T.waveGap; s.gap = 0; s.ev.push({ k: 'wave', n: s.wave }); }
-    }
-    if (s.queue > 0 && (s.gap -= dt) <= 0 && s.enemies.length < T.enemyMax) {
-      s.queue--; s.gap = T.spawnGap;
-      const area = Math.floor((s.wave-1)/T.wavesPerArea), r = enemyRoad + area;
-      const kind = !s.queue && s.wave % T.wavesPerArea === 0 ? 2 : s.queue === 1 ? 1 : 0;
-      const hp = kind === 2 ? T.bossHp + area*T.bossGrowth : T.enemyHp + T.enemyHpAdd*(s.wave-1) + area;
-      const e = { id:s.id++, r, kind, freeze:0, p:map.roads[r].pts.length-1, hp, x:0, y:0 };
-      e.max = e.hp; epos(e); s.enemies.push(e);
-    }
+    advanceWave(dt);
     // 敵：道を ホームへ
     for (const e of s.enemies) {
       if (e.hp <= 0) continue;
@@ -167,23 +220,28 @@ export function createSim(map, T) {
       if (j >= 0) {
         s.traps.splice(j,1); e.p = Math.min(map.roads[e.r].pts.length-1,e.p+T.trapPush); epos(e);
       }
-      if (e.p <= stops[e.r]) { e.hp = 0; s.hp = e.kind === 2 ? 0 : Math.max(0, s.hp - 1); s.ev.push({ k: 'hurt', x: e.x, y: e.y }); }
+      if (e.p <= stops[e.r]) { e.hp = 0; s.hp = e.kind === BOSS ? 0 : Math.max(0, s.hp - 1); s.ev.push({ k: 'hurt', x: e.x, y: e.y }); }
     }
     turrets(dt, true);
-    for (const e of s.enemies) if (e.kind === 2 && e.hp <= 0 && s.hp) {
+    for (const e of s.enemies) if (e.kind === BOSS && e.hp <= 0 && s.hp) {
       s.cores++; s.ev.push({k:'core',r:e.r});
     }
     s.enemies = s.enemies.filter(e => e.hp > 0);
     beaver(dt, ctx);
     if (s.hp <= 0) { s.phase = 1; s.ev.push({ k: 'lose' }); }
-    else if (s.wave >= T.waves && !s.queue && !s.enemies.length) { s.phase = 2; s.ev.push({ k: 'win' }); }
+    else if (s.wave && !s.queue && !s.enemies.length) {
+      const w = waves[s.wave - 1];
+      if (s.wave === waves.length) { s.phase = 2; s.ev.push({ k: 'win' }); }
+      else if (s.left < 0) s.left = T.areaBreak;
+      else if (!w.boss) s.left = Math.min(s.left, Math.max(0, T.regroup - w.area * T.regroupDrop));
+    }
   };
 
   // ── 写し（神さま役の 端末）：届く までの 間を なめらかに ──
   sim.mirror = dt => {
     s.shots.length = 0;
     if (s.phase) return;
-    s.t += dt; if (s.wave < T.waves) s.left = Math.max(0, s.left - dt);
+    s.t += dt; if (s.left > 0) s.left = Math.max(0, s.left - dt);
     for (const e of s.enemies) { e.p += (e.tp - e.p) * Math.min(1, dt * 6); if (e.freeze <= 0) e.tp -= speed(e)*dt; epos(e); }
     turrets(dt, false);
     const b = s.bv; if (b.st) { const k = Math.min(1, dt * 8); b.x += (b.tx - b.x) * k; b.y += (b.ty - b.y) * k; }
@@ -192,6 +250,7 @@ export function createSim(map, T) {
   // ── 相手に 送る 形（数字だけ）と 受ける 側 ──
   sim.snap = () => ({
     k: 'st', a: [R10(s.t), s.phase, s.hp, s.wave, R10(s.left), ...s.res, s.cores, ...s.deposits],
+    q: [s.queue, R10(Math.max(0, s.gap))],
     g: s.guard ? [R10(s.guard.x),R10(s.guard.y)] : [],
     tr: s.traps.flatMap(t => [R10(t.x),R10(t.y)]),
     e: s.enemies.flatMap(e => [e.id, e.r, R10(e.p), e.hp, e.max, e.kind, R10(e.freeze)]),
@@ -201,7 +260,13 @@ export function createSim(map, T) {
   sim.load = m => {
     const A = m.a, E = m.e, W = m.tw, B = m.b, int = v => Number.isFinite(v);
     if (![A, E, W, m.p, B, m.g, m.tr].every(Array.isArray) || A.length !== 12 || B.length !== 6 || E.length % 7 || W.length % 2 || m.tr.length % 2 || m.tr.length > 2*T.trapMax || ![0,2].includes(m.g.length) || ![...A, ...E, ...W, ...m.p, ...B, ...m.g, ...m.tr].every(int)) return false;
+    // q は現在の中隊の残数と次の1体までの秒数×10。隊列自体は再送不要。
+    const wave = A[3], q = m.q;
+    if (!Number.isInteger(wave) || wave < 0 || wave > waves.length ||
+        !Array.isArray(q) || q.length !== 2 || !Number.isInteger(q[0]) || q[0] < 0 ||
+        q[0] > (waves[wave - 1]?.units.length ?? 0) || !int(q[1]) || q[1] < 0) return false;
     const was = s.phase;
+    s.queue = q[0]; s.gap = q[1] / 10;
     s.cores = A[9]; s.deposits = A.slice(10);
     s.guard = m.g.length ? {x:m.g[0]/10,y:m.g[1]/10,a:s.guard?.a || 0,cd:s.guard?.cd || 0} : null;
     s.traps = Array.from({length:m.tr.length/2},(_,i)=>({x:m.tr[2*i]/10,y:m.tr[2*i+1]/10}));

@@ -70,7 +70,7 @@ function tryBuild(x, y, card) {
 const reason = key => t(key).replace('{n}', TUNE.turretCost);
 // 世界の ようすを 相手へ（動きが ある 間は NET.stHz・ない 間は NET.stIdle 秒に 1回）
 function sendState(force) {
-  const m = sim.snap(), busy = m.e.length || m.b[0], sig = JSON.stringify([m.a.slice(1, 4), m.a.slice(5), m.tw.length, m.p, m.g, m.tr]);
+  const m = sim.snap(), busy = m.e.length || m.b[0], sig = JSON.stringify([m.a.slice(1, 4), m.a.slice(5), m.e.length, m.tw.length, m.p, m.g, m.tr]);
   if (!force && S.time - st.t < (busy || sig !== st.sig ? 1 / NET.stHz : NET.stIdle)) return;
   st.t = S.time; st.sig = sig; pair.sendWorld(m);
 }
@@ -78,7 +78,7 @@ function hud() {
   const s = sim.s, near = S.view === 'kobito' && host() && !!sim.vein(kobito.x, kobito.y), sig = [s.cores,s.guard,s.bv.st,...s.deposits,s.hp, s.res[0], s.res[1], s.wave, Math.ceil(s.left), s.phase, near, TUNE.turretCost, host(), S.solo].join();
   if (sig === hudSig) return; hudSig = sig;
   if (S.cores !== s.cores) { S.cores = s.cores; ui.view(S); }
-  ui.hud({ guard:s.guard, haul:s.bv.st, deposits:s.deposits, hp: s.hp, hpMax: TUNE.homeHp, wood: s.res[0], iron: s.res[1], wave: s.wave, waves: TUNE.waves, left: s.left, phase: s.phase, near, cost: TUNE.turretCost, host: S.solo || pair.isHost() });
+  ui.hud({ guard:s.guard, haul:s.bv.st, deposits:s.deposits, hp: s.hp, hpMax: TUNE.homeHp, wood: s.res[0], iron: s.res[1], wave: s.wave, waves: sim.waves.length, next: sim.waves[s.wave], left: s.left, phase: s.phase, near, cost: TUNE.turretCost, host: S.solo || pair.isHost() });
 }
 
 const toTitle = () => { S.playing = false; S.solo = true; S.role = 'kobito'; setView('kobito'); };
@@ -153,7 +153,14 @@ function frame(now) {
     const bv = kobito.mates[0], b = sim.s.bv;
     if (host()) { sim.mine(kobito.x, kobito.y); sim.step(dt, { kx: kobito.x, ky: kobito.y, bx: bv.x, by: bv.y }); if (!S.solo) sendState(false); }
     else sim.mirror(dt);
-    if (sim.s.wave !== st.wave) { if (sim.s.wave > (st.wave ?? 0)) ui.toast(t('waveCome').replace('{n}', sim.s.wave)); st.wave = sim.s.wave; }
+    if (sim.s.wave !== st.wave) {
+      if (sim.s.wave > (st.wave ?? 0)) {
+        const wave = sim.waves[sim.s.wave - 1];
+        const label = wave.boss ? t('escort').replace('{team}', t(wave.team)) : t(wave.team);
+        ui.toast(t('waveCome').replace('{n}', sim.s.wave).replace('{team}', label));
+      }
+      st.wave = sim.s.wave;
+    }
     const turtle = kobito.mates[1], guard = sim.s.guard;
     turtle.busy = !!guard;
     if (guard) { turtle.x = guard.x; turtle.y = guard.y; turtle.face = guard.a; }
