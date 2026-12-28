@@ -59,7 +59,8 @@ async def main():
         await pg.mouse.up()
         ok(await pg.evaluate('(() => { const s = window.__k.sim.s; return s.piles[1] + s.bv.carry + s.res[1]; })()') >= 1, '掘っても 鉄が 出ない')
         await pg.evaluate('(() => { const k = window.__k, c = { kx: k.kobito.x, ky: k.kobito.y, bx: k.kobito.x, by: k.kobito.y }; for (let i = 0; i < 600; i++) k.sim.step(.05, c); })()')
-        await pg.wait_for_timeout(150)
+        try: await pg.wait_for_function('+document.querySelector("#nIron").textContent >= 1', timeout=8000)   # 数は 次の こまで 変わる（おそい 機械でも 待つ）
+        except Exception: pass
         ok(await pg.evaluate('window.__k.sim.s.res[1]') >= 1 and int(await pg.inner_text('#nIron')) >= 1, 'ビーバーが 運んでも 鉄の 数が ふえない')
         # 砲台：全体図で カードを えらんで 道の そばを タップ → 建つ・鉄が へる。鉄が ないと 建たない
         await pg.evaluate('window.__k.sim.s.res[1] = 2'); await pg.click('#mapBtn'); await pg.click('#cards .card:nth-child(1)')
