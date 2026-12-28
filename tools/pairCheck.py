@@ -60,8 +60,16 @@ async def main():
             ok(sa[0] == sb[0] and sa[2] == sb[2], '2人の 地図が 同じ'); ok(sa[1] == 'kobito' and sb[1] == 'kami', 'それぞれの 視点')
             ok(await A.is_visible('#stick') and not await A.is_visible('#mapBtn') and await B.is_visible('#cards') and not await B.is_visible('#backBtn'), 'ふたりの 間の 画面の わく')
             # こびとが 歩く → 神さまの 画面でも 動く
-            await A.evaluate('window.__k.stick.sim(1, 0.4)'); await A.wait_for_function('Math.hypot(__k.kobito.x - __k.S.map.spawn.x, __k.kobito.y - __k.S.map.spawn.y) > 2'); await A.evaluate('window.__k.stick.sim(null)'); await A.wait_for_timeout(1200)
-            pa, pb = await A.evaluate('[__k.kobito.x, __k.kobito.y]'), await B.evaluate('[__k.kobito.x, __k.kobito.y]')
+            await A.evaluate('window.__k.stick.sim(1, 0.4)')
+            await A.wait_for_function('Math.hypot(__k.kobito.x - __k.S.map.spawn.x, __k.kobito.y - __k.S.map.spawn.y) > 2')
+            pa = await A.evaluate('() => {__k.stick.sim(null); return [__k.kobito.x,__k.kobito.y]}')
+            # 固定時間だけ待つと描画が遅い環境で歩行途中を測ってしまう。受信と描画を別々に確認。
+            await B.wait_for_function('''([x,y])=>{
+              const m=__k.kobito.net;
+              return m && m.m===0 && Math.abs(m.x-x)<=.0051 && Math.abs(m.y-y)<=.0051;
+            }''',arg=pa,timeout=8000)
+            await B.wait_for_function('''([x,y])=>Math.hypot(__k.kobito.x-x,__k.kobito.y-y)<.01''',arg=pa,timeout=8000)
+            pb = await B.evaluate('[__k.kobito.x, __k.kobito.y]')
             ok(abs(pa[0] - pb[0]) < .15 and abs(pa[1] - pb[1]) < .15, f'こびとの 位置が そろわない {pa} {pb}')
             ok(await B.evaluate('__k.kobito.net && Math.hypot(__k.kobito.net.x - __k.S.map.spawn.x, __k.kobito.net.y - __k.S.map.spawn.y)') > 1.5, 'こびとが 歩いた ぶんが 届いて いない')
             # 神さまの ピン → こびとの 画面
@@ -90,12 +98,22 @@ async def main():
             await A.evaluate('(() => { const k = window.__k, c = { kx: k.kobito.x, ky: k.kobito.y, bx: k.kobito.x, by: k.kobito.y }; k.sim.s.left=0; for (let i = 0; i < 40; i++) k.sim.step(.05, c); })()')
             await B.wait_for_function('window.__k.sim.s.run.alert>0 && __k.sim.s.enemies.length===0 && __k.simView.count().enemies===0 && window.__k.sim.s.wave === 1', timeout=8000)
             ok(await A.evaluate('__k.sim.s.enemies.length') > 0, 'こびと役に 敵が いない')
+            # 1体撃破したときのお金は再接続しても同じ。次の兵がいれば個別位置はやはり見えない。
+            coins = await A.evaluate('''() => {
+              const k=__k,s=k.sim.s;
+              s.enemies[0].hp=0;
+              k.sim.step(.05,{kx:k.kobito.x,ky:k.kobito.y,bx:k.kobito.x,by:k.kobito.y});
+              return s.run.coins;
+            }''')
+            ok(coins>0,'撃破コインがない')
+            await B.wait_for_function('n=>__k.sim.s.run.coins===n',arg=coins,timeout=8000)
             # 切れても もどれる（読みこみ直し＝同じ 席・同じ 地図・ピンと 位置が もどる）
             await B.reload(); await B.wait_for_function('window.__boot'); await B.wait_for_function('window.__k && window.__k.S.playing && !window.__k.S.solo', timeout=15000)
             ok(await role(B) == 'kami' and await B.evaluate('__k.S.seed') == sa[0], '読みこみ直しても 同じ 席・同じ 地図')
             await B.wait_for_function('window.__k.kobito.net', timeout=8000)
             pb = await B.evaluate('[__k.kobito.net.x, __k.kobito.net.y]'); ok(abs(pa[0] - pb[0]) < .15, 'もどった あと こびとの 位置が 届く')
             await B.wait_for_function('window.__k.sim.s.turrets[0]?.up && __k.sim.s.run.bless===1 && window.__k.sim.s.wave === 1', timeout=8000)   # 世界の ようすも もどる
+            ok(await B.evaluate('__k.sim.s.run.coins')==coins, '再接続時にコインがずれた')
             # ホストが 地図を 変える → 2人とも 新しい 地図
             await A.evaluate('window.__k.pair.restart()'); await B.wait_for_function(f'window.__k.S.seed !== {sa[0]}'); ok(await A.evaluate('__k.S.seed') == await B.evaluate('__k.S.seed'), 'やり直しの 地図が 同じ')
             # 出る：2回 押す

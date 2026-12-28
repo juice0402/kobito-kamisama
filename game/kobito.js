@@ -6,7 +6,7 @@ import { makePenguin, makePet } from './models.js';
 const R = .3;   // こびとの 体の 半径（マス）
 
 export function createKobito(scene, getMap, getView) {
-  const K = { x: 0, y: 0, face: 0, moving: 0, t: 0, model: makePenguin(scene), mates: [] };
+  const K = { x: 0, y: 0, face: 0, moving: 0, walking: false, t: 0, model: makePenguin(scene), mates: [] };
   K.model.scale.setScalar(1.35);
   const pets=new Map();
   let roster='';
@@ -33,7 +33,7 @@ export function createKobito(scene, getMap, getView) {
   const place = (o, x, y, face) => { const [X, Z] = getView().toWorld(x, y); o.position.set(X, 0, Z); o.rotation.y = face; };
 
   K.reset = () => {
-    const s = getMap().spawn; K.x = s.x; K.y = s.y; K.face = 0; K.moving = 0; K.net = null;
+    const s = getMap().spawn; K.x = s.x; K.y = s.y; K.face = 0; K.moving = 0; K.walking = false; K.net = null;
     // 出発時は左右に並ぶ。両方の間隔を追従距離内にして、直後に中央へ寄るのを防ぐ。
     K.mates.forEach((m, i) => { m.x = s.x + [-.58,.58,0][i]; m.y = s.y + (i===2?2.05:.99); m.face = 0; });
     K.draw(0);
@@ -43,6 +43,7 @@ export function createKobito(scene, getMap, getView) {
   // dx・dy：歩きたい 向き（長さ 1 まで）
   K.step = (dt, dx, dy, speed) => {
     const L = Math.hypot(dx, dy), go = L > .01;
+    K.walking = go && speed > 0;
     if (go) {
       const sx = dx / L * speed * dt, sy = dy / L * speed * dt;
       if (free(K.x + sx, K.y)) K.x += sx;
@@ -75,7 +76,9 @@ export function createKobito(scene, getMap, getView) {
   K.stepRemote = dt => {
     const o = K.net;
     if (o) {
-      const d = Math.hypot(o.x - K.x, o.y - K.y), k = d > 6 ? 1 : Math.min(1, dt * 12);   // 遠すぎる ときは すぐ 合わせる
+      // 動いている間だけ補間し、停止通知が届いたら最終座標で確定する。
+      const d = Math.hypot(o.x - K.x, o.y - K.y);
+      const k = !o.m || d > 6 ? 1 : Math.min(1, dt * 12);   // 遠すぎる ときは すぐ 合わせる
       K.x += (o.x - K.x) * k; K.y += (o.y - K.y) * k;
       let a = o.f - K.face; a = Math.atan2(Math.sin(a), Math.cos(a)); K.face += a * Math.min(1, dt * 14);
       K.moving += ((o.m ? 1 : 0) - K.moving) * Math.min(1, dt * 12);

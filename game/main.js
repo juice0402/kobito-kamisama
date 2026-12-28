@@ -147,10 +147,12 @@ const ui = mountUi({
 
 // ふたりの 部屋：はじまり・おわり・相手の ようす・届いた 位置と 知らせ
 const sendPos = force => {
-  const m = kobito.moving > .5 ? 1 : 0;
-  if (!force && m === sent.m && Math.hypot(kobito.x - sent.x, kobito.y - sent.y) < .02) return;
-  sent = { t: S.time, x: kobito.x, y: kobito.y, m };
-  pair.sendPos({ x: Math.round(kobito.x * 100) / 100, y: Math.round(kobito.y * 100) / 100, f: Math.round(kobito.face * 100) / 100, m });
+  // 歩行の絵の余韻を移動入力として送らない。停止時は丸めた最後の位置を必ず一度送る。
+  const m = kobito.walking ? 1 : 0;
+  const x=Math.round(kobito.x*100)/100, y=Math.round(kobito.y*100)/100;
+  if (!force && m===sent.m && x===sent.x && y===sent.y) return;
+  sent = { t:S.time,x,y,m };
+  pair.sendPos({ x,y, f: Math.round(kobito.face * 100) / 100, m });
 };
 // いまの ようすを 送り直す（こびと役＝位置・神さま役＝ピン）
 const resync = () => { if (S.role === 'kobito') { sendPos(true); sendState(true); } else { pair.sendWorld({k:'hand',seed:S.seed,hand:setup.hand,god:setup.god}); if (S.pin) pair.sendWorld({ k: 'pin', x: S.pin.x, y: S.pin.y }); } };
