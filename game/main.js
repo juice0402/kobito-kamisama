@@ -2,7 +2,7 @@
 // 場面を 呼ぶ URL：?scene=solo（こびと）・kami（神さまの 画面）・map（ソロの 全体図）・&seed=数字・&dev=1（調整パネル）・?room=コード（部屋に 入る）
 import { T, createStage } from '../engine/core.js';
 import { createVoxBatch } from '../engine/voxbatch.js';
-import { mountStick, mountPlacement } from './controls.js';
+import { mountStick, mountPlacement, feet } from './controls.js';
 import { createPace } from '../engine/pace.js';
 import { isDev, sceneName, mountTunePanel } from '../engine/tunepanel.js';
 import { TUNE, TUNE_ROWS } from './data/tune.js';
@@ -75,10 +75,13 @@ function sendState(force) {
   st.t = S.time; st.sig = sig; pair.sendWorld(m);
 }
 function hud() {
-  const s = sim.s, near = S.view === 'kobito' && host() && !!sim.vein(kobito.x, kobito.y), sig = [s.cores,s.guard,s.bv.st,...s.deposits,s.hp, s.res[0], s.res[1], s.wave, Math.ceil(s.left), s.phase, near, TUNE.turretCost, host(), S.solo].join();
+  const s = sim.s, local = S.playing && S.view === 'kobito' && host();
+  const near = local && !!sim.vein(kobito.x, kobito.y);
+  const blocked = local && s.res[1] >= TUNE.turretCost ? sim.canBuild(...feet(kobito)) : '';
+  const sig = [blocked,s.cores,s.guard,s.bv.st,...s.deposits,s.hp, s.res[0], s.res[1], s.wave, Math.ceil(s.left), s.phase, near, TUNE.turretCost, host(), S.solo].join();
   if (sig === hudSig) return; hudSig = sig;
   if (S.cores !== s.cores) { S.cores = s.cores; ui.view(S); }
-  ui.hud({ guard:s.guard, haul:s.bv.st, deposits:s.deposits, hp: s.hp, hpMax: TUNE.homeHp, wood: s.res[0], iron: s.res[1], wave: s.wave, waves: sim.waves.length, next: sim.waves[s.wave], left: s.left, phase: s.phase, near, cost: TUNE.turretCost, host: S.solo || pair.isHost() });
+  ui.hud({ blocked, guard:s.guard, haul:s.bv.st, deposits:s.deposits, hp: s.hp, hpMax: TUNE.homeHp, wood: s.res[0], iron: s.res[1], wave: s.wave, waves: sim.waves.length, next: sim.waves[s.wave], left: s.left, phase: s.phase, near, cost: TUNE.turretCost, host: S.solo || pair.isHost() });
 }
 
 const toTitle = () => { S.playing = false; S.solo = true; S.role = 'kobito'; setView('kobito'); };

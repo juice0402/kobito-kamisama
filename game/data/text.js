@@ -14,6 +14,7 @@ export const TEXT = {
     north: '北', map: '全体図',
     back: 'もどる',
     toTitle: 'タイトルへ',
+    drop: '足元に砲台を投下', drop_bSite: '広場', drop_bNear: '近い', drop_bMax: '上限', drop_bSea: '海', drop_bEnd: '終了',
     card0: '砲台', card1: 'コンベア', card2: 'ばね罠', card3: '雷', card4: '灯台',
     follow: '➜ 追従', guard: '◆ 防衛', hold: '防衛する', here: '呼び戻す',
     haul0: '同行', haul1: '回収', haul2: '運搬', haul3: '帰還', mining: '自動採掘中',

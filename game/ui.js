@@ -54,7 +54,11 @@ export function mountUi(h) {
       const price = t(name)+cost+(have < cost ? t('short') : '');
       cards[i].querySelector('small').textContent = price;
       cards[i].classList.toggle('poor',have < cost);
-      if (!i) { $('price').textContent = price; $('place').classList.toggle('poor',have < cost); }
+      if (!i) {
+        const why = o.blocked;
+        $('price').textContent = why ? '× ' + t('drop_' + why) : price;
+        $('place').classList.toggle('poor', !!why || have < cost);
+      }
     }
     $('haul').textContent = t('haul'+o.haul);
     $('mode').textContent = t(o.guard ? 'guard' : 'follow');

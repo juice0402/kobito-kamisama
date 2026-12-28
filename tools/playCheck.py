@@ -25,40 +25,61 @@ async def gestures(pg,ok):
     stick['x'] += 44
     place = await center('#place',2)
     order = await center('#order',2)
+    # 工房前の広場では周囲の空き地へ勝手に置かない。次に道まで移動して押す。
     await pg.evaluate('__k.sim.s.res[1]=6')
+    await dispatch('Start',place)
+    await dispatch('End')
+    ok(await pg.evaluate('!__k.sim.s.turrets.length && __k.sim.s.res[1]===6 && toast.textContent.includes("ひろば")'),'設置不可なのに移動したか、鉄を消費した')
+    await pg.evaluate("""() => {
+      const k=__k;
+      const [x,y]=k.S.map.roads[k.sim.enemyRoad].pts[11];
+      Object.assign(k.kobito,{x,y});
+      place.addEventListener('pointerdown',()=>{
+        window.pressedAt=[k.kobito.x,k.kobito.y].map(v=>Math.round(v*10)/10);
+      },{capture:true,once:true});
+    }""")
     await dispatch('Start',stick)
     await dispatch('Start',stick,place)
-    ok(await pg.is_visible('#aim'),'設置予告がない')
+    ok(await pg.evaluate("""() => {
+      const k=__k,t=k.sim.s.turrets[0];
+      return k.stick.vec().m>.5 && aim.hidden && hint.hidden && t && t.x===pressedAt[0] &&
+        t.y===pressedAt[1] && k.sim.s.res[1]===4;
+    }"""), '移動中、押した瞬間の足元に投下されない')
+    # 押したまま離れ、別の指を動かしても砲台の移動や追加投下はしない
+    await pg.evaluate('__k.step(30)')
+    await dispatch('Move',stick,dict(x=120,y=160,id=2))
     await dispatch('End',place)
-    ok(await pg.evaluate('__k.stick.vec().m>.5 && __k.sim.s.turrets.length===1'),'移動中のタップ設置')
+    ok(await pg.evaluate("""() => {
+      const s=__k.sim.s,t=s.turrets[0];
+      return s.turrets.length===1 && t.x===pressedAt[0] && t.y===pressedAt[1] && s.res[1]===4 && aim.hidden;
+    }"""),'ドラッグ・長押しで砲台が動くか二重に置かれた')
     await dispatch('Start',stick,order)
     await dispatch('End',order)
     ok(await pg.evaluate('!!__k.sim.s.guard && __k.stick.vec().m>.5'),'移動中の防衛')
     await dispatch('End')
     await pg.click('#order')
     ok(await pg.evaluate('!__k.sim.s.guard && !__k.stick.vec().m'),'追従へ復帰')
-    await dispatch('Start',place)
-    await dispatch('Move',dict(x=3,y=310,id=2))
-    await dispatch('End')
-    ok(await pg.evaluate('__k.sim.s.turrets.length===1 && aim.hidden'),'端で取り消せない')
+    await pg.evaluate('Object.assign(__k.kobito,{x:pressedAt[0],y:pressedAt[1]})')
+    await pg.click('#place')
+    ok(await pg.evaluate('__k.sim.s.turrets.length===1 && __k.sim.s.res[1]===4 && toast.textContent.includes("近すぎ")'),'既存砲台と重なる位置に投下')
+    await pg.evaluate("""() => {
+      const k=__k,[x,y]=k.S.map.roads[k.sim.enemyRoad].pts[17];
+      Object.assign(k.kobito,{x,y}); k.sim.s.res[1]=0;
+    }""")
+    await pg.click('#place')
+    ok(await pg.evaluate('__k.sim.s.turrets.length===1 && toast.textContent.includes("鉄")'),'鉄不足の投下')
+    await pg.evaluate('__k.sim.s.res[1]=4')
     await dispatch('Start',place)
     await dispatch('Cancel')
-    ok(await pg.evaluate('__k.sim.s.res[1]===4 && aim.hidden'),'中断で消費した')
-    await pg.evaluate("() => {__k.kobito.reset(); __k.step(1)}")
-    pt = await pg.evaluate('''() => {
-      const k=__k;
-      for (const dx of [3,-3,2,-2]) {
-        const a=k.kobito.x+dx,b=k.kobito.y+2;
-        if (k.sim.canBuild(a,b)) continue;
-        const [x,z]=k.S.world.toWorld(a,b);
-        return k.views.C.project({x,y:0,z});
-      }
-    }''')
-    await dispatch('Start',place)
-    await dispatch('Move',dict(x=pt[0],y=pt[1],id=2))
+    ok(await pg.evaluate('__k.sim.s.turrets.length===2 && __k.sim.s.res[1]===2'),'投下後の中断で消えたか二重消費')
+    # 全体図では選んだカードの着地点予告と、端での取消を残す。
+    await pg.evaluate("__k.setView('kami');document.querySelector('.card').click()")
+    await dispatch('Start',dict(x=pg.viewport_size['width']//2,y=pg.viewport_size['height']//2,id=2))
+    ok(await pg.is_visible('#aim'),'全体図の設置予告がない')
+    await dispatch('Move',dict(x=3,y=170,id=2))
     await dispatch('End')
-    ok(await pg.evaluate('__k.sim.s.turrets.length===2 && __k.sim.s.res[1]===2'),'ドラッグ設置')
-    await pg.evaluate('__k.newWorld(7)')
+    ok(await pg.evaluate('aim.hidden && __k.sim.s.turrets.length===2 && __k.sim.s.res[1]===2'),'全体図の端で取り消せない')
+    await pg.evaluate("__k.setView('kobito');__k.newWorld(7)")
 
 
 async def layouts(pg,ok):

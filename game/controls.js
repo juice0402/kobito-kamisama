@@ -31,28 +31,40 @@ export function mountStick(el, enabled) {
 import { t } from './data/text.js';
 const $ = id => document.getElementById(id);
 
-// タップはそばの空き地、ドラッグは指の位置。戻す・端・別の操作の上では取り消す。
+// こびとの攻撃は押した瞬間に足元へ1基。指を動かしても狙い直さない。
+export function feet(player) {
+  // sim.build・通信と同じ 0.1 マス単位で判定する。
+  return [Math.round(player.x*10)/10, Math.round(player.y*10)/10];
+}
+
 export function mountPlacement(S, views, player, getSim, commit, toast, reason) {
-  const button = $('place'), aim = $('aim'), hint = $('hint');
-  let drag;
-  function cancel() { drag = null; aim.hidden = hint.hidden = true; }
-  function near(sim) {
-    for (let r = 1; r <= 4; r += .5) for (let i = 0; i < 16; i++) {
-      const a = player.face + i * Math.PI / 8;
-      const p = [player.x + Math.sin(a)*r, player.y + Math.cos(a)*r].map(v => Math.round(v*10)/10);
-      const why = sim.canBuild(...p);
-      if (!why || why === 'bCost' || why === 'bMax') return p;
-    }
-    return [player.x, player.y];
+  const button = $('place'), aim = $('aim'), hint = $('hint'), field = $('stage');
+  let pressing = null, drag;
+  function cancel() {
+    drag = null; pressing = null; aim.hidden = hint.hidden = true;
   }
+  function drop() {
+    if (!S.playing || S.view !== 'kobito' || getSim().s.phase) return;
+    commit(...feet(player), 0);
+  }
+  button.onpointerdown = e => {
+    if (e.button !== 0 || pressing !== null || e.clientX < 10) return;
+    pressing = e.pointerId; button.setPointerCapture(e.pointerId);
+    drop();
+  };
+  button.onpointerup = button.onpointercancel = button.onlostpointercapture = e => {
+    if (pressing === e.pointerId) pressing = null;
+  };
+  // キーボード・読み上げからの決定だけ click でも受ける。タッチ後の click で二重に置かない。
+  button.onclick = e => { if (e.detail === 0 && pressing === null) drop(); };
+
+  // 神さまのカードは従来通り、地面で予告して離した場所に確定する。
   function preview(e) {
     const x = e.clientX, y = e.clientY, sim = getSim();
-    if (Math.hypot(x-drag.x, y-drag.y) > 10) drag.moved = true;
     const hit = document.elementFromPoint(x, y);
     const off = x < 10 || x > innerWidth-10 || y < 10 || y > innerHeight-10;
     let p;
-    if (!off && !drag.moved && drag.local) p = near(sim);
-    else if (!off && $('stage').contains(hit) && y > $('waveNote').getBoundingClientRect().bottom) {
+    if (!off && field.contains(hit) && y > $('waveNote').getBoundingClientRect().bottom) {
       const g = views.ground(x, y);
       if (g) p = S.world.toTile(g.x, g.z).map(v => Math.round(v*10)/10);
     }
@@ -65,29 +77,28 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     hint.textContent = why ? '× '+reason(why) : t(drag.card === 3 ? 'readyBolt' : 'valid');
     return p;
   }
-  for (const el of [button, $('stage')]) {
-    el.onpointerdown = e => {
-      const local = el === button;
-      if (!S.playing || local !== (S.view === 'kobito') || drag || getSim().s.phase || e.button !== 0) return;
-      drag = { id:e.pointerId, x:e.clientX, y:e.clientY, local, card:local ? 0 : S.card };
-      el.setPointerCapture(e.pointerId);
-      if (drag.card >= 0) preview(e);
-    };
-    el.onpointermove = e => {
-      if (e.pointerId === drag?.id && drag.card >= 0) preview(e);
-    };
-    el.onpointerup = e => {
-      if (e.pointerId !== drag?.id) return;
-      const {card,x,y} = drag;
-      if (card >= 0 || Math.hypot(x-e.clientX,y-e.clientY) <= 10) {
-        const p = preview(e);
-        if (p) commit(...p, card);
-        else if (card >= 0) toast(t('cancel'));
-      }
-      cancel();
-    };
-    el.onpointercancel = el.onlostpointercapture = e => { if (e.pointerId === drag?.id) cancel(); };
-  }
+  field.onpointerdown = e => {
+    if (!S.playing || S.view !== 'kami' || drag || getSim().s.phase || e.button !== 0) return;
+    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, card:S.card };
+    field.setPointerCapture(e.pointerId);
+    if (drag.card >= 0) preview(e);
+  };
+  field.onpointermove = e => {
+    if (e.pointerId === drag?.id && drag.card >= 0) preview(e);
+  };
+  field.onpointerup = e => {
+    if (e.pointerId !== drag?.id) return;
+    const {card,x,y} = drag;
+    if (card >= 0 || Math.hypot(x-e.clientX,y-e.clientY) <= 10) {
+      const p = preview(e);
+      if (p) commit(...p, card);
+      else if (card >= 0) toast(t('cancel'));
+    }
+    cancel();
+  };
+  field.onpointercancel = field.onlostpointercapture = e => {
+    if (e.pointerId === drag?.id) cancel();
+  };
   window.addEventListener('blur', cancel);
   document.addEventListener('visibilitychange', cancel);
   return cancel;
