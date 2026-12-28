@@ -124,7 +124,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* 調整パネル（?dev=1 のときだけ） */
-#tuneBtn{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--st) + 60px);z-index:5;font-size:12px;min-height:34px;padding:0 12px;background:var(--pl);border:1px solid var(--ln);border-radius:17px}
+#tuneBtn{position:absolute;left:12px;top:calc(var(--st) + 102px);z-index:5;font-size:12px;min-height:34px;padding:0 12px;background:var(--pl);border:1px solid var(--ln);border-radius:17px}
 #tune{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 10px);z-index:9;width:min(calc(100% - 24px),440px);max-height:62%;overflow:auto;background:#f6f3ea;color:#20261f;padding:12px 14px;border-radius:8px;font:600 14px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
 #tune h2{margin:0 0 4px;font-size:15px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #tune h2 button{font-size:12px;border:0;background:#e3dfd2;color:#20261f;min-height:32px;padding:0 12px}
