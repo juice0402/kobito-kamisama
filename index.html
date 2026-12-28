@@ -27,10 +27,11 @@
   <button id="backBtn" type="button" class="pill" data-t="back"></button>
   <button id="homeBtn" type="button" class="pill" data-t="toTitle"></button>
   <p id="slowNote" data-t="slow"></p>
+  <p id="waveNote" role="status"><span id="wHp"></span><b id="wWave"></b><span id="wNext"></span></p>
 
   <!-- 下：神さまのカード（5わく・中身はこれから） -->
   <div id="cards">
-    <button type="button" class="card"><span data-t="card0"></span></button>
+    <button type="button" class="card"><small class="cost"><svg viewBox="0 0 24 24" class="ic iron"><path d="M6 8h12l4 9H2z"/></svg><b id="cost0"></b></small><span data-t="card0"></span></button>
     <button type="button" class="card"><span data-t="card1"></span></button>
     <button type="button" class="card"><span data-t="card2"></span></button>
     <button type="button" class="card"><span data-t="card3"></span></button>
@@ -42,7 +43,7 @@
   <div id="mates"><span class="mate m0"><b data-t="mate0"></b></span><span class="mate m1"><b data-t="mate1"></b></span></div>
   <div id="acts">
     <button type="button" class="act a0"><span data-t="act0"></span></button>
-    <button type="button" class="act a1"><span data-t="act1"></span></button>
+    <button type="button" class="act a1" id="actDig"><span data-t="dig"></span></button>
     <button type="button" class="act a2"><span data-t="act2"></span></button>
   </div>
 
@@ -84,6 +85,7 @@
   <p id="mateBadge" role="status" hidden></p>
   <div id="leaveAsk" hidden><p data-t="pLeaveAsk"></p><div><button id="leaveNo" type="button" class="sub" data-t="pStay"></button><button id="leaveYes" type="button" class="sub" data-t="pLeave"></button></div></div>
   <div id="pinArrow" hidden><i></i></div>
+  <div id="endBox" hidden><h2 id="endH"></h2><p id="endP"></p><button id="endRetry" type="button" class="big" data-t="retry"></button></div>
 
   <div id="toast" role="status"></div>
   <button id="tuneBtn" type="button" data-t="dev"></button>

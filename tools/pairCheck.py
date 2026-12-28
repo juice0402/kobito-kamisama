@@ -68,11 +68,22 @@ async def main():
             await B.mouse.click(195, 300); await A.wait_for_function('window.__k.pin.visible')
             qa, qb = await A.evaluate('__k.S.pin'), await B.evaluate('__k.S.pin'); ok(qa == qb, f'ピンの 場所が そろわない {qa} {qb}')
             await A.wait_for_function('!document.querySelector("#pinArrow").hidden')   # こびとの 画面に ピンへの 矢印
+            # 中身：こびと役の 鉄が 神さまの 画面にも・神さまが 砲台を 頼む → 2人とも 建つ・敵が 写る
+            await A.evaluate('window.__k.sim.s.res[1] = 5'); await B.wait_for_function('document.querySelector("#nIron").textContent === "5"', timeout=8000)
+            await B.click('#cards .card:nth-child(1)')
+            pt = await B.evaluate('(() => { const k = window.__k, r = k.S.map.roads[k.sim.enemyRoad].pts[10], [X, Z] = k.S.world.toWorld(r[0] + 1.7, r[1]); return k.views.C.project({ x: X, y: 0, z: Z }); })()')
+            await B.mouse.click(pt[0], pt[1]); await A.wait_for_function('window.__k.sim.s.turrets.length === 1', timeout=8000); await B.wait_for_function('window.__k.sim.s.turrets.length === 1 && window.__k.sim.s.res[1] === 3', timeout=8000)
+            ok(await A.evaluate('__k.sim.s.res[1]') == 3 and not await B.evaluate('__k.pin.visible && __k.S.pin.x > 900'), '砲台の 値段が 引かれない')
+            await B.click('#cards .card:nth-child(1)')
+            await A.evaluate('(() => { const k = window.__k, c = { kx: k.kobito.x, ky: k.kobito.y, bx: k.kobito.x, by: k.kobito.y }; for (let i = 0; i < 760; i++) k.sim.step(.05, c); })()')
+            await B.wait_for_function('window.__k.sim.s.enemies.length > 0 && window.__k.simView.count().enemies > 0 && window.__k.sim.s.wave === 1', timeout=8000)
+            ok(await A.evaluate('__k.sim.s.enemies.length') > 0, 'こびと役に 敵が いない')
             # 切れても もどれる（読みこみ直し＝同じ 席・同じ 地図・ピンと 位置が もどる）
             await B.reload(); await B.wait_for_function('window.__boot'); await B.wait_for_function('window.__k && window.__k.S.playing && !window.__k.S.solo', timeout=15000)
             ok(await role(B) == 'kami' and await B.evaluate('__k.S.seed') == sa[0], '読みこみ直しても 同じ 席・同じ 地図')
             await B.wait_for_function('window.__k.kobito.net', timeout=8000)
             pb = await B.evaluate('[__k.kobito.net.x, __k.kobito.net.y]'); ok(abs(pa[0] - pb[0]) < .15, 'もどった あと こびとの 位置が 届く')
+            await B.wait_for_function('window.__k.sim.s.turrets.length === 1 && window.__k.sim.s.wave === 1', timeout=8000)   # 世界の ようすも もどる
             # ホストが 地図を 変える → 2人とも 新しい 地図
             await A.evaluate('window.__k.pair.restart()'); await B.wait_for_function(f'window.__k.S.seed !== {sa[0]}'); ok(await A.evaluate('__k.S.seed') == await B.evaluate('__k.S.seed'), 'やり直しの 地図が 同じ')
             # 出る：2回 押す

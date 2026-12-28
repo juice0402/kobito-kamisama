@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""画面の 点検：こびとが 歩ける・海に 出ない・神さまの タップで ピンが 出る・全体図の 行き来・ページの エラーなし。
+"""画面の 点検：掘る・運ぶ・砲台・敵の 波・こびとが 歩ける・海に 出ない・神さまの タップで ピンが 出る・全体図の 行き来・ページの エラーなし。
 使い方:  python3 tools/playCheck.py   → さいごに「画面の点検 OK」
 いる物:  Python の playwright（chromium）"""
 import asyncio, functools, http.server, pathlib, sys, threading
@@ -49,6 +49,33 @@ async def main():
         ok(await pg.evaluate('window.__k.pin.visible'), '陸を タップしても ピンが 出ない')
         await pg.evaluate('window.__k.pin.visible = false'); await pg.mouse.click(6, 420); await pg.wait_for_timeout(200)
         ok(not await pg.evaluate('window.__k.pin.visible'), '海を タップして ピンが 出た')
+        # 中身：掘る（ボタンを 押して いる 間）→ 山 → ビーバーが 運ぶ → 鉄が ふえる
+        await pg.goto(base + '?scene=solo&seed=7&dev=1'); await pg.wait_for_function('window.__boot')
+        await pg.evaluate('(() => { const k = window.__k, v = k.sim.veins.find(v => v.res === 1); k.kobito.x = v.x + .9; k.kobito.y = v.y; })()')
+        await pg.wait_for_timeout(150); ok(await pg.evaluate('document.querySelector("#actDig").classList.contains("ready")'), '岩の そばで「掘る」が 光らない')
+        bx = await pg.locator('#actDig').bounding_box(); await pg.mouse.move(bx['x'] + 30, bx['y'] + 30); await pg.mouse.down()
+        try: await pg.wait_for_function('(() => { const s = window.__k.sim.s; return s.piles[1] + s.bv.carry + s.res[1] >= 2; })()', timeout=15000)
+        except Exception: pass
+        await pg.mouse.up()
+        ok(await pg.evaluate('(() => { const s = window.__k.sim.s; return s.piles[1] + s.bv.carry + s.res[1]; })()') >= 1, '掘っても 鉄が 出ない')
+        await pg.evaluate('(() => { const k = window.__k, c = { kx: k.kobito.x, ky: k.kobito.y, bx: k.kobito.x, by: k.kobito.y }; for (let i = 0; i < 600; i++) k.sim.step(.05, c); })()')
+        await pg.wait_for_timeout(150)
+        ok(await pg.evaluate('window.__k.sim.s.res[1]') >= 1 and int(await pg.inner_text('#nIron')) >= 1, 'ビーバーが 運んでも 鉄の 数が ふえない')
+        # 砲台：全体図で カードを えらんで 道の そばを タップ → 建つ・鉄が へる。鉄が ないと 建たない
+        await pg.evaluate('window.__k.sim.s.res[1] = 2'); await pg.click('#mapBtn'); await pg.click('#cards .card:nth-child(1)')
+        pt = await pg.evaluate('(() => { const k = window.__k, r = k.S.map.roads[k.sim.enemyRoad].pts[10], [X, Z] = k.S.world.toWorld(r[0] + 1.7, r[1]); return k.views.C.project({ x: X, y: 0, z: Z }); })()')
+        await pg.mouse.click(pt[0], pt[1]); await pg.wait_for_timeout(200)
+        ok(await pg.evaluate('window.__k.sim.s.turrets.length') == 1 and await pg.evaluate('window.__k.sim.s.res[1]') == 0, '砲台が 建たない')
+        await pg.mouse.click(pt[0] + 40, pt[1]); await pg.wait_for_timeout(200)
+        ok(await pg.evaluate('window.__k.sim.s.turrets.length') == 1 and not await pg.evaluate('window.__k.pin.visible'), '鉄が ないのに 建った・ピンが 出た')
+        # 敵の 波：来る・映る。何も しないと 負けて「もう一度」（連打）→ 新しい 世界
+        await pg.evaluate('(() => { const k = window.__k, c = { kx: 0, ky: 0, bx: 0, by: 0 }; for (let i = 0; i < 1100; i++) k.sim.step(.05, c); })()'); await pg.wait_for_timeout(200)
+        r = await pg.evaluate('(() => { const k = window.__k; return { e: k.sim.s.enemies.length, v: k.simView.count().enemies, w: k.sim.s.wave }; })()')
+        ok(r['w'] >= 1 and r['e'] >= 1 and r['v'] == r['e'], f'敵が 出ない・映らない（{r}）')
+        await pg.evaluate('(() => { const k = window.__k, c = { kx: 0, ky: 0, bx: 0, by: 0 }; for (let i = 0; i < 9000 && !k.sim.s.phase; i++) k.sim.step(.05, c); })()'); await pg.wait_for_timeout(200)
+        ok(await pg.is_visible('#endBox') and await pg.is_visible('#endRetry'), 'おわりの 画面が 出ない')
+        await pg.evaluate('(() => { const b = document.querySelector("#endRetry"); for (let i = 0; i < 6; i++) b.click(); })()'); await pg.wait_for_timeout(250)
+        ok(not await pg.is_visible('#endBox') and await pg.evaluate('window.__k.sim.s.phase') == 0 and await pg.evaluate('window.__k.simView.count().turrets') == 0, '「もう一度」で 新しく ならない')
         await pg.close(); await b.close()
     srv.shutdown()
     for e in errs[:8]: bad.append('ページの エラー：' + e)

@@ -1,0 +1,109 @@
+// 世界の しくみ（game/sim.js）を 見える 形に：敵・砲台・資源の 山・ビーバーの 荷物・弾の 光・ぽんと 出る 印
+// 絵は コードだけ。こびと役でも 神さま役（写し）でも 同じ 物を 映す
+import { T, bx } from '../engine/core.js';
+
+const RES_COL = [0xb9793a, 0x9aa7b8, 0xffc93a, 0x7fe3ff];   // 木材・鉄・金・水晶（山と 荷物の 色）
+
+function makeEnemy(parent) {   // 敵（仮の 形：むらさきの おばけ。種類は これから）
+  const g = new T.Group(), body = new T.Group(); g.add(body);
+  bx(body, .56, .5, .56, 0, .36, 0, 0x7a4bd6, null, true); bx(body, .44, .2, .44, 0, .68, 0, 0x8d5ff0, null, true);
+  bx(body, .1, .12, .04, -.12, .46, .29, 0xffffff); bx(body, .1, .12, .04, .12, .46, .29, 0xffffff);
+  bx(body, .05, .06, .03, -.12, .44, .31, 0x1a1a22); bx(body, .05, .06, .03, .12, .44, .31, 0x1a1a22);
+  const bar = bx(g, .6, .07, .07, 0, 1.05, 0, 0xff5a6a, { emissive: 0xff2a3a, emissiveIntensity: .5 });
+  g.userData = { body, bar, t: Math.random() * 6, hit: 0 };
+  parent.add(g); return g;
+}
+function makeTurret(parent) {
+  const g = new T.Group(), head = new T.Group(); head.position.y = .62; g.add(head);
+  bx(g, .7, .22, .7, 0, .11, 0, 0x5a6478, null, true); bx(g, .44, .34, .44, 0, .39, 0, 0x7c88a0, null, true);
+  bx(head, .46, .3, .46, 0, .12, 0, 0x2fb7c9, null, true); bx(head, .16, .16, .56, 0, .14, .42, 0x248e9c, null, true); bx(head, .2, .2, .1, 0, .14, .72, 0x1a2a3a);
+  g.userData = { head, grow: 0 };
+  parent.add(g); return g;
+}
+
+export function createSimView(scene, getWorld) {
+  const root = new T.Group(); scene.add(root);
+  const enemies = new Map(); let turrets = [], piles = [], rays = [], puffs = [];
+  const cargo = new T.Group(); root.add(cargo);
+  const cargoBox = [0, 1, 2].map(i => bx(cargo, .24, .2, .24, 0, .68 + i * .2, -.06, 0xffffff, null, true));
+  const rayMat = new T.MeshBasicMaterial({ color: 0xfff2a0, transparent: true, opacity: .95, depthWrite: false });
+  const BOX = cargoBox[0].geometry;
+  const at = (o, x, y) => { const [X, Z] = getWorld().toWorld(x, y); o.position.x = X; o.position.z = Z; };
+
+  const V = {};
+  V.reset = sim => {
+    for (const g of [...enemies.values(), ...turrets, ...piles, ...rays.map(r => r.m), ...puffs.map(p => p.m)]) root.remove(g);
+    enemies.clear(); turrets = []; rays = []; puffs = [];
+    // 資源の 山：場所ごとに 箱を ならべて おく（数だけ 見せる）
+    piles = sim.resNodes.map((n, k) => {
+      const g = new T.Group(), c = RES_COL[['wood', 'iron', 'gold', 'crystal'].indexOf(n.res)]; at(g, n.x, n.y);
+      for (let i = 0; i < 9; i++) bx(g, .3, .24, .3, (i % 3 - 1) * .34, .12 + Math.floor(i / 3) * .25, (i % 2) * .18 - .09, c, null, true).visible = false;
+      root.add(g); return g;
+    });
+    cargo.visible = false;
+  };
+
+  function puff(x, y, col, n = 5, up = 1) {
+    for (let i = 0; i < n; i++) {
+      const m = new T.Mesh(BOX, new T.MeshBasicMaterial({ color: col, transparent: true })); m.scale.setScalar(.14);
+      at(m, x, y); m.position.y = .5; root.add(m);
+      const a = Math.random() * 6.28; puffs.push({ m, vx: Math.cos(a) * 1.4, vz: Math.sin(a) * 1.4, vy: 2.2 * up + Math.random(), t: .45 });
+    }
+  }
+
+  // sim＝世界・dt・beaver＝ビーバーの 模型（荷物を のせる）
+  V.draw = (sim, dt, beaver) => {
+    const s = sim.s;
+    // できごと（1回だけ 見せる）
+    for (const e of s.ev) {
+      if (e.k === 'hit') puff(e.x, e.y, RES_COL[e.res], 3, .7);
+      else if (e.k === 'pop') puff(e.x, e.y, RES_COL[e.res], 8);
+      else if (e.k === 'dep') puff(e.x, e.y, RES_COL[e.res], 8);
+      else if (e.k === 'die') puff(e.x, e.y, 0xb48cff, 9);
+      else if (e.k === 'hurt') puff(e.x, e.y, 0xff4a5a, 12);
+      else if (e.k === 'build') puff(e.x, e.y, 0x7fe3ff, 10);
+    }
+    // 敵
+    const seen = new Set();
+    for (const e of s.enemies) {
+      let g = enemies.get(e.id); if (!g) { g = makeEnemy(root); g.userData.hp = e.hp; enemies.set(e.id, g); }
+      seen.add(e.id); const u = g.userData; u.t += dt;
+      if (e.hp < u.hp) u.hit = .18; u.hp = e.hp; u.hit = Math.max(0, u.hit - dt);
+      const [nx, ny] = sim.at(e.r, Math.max(0, e.p - .6)); at(g, e.x, e.y);
+      if (Math.hypot(nx - e.x, ny - e.y) > .01) g.rotation.y = Math.atan2(nx - e.x, ny - e.y);
+      u.body.position.y = Math.abs(Math.sin(u.t * 6)) * .1; const k = 1 + u.hit * 2.2; u.body.scale.set(k, 2 - k, k);
+      u.bar.scale.x = .6 * Math.max(.05, e.hp / (e.max || e.hp)); u.bar.visible = e.hp < (e.max || e.hp);
+    }
+    for (const [id, g] of enemies) if (!seen.has(id)) { root.remove(g); enemies.delete(id); }
+    // 砲台
+    while (turrets.length > s.turrets.length) root.remove(turrets.pop());
+    s.turrets.forEach((t, i) => {
+      const g = turrets[i] || (turrets[i] = makeTurret(root)), u = g.userData;
+      at(g, t.x, t.y); u.head.rotation.y = t.a;
+      u.grow = Math.min(1, u.grow + dt * 5); g.scale.setScalar(.4 + u.grow * .75);
+    });
+    // 弾の 光（砲台 → 敵）
+    for (const h of s.shots) {
+      const w = getWorld(), [x0, z0] = w.toWorld(h.x, h.y), [x1, z1] = w.toWorld(h.ex, h.ey), L = Math.hypot(x1 - x0, z1 - z0);
+      const m = new T.Mesh(BOX, rayMat); m.scale.set(.09, .09, L); m.position.set((x0 + x1) / 2, .78, (z0 + z1) / 2); m.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+      root.add(m); rays.push({ m, t: .09 });
+    }
+    rays = rays.filter(r => (r.t -= dt) > 0 || (root.remove(r.m), false));
+    puffs = puffs.filter(p => {
+      if ((p.t -= dt) <= 0) { root.remove(p.m); p.m.material.dispose(); return false; }
+      p.vy -= 9 * dt; p.m.position.x += p.vx * dt; p.m.position.z += p.vz * dt; p.m.position.y = Math.max(.07, p.m.position.y + p.vy * dt); p.m.material.opacity = Math.min(1, p.t * 4);
+      return true;
+    });
+    // 資源の 山と ビーバーの 荷物
+    piles.forEach((g, k) => g.children.forEach((c, i) => { c.visible = i < s.piles[k]; }));
+    cargo.visible = s.bv.carry > 0;
+    if (cargo.visible) {
+      cargo.position.copy(beaver.position); cargo.rotation.y = beaver.rotation.y; cargo.scale.copy(beaver.scale);
+      cargoBox.forEach((c, i) => { c.visible = i < s.bv.carry; c.material = matOf(s.bv.res); });
+    }
+    s.ev.length = 0;
+  };
+  const mats = RES_COL.map(c => new T.MeshLambertMaterial({ color: c })), matOf = i => mats[i] || mats[0];
+  V.count = () => ({ enemies: enemies.size, turrets: turrets.length });
+  return V;
+}

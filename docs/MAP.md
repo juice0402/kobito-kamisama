@@ -11,6 +11,11 @@
   - props：置く物（k＝種類）／blocks：通れない丸（x・y・r）／TILE・BIOME・walkable(map,x,y)
 - game/worldView.js：地図のデータを箱にして置く（動かない物は batch で1回）。地面の色 GROUND・ROAD、物の形 SHAPES（1行＝[幅,高さ,奥行き,横,下からの高さ,奥,色]）。toWorld(x,y)・toTile(X,Z)
 - game/kobito.js：こびとの動き（360度・海と丸に当たる）と仲間2匹がついてくる動き。位置は「マスの数字」。stepRemote(dt)＝相手の画面用（K.net に届いた位置へなめらかに）
+- game/sim.js：**世界の しくみ（計算だけ・three なし）**。createSim(map, TUNE) → sim。sim.s＝いまの ようす（phase 0 あそび中・1 負け・2 勝ち／hp ホームの 体力／wave・left 波／res [木材, 鉄, 金, 水晶]／piles 資源の 山／enemies／turrets／bv ビーバー／shots・ev＝その こまの できごと）
+  - 動かす 端末：sim.step(dt, {kx,ky,bx,by})・sim.mine(x,y) 掘る・sim.vein(x,y) そばの 資源・sim.canBuild(x,y)（'' か わけの 名前）・sim.build(x,y) 砲台
+  - 写し（神さま役）：sim.load(便り)・sim.mirror(dt)。送る 形は sim.snap()（数字だけ・k:'st'）
+  - いまの 中身（うすく 1周）：資源の そばで 掘る → 山 → ビーバーが 道を 通って ホームへ → 鉄で 砲台 → 敵の 波（四隅の 1つ目の 道から）→ 5波 しのぐと 勝ち（ためし）・ホームの 体力 0 で 負け
+- game/simView.js：sim を 映す（敵・砲台・資源の 山・ビーバーの 荷物・弾の 光・ぽんと 出る 印）。敵と 砲台の 形は ここ（仮）
 - game/models.js：動く物の形（ペンギン・ビーバー・カメ・コアの結晶・神さまのピン）
 - game/views.js：2つのカメラ。set('kobito'|'kami', pos)・follow(pos, dt)・ground(画面の点)。影の範囲もここ
 - game/ui.js：画面のわくの出し入れ（#app の class：title・v-kobito・v-kami・r-kami・slow）
@@ -27,7 +32,7 @@
 - game/pair.js：部屋の画面（作る・コードで入る・QR・役・はじめる・出る前の確かめ）と、ゲームの間のつなぎ（start・stop・mate・resync）。招待は「この住所＋?room=コード」
 - game/data/net.js：通信の数字（NET）。**送る中身を変えたら NET.ver を上げる**（ちがう版どうしは同じ部屋に入れない）
 - game/qr.js：QR を作る計算だけ（world-reroll から写した）
-- 世界の知らせ（link.world）の種類：{ k:'pin', x, y }。足すときはここに書く
+- 世界の知らせ（link.world）の種類：{ k:'pin', x, y }（神さま → こびと）・{ k:'st', a, e, tw, p, b }＝世界の ようす（こびと役 → 神さま役。動きが ある 間 NET.stHz・ない 間 NET.stIdle 秒に 1回・2000字まで）・{ k:'build', x, y }＝砲台を 頼む（神さま役 → こびと役。こびと役が 確かめて 建てる）。足すときはここに書く
 - server/（kobito-api＝Cloudflare Workers＋Durable Objects）：src/logic.js＝部屋のきまり（計算だけ・席2つ・合鍵で同じ席にもどる・役はいつもちがう・はじめるのはホスト・30分だれもいなければ消す・部屋を作る回数の上限）／src/room.js＝部屋1つ（つなぎは休める形・ping は部屋を起こさずに答える・位置と知らせは読まずに保存せずに通すだけ）／src/index.js＝入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかは試しのページ）／test/＝きまりのテスト
 - 2台でためすページ：https://kobito-api.juice-juice-0402.workers.dev （main に入ると .github/workflows/server.yml が出す。リポジトリの Secrets＝CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID が要る）
 
@@ -36,6 +41,7 @@
 - &seed=数字（地図のタネ）・&dev=1（調整パネル・window.__k）・&lang=ja・?room=コード（部屋に入る）・&api=住所（部屋のサーバーを変える）
 
 ## 確かめの道具
+- node tools/simCheck.mjs：しくみ（掘る・運ぶ・砲台・波・勝ち負け・写しが そろう・便りの 大きさ）→「しくみの 点検 OK」
 - node tools/check.mjs：地図の計算（そろう・8本・歩いて行ける）・400行・文法 →「点検 OK」
 - python3 tools/playCheck.py：画面（歩く・海に出ない・全体図・カード・ピン・エラーなし）→「画面の点検 OK」
 - python3 tools/shot.py [場面…] [--seed 数字] [--dev]：スクショを1枚にならべる（tools/out/shots.png）
@@ -44,5 +50,6 @@
 - .github/workflows/check.yml：PR ごとに 上の4つ
 
 ## まだない物（次の段）
-- 敵・資源を集める・ビーバーとカメの仕事・コンベア・カードの中身・ボス・ホームの中（罠・装備）・セーブ・音・設定の画面（ロゴ＝連絡 B8）
+- 敵の 種類・カメの 仕事・コンベア・ばね・雷・灯台・ボスと コア・貴重資源と 木材の 使い道・ホームの中（罠・装備）・こびとの 攻撃と 体力・セーブ・音・設定の画面（ロゴ＝連絡 B8）
+- 数字は game/data/tune.js（掘る・運ぶ／砲台／敵の波）。?dev=1 の 調整パネルで ためせる
 - 自動のマージの係（reroll の形を写すのは司令塔と相談）

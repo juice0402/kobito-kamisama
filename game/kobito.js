@@ -44,6 +44,7 @@ export function createKobito(scene, getMap, getView) {
   function mates(dt) {
     let lx = K.x, ly = K.y;
     for (const m of K.mates) {
+      if (m.busy) continue;   // 仕事中（運んで いる）＝位置は 世界の しくみが 決める
       const ox = lx - m.x, oy = ly - m.y, d = Math.hypot(ox, oy);
       if (d > m.gap) {
         const k = (d - m.gap) / d * Math.min(1, dt * 7); m.x += ox * k; m.y += oy * k;
