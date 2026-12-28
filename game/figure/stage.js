@@ -1,4 +1,5 @@
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
+import {T} from '../../engine/core.js'
 import {TUNE} from '../data/tune.js'
 import {WILD} from '../data/farm.js'
 import {toyOf} from '../data/captains.js'
@@ -28,13 +29,29 @@ export function figureView(stage,S,k){
   const p=paint(stage),kings=[],cache=new Map(),guns=new Map()
   const parts=[],rays=[],free=[],lids=[0,0,0,0]
   let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,seen=0,animals=0,stress=0
-  const local=(x,z)=>sky||abs(x-nearX)<rangeX&&abs(z-nearZ)<rangeZ
+  const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
+  let midX=0,midZ=0,castleScale=1
+  const local=(x,z)=>sky||abs(x-midX)<rangeX&&abs(z-midZ)<rangeZ
+  // 画面の対角を地面に戻す。海岸で追従が止まっても、見える方の木を消さない。
+  function windowOnField(cam){
+    if(sky)return
+    cam.updateMatrixWorld()
+    ray.set(0,0,-1).transformDirection(cam.matrixWorld)
+    if(Math.abs(ray.y)<.001){midX=nearX;midZ=nearZ;rangeX=rangeZ=Infinity;return}
+    low.set(-1,-1,0).unproject(cam)
+    high.set(1,1,0).unproject(cam)
+    for(const point of [low,high])point.addScaledVector(ray,-point.y/ray.y)
+    rangeX=abs(high.x-low.x)*.5+3.5
+    rangeZ=abs(high.z-low.z)*.5+6
+    midX=(high.x+low.x)*.5
+    midZ=(high.z+low.z)*.5
+  }
   const cover=(x,z,r)=>!sky&&abs(nearX-x)<r&&z>nearZ&&z-nearZ<r*2.28
   const build=m=>(world=buildField(stage.scene,m,p))
   function reset(){
     cx=S.map.cx;cy=S.map.cy
     cache.clear();guns.clear();lids.fill(0);parts.length=rays.length=0
-    seen=animals=0
+    seen=animals=0;castleScale=1
   }
   function puff(x,z,c,n=6,kind='spark'){
     if(!local(x,z))return
@@ -83,13 +100,24 @@ export function figureView(stage,S,k){
   function grounds(sim){
     const s=sim.s,m=S.map
     if(local(0,-1.3)){
-      const scale=cover(0,-1.3,2.58)?.42:1
-      p.shade(0,-1.3,2.94)
+      const tucked=cover(0,-1.3,2.58)
+      castleScale+=(1-castleScale-(tucked?.62:0))*min(1,dt*14)
+      const scale=sky?1:castleScale
+      p.shade(0,-1.3,3.38*scale)
+      for(const i of both){
+        p.shade(i*2.69,-.23,.893)
+        p.shade(i*2.51,2.31,.37)
+        p.shade(i*2.51,-2.31,.37)
+      }
       p.at(0,.048,-1.3,0,scale)
       p.add('castle',castle)
       p.add('clock',hands,0,2.535,1.201,0,1,0,-t*.47)
       p.add('flag',flag,0,5.09,-.25,.201*sin(3*t))
       p.add('cog',cog,0,1.425,1.565,0,.757,0,t)
+      if(!sky)for(const i of both){
+        const u=(t*.68+(i>0?.47:0))%1
+        p.add('steam',b=>b.ball(0,0,0,.45,.38,.45,ivory),i*.64+.41*u,3.27+1.32*u,-1.26,.1,sin(PI*u))
+      }
     }
     for(const o of world.props){
       if(!local(o.x,o.z))continue
@@ -155,7 +183,7 @@ export function figureView(stage,S,k){
     q.x=x;q.z=z;q.shown=true
     if(e.hp<q.hp)q.hit=.154
     q.hp=e.hp;q.hit=max(0,q.hit-dt)
-    q.angle=approach(q.angle,angle,dt*11)
+    if(!boss||!q.slam||e.freeze)q.angle=approach(q.angle,angle,dt*11)
     if(!e.freeze)q.phase+=dt*(boss?4.7:e.kind===1?12:8)
     if(!local(x,z))return
     const sz=(sky?1.55:1)*(boss?.696:cap?1.285:e.child?.581:e.kind===1?.837:.873)
@@ -200,7 +228,7 @@ export function figureView(stage,S,k){
   function wildlife(c){
     for(const e of c.toys){
       const x=e.x-cx,z=e.y-cy,id=c.kind
-      if(!local(x,z)||c.cold)continue
+      if(!local(x,z)||(!sky&&c.cold&&id<12))continue
       animals++
       const scale=(id===12?1.68:id>=13?1.3:id===0?.68:id>=6?1.08:.9)*(sky?1.62:1)
       const hit=e.hit||0,flying=id===4||id===14
@@ -254,10 +282,7 @@ export function figureView(stage,S,k){
     dt=delta;t=S.time;sky=overview
     nearX=k.x-cx;nearZ=k.y-cy
     if(lastSky!==sky){parts.length=rays.length=0;cache.clear();lastSky=sky}
-    // カメラの追従、端のクランプ、建物の高さぶん外に余裕を残す。
-    const cam=stage.cam
-    rangeX=abs(cam.right-cam.left)/(2*cam.zoom)+3
-    rangeZ=abs(cam.top-cam.bottom)/(2*cam.zoom*sin(TUNE.kobitoEl*PI/180))+8
+    windowOnField(stage.cam)
     seen=animals=0
     grounds(sim)
     hero(p,k,nearX,nearZ,t,sky,s.trip.hero)

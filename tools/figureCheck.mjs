@@ -44,7 +44,8 @@ console.log('FIGURE triangles',JSON.stringify(costs))
 assert(costs.king<10000&&costs.overview<costs.king&&costs.tin<3000)
 assert(costs.kobito<=4000&&costs.guard<=800&&costs.gun<=1500&&costs.tree<=200)
 
-const scene=new T.Group(),stage={renderer:{shadowMap:{}},scene,sun:{},cam:{right:6,left:-6,top:11,bottom:-11,zoom:1}}
+const scene=new T.Group(),stage={renderer:{shadowMap:{}},scene,sun:{},cam:new T.Group()}
+// 合成カメラは視線を水平にし、全モデルを検査する。
 const map=makeMap(7),sim=createSim(map,TUNE,defaultBuild()),s=sim.s,S={map,time:.3}
 const k={...map.spawn,moving:.63,face:0,mates:[]},view=figureView(stage,S,k)
 S.world=view.build(map);view.reset()
@@ -71,5 +72,8 @@ for(const sky of [false,true,false]){
   })
 }
 assert.equal(JSON.stringify(sim.snap()),before)
+s.farm.big={kind:12,cold:true,toys:[{x:4,y:4,slot:0,hp:1,max:1}]}
+view.draw(sim,.05,null,true)
+assert.equal(view.count().wild,1)
 S.world.dispose()
 console.log('FIGURE OK')

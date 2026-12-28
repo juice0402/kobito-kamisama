@@ -84,8 +84,8 @@ export function terrainFx(g,sim,screen,ring,S){
     return;
   }
   const [x,y]=screen(r.heroX,r.heroY);
-  const dy=Math.abs(y-screen(r.heroX,r.heroY+1)[1]);
-  const h=y-1.8*dy-9;
+  const top=screen(r.heroX,r.heroY,S.figures?2.12:1.69)[1];
+  const h=top-9;
   const ink=colors[r.bless];
   g.beginPath();g.ellipse(x,h,19,6,0,0,Math.PI*2);
   g.lineWidth=5;g.strokeStyle='#48371b99';g.stroke();g.strokeStyle=ink;g.lineWidth=3;g.stroke();

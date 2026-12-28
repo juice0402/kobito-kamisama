@@ -38,9 +38,9 @@ export function battleFx(canvas,S,views) {
     });
   }
   let current, idle, bolts=0, impacts=0, flashes=[], cores=0;
-  const screen=(x,y)=>{
+  const screen=(x,y,height=.06)=>{
     const [X,Z]=S.world.toWorld(x,y);
-    return views.C.project({x:X,y:.06,z:Z});
+    return views.C.project({x:X,y:height,z:Z});
   };
   const ring=(x,y,r,color,amount=1)=>{
     const [u,v]=screen(x,y),[p,q]=screen(x+r,y),[i,j]=screen(x,y+r);

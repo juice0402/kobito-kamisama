@@ -55,6 +55,17 @@ function way(s,road,m,wide){
       const [x,y,z]=p(.88*v,h+.005)
       if(wide&&i%2===0)s.cyl(x,y,z,.094,.018,'bf7636',null,0,6)
     }
+    // 線路の脇のタンポポと、たまに埋め込まれた真鍮の道標。
+    if(wide&&i>4&&i<a.length-3){
+      const sign=i%2?1:-1, [x,y,z]=p(sign*(1.24+.08*cos(i)),.008)
+      if(i%4===2)garden(s,{k:'flower',v:i},x,z)
+      if(i%3===1)garden(s,{k:'tuft',v:i*.22},x,z)
+      if(i%6===0){
+        const [l,h,b]=p(.69,.023)
+        s.cyl(l,h,b,.178,.015,'c07839',null,0,8)
+        s.cyl(l,h+.009,b,.113,.019,'ffde82',null,0,6)
+      }
+    }
     if(!wide||!(i%3)){
       const blend=r=>p(r,h+.0015).map((v,j)=>v*.975+q(r,h+.0015)[j]*.025)
       s.quad(p(-.82,h+.0015),blend(-.82),blend(.82),p(.82,h+.0015),'ce8a50')
@@ -126,6 +137,45 @@ export function resource(s,res){
   }
 }
 
+// 時計広場。花壇、塗装した杭、ミニ工具箱を通行できる低さでまとめる。
+function plaza(s){
+  for(const side of both){
+    for(const end of both){
+      for(let j=0;j<6;j++){
+        const a=side*(1.024+j*.082)
+        const x=3.36*sin(a),z=3.36*cos(a)*end
+        s.cyl(x,.154,z,.341,.238,j%2?'db8353':'f8b46e',null,.027,7)
+        s.ball(x,.297,z,.422,.311,.425,j%2?'52a758':'7bbe3c',null,6)
+        if(j%2){
+          const c=j===3?red:ivory
+          for(let i=0;i<5;i++)s.ball(x+.102*sin(i*TAU/5),.442,z+.101*cos(i*TAU/5),.163,.149,.177,c,null,5)
+          s.cyl(x,.501,z,.113,.062,lemon,null,0,6)
+        }
+      }
+      const x=2.511*side,z=2.321*end
+      s.cyl(x,.304,z,.185,.55,navy,null,.024,8)
+      s.cyl(x,.534,z,.253,.093,gold,null,0,8)
+      s.ball(x,.713,z,.334,.416,.329,'fff4b2')
+      s.cone(x,.825,z,.47,.072,.193,red,8)
+      s.ball(x,1.047,z,.111,.128,.11,gold,null,5)
+    }
+    for(let i=0;i<3;i++){
+      const a=side*(.191+i*.103)
+      s.cyl(3.621*sin(a),.067,3.612*cos(a),.256,.039,'daf49b',null,0,8)
+    }
+    const x=2.696*side
+    s.box(x,.324,-.231,1.03,.487,.733,'c2703b',.06)
+    s.box(x,.568,-.231,1.092,.114,.796,'ffcb78',.035)
+    for(const i of both){
+      s.box(x+i*.318,.362,-.231,.106,.555,.799,navy,.027)
+      s.cyl(x+i*.318,.382,.178,.076,.051,gold,front,0,7)
+    }
+    s.cyl(x,.655,-.21,.435,.082,'415466',null,.015,8)
+    s.ring(x,.712,-.21,.156,.065,lemon,null,9)
+    for(const i of [-1,0,1])garden(s,{k:'tuft',v:i/4},side*(1.671+i*.284),2.841)
+  }
+}
+
 export function buildField(scene,m,paint){
   const group=new T.Group(),chunks=new Map(),props=[],{W,H,cx,cy,tile,biome}=m
   const chunk=(x,z)=>{
@@ -156,6 +206,21 @@ export function buildField(scene,m,paint){
   for(let i=0;i<48;i++){
     const a=TAU*(i+.5)/48
     roads.box(sin(a)*3.95,.042,cos(a)*3.95,.32,.012,.058,'ecf6ac',0,[0,a,0])
+  }
+  plaza(roads)
+  // 地域ごとに異なる周縁。着地面は段差を作らず、アーチのように入口を開ける。
+  for(const n of m.nodes.slice(1,5)){
+    const angle=Math.atan2(n.x-cx,n.y-cy),b=['','lava','ice','jungle','ruins'].indexOf(n.biome)
+    const patch=chunk(n.x,n.y)
+    for(let i=-6;i<=6;i++){
+      const a=angle+i*.341,x=n.x-cx+sin(a)*4.184,z=n.y-cy+cos(a)*4.184
+      patch.box(x,.08,z,1.258,.167,.452,region[b],.062,[0,a,0])
+      if(i%3===0){
+        patch.cyl(x,.249,z,.461,.31,navy,null,.04,8)
+        patch.cyl(x,.437,z,.494,.126,gold,null,0,8)
+        patch.cone(x,.512,z,.512,0,.68,b===2?ivory:region[b],6)
+      }
+    }
   }
   for(const p of m.props){
     if(p.k==='home'||p.k==='core')continue

@@ -16,6 +16,12 @@ export function castle(s){
   s.cyl(0,3.11,-.25,2.55,.14,gold,null,.03,22)
   s.cone(0,3.16,-.25,2.65,.57,1.09,tile,22)
   s.cone(0,3.52,-.25,2.09,.32,.91,red,22)
+  // 屋根の塗り分けとリブ。遠くても針、歯車、旗の順で動きが読める。
+  for(let j=0;j<12;j++){
+    const a=j*TAU/12
+    s.cyl(1.163*sin(a),3.343,-.25+1.163*cos(a),.056,.493,'ff8461',[-.747,a,0],0,5)
+    s.ball(1.16*sin(a),2.854,-.25+1.16*cos(a),.193,.177,.192,lemon,null,6)
+  }
   s.cyl(0,4.46,-.25,.35,.16,gold)
   s.cyl(0,4.96,-.25,.075,1,brass)
   s.ball(0,5.46,-.25,.203,.211,.203,lemon)
@@ -42,13 +48,18 @@ export function castle(s){
     s.ball(a*.814,1.37,1.48,.275,.325,.28,lemon)
     for(let j=0;j<3;j++)s.box(a*(.32+j*.29),1.9,1.15,.22,.39,.3,ivory,.05)
   }
+  for(const a of both){
+    s.box(a*.908,1.086,1.325,.347,.863,.052,'cc2944',.012)
+    s.cyl(a*.908,.944,1.369,.195,.039,gold,front,0,6)
+    s.cyl(a*.908,.944,1.392,.086,.038,ink,front,0,6)
+  }
   s.box(0,.97,1.312,1.21,1.36,.29,oak,.14)
   s.cyl(0,1.365,1.313,1.202,.275,oak,front,.05,18)
   s.cyl(0,1.305,1.477,.941,.136,ink,front,.029,18)
   s.box(0,.858,1.488,.938,.97,.146,ink,.042)
   for(let i=0;i<3;i++)s.box(0,.371-i*.104,1.672+i*.25,1.32+i*.123,.165,.32,'d9954d',.047)
-  s.box(0,.589,1.712,.93,.053,.594,red,.021)
-  for(const a of both)s.box(.408*a,.62,1.712,.056,.022,.58,gold,0)
+  s.box(0,.473,1.697,.93,.051,.354,red,.021)
+  for(const a of both)s.box(.408*a,.501,1.697,.056,.022,.319,gold,0)
   // 表の時計と背面の蒸気筒。
   s.cyl(0,2.535,.954,1.226,.276,navy,front,.062,24)
   s.cyl(0,2.535,1.077,1.133,.142,gold,front,.028,24)
@@ -112,7 +123,7 @@ export function gunBase(s,type){
   }
 }
 export function turret(s,type){
-  const c=type<0?oak:type?paint[type-1]:red
+  const c=type<0?oak:type?paint[type-1]:aqua
   if(type===-1){
     s.box(0,0,.12,.293,.255,.96,'efb474',.055)
     s.box(0,.053,.374,.871,.138,.113,oak,.047)
