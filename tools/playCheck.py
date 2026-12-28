@@ -4,6 +4,7 @@
 いる物:  Python の playwright（chromium）"""
 import asyncio, functools, http.server, pathlib, sys, threading
 from playwright.async_api import async_playwright
+from figureCheck import check_figures
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -385,6 +386,7 @@ async def main():
         await pg.wait_for_function('__k.sim.s.farm.big && __k.simView.count().wild>0')
         await pg.evaluate('__k.newWorld(5)')
         await layouts(pg,ok)
+        await check_figures(pg,base,ok)
         await pg.close(); await b.close()
     srv.shutdown()
     for e in errs[:8]: bad.append('ページの エラー：' + e)

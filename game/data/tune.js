@@ -16,7 +16,7 @@ export const TUNE = {
   density: .085,     // 木や岩の多さ
   // こびと
   speed: 3,          // 歩く速さ（マス／秒）
-  kobitoEl: 50,      // こびとのカメラの高さの角度（度）
+  kobitoEl: 38,      // こびとのカメラの高さの角度（度）
   kobitoAcross: 10.5, // 小さい画面の短辺に映すマス数
   tilePx: 48,         // iPadでは1マスをこの大きさに抑えて広く見せる
   followK: 9,        // カメラがついていく速さ

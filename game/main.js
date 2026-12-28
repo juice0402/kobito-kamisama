@@ -1,6 +1,8 @@
 // はじまり：世界を 作る・2つの 視点（こびと／神さま）・ソロと ふたり・毎こまの 流れ
 // 場面を 呼ぶ URL：?scene=solo（こびと）・kami（神さまの 画面）・map（ソロの 全体図）・&seed=数字・&dev=1（調整パネル）・?room=コード（部屋に 入る）
 import { T, createStage } from '../engine/core.js';
+import { figureView } from './figure/stage.js';
+import { meter } from './figure/meter.js';
 import { createVoxBatch } from '../engine/voxbatch.js';
 import { mountStick, mountPlacement, feet } from './controls.js';
 import { createPace } from '../engine/pace.js';
@@ -28,8 +30,12 @@ const clicks=toyClicks();
 let deckReady=false,seq=0, lastPin=-9;
 const $ = id => document.getElementById(id);
 const stageEl = $('stage'), q = new URLSearchParams(location.search);
-const stage = createStage(stageEl, { sea: 0x2f7fc1 });
-const vb = createVoxBatch(stage.scene), pace = createPace(stage.renderer, { adapt: true });
+const figures=q.get('art')!=='classic';
+stageEl.parentElement.classList.toggle('figures',figures);
+const stage = createStage(stageEl, { sea: figures?0x54bbcc:0x2f7fc1 });
+let drawn=0;
+const readout=q.get('perf')==='1'?meter(stage.renderer):null;
+const vb = figures?null:createVoxBatch(stage.scene), pace = createPace(stage.renderer, { adapt: true });
 const views = createViews(stage, stageEl, TUNE);
 const randSeed = () => Math.floor(Math.random() * 99999) + 1;
 
@@ -37,9 +43,9 @@ const randSeed = () => Math.floor(Math.random() * 99999) + 1;
 const S = { seed: +q.get('seed') || randSeed(), map: null, world: null, role: 'kobito', view: 'kobito', solo: true, playing: false, time: 0, cores: 0, wood: 0, iron: 0, card: -1, pin: null };
 let gems = [], sent = { t: 0, x: 0, y: 0, m: 0 }, sim = null, st = { t: -9, sig: '' }, hudSig = '';
 const host = () => S.solo || S.role === 'kobito';   // 世界を 動かす 端末（ソロ・こびと役）。神さま役は 写し
-const kobito = createKobito(stage.scene, () => S.map, () => S.world);
+const kobito = createKobito(stage.scene, () => S.map, () => S.world, figures);
 const pin = makePin(stage.scene), kpos = new T.Vector3(), arrow = $('pinArrow');
-const simView = createSimView(stage.scene, () => S.world);
+const simView = figures?figureView(stage,S,kobito):createSimView(stage.scene, () => S.world);
 
 function newWorld(seed) {
   work.close(); deckReady=false;seq=0;lastPin=-9;S.page=0;S.from=null;S.ask=null;
@@ -47,8 +53,8 @@ function newWorld(seed) {
   S.map = makeMap(seed, { W: TUNE.mapW, H: TUNE.mapH, roadWidth: TUNE.roadWidth, roadBend: TUNE.roadBend, density: TUNE.density });
   if (S.world) S.world.dispose();
   for (const g of gems) stage.scene.remove(g);
-  S.world = buildWorld(stage.scene, S.map);
-  gems = S.map.props.filter(p => p.k === 'core').map(p => makeCoreGem(stage.scene, ...S.world.toWorld(p.x, p.y)));
+  S.world = figures?simView.build(S.map):buildWorld(stage.scene, S.map);
+  gems = figures?[]:S.map.props.filter(p => p.k === 'core').map(p => makeCoreGem(stage.scene, ...S.world.toWorld(p.x, p.y)));
   sim = createSim(S.map, TUNE, S.solo || !host() ? setup : {...setup,god:0,hand:DEFAULT_HAND}); simView.reset(sim); st = { t: -9, sig: '' }; hudSig = '';
   views.setMap(S.map); kobito.reset(); pin.visible = false; S.pin = null; setView(S.view);
   ui.seed(seed);
@@ -250,7 +256,7 @@ function frame(now) {
   drawFx(sim,dt); work.render();
   simView.draw(sim, dt, kobito.mates[0].model, S.view === 'kami'); hud();
   drawArrow();
-  vb.sync(); stage.renderer.render(stage.scene, stage.cam);
+  vb?.sync(); stage.renderer.render(stage.scene, stage.cam); drawn++; readout?.(now);
 }
 
 window.addEventListener('resize', () => setView(S.view));
@@ -264,6 +270,6 @@ mountTunePanel({
 newWorld(S.seed);
 if (sceneName === 'solo' || sceneName === 'map') { ui.start('solo'); if (sceneName === 'map') setView('kami'); }
 else if (sceneName === 'kami') ui.start('peek');
-if (isDev) window.__k = { get sim() { return sim; }, simView, S, kobito, views, stick, pin, pair, newWorld, setView, placePin, step: (n, dt = .05) => { for (let i = 0; i < n; i++) { const v = stick.vec(); kobito.step(dt, v.x, v.y, TUNE.speed); } views.follow(kobito.model.position, 1); } };
+if (isDev) window.__k = { renderer:stage.renderer, get drawn(){return drawn;}, get sim() { return sim; }, simView, S, kobito, views, stick, pin, pair, newWorld, setView, placePin, step: (n, dt = .05) => { for (let i = 0; i < n; i++) { const v = stick.vec(); kobito.step(dt, v.x, v.y, TUNE.speed); } views.follow(kobito.model.position, 1); } };
 requestAnimationFrame(frame);
 window.__boot = performance.now();

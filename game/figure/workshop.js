@@ -1,0 +1,186 @@
+// 時計仕掛けの城、宝箱型の出発口、設備とカプセル砲。
+import {front,side,both,ink,navy,oak,brass,gold,lemon,red,mint,aqua,ivory,gear,TAU} from './shape.js'
+const {sin,cos,PI}=Math
+const blue='3072a0', tile='c02d40', stone='ffdea4'
+export function castle(s){
+  // 回転盤に載る木のお城。外周の塔を低くして裏側に抜ける姿も見せる。
+  s.cyl(0,.158,0,4.75,.27,oak,null,.07,32)
+  s.cyl(0,.322,0,4.64,.14,'de9c51',null,.045,32)
+  s.cyl(0,.422,0,4.42,.15,stone,null,.032,32)
+  s.box(0,1.07,0,3.32,1.3,2.46,ivory,.17)
+  s.box(0,.64,0,3.57,.32,2.64,navy,.12)
+  s.box(0,1.64,0,3.47,.28,2.5,blue,.1)
+  s.cyl(0,2,-.25,2.32,2,ivory,null,.14,22)
+  s.cyl(0,2.37,-.25,2.39,.14,stone,null,.03,22)
+  s.cyl(0,2.98,-.25,2.46,.19,navy,null,.06,22)
+  s.cyl(0,3.11,-.25,2.55,.14,gold,null,.03,22)
+  s.cone(0,3.16,-.25,2.65,.57,1.09,tile,22)
+  s.cone(0,3.52,-.25,2.09,.32,.91,red,22)
+  s.cyl(0,4.46,-.25,.35,.16,gold)
+  s.cyl(0,4.96,-.25,.075,1,brass)
+  s.ball(0,5.46,-.25,.203,.211,.203,lemon)
+  for(const a of both){
+    const x=a*1.51
+    for(const b of both){
+      const z=b*.965,h=b<0?2.38:1.69
+      s.cyl(x,.4+h/2,z,1.03,h,ivory,null,.065,14)
+      s.cyl(x,.583,z,1.12,.33,navy,null,.04,14)
+      s.cyl(x,.816,z,1.062,.105,gold,null,.023,14)
+      s.cyl(x,h+.31,z,1.14,.245,blue,null,.032,14)
+      s.cyl(x,h+.439,z,1.19,.102,lemon,null,.025,14)
+      s.cone(x,h+.48,z,1.33,.115,.97,blue,14)
+      s.cone(x,h+.73,z,1.06,.106,.8,'4398c5',14)
+      s.ball(x,h+1.54,z,.217,.228,.217,gold)
+      for(let j=0;j<4;j++){
+        const u=j*PI/2
+        s.box(x+sin(u)*.498,h-.17,z+cos(u)*.498,.243,.48,.115,navy,.055,[0,u,0])
+        s.box(x+sin(u)*.554,h-.166,z+cos(u)*.554,.123,.32,.041,lemon,.02,[0,u,0])
+      }
+    }
+    // 門の縁取りとランプ。
+    s.box(a*.814,1.15,1.332,.27,.67,.23,brass,.05)
+    s.ball(a*.814,1.37,1.48,.275,.325,.28,lemon)
+    for(let j=0;j<3;j++)s.box(a*(.32+j*.29),1.9,1.15,.22,.39,.3,ivory,.05)
+  }
+  s.box(0,.97,1.312,1.21,1.36,.29,oak,.14)
+  s.cyl(0,1.365,1.313,1.202,.275,oak,front,.05,18)
+  s.cyl(0,1.305,1.477,.941,.136,ink,front,.029,18)
+  s.box(0,.858,1.488,.938,.97,.146,ink,.042)
+  for(let i=0;i<3;i++)s.box(0,.371-i*.104,1.672+i*.25,1.32+i*.123,.165,.32,'d9954d',.047)
+  s.box(0,.589,1.712,.93,.053,.594,red,.021)
+  for(const a of both)s.box(.408*a,.62,1.712,.056,.022,.58,gold,0)
+  // 表の時計と背面の蒸気筒。
+  s.cyl(0,2.535,.954,1.226,.276,navy,front,.062,24)
+  s.cyl(0,2.535,1.077,1.133,.142,gold,front,.028,24)
+  s.cyl(0,2.535,1.158,.927,.051,ivory,front,.016,24)
+  for(let i=0;i<12;i++){
+    const u=i*TAU/12
+    s.box(.395*sin(u),2.535+.395*cos(u),1.187,.041,i%3?.056:.105,.02,ink,0,[0,0,-u])
+  }
+  for(const a of both){
+    s.cyl(a*.639,2.183,-1.26,.372,1.714,tile)
+    s.cyl(a*.639,3,-1.26,.47,.32,navy)
+    s.cyl(a*.639,3.164,-1.26,.372,.027,ink)
+  }
+}
+export function hands(s){
+  s.box(0,.163,0,.053,.359,.044,ink,.02)
+  s.box(.096,.065,0,.261,.062,.043,ink,.02,[0,0,.62])
+  s.cyl(0,0,.027,.129,.067,red,front)
+}
+export function flag(s){
+  for(let i=0;i<6;i++){
+    const z=sin(i*.96)*.082
+    s.box(.09+.15*i,.024*sin(1.23*i),z,.177,.508-.026*i,.103,i?red:lemon,.017)
+  }
+  s.cyl(.388,0,.134,.257,.058,lemon,front,0,8)
+}
+export function chest(s,color,lid){
+  if(lid){
+    s.box(0,.168,.88,2.66,.44,1.87,color,.15)
+    s.box(0,.361,.88,2.57,.146,1.69,color,.07)
+    for(const a of both)s.box(a*.934,.219,.88,.201,.489,1.89,gold,.085)
+    gear(s,0,.213,1.854,.26)
+    s.cyl(0,.447,.88,1.04,.081,ink,null,.02,16)
+    s.ring(0,.481,.88,.441,.051,lemon,null,16)
+    s.cone(0,.476,.88,.46,0,.39,aqua,6)
+    return
+  }
+  s.box(0,.309,0,2.5,.487,1.757,navy,.12)
+  for(const a of both){
+    s.box(0,.735,.803*a,2.551,.833,.218,color,.054)
+    s.box(a*1.171,.735,0,.21,.831,1.683,color,.046)
+    s.box(a*.934,.746,0,.218,.873,1.88,gold,.081)
+    for(const b of both)s.cyl(a*.933,.706,.947*b,.102,.066,ivory,front,0,7)
+  }
+  s.box(0,.909,.939,.38,.398,.162,ink,.056)
+  s.cyl(0,.957,1.028,.147,.071,lemon,front,0,8)
+}
+const paint=['ffd45a','ee543a','68d8f2','8edefe','f97832','79be73','b490ee','3594c8']
+export function gunBase(s,type){
+  if(type===-1){
+    s.box(0,.172,0,.796,.292,.697,'cf854a',.063)
+    for(const x of both)s.box(x*.264,.403,0,.175,.49,.632,red,.054)
+    return
+  }
+  s.cyl(0,.127,0,1.019,.226,ink,null,.063,14)
+  s.cyl(0,.245,0,.975,.182,type?gold:red,null,.041,14)
+  s.cone(0,.296,0,.86,.614,.282,type?navy:ivory,12)
+  for(let i=0;i<6;i++){
+    const u=TAU*i/6
+    s.box(.44*sin(u),.322,.44*cos(u),.095,.145,.126,lemon,0,[0,u,.24])
+  }
+}
+export function turret(s,type){
+  const c=type<0?oak:type?paint[type-1]:red
+  if(type===-1){
+    s.box(0,0,.12,.293,.255,.96,'efb474',.055)
+    s.box(0,.053,.374,.871,.138,.113,oak,.047)
+    for(const i of both)s.box(i*.17,.084,.12,.052,.072,.629,lemon,0,[0,i*.6,0])
+    return
+  }
+  s.ball(0,0,-.085,.829,.765,.863,c,null,10)
+  s.cyl(0,0,0,.51,.842,navy,side,.043,12)
+  for(const i of both){
+    s.cyl(.43*i,0,0,.312,.09,lemon,side,.026,8)
+    s.cyl(.484*i,0,0,.152,.04,ink,side,0,6)
+  }
+  const n=type===1?2:1
+  for(let i=0;i<n;i++){
+    const x=n===1?0:(i-.5)*.27,d=n===2?.221:type===8?.253:.415,z=type===8?.87:.665
+    s.cyl(x,.025,.375,d,.65,navy,front,.033,9)
+    s.cyl(x,.025,z,d*1.2,.244,c,front,.026,10)
+    s.cyl(x,.025,z+.119,d*.813,.048,ink,front,0,10)
+  }
+  if(type===3||type===4)s.ball(0,.286,0,.36,.399,.36,aqua)
+  if(type===6||type===7)for(const i of both)s.box(i*.35,0,.34,.73,.136,.137,oak,.031,[0,i*.49,0])
+  if(type===8)s.cyl(0,.368,-.03,.213,.55,ink,front)
+}
+export function trap(s,i){
+  s.cyl(0,.125,0,.89,.167,ink,null,.04,12)
+  s.cyl(0,.226,0,.76,.125,[gold,red,aqua,mint][i])
+  if(i===2)s.cone(0,.281,0,.464,0,.546,'dfffff',6)
+  else if(i===1)s.ball(0,.342,0,.553,.532,.55,red)
+  else for(let j=0;j<8;j++)s.cone(.343*sin(j*PI/4),.24,.343*cos(j*PI/4),.17,0,.244,ivory,5)
+}
+const paints={4:lemon,5:'f38f39',7:blue,8:red,9:aqua,10:'c17ed6',11:lemon,12:oak,14:mint,15:'f9ac48',
+  16:'50ce8c',17:'ae79ee',21:red,22:blue,23:'ec858c',26:mint}
+export function facility(s,id){
+  const color=paints[id]||blue
+  s.cyl(0,.18,0,1.253,.281,navy,null,.075,14)
+  s.cyl(0,.349,0,1.074,.166,color)
+  if([11,12,17,23,26].includes(id)){
+    s.box(0,.716,0,.985,.817,.94,ivory,.109)
+    s.box(0,1.103,0,1.115,.235,1.036,color,.081)
+    for(const i of both){
+      s.cyl(i*.262,1.265,-.241,.241,.559,navy)
+      s.cyl(i*.262,1.537,-.241,.273,.129,color)
+      s.box(i*.21,.784,.459,.321,.344,.092,id===26?red:blue,.037)
+    }
+    if(id===11)s.ring(0,1.493,.19,.29,.069,lemon,front)
+  }else if(id===5){
+    for(const i of both)s.box(i*.426,.92,0,.153,1.24,.33,navy,.054)
+    s.box(0,1.499,0,1.112,.37,.571,color,.074)
+    s.cone(0,.406,0,.058,.435,.814,'90b8ca')
+  }else{
+    s.cone(0,.362,0,.82,.472,.79,ivory,10)
+    s.cyl(0,1.106,0,.826,.196,navy)
+    if(id===7){
+      s.cyl(0,1.468,0,1.037,.515,color,front,.069,16)
+      s.cyl(0,1.468,.278,.899,.099,lemon,front,.027,16)
+      s.cyl(0,1.468,.351,.772,.061,ivory,front,.022,16)
+    }else if(id===8||id===10||id===21){
+      for(const i of both)s.box(i*.317,1.493,0,.279,.83,.351,color,.057,[0,0,i*.21])
+      s.cyl(0,1.198,0,.9,.238,gold)
+      if(id!==21)s.ball(0,1.505,.173,.418,.404,.412,color)
+    }else if(id===16){
+      s.cyl(0,1.523,0,.713,.836,mint)
+      s.cyl(0,1.974,0,.377,.145,ink)
+    }else{
+      s.ball(0,1.421,0,.649,.661,.655,color)
+      s.ring(0,1.457,0,.479,.057,lemon,front)
+      if(id===9||id===15)s.ring(0,1.501,0,.658,.045,color,front,16)
+      if(id===22)s.box(0,1.871,0,1.388,.122,.149,navy,.036)
+    }
+  }
+}

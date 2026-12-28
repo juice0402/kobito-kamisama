@@ -1,12 +1,19 @@
 // こびとの 動き（360度に 歩く・海と 物に 当たる）と、あとを ついてくる 仲間
 // 位置は「マスの 数字」（x・y）で 持つ＝あとで 通信で 送るのも この 数字
+import { T } from '../engine/core.js';
 import { walkable } from './mapgen.js';
 import { makePenguin, makePet } from './models.js';
 
 const R = .3;   // こびとの 体の 半径（マス）
 
-export function createKobito(scene, getMap, getView) {
-  const K = { x: 0, y: 0, face: 0, moving: 0, walking: false, t: 0, model: makePenguin(scene), mates: [] };
+export function createKobito(scene, getMap, getView, figures=false) {
+  // フィギュア表示は座標だけ参照して型別にまとめて描く。
+  const anchor=()=>{
+    const g=new T.Group();
+    g.userData.pose=g.userData.hero=()=>{};
+    return g;
+  };
+  const K = { x: 0, y: 0, face: 0, moving: 0, walking: false, t: 0, model: figures?anchor():makePenguin(scene), mates: [] };
   K.model.scale.setScalar(1.35);
   const pets=new Map();
   let roster='';
@@ -18,7 +25,7 @@ export function createKobito(scene, getMap, getView) {
     const order=[ids.includes(0)?0:fight[1],fight[0]];
     if(ids.length===3)order.push(ids.includes(0)?fight[1]:fight[2]);
     K.mates=order.map((id,i)=>{
-      if(!pets.has(id))pets.set(id,makePet(scene,id));
+      if(!pets.has(id))pets.set(id,figures?anchor():makePet(scene,id));
       const model=pets.get(id);model.scale.setScalar(1.3);model.visible=true;
       return {model,id,gap:1.24,x:K.x+[ -.58,.58,0 ][i],y:K.y+(i===2?2.05:.99),face:0};
     });
