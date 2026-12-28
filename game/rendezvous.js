@@ -1,11 +1,13 @@
+import {drillTitles} from './coop.js';
 // 部屋の席・合鍵・開始の権限は既存のまま。合意は今回の run の中だけに閉じる。
 const $=id=>document.getElementById(id);
 const bit=v=>v===0||v===1;
 export function rendezvous({pair,S,ui,work,room,launch,sync}){
   let run=0,seed,base,swap=0,mine=0,other=0,want=0,mate=0,restarting=false;
   const role=()=>swap?(base==='kami'?'kobito':'kami'):base;
-  const tell=()=>pair.sendWorld({k:'ready',seed,run,swap,yes:mine,active:+S.playing});
+  const tell=()=>pair.sendWorld({k:'ready',seed,run,drill:S.drill||0,swap,yes:mine,active:+S.playing});
   function show(){
+    document.querySelector('#meeting .hill span').textContent=S.drill?'90秒・'+drillTitles[S.drill]:'防衛ごっこ';
     const pilot=role()==='kobito';
     $('leftName').textContent=pilot?'あなた':'相棒';
     $('rightName').textContent=pilot?'相棒':'あなた';
@@ -26,12 +28,13 @@ export function rendezvous({pair,S,ui,work,room,launch,sync}){
     run=no;seed=id;base=seat;mine=other=mate=want=0;restarting=false;
     S.solo=false;S.playing=false;S.waiting=true;ui.play();
     if(replay)return start();
+    S.drill=pair.isHost()?+$('roomDrill').value:0;
     $('meeting').hidden=false;
     show();tell();
   }
   function leave(){
     run=mine=other=want=mate=swap=0;
-    S.waiting=false;$('meeting').hidden=true;
+    S.waiting=false;$('meeting').hidden=true;$('roomDrill').value='0';
   }
   function votes(){
     $('endSwap').ariaPressed=String(want===2);

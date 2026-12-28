@@ -1,4 +1,5 @@
 import './toyCheck.mjs';
+import './coopCheck.mjs';
 // しくみの 点検（node だけ）：掘る → ビーバーが 運ぶ → 砲台 → 敵の 波 → 勝ち負け・写しが そろう
 // 使い方：node tools/simCheck.mjs  →「しくみの 点検 OK」
 import { makeMap } from '../game/mapgen.js';
@@ -69,8 +70,8 @@ for (const seed of [7, 123, 4242, 11]) {
   ok(copy.load(mid) && copy.s.wave === sample.s.wave && !copy.s.enemies.length && copy.s.run.alert>0, tag+'兵の位置は伏せて交戦状態を復元');
   ok(!copy.load({...mid,e:[100,0]}) && !copy.load({...mid,e:null}),tag+'中隊の不正な列');
   const fast = createSim(map, TUNE), slow = createSim(map, TUNE);
-  run(slow, TUNE.firstWave + 20, () => k);
-  run(fast, TUNE.firstWave + 20, () => k, () => {
+  run(slow, TUNE.firstWave + 20 + TUNE.restBonus, () => k);
+  run(fast, TUNE.firstWave + 20 + TUNE.restBonus, () => k, () => {
     for (const e of fast.s.enemies) e.hp = 0;
   });
   ok(fast.s.wave >= 2 && slow.s.wave === 1, tag+'早期撃破で次の波が早まらない');
@@ -158,7 +159,7 @@ checkCaptains(ok);
   m.v[2]=[1,1,2,3];
   ok(!copy.load(m) && copy.s.trip.route[0]===3,'壊れた順序は反映しない');
   for(const mode of ['dodge','shield','hit','repeat','bolt','lava','jungle','ruins']) {
-    const sim=createSim(map,T),s=sim.s,a=s.trip, id=sim.regions.indexOf(['lava','jungle','ruins'].includes(mode)?mode:'ice');
+    const copy=createSim(map,T),sim=createSim(map,T),s=sim.s,a=s.trip, id=sim.regions.indexOf(['lava','jungle','ruins'].includes(mode)?mode:'ice');
     const r=sim.enemyRoad+id, [x,y]=sim.at(r,21), local={...ctx,kx:x,ky:y};
     const giant={id:1,r,p:21,x,y,hp:30,max:30,kind:2,freeze:0};
     s.enemies.push(giant);sim.step(.05,local);

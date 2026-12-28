@@ -170,6 +170,56 @@ async def main():
             await B.click('#leaveNo'); ok(not await B.is_visible('#leaveAsk') and await B.evaluate('!__k.S.solo'), '「やめる」で 部屋に のこる')
             await B.click('#homeBtn'); await B.click('#leaveYes'); await B.wait_for_function('window.__k.S.solo && document.querySelector("#app").classList.contains("title")')
             await A.wait_for_function('!document.querySelector("#mateBadge").hidden'); ok('待って' in await A.text_content('#mateBadge'), '相手が 出た あとの 札')
+            await A.close(); await B.close()
+            # 90秒の固定盤面。役割交代しても演出の番号は引き継がない。
+            A = await page(b, BASE + '/?dev=1')
+            await A.click('#playMenu'); await A.click('#btnPair'); await A.click('#pMake')
+            await A.wait_for_function('pCodeN.textContent.length===5')
+            await A.select_option('#roomDrill','3')
+            B = await page(b, BASE + '/?dev=1&room=' + await A.text_content('#pCodeN'))
+            await A.click('#pGo')
+            await B.wait_for_function('document.querySelector("#meeting span").textContent.includes("90秒")')
+            await B.click('#ready'); await A.click('#ready')
+            for pg in (A,B):
+                await pg.wait_for_function('__k.S.playing && __k.S.drill===3 && __k.sim.s.enemies[0]?.kind===5')
+                ok(await pg.evaluate('__k.S.seed===30 && __k.S.practice'),'練習の地図と報酬')
+            await A.evaluate("""() => {
+              const {sim}=__k, b=sim.s.enemies[0];
+              b.freeze=15;b.hp=7;
+              for(const m of __k.kobito.mates)m.id=0;
+            }""")
+            await A.click('#ask'); await A.click('[data-ask="7"]')
+            await A.wait_for_function('__k.S.labels?.length')
+            await A.mouse.click(*await A.evaluate('[__k.S.labels[0].x,__k.S.labels[0].y]'))
+            await B.wait_for_function('__k.sim.s.run.request?.id===7')
+            await B.click('#cards .card:first-child')
+            await B.wait_for_function('__k.S.labels?.length')
+            pt=await B.evaluate('[__k.S.labels[0].x,__k.S.labels[0].y]')
+            await B.mouse.click(*pt)
+            ok(await B.evaluate('__k.sim.s.turrets.length===1 && !__k.sim.s.enemies[0].cap.broken'),'選択中の誤建設防止')
+            await B.click('#cards .card:first-child')
+            await B.mouse.click(*pt)
+            await A.wait_for_function('__k.sim.s.enemies[0]?.cap.who===2')
+            await A.evaluate("""() => {
+              const {sim}=__k, b=sim.s.enemies[0];
+              sim.step(.05,{kx:b.x,ky:b.y,moving:true,bx:b.x,by:b.y});
+            }""")
+            await B.wait_for_function('__k.sim.s.relay.serial===1')
+            await A.evaluate("""() => {
+              const {sim}=__k;
+              for(let i=0;i<1800&&!sim.s.phase;i++){
+                sim.step(.05,{kx:0,ky:0,moving:false,bx:0,by:0});
+                sim.s.ev.length=0;
+              }
+            }""")
+            for pg in (A,B):
+                await pg.wait_for_function('!endBox.hidden && endP.textContent.includes("被害")')
+                ok(await pg.text_content('#earned')=='練習終了','練習報酬なし')
+            await A.click('#endSwap');await B.click('#endSwap')
+            for pg in (A,B):
+                await pg.wait_for_function('__k.S.playing && __k.S.drill===3 && !__k.sim.s.phase && __k.sim.s.relay.serial===0')
+            ok(await B.is_visible('#stick') and await A.is_visible('#cards'),'試遊の役割交代')
+            print('COOP PAIR OK')
             await A.close(); await B.close(); await b.close()
         stop(); srv.wait(timeout=15); time.sleep(1)
         # サーバーが ない とき：ひとことが 出て、ソロで 遊べる

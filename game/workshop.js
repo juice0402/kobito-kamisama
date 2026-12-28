@@ -66,6 +66,11 @@ function loadout(tab,pick,pool) {
 }
 function routePanel(sim,prep,kami){
   const {s,regions,trip}=sim,a=s.trip;
+  if(sim.coop.drill&&!prep)return title('90秒の防衛ごっこ')+
+    note(kami?'札を外して隊長の印をタップ。相棒からの合図も手がかり。':'ひもを先に切るか、兵が追いつくまで待つか。動いてクマに触れよう。')+
+    note('ひも・電池・太鼓が壊れても、残った本体はトイベースを目指すよ。')+
+    note('矢印は相棒の番。輪が消える前に P は接触、O はタップ。')+
+    note('道のそばの赤い電池は連射強化。寄り道するかは自由！');
   const order=prep?setup.order||regions:a.route.map(i=>regions[i]);
   const start=prep?0:trip.open();
   const route=title(t('routeOrder')+(prep?'':'　'+s.cores+'/'+regions.length))+'<div class="route">'+order.map((region,i)=>{
@@ -107,7 +112,7 @@ function kit(sim) {
 // 戦場の吹き出しからは定型の合図だけ。送るのは従来通り番号と位置。
 function signals(){
   const art=['flag','fire','base','alert','shield','drill','heart','bolt'];
-  return row(SIGNAL.map((n,i)=>btn('data-ask="'+i+'"',n,'',art[i])));
+  return row([4,7,0,1,2,3,5,6].map(i=>btn('data-ask="'+i+'"',SIGNAL[i],'',art[i])));
 }
 function blessings(sim) {
   const {run:r}=sim.s;

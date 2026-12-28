@@ -26,7 +26,8 @@ export function mountRoles(S,getSim,ui,reset) {
     if(request.textContent!==label)request.textContent=label;
     const bottom=S.view==='kami'?innerHeight-$('rail').offsetHeight-$('cards').offsetHeight-28:innerHeight*.6;
     request.style.left=Math.max(48,Math.min(innerWidth-48,u))+'px';
-    request.style.top=Math.max(128,Math.min(bottom,v-38))+'px';
+    const blocked=S.labels?.some(l=>Math.abs(l.x-u)<l.w/2+49&&Math.abs(l.y-v+38)<30);
+    request.style.top=Math.max(128,Math.min(bottom,blocked?v+28:v-38))+'px';
     request.classList.toggle('done',m.done);
   }
   function update(sim,blocked,vein,trapBlocked) {

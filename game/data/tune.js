@@ -80,7 +80,7 @@ export const TUNE = {
   waveBase: 4, waveAdd: 1,       // 基本人数・地域ごとの増員
   spawnGap: 1.55, gapDrop: .23,  // 隊内の間隔・地域ごとの短縮（秒）
   waveGap: 47, waveDrop: 6,      // 次の隊までの上限・地域ごとの短縮（秒）
-  regroup: 10, regroupDrop: 2,   // 早く倒したときの次の隊までの秒数
+  restBonus: 4, regroup: 10, regroupDrop: 2,   // 早く倒したときの次の隊までの秒数
   areaBreak: 16,                 // 巨人の隊を倒して次の地域に移る猶予
   reserveGap: 5,                 // 増援の後続が来るまで（秒）
   armorSpeed: .78, armorHp: 2,   // 重装兵の移動・体力倍率

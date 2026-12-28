@@ -1,3 +1,4 @@
+import {TUNE} from './data/tune.js';
 import {showroom} from './figure/showcase.js';
 import {entries,observe} from './data/collection.js';
 import {profile,offers} from './profile.js';
@@ -61,6 +62,10 @@ export function mountRoom({renderer,S,setup,work,ui}){
     result=S.round;
     const n=S.practice?0:profile.reward(S.round,s);
     stats='攻略 '+s.cores+'/4　'+pad(s.t/60)+'分'+pad(s.t%60)+'秒　コイン '+(s.run.coins+s.run.spent);
+    if(S.drill){
+      $('endH').textContent=s.phase===2?'防衛成功！':'もう一度挑戦！';
+      stats='トイベースの被害　'+(TUNE.homeHp-s.hp);
+    }
     $('endP').textContent=stats;
     $('earned').textContent=S.practice?'練習終了':'メダル ＋'+n;
     $('endRetry').hidden=false;$('endSwap').hidden=S.solo;

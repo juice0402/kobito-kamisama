@@ -72,11 +72,14 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     let p;
     if (inField(x,y) && field.contains(hit)) {
       // 全体図で重なった隊長も、札を外して個別の印から指定できる。
-      if(drag.card<0) {
-        const mark=S.labels?.find(m=>Math.abs(m.x-x)<=13 && Math.abs(m.y-y)<=12);
-        const captain=mark && sim.s.enemies.find(o=>o.id===mark.id && o.cap);
-        if(captain) return [captain.x,captain.y,captain.id];
+      const mark=S.labels?.find(m=>Math.abs(m.x-x)<=Math.max(m.w*.5,14) && Math.abs(m.y-y)<=13);
+      const captain=mark && sim.s.enemies.find(o=>o.id===mark.id && o.cap);
+      if(captain&&drag.card<0)return [captain.x,captain.y,captain.id];
+      if(mark||drag.blocked&&Math.hypot(drag.x-x,drag.y-y)<12){
+        drag.blocked=true;hint.hidden=false;aim.hidden=true;
+        hint.textContent='札を外してタップ';return;
       }
+      drag.blocked=false;
       const g = views.ground(x, y);
       if (g) p = S.world.toTile(g.x, g.z).map(v => Math.round(v*10)/10);
     }
@@ -95,7 +98,11 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     if(S.playing && S.view==='kobito' && S.ask!=null && e.button===0) {
       if(!inField(e.clientX,e.clientY))return;
       const p=views.ground(e.clientX,e.clientY);
-      if(p && getSim().economy.ask(S.ask,...S.world.toTile(p.x,p.z)))S.ask=null;
+      const mark=S.labels?.find(m=>Math.abs(m.x-e.clientX)<=m.w*.5&&Math.abs(m.y-e.clientY)<=14);
+      const sim=getSim(),pos=p&&S.world.toTile(p.x,p.z);
+      const foe=mark?sim.s.enemies.find(o=>o.id===mark.id&&o.cap):
+        pos && [4,7].includes(S.ask) && sim.captains.near(...pos);
+      if(pos && sim.economy.ask(S.ask,...(foe?[foe.x,foe.y]:pos)))S.ask=null;
       else toast(t('pinSea'));
       return;
     }
@@ -113,7 +120,7 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     if (card >= 0 || Math.hypot(x-e.clientX,y-e.clientY) <= 10) {
       const p = preview(e);
       if (p) commit(p[0],p[1],card,p[2]);
-      else if (card >= 0) toast(t('cancel'));
+      else if (card >= 0) toast(drag.blocked?'札を外してタップ':t('cancel'));
     }
     cancel();
   };

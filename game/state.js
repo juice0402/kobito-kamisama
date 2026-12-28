@@ -1,4 +1,4 @@
-// k10。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
+// k11。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {validPair,validHand,HERO,GOD,GRACE,GEAR,PERK,SIGNAL,equipment} from './data/builds.js';
 import {num} from './economy.js';
@@ -14,12 +14,15 @@ const flags=t=>((t.type||0)+1)+16*(+!!t.up+2*(+!!t.flash+2*ten(t.broken||0)))+81
 
 export function state(sim,map,T){
   const {s,waves,resNodes,captains:C}=sim,a=s.trip,r=s.run;
+  let synced=false, lastTime=-1;
+  sim.resume=()=>{synced=false;};
   sim.snap=()=>{
     // 兵と分裂した子の位置・数・個別効果は出さない。隊長の添字も送信用の列で引き直す。
     const visible=s.enemies.filter(e=>e.kind===2||e.cap);
-    const w=a.warning,p=r.request,b=s.bv;
+    const w=a.warning,p=r.request,b=s.bv,z=s.relay;
     return {
       k:'st',seed:map.seed,f:sim.farm.snap(),a:[ten(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
+      z:[z.clear,z.first,ten(z.born),z.serial,z.target,pos(z),ten(z.time),z.track,ten(z.rest)],
       v:[[a.hero,ten(a.grace),ten(a.ice),ten(a.cooldown),a.serial],
         [...a.hand],[...a.route],[...a.ranks],a.rigs.flatMap(f=>[f.node,f.level,ten(f.left)]),
         w?[pos(w),ten(w.r),ten(w.left),ten(w.duration)]:[],event(a.bolt),event(a.impact)],
@@ -39,6 +42,8 @@ export function state(sim,map,T){
        !list(m.b,6)||!list(m.p,resNodes.length)||!Array.isArray(m.v)||m.v.length!==8||
        !Array.isArray(m.u)||m.u.length!==16||![...m.v,...m.u].every(v=>list(v)))return;
     const {a:A,e:en,tw:tw,tr,b}=m;
+    if(!list(m.z,9)||m.z.some(v=>v<0)||m.z[0]>A[3]||m.z[2]>A[0]||!point(m.z[5])||
+        m.z[6]>A[0]||m.z[7]>map.roads.length||A[0]<lastTime||m.z[3]<s.relay.serial)return;
     const [stats,hand,route,ranks,rigs,hit,bolt,impact]=m.v;
     const [values,time,pets,guns,traps,perks,choice,pouch,cd,stock,belts,stations,ask,bag,blocks,where]=m.u;
     if(!num(A[1],3)||!num(A[3],waves.length+1)||!num(A[9],5)||!num(b[0],4)||!num(b[4],4)||
@@ -63,7 +68,13 @@ export function state(sim,map,T){
        !tw.every((n,i)=>i%2?n>=0&&n%16<=9:point(n))||!C.valid(m.c,en,tw.length/2))return;
     for(let i=0;i<en.length;i+=7)if(!map.roads[en[i+1]]||en[i+5]<2||en[i+5]===3||en[i+4]<=0)return;
     // すべての検証を終えてから書き込む。再送時にも購入・納品や報酬を再実行しない。
-    const was=s.phase;
+    const was=s.phase,z=s.relay;
+    const [clear,first,born,serial,target,whereHit,when,track,rest]=m.z;
+    const recent=synced && A[0]-lastTime<=8;
+    const link=recent && serial>z.serial && A[0]-when<=6;
+    Object.assign(z,{clear,first,born:born/10,serial,target,...xy(whereHit),time:when/10,track,rest:rest/10});
+    if(link)s.ev.push({k:'link',x:z.x,y:z.y});
+    synced=true;lastTime=A[0];
     s.t=A[0]/10;s.phase=A[1];s.hp=A[2];s.wave=A[3];s.left=A[4]/10;s.res=A.slice(5,9);s.cores=A[9];s.deposits=A.slice(10);
     sim.farm.load(m.f);
     a.hero=stats[0];[a.grace,a.ice,a.cooldown]=stats.slice(1,4).map(n=>n/10);
@@ -93,6 +104,8 @@ export function state(sim,map,T){
     });
     if(oldCount<s.turrets.length)s.ev.push({k:'build',...s.turrets.at(-1)});
     C.load(m.c);s.piles=[...m.p];
+    if(recent)for(const e of s.enemies)if(e.cap?.who && e.cap.weak>T.comboTime-.55 &&
+       !old.get(e.id)?.cap?.who)s.ev.push({k:'open',x:e.x,y:e.y});
     const o=s.bv, far=Math.hypot(b[1]/10-o.x,b[2]/10-o.y)>5||!o.st;
     [o.st,o.tx,o.ty,o.carry,o.res,o.f]=[b[0],b[1]/10,b[2]/10,b[3],b[4],b[5]/100];
     if(far){o.x=o.tx;o.y=o.ty;}

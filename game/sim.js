@@ -1,6 +1,7 @@
 // 世界の しくみ（計算だけ・three なし）：掘る・ビーバーが 運ぶ・砲台・敵の 波・ホームの 体力
 // 動かすのは こびと役の 端末（sim.step）。神さま役は 写し（sim.load で 受けて sim.mirror で なめらかに）
 // 位置は「マスの 数字」。相手に 送るのは 数字だけ（sim.snap）
+import { cooperation } from './coop.js';
 import { rnd32 } from './mapgen.js';
 
 import { deal,toyOf } from './data/captains.js';
@@ -91,6 +92,7 @@ export function createSim(map, T, setup={}) {
     const pts = map.roads[r].pts, i = Math.max(0, Math.min(pts.length - 2, Math.floor(p))), f = Math.max(0, Math.min(1, p - i));
     return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
   };
+  const co=cooperation(sim,map,T,setup,stops);
   const epos = e => { [e.x, e.y] = sim.at(e.r, e.p); };
 
   // ── 掘る ──
@@ -159,7 +161,7 @@ export function createSim(map, T, setup={}) {
         const w = waves[s.wave++];
         s.queue = w.units.length;
         s.gap = 0;
-        s.left = w.boss ? -1 : Math.max(1, T.waveGap - T.waveDrop * w.area);
+        co.begin(w);
         s.ev.push({ k: 'wave', n: s.wave });
       }
     }
@@ -170,10 +172,12 @@ export function createSim(map, T, setup={}) {
     s.queue--;
     const reinforcements = w.units.length - s.queue === w.split;
     s.gap = s.queue ? (reinforcements ? T.reserveGap : w.gap) : 0;
+    if(s.queue===w.units.length-1 && (w.chase||w.firstGap))s.gap=w.chase||w.firstGap;
     const base = T.enemyHp + T.enemyHpAdd * (s.wave - 1) + w.area;
     const hp = toyOf[kind] ? T.leaders[toyOf[kind].stats][0]+w.area : kind === BOSS ? T.bossHp + w.area * T.bossGrowth : kind === ARMOR ? base * T.armorHp : base;
     const e = { id: s.id++, r, kind, freeze: 0, p: map.roads[r].pts.length - 1, hp, max: hp, x: 0, y: 0 };
-    C.attach(e); formation.assign(e,w.units.length-s.queue-1,w.area); epos(e); s.enemies.push(e);
+    if(co.drill && s.wave===1)e.p=Math.min(e.p,co.start);
+    C.attach(e);co.intro(e); formation.assign(e,w.units.length-s.queue-1,w.area); epos(e); s.enemies.push(e);
   }
 
   // ── 毎こま（こびと役の 端末） ──
@@ -182,7 +186,7 @@ export function createSim(map, T, setup={}) {
     if (s.phase) return;
     s.t += dt; s.mineCd -= dt;
     E.tick(dt,ctx); sim.industry.tick(dt);
-    advanceWave(dt); C.tick(dt,ctx); sim.farm.tick(dt);
+    advanceWave(dt); C.tick(dt,ctx); co.delayDen?.(); sim.farm.tick(dt);
     // 敵：道を ホームへ
     for (const e of s.enemies) {
       if (e.hp <= 0) continue;
@@ -205,11 +209,13 @@ export function createSim(map, T, setup={}) {
     E.danger();
     beaver(dt, ctx);
     if (s.hp <= 0) { s.phase = 1; s.ev.push({ k: 'lose' }); }
-    else if (s.wave && !s.queue && !s.enemies.length) {
+    else if(co.drill && s.t>=co.duration-1e-8) {
+      s.t=co.duration;s.phase=2;s.ev.push({k:'win'});
+    } else if (s.wave && !s.queue && !s.enemies.length) {
       const w = waves[s.wave - 1];
-      if (s.wave === waves.length) { s.phase = 2; s.ev.push({ k: 'win' }); }
+      if (!co.drill && s.wave === waves.length) { s.phase = 2; s.ev.push({ k: 'win' }); }
       else if (s.left < 0) s.left = T.areaBreak;
-      else if (!w.boss) s.left = Math.min(s.left, Math.max(0, T.regroup - w.area * T.regroupDrop));
+      else co.clear(w);
     }
   };
 
@@ -221,7 +227,14 @@ export function createSim(map, T, setup={}) {
     if(tell)tell.left=Math.max(0,tell.left-dt);
     if (a.warning) a.warning.left=Math.max(0,a.warning.left-dt);
     s.t += dt; if (s.left > 0) s.left = Math.max(0, s.left - dt);
-    for (const e of s.enemies) { e.p += (e.tp - e.p) * Math.min(1, dt * 6); if (e.freeze <= 0) e.tp -= speed(e)*dt; epos(e); }
+    for (const e of s.enemies) {
+      if(e.cap){
+        const c=e.cap;
+        c.weak=Math.max(0,c.weak-dt);c.tap=Math.max(0,c.tap-dt);
+        if(!c.broken&&!c.weak&&!e.freeze)c.time=Math.max(0,c.time-dt);
+        c.active=Math.max(0,c.active-dt);
+      }
+      e.p += (e.tp - e.p) * Math.min(1, dt * 6); if (e.freeze <= 0) e.tp -= speed(e)*dt; epos(e); }
     for(const t of s.turrets)t.flash=Math.max(0,t.flash-dt);
     for(const key of ['lock','miracle','wind','move','shield'])r[key]=Math.max(0,r[key]-dt);
     if(r.request && (r.request.left-=dt)<=0)r.request=null;

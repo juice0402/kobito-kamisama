@@ -7,6 +7,21 @@ import { toys } from '../game/data/captains.js';
 export function checkCaptains(ok) {
   const map=makeMap(5), make=()=>createSim(map,T,{hero:1,pets:[0,7]});
   const away={kx:0,ky:0,bx:0,by:0,tx:0,ty:0};
+  // 破損と一時露出を区別する。別の原因で停止中の設備には触れない。
+  for(const id of [4,5,6,7]){
+    const sim=make(),C=sim.captains,b=put(sim,id),guard=put(sim,0,20);
+    sim.arsenal.add({x:b.x,y:b.y},1);
+    sim.arsenal.add({x:0,y:0},1);
+    const [t,o]=sim.s.turrets;Object.assign(o,{jam:1,source:-1});
+    b.cap.time=0;C.tick(.05,away);
+    if(id===6)ok(t.jam>0,'磁力で一時停止');
+    if(id===7)ok(guard.haste,'太鼓の加速');
+    C.tap(b.x,b.y,b.id); C.finish();
+    ok(b.cap.broken===(id!==4)&&b.hp>0,'部分停止と生存 '+id);
+    ok(!guard.haste&&!t.jam&&o.jam>0,'効果別に停止 '+id);
+    const copy=make();
+    ok(copy.load(sim.snap())&&copy.s.enemies[0].cap.broken===b.cap.broken,'破損を共有 '+id);
+  }
   function put(sim,kind,p=21) {
     const s=sim.s,r=sim.enemyRoad,[x,y]=sim.at(r,p);
     const t=toys.find(t=>t.kind===kind);

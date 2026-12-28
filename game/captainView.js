@@ -1,5 +1,7 @@
 // 外装は各模型の上に取り付ける。発動と損壊の状態だけを判定側から読む。
 import { T,bx } from '../engine/core.js';
+import {pass,sign} from './coopView.js';
+import {TUNE} from './data/tune.js';
 import { toyOf } from './data/captains.js';
 
 const gold=0xffb92c,cream=0xffefd5,red=0xf44244,navy=0x243557,steel=0xa2b9ca;
@@ -35,7 +37,7 @@ export function dress(body,toy) {
       p(.22,.55,.29,x*.33,1,0,x>0?red:0x3caefa);
       p(.22,.14,.3,x*.33,1.33,0,steel);
     }
-    p(.86,.19,.28,0,.79,0,navy); b(.32,.55,.22,0,.5,-.38,0x73ee93);
+    p(.86,.19,.28,0,.79,0,navy); p(.32,.55,.22,0,.5,-.38,0x73ee93);
   } else if(id==='drum') {
     b(.51,.36,.49,0,.87,0,navy); b(.57,.09,.57,0,1.04,0,gold);
     b(.1,.28,.11,0,1.2,0,red);
@@ -81,41 +83,50 @@ export function dress(body,toy) {
     if(c.weak) body.rotation.z=.12*Math.sin(t*16);else body.rotation.z=0;
   };
 }
-export function captainSignals(g,sim,screen,ring,overview) {
+export function captainSignals(g,sim,screen,ring,overview,card=-1) {
   const labels=[];
   for(const e of sim.s.enemies) {
     if(!e.cap) continue;
     const c=e.cap, toy=toyOf[e.kind], [x,y]=screen(e.x,e.y);
-    const active=c.active>0, warn=!c.broken && !c.weak && c.time<sim.captains.warning && toy.id!=='nest';
+    const bear=e.kind===5, spent=bear&&c.calls>=TUNE.maxCalls, linked=sim.coop.mode>1;
+    if(bear&&linked&&!overview&&!c.broken&&!c.weak){
+      g.save();g.setLineDash([5,6]);g.globalAlpha=.48;
+      ring(e.x,e.y,sim.captains.radius,'#fff5c8');g.restore();
+    }
+    const active=c.active>0&&!c.broken, warn=!spent&&!e.freeze&&!c.broken && !c.weak && c.time<sim.captains.warning && toy.id!=='nest';
     const color=c.weak?'#8effb8':active?'#ff956a':warn?'#fff191':'#ffca58';
     if(warn || active) {
       g.globalAlpha=.72;
-      ring(e.x,e.y,sim.captains.radius,color);g.globalAlpha=1;
+      ring(e.x,e.y,bear&&overview?1.36:sim.captains.radius,color);g.globalAlpha=1;
     }
     const [u,v]=screen(...sim.at(e.r,e.p-1.2));
     const angle=Math.atan2(v-y,u-x);
     g.save();g.translate(x,y);g.rotate(angle);
     g.beginPath();g.moveTo(10,-4);g.lineTo(16,0);g.lineTo(10,4);
     g.strokeStyle='#402435';g.lineWidth=5;g.stroke();g.strokeStyle=color;g.lineWidth=2.6;g.stroke();g.restore();
-    const label=overview?toy.icon:(c.weak?toy.weak:toy.name);
+    const hint=sign(sim,e,overview,card);
+    const label=hint||(overview?toy.icon:(c.weak?toy.weak:toy.name));
+    const waiting=linked&&c.weak>0&&c.who>0;
     g.font='bold 12px sans-serif';
-    const w=overview?22:g.measureText(label).width+16;
+    const w=(overview&&!hint?24:g.measureText(label).width+16)+(waiting?20:0);
     const lx=Math.min(innerWidth-w/2-4,Math.max(w/2+4,x));
     let ly=y-(overview?24:toy.id==='bear'&&!c.broken?114:82);
     if(!overview && (y<95||y>innerHeight+80||x<0||x>innerWidth)) continue;
     const crowd=pos=>labels.some(l=>Math.abs(l.y-pos)<24 && Math.abs(l.x-lx)<(w+l.w)/2);
     const choices=[ly,ly-25,ly-50,y+26,y+51,y+76];
     ly=choices.find(pos=>pos>=116 && pos<innerHeight-(overview?125:190) && !crowd(pos));
+    if(ly===undefined&&overview)ly=Math.min(innerHeight-166,Math.max(110,y));
     if(ly===undefined) continue;
     labels.push({x:lx,y:ly,w,id:e.id});
-    if(overview) {
+    if(overview||hint||ly>y) {
       g.strokeStyle='#39223b'; g.lineWidth=2;g.beginPath();g.moveTo(lx,ly);g.lineTo(x,y);g.stroke();
     }
     g.fillStyle=c.weak?'#15524c':active?'#a33320':'#382138';
     g.beginPath();g.roundRect(lx-w/2,ly-10,w,20,7);g.fill();
     g.strokeStyle=color;g.lineWidth=2;g.stroke();
-    g.fillStyle='#fff8dc';g.textAlign='center';g.fillText(label,lx,ly+4);
-    if(warn||c.weak||active) {
+    g.fillStyle='#fff8dc';g.textAlign='center';g.fillText(label,lx-(waiting?10:0),ly+4);
+    if(waiting)pass(g,e,lx+w/2-9,ly,overview);
+    if(warn||(!linked&&c.weak)||active) {
       g.fillStyle=color;g.fillRect(lx-w/2,ly-14,w*(warn?1-c.time/sim.captains.warning:1),3);
     }
   }

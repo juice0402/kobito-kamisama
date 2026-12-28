@@ -20,6 +20,7 @@ import {profile} from './profile.js';
 import {mountRoom} from './toyRoom.js';
 import {rendezvous} from './rendezvous.js';
 import { mountPair } from './pair.js';
+import { drillSeed } from './coop.js';
 import { createSim } from './sim.js';
 import { createSimView } from './simView.js';
 
@@ -52,16 +53,18 @@ const simView = figures?figureView(stage,S,kobito):createSimView(stage.scene, ()
 
 let round=0;
 function newWorld(seed,run) {
-  room.reset();
+  room.reset(); S.coopRun=run;
   S.round=S.solo?'s'+Date.now().toString(36)+'.'+(++round):'p'+seed+'.'+run;
   work.close(); deckReady=false;seq=0;lastPin=-9;S.page=0;S.from=null;S.ask=null;
+  if(S.drill){seed=drillSeed;S.practice=true;}
   S.seed = seed; S.card = -1; S.cores = 0; ui.reset();
   S.map = makeMap(seed, { W: TUNE.mapW, H: TUNE.mapH, roadWidth: TUNE.roadWidth, roadBend: TUNE.roadBend, density: TUNE.density });
   if (S.world) S.world.dispose();
   for (const g of gems) stage.scene.remove(g);
   S.world = figures?simView.build(S.map):buildWorld(stage.scene, S.map);
   gems = figures?[]:S.map.props.filter(p => p.k === 'core').map(p => makeCoreGem(stage.scene, ...S.world.toWorld(p.x, p.y)));
-  sim = createSim(S.map, TUNE, S.solo || !host() ? {...setup,bless:profile.bless} : {...setup,god:0,hand:DEFAULT_HAND}); simView.reset(sim); st = { t: -9, sig: '' }; hudSig = '';
+  sim = createSim(S.map, TUNE, S.solo || !host() ? {...setup,bless:profile.bless,drill:S.drill} : {...setup,god:0,hand:DEFAULT_HAND,drill:S.drill}); simView.reset(sim); st = { t: -9, sig: '' }; hudSig = '';
+  if(sim.coop.spawn)S.map.spawn=sim.coop.spawn;
   views.setMap(S.map); kobito.reset(); kobito.equip(sim.s.run.pets); pin.visible = false; S.pin = null; setView(S.view);
   ui.seed(seed);
 }
@@ -108,9 +111,9 @@ function sendState(force) {
   st.checked=S.time;
   const {run:r,trip:a}=sim.s;
   const m=sim.snap(),busy=m.e.length||m.b[0]||sim.s.farm.big||r.request;
-  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.tw,m.p,m.f,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,r.branch,a.route]);
+  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.z,m.tw,m.p,m.f,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,r.branch,a.route]);
   if (!force && S.time - st.t < (busy || sig !== st.sig ? 1 / NET.stHz : NET.stIdle)) return;
-  st.t = S.time; st.sig = sig; pair.sendWorld({...m,skin:S.skin});
+  st.t = S.time; st.sig = sig; pair.sendWorld({...m,skin:S.skin,...(S.drill?{run:S.coopRun}:{})});
 }
 function hud() {
   const s = sim.s, local = S.playing && S.view === 'kobito' && host();
@@ -139,7 +142,9 @@ function hud() {
   roles.update(sim,blocked,vein,trapBlocked);
 }
 
-const toTitle = () => { meeting.leave(); room.home(); work.close(); S.playing = false; S.solo = true; S.role = 'kobito'; setView('kobito'); };
+const toTitle = () => {
+  if(S.drill){S.drill=0;S.seed=S.menuSeed||randSeed();ui.seed(S.seed)}
+  meeting.leave(); room.home(); work.close(); S.playing = false; S.solo = true; S.role = 'kobito'; setView('kobito'); };
 const ui = mountUi({
   onSolo: () => { S.practice=false; S.solo = true; S.role = 'kobito'; S.playing = true; S.view='kobito'; newWorld(S.seed); },
   onPeek: () => { S.practice=true; S.solo = true; S.role = 'kami'; S.playing = true; S.view='kami'; newWorld(S.seed); },
@@ -171,7 +176,7 @@ const sendPos = force => {
   pair.sendPos({ x,y, f: Math.round(kobito.face * 100) / 100, m });
 };
 // いまの ようすを 送り直す（こびと役＝位置・神さま役＝ピン）
-const resync = () => { if (S.role === 'kobito') { sendPos(true); sendState(true); } else { pair.sendWorld({k:'hand',seed:S.seed,hand:setup.hand,god:setup.god,bless:profile.bless}); if (S.pin) pair.sendWorld({ k: 'pin', x: S.pin.x, y: S.pin.y }); } };
+const resync = () => { if(S.role==='kami')sim.resume(); if (S.role === 'kobito') { sendPos(true); sendState(true); } else { pair.sendWorld({k:'hand',run:S.coopRun,seed:S.seed,hand:setup.hand,god:setup.god,bless:profile.bless}); if (S.pin) pair.sendWorld({ k: 'pin', x: S.pin.x, y: S.pin.y }); } };
 const pair = mountPair({
   newSeed: randSeed,
   start: (...args)=>meeting.arrive(...args),
@@ -182,6 +187,7 @@ const pair = mountPair({
   pos: m => { if (S.role === 'kami' && [m.x, m.y, m.f].every(Number.isFinite)) kobito.net = { x: m.x, y: m.y, f: m.f, m: m.m ? 1 : 0 }; },
   world: m => {
     if(meeting.receive(m))return;
+    if(S.drill && ['st','cmd','hand'].includes(m.k) && m.run!==S.coopRun)return;
     if (m.k === 'pin') placePin(+m.x, +m.y, true);
     else if (m.k === 'st') { if (S.role==='kami' && m.seed===S.seed && sim.load(m)){if(num(m.skin,3))S.skin=m.skin;seq=Math.max(seq,sim.s.run.served)} }
     else if (m.k==='hand' && host() && m.seed===S.seed && !deckReady && validHand(m.hand) && num(m.god,GOD.length)) {
@@ -203,7 +209,7 @@ function command(kind,value) {
   }else if(kind==='route'){
     if(host() && sim.trip.choose(value) && !S.solo)sendState(true);
   }else if(kind==='god'){
-    const m={k:'cmd',seed:S.seed,op:value,seq:++seq};
+    const m={k:'cmd',run:S.coopRun,seed:S.seed,op:value,seq:++seq};
     if(host())acceptOrder(sim,m);
     else pair.sendWorld(m);
   }
@@ -280,8 +286,16 @@ mountTunePanel({
   actions: [[t('remap'), remap], [t('devView'), () => { if (S.solo) setView(S.view === 'kami' ? 'kobito' : 'kami'); }]],
 });
 
+function practice(){
+  S.menuSeed=S.seed;S.drill=+$('drillMode').value;
+  ui.start('solo');
+}
+$('btnDrill').onclick=practice;
 newWorld(S.seed);
-if (sceneName === 'solo' || sceneName === 'map') { ui.start('solo'); if (sceneName === 'map') setView('kami'); }
+if(sceneName==='coop'){
+  if(['1','2','3'].includes(q.get('test')))$('drillMode').value=q.get('test');
+  practice();
+}else if (sceneName === 'solo' || sceneName === 'map') { ui.start('solo'); if (sceneName === 'map') setView('kami'); }
 else if (sceneName === 'kami') ui.start('peek');
 if (isDev) window.__k = { renderer:stage.renderer, get drawn(){return drawn;}, get sim() { return sim; }, simView, S, kobito, views, stick, pin, pair, newWorld, setView, placePin, step: (n, dt = .05) => { for (let i = 0; i < n; i++) { const v = stick.vec(); kobito.step(dt, v.x, v.y, TUNE.speed); } views.follow(kobito.model.position, 1); } };
 requestAnimationFrame(frame);

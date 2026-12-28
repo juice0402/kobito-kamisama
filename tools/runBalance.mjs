@@ -5,11 +5,13 @@ import {makeMap} from '../game/mapgen.js';
 import {createSim} from '../game/sim.js';
 import {TUNE} from '../game/data/tune.js';
 
+const rules=Number(process.argv[3]||3);
+assert([1,2,3].includes(rules));
 const times=[],n=Number(process.argv[2]||50);
 const stages=Array.from({length:4},()=>({count:0,peak:0,earned:0,spent:0,output:0,rigs:0,draw:0}));
 let records=0,big=0;
 for(let seed=1;seed<=n;seed++){
-  const map=makeMap(seed),sim=createSim(map,TUNE),guest=createSim(map,TUNE);
+  const map=makeMap(seed),sim=createSim(map,TUNE,{rules}),guest=createSim(map,TUNE,{rules});
   const {s,arsenal:B,economy:E}=sim,a=s.trip,r=s.run;
   const veins=[1,0,2,3].map(id=>sim.veins.find(o=>o.res===id));
   const buy=[4,5,3,4,5,7,3,4,5,7,7,1,1,8,8];
@@ -79,7 +81,7 @@ for(let seed=1;seed<=n;seed++){
   if(s.phase===2)times.push(s.t);
 }
 times.sort((a,b)=>a-b);
-console.log('工業化戦略 勝利',times.length,'/',n,' 最短・中央値・最長（ゲーム内秒）',
+console.log('ルール',rules,'15分超',times.filter(t=>t>900).length,'工業化戦略 勝利',times.length,'/',n,' 最短・中央値・最長（ゲーム内秒）',
   [times[0],times[Math.floor(times.length/2)],times.at(-1)].map(Math.round));
 console.table(stages.map(({count,...v},i)=>({地域:i+1,地図数:count,
   ...Object.fromEntries(Object.entries(v).map(([k,x])=>[k,+(x/count).toFixed(1)]))})));

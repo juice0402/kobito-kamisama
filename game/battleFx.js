@@ -1,4 +1,5 @@
 // 拠点の目印、攻撃予告と着弾。両視点とも地面の座標から毎フレーム投影する。
+import {cue,stars,ping} from './coopView.js';
 import { fieldHints } from './farmView.js';
 import { terrainFx } from './supportView.js';
 import { captainSignals } from './captainView.js';
@@ -77,6 +78,7 @@ export function battleFx(canvas,S,views) {
       const node=sites[a.route[cores-1]];
       flashes.push({x:node.x,y:node.y,core:true,t:1});
     }
+    if(sim.coop.mode>1)for(const ev of sim.s.ev)if(ev.k==='link')flashes.push({...ev,t:1});
     const hasCaptain=sim.s.enemies.some(e=>e.cap);
     S.labels=null;
     if (!S.playing) {
@@ -99,7 +101,8 @@ export function battleFx(canvas,S,views) {
     drawSites(sim);
     terrainFx(g,sim,screen,ring,S);
     hints(sim,dt);
-    if(hasCaptain) S.labels=captainSignals(g,sim,screen,ring,S.view==='kami');
+    cue(g,sim,screen,ring,S);
+    if(hasCaptain) S.labels=captainSignals(g,sim,screen,ring,S.view==='kami',S.card);
     const w=a.warning;
     if (w) {
       const progress=1-w.left/w.duration;
@@ -114,7 +117,8 @@ export function battleFx(canvas,S,views) {
     }
     for(const f of flashes) {
       g.globalAlpha=f.t;
-      if(f.bolt) light(f.x,f.y,f.t);
+      if(f.k==='link')stars(g,...screen(f.x,f.y),f.t);
+      else if(f.bolt) light(f.x,f.y,f.t);
       else {
         ring(f.x,f.y,.4+(1-f.t)*2,f.core?'#fff5a3':'#ff5631');
         const [u,v]=screen(f.x,f.y);
@@ -147,7 +151,10 @@ export function toyClicks() {
   }
   window.addEventListener('pointerdown',unlock,{once:true});
   return (s,ground)=>{
-    if(!ground||ctx?.state!=='running'||document.hidden)return;
+    if(ctx?.state!=='running'||document.hidden)return;
+    const link=s.ev.some(e=>e.k==='link');
+    if(link||s.ev.some(e=>e.k==='open'))ping(ctx,link);
+    if(!ground)return;
     const n=s.ev.filter(e=>e.k==='coin').length;
     if(!n||ctx.currentTime-last<.09)return;
     combo=ctx.currentTime-last<1.1?Math.min(5,combo+n):0;last=ctx.currentTime;

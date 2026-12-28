@@ -90,6 +90,9 @@
       <div class="cream">
         <button id="btnSolo" class="ticket"><em class="pic a5"></em><span data-t="solo"></span></button>
         <button id="btnPair" class="ticket"><span class="duo"><em class="pic a5"></em><em class="pic a6"></em></span><span data-t="pair"></span></button>
+        <div class="drill"><button class="yes" id="btnDrill">▶ 90秒の練習</button>
+          <select id="drillMode" aria-label="90秒の練習方法"><option value="3">連携＋準備</option><option value="2">連携のみ</option><option value="1">従来の隊列</option></select>
+        </div>
         <details><summary>練習・地図</summary>
           <button id="btnPeek" data-t="peek"></button>
           <div class="seed"><span data-t="seed"></span><b id="seedN"></b><button id="btnRemap" data-t="remap"></button></div>
@@ -142,6 +145,7 @@
           <button type="button" class="prole" data-r="kami"><b data-t="roleKami"></b><small data-t="roleKamiSub"></small><i class="who"></i></button>
         </div>
         <button id="roomPrep">編成を変更</button>
+        <label id="course">作戦<select id="roomDrill"><option value="0">通常の作戦</option><option value="3">90秒・連携＋準備</option><option value="2">90秒・連携のみ</option><option value="1">90秒・従来の隊列</option></select></label>
         <button id="pGo" type="button" class="yes" data-t="pGo"></button>
         <p id="pWait"></p>
       </div>

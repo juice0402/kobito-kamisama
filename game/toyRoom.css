@@ -212,3 +212,9 @@ summary{padding:10px;cursor:pointer}
  #products{min-height:120px}
 }
 @media(prefers-reduced-motion:reduce){.drawer,.page,.final{animation:none}}
+
+.drill,#course{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 9px}
+#app #playPanel #btnDrill{min-width:0;flex:1;min-height:48px;font-size:clamp(14px,4.7vw,19px);padding:5px}
+.drill select,#course select{min-height:44px;min-width:0;font:inherit;font-size:14px;font-weight:800;border:2px solid #395171;border-radius:13px;padding:5px;color:var(--milk);background:var(--night)}
+#course{margin:0}
+#pRoom:has(#pGo[hidden]) #course{display:none}

@@ -31,10 +31,18 @@ export function captains(sim,map,T) {
     }
   };
   function release(e,who) {
-    const c=e.cap, combo=c.weak>0 && c.who && c.who!==who;
-    if (!c.weak) burst(e,T.burstDamage);
+    if(!attached(e))return;
+    const c=e.cap,first=!c.weak,combo=!first && who>0 && c.who>0 && c.who!==who;
+    if(first)burst(e,T.burstDamage);
     e.hp-=combo?7:3;
-    expose(e,who);
+    // 同じ役の再接触で2.6秒を延ばさない。第三者のばねや波及には追撃を付けない。
+    if(first||!who)expose(e,who);
+    if(combo){
+      c.who=0;
+      const z=s.relay;
+      z.serial++;z.target=e.id;z.x=e.x;z.y=e.y;z.time=s.t;
+      s.ev.push({k:'link',x:e.x,y:e.y});
+    }else if(first&&who)s.ev.push({k:'open',x:e.x,y:e.y});
   }
   C.near=(x,y)=>{
     if (!Number.isFinite(x)||!Number.isFinite(y)) return null;
@@ -76,7 +84,7 @@ export function captains(sim,map,T) {
   }
   const act={
     tin(e){ if(close(e,1.3).some(o=>o.kind===3)) { burst(e,2);expose(e); } },
-    bear(e){ if(e.cap.calls++<T.maxCalls) spawn(e,0,1); },
+    bear(e){ if(e.cap.calls<T.maxCalls){e.cap.calls++;spawn(e,0,1);} },
     magnet(e){
       for(const t of s.turrets) if(distance(t,e)<radius) jam(t,e,T.effectTime);
       for(const o of close(e)) if(o.kind===3 || spec(o)?.material==='tin') {
@@ -162,7 +170,7 @@ export function captains(sim,map,T) {
     const leaders=[], effects=[], buildings=[];
     visible.forEach((e,i)=>{
       const c=e.cap;
-      if(c) leaders.push(i,tenth(c.time),tenth(c.active),tenth(c.weak),c.who,tenth(c.tap),+c.broken);
+      if(c) leaders.push(i,tenth(c.time),tenth(c.active),tenth(c.weak),c.who,tenth(c.tap),+c.broken+2*(c.calls||0));
       const flags=(e.haste?1:0)+(e.ink?2:0)+(e.child?4:0);
       if(flags) effects.push(i,flags);
     });
@@ -191,7 +199,7 @@ export function captains(sim,map,T) {
     for(const e of s.enemies) {e.haste=false;e.ink=false;e.child=false;e.cap=null;}
     for(let i=0;i<leaders.length;i+=7) {
       const [n,time,active,weak,who,tap,broken]=leaders.slice(i,i+7);
-      s.enemies[n].cap={time:time/10,active:active/10,weak:weak/10,who,tap:tap/10,broken:!!broken};
+      s.enemies[n].cap={time:time/10,active:active/10,weak:weak/10,who,tap:tap/10,broken:!!(broken&1),calls:broken>>1};
     }
     for(let i=0;i<effects.length;i+=2) {
       const e=s.enemies[effects[i]], f=effects[i+1];

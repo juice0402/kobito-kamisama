@@ -3,6 +3,7 @@ import {both,front,side,ink,navy,lemon,gold,aqua,red,ivory,oak,gear,mint} from '
 import {eyes} from './cast.js'
 import {toyOf} from '../data/captains.js'
 import {WILD} from '../data/farm.js'
+import {TUNE} from '../data/tune.js'
 const {sin,cos,PI}=Math
 const peach='ffbe84'
 export function key(s){
@@ -86,7 +87,7 @@ export function leader(s,k){
     s.ball(0,1.244,0,.692,.423,.671,c)
   }
 }
-export function tool(s,k){
+export function tool(s,k,broken=false){
   if(k===4){
     s.cyl(0,0,0,1.142,.203,ink,front,.067,14)
     s.cyl(0,0,.092,1.031,.139,'7eacc8',front,.03,14)
@@ -103,7 +104,9 @@ export function tool(s,k){
       s.box(i*.405,.09,0,.273,.632,.261,red,.052)
       s.box(i*.405,-.279,0,.273,.216,.279,'c6d9e7',.037)
     }
-    s.box(0,-.264,-.351,.412,.674,.316,mint,.054)
+    s.box(0,-.264,-.326,.471,.717,.171,ink,.045)
+    if(!broken)s.box(0,-.264,-.377,.412,.674,.316,mint,.054)
+    else for(const i of both)s.cyl(0,i*.218-.264,-.416,.146,.079,gold,front,0,7)
   }else if(k===7){
     s.cyl(0,0,0,.804,.36,navy)
     for(const i of both){
@@ -130,11 +133,25 @@ export function tool(s,k){
 }
 export function dress(p,e,t){
   const c=e.cap,k=e.kind
-  if(c.broken||k===11||k===13)return
-  const wave=c.active?sin(t*17)*.112:0
+  if(c.broken){
+    if(k===5)p.add('ropeEnds',s=>{
+      for(const i of both)s.cyl(i*.116,.035,0,.047,.215,ivory,[0,0,-.72*i],0,5)
+    },0,1.207,0)
+    if(k===6)p.add('emptySlot',s=>tool(s,k,true),0,1.361,0,0,1,.38)
+    if(k===7)p.add('brokenDrum',s=>{
+      s.cyl(0,0,0,.804,.36,navy)
+      s.ring(0,.19,0,.386,.058,gold,null,12)
+      s.cyl(0,.18,0,.671,.02,ink)
+      for(const i of both)s.cyl(i*.206,.21,0,.077,.22,ivory,[.4,0,.8*i],0,5)
+    },0,.429,.468,0,1,.24)
+    return
+  }
+  if(k===11||k===13)return
+  const taut=k===5&&c.calls<TUNE.maxCalls&&!c.weak&&!e.freeze&&c.time<TUNE.telegraph
+  const wave=taut?.116*(1-c.time/TUNE.telegraph):c.active?sin(t*17)*.112:0
   const z=k===4?.536:k===7?.46:k===8?.294:k===12?-.442:k===9?.46+1.63*sin(PI*c.active/1.6):0
   const h=[.602,1.23,1.526,.457,1.018,.73,1.197,0,.871][k-4]
-  p.add('tool'+k,s=>tool(s,k),k===9?.419:0,h+wave,z,k===9?t*9:0,1,k===4&&(c.weak||e.freeze)?1.37:0,k===10&&c.active?.92:0)
+  p.add('tool'+k,s=>tool(s,k),k===9?.419:0,h+wave,z,k===9?t*9:0,taut?1+wave:1,k===4&&(c.weak||e.freeze)?1.37:0,k===10&&c.active?.92:0)
 }
 function car(s,c){
   s.box(0,.338,0,.811,.416,1.192,c,.089)
