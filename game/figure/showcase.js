@@ -113,7 +113,7 @@ export function showroom(){
     if(album&&entry){
       p.at(0,0,0);p.add('stand',stand);p.shade(0,0,1.24);
       if(entry.group==='hero'||entry.group==='pet'){
-        arm.position.y=.105;arm.scale.setScalar(scale[entry.group]);arm.updateMatrix();
+        arm.position.set(0,.105,0);arm.scale.setScalar(scale[entry.group]);arm.updateMatrix();
         p.offset(arm.matrix);
       }
       model(entry,t,skin,yaw);

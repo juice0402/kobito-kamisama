@@ -72,20 +72,20 @@ export function mountRoom({renderer,S,setup,work,ui}){
     S.skin=profile.skin[0];layout=null;
   }
   function arrange(view,w,h){
-    const key=[view,w,h].join();
+    const key=[view,w,h,page].join();
     if(key===layout)return geometry;
     layout=key;
     if(view==='album'||view==='pilot'||view==='operator'){
       const r=el(view==='album'?'spin':'preview');
       const px=Math.min(w*.197,h*.118);
-      const fit=Math.min(r.height/3.57,r.width/4.33)/px;
+      const fit=Math.max(.1,Math.min(r.height/3.74,r.width/4.58))/px;
       geometry={focus:(r.top+r.height*.831)/h,fit};
     }else if(view==='play'){
       const y=$('pair')&&!$('pair').hidden?document.querySelector('.pbox').getBoundingClientRect().top:el(page).top;
       geometry={focus:Math.min(.39,y/h-.036),fit:Math.min(1,Math.max(.41,(y/h-.04)/.335))};
     }else{
       const y=el('mainNav').top/h,from=el('brand').bottom/h;
-      geometry={focus:y-.067,fit:Math.max(.55,Math.min(1.13,(y-from-.065)*h/(3.55*Math.min(w*.153,h*.103))))};
+      geometry={focus:y-.085,fit:Math.max(.55,Math.min(1.13,(y-from-.102)*h/(3.69*Math.min(w*.153,h*.103))))};
     }
     return geometry;
   }

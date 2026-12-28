@@ -92,6 +92,15 @@ import {entries} from '../game/data/collection.js'
       assert(m.instanceMatrix.array.every(Number.isFinite),entry?.name)
     })
     assert(total>1,entry?.name)
+    if(entry?.group==='hero'){
+      const at=new T.Matrix4()
+      scene.traverseVisible(m=>{
+        if(m.isMesh)for(let n=0;n<m.count;n++){
+          m.getMatrixAt(n,at)
+          assert(Math.abs(at.elements[12])<1,'展示の模型を台座の中央へ')
+        }
+      })
+    }
   }
   console.log('ROOM OK',entries.length)
 }
