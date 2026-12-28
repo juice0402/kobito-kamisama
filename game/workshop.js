@@ -6,7 +6,6 @@ import { TUNE } from './data/tune.js';
 import { HERO,GOD,PET,GUN,TRAP,GRACE,GEAR,SIGNAL,PERK,CARDS,equipment,miracles,defaultBuild,validHand,validPair } from './data/builds.js';
 import { BOSS_BIOMES } from './mapgen.js';
 import { num } from './economy.js';
-import { feet } from './controls.js';
 
 const $=id=>document.getElementById(id), key='kobito.workshop.build.1';
 export const setup=defaultBuild();
@@ -80,7 +79,7 @@ function kit(sim) {
   return title('足元のタレット ・ 無料 '+B.count()+'/'+B.limit())+
     row(r.guns.map((id,i)=>btn('data-switch="'+i+'"',GUN[id][0],GUN[id][1],GUN[id][2],r.active===i)))+
     btn('data-recall','一番古い砲台を回収','上限なら次の投下で自動回収','return',false,!B.count())+
-    title('足元の道に罠を置く')+row(r.traps.map((id,i)=>btn('data-trap="'+i+'"',TRAP[id][0],r.trapCd[i]?Math.ceil(r.trapCd[i])+'秒':TRAP[id][1],TRAP[id][2],false,!!r.trapCd[i])))+
+    title('罠を選ぶ ・ 右の丸ボタンで足元の道に設置')+row(r.traps.map((id,i)=>btn('data-trap="'+i+'"',TRAP[id][0],r.trapCd[i]?Math.ceil(r.trapCd[i])+'秒':TRAP[id][1],TRAP[id][2],r.trapSlot===i)))+
     title('お願い ・ 合図を選び、地面をタップ')+row(SIGNAL.map((n,i)=>btn('data-ask="'+i+'"',n,r.ask?Math.ceil(r.ask)+'秒':'',null,false,!!r.ask)))+
     note('資源を自分で運ぶときは、産地の中央で拾って工房へ。');
 }
@@ -102,7 +101,7 @@ function facilities(sim){
     note('支援設備は同種の一番強い効果を適用。強化は対象を選択、移設は対象→移設先。')+
     title('手札と基本の道具')+'<div class="legend">'+[...s.trip.hand,1,2,5,6,13,27].map(i=>'<div>'+icon(CARDS[i][2])+'<b>'+CARDS[i][0]+'</b>'+CARDS[i][1]+'</div>').join('')+'</div>';
 }
-export function mountWorkshop(S,getSim,act,reset,player,toast){
+export function mountWorkshop(S,getSim,act,reset,toast){
   const dialog=$('workshop'),body=$('workBody'),tabs=$('workTabs');
   let last='',tab=0,pick=null;
   const kami=()=>S.playing&&S.view==='kami';
@@ -111,7 +110,7 @@ export function mountWorkshop(S,getSim,act,reset,player,toast){
     const sim=getSim(),s=sim.s,a=s.trip,r=s.run,prep=!S.playing;
     if(s.phase&&!prep){dialog.close();return;}
     const sig=[s.wave,s.cores,s.res,r.coins,r.perks,r.faith,r.choice,r.bless,Math.ceil(r.lock),Math.ceil(r.shield),r.draw,
-      Math.ceil(r.ask),r.trapCd.map(Math.ceil),a.route,a.ranks,r.branch,r.stock,s.turrets.length,a.rigs.map(f=>f.level),r.belts,sim.economy.home(),a.hand].join();
+      Math.ceil(r.ask),r.trapSlot,r.trapCd.map(Math.ceil),a.route,a.ranks,r.branch,r.stock,s.turrets.length,a.rigs.map(f=>f.level),r.belts,sim.economy.home(),a.hand].join();
     if(!force&&sig===last)return;
     last=sig;
     const labels=prep?['こびと','神さま','攻略順']:kami()?['加護・信仰','設備','作戦']:['工房','道具・合図','作戦'];
@@ -155,9 +154,8 @@ export function mountWorkshop(S,getSim,act,reset,player,toast){
     else if(d.evolve!==undefined)sim.economy.evolve(+d.evolve);
     else if(d.recall!==undefined)sim.arsenal.recall(false);
     else if(d.switch!==undefined)r.active=+d.switch;
-    else if(d.trap!==undefined){
-      const why=sim.arsenal.trap(+d.trap,...feet(player));dialog.close();toast(why?t(why):'罠を設置');return;
-    }else if(d.ask!==undefined){
+    else if(d.trap!==undefined)r.trapSlot=+d.trap;
+    else if(d.ask!==undefined){
       S.ask=+d.ask;dialog.close();toast('合図を送る場所をタップ');return;
     }
     render(true);

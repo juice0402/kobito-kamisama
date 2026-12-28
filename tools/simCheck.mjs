@@ -58,10 +58,10 @@ for (const seed of [7, 123, 4242, 11]) {
   const sample = createSim(map,TUNE), copy = createSim(map,TUNE);
   sample.s.res[0] = 6;
   const trap = road[14];
-  sample.order(...road[21]);
+  sample.s.run.trapSlot=1;
   ok(!sample.build(...trap,2) && sample.s.res[0] === 4, tag+'ばねの設置');
-  ok(copy.load(sample.snap()) && copy.s.guard && copy.s.traps.length === 1, tag+'防衛と罠の同期');
-  sample.order(0,0);
+  ok(copy.load(sample.snap()) && copy.s.run.trapSlot===1 && copy.s.traps.length === 1, tag+'使用枠と罠の同期');
+  ok(!('g' in sample.snap()),tag+'廃止した防衛位置は送らない');
   run(sample,36,()=>k);
   const foe = sample.s.enemies[0];
   const mid = sample.snap();
@@ -74,7 +74,7 @@ for (const seed of [7, 123, 4242, 11]) {
   });
   ok(fast.s.wave >= 2 && slow.s.wave === 1, tag+'早期撃破で次の波が早まらない');
   ok(!sample.build(foe.x,foe.y,3) && foe.freeze && sample.s.res[0] === 1,tag+'雷');
-  ok(copy.load(sample.snap()) && !copy.s.guard && !copy.s.enemies.length && copy.s.trip.bolt,tag+'追従と雷の同期');
+  ok(copy.load(sample.snap()) && !copy.s.enemies.length && copy.s.trip.bolt,tag+'雷の同期');
   run(sample,43,()=>k);
   ok(!sample.s.traps.length && sample.build(...trap,26) === 'unavailable',tag+'罠消費・未編成拒否');
   // 4. 砲台を ならべると 勝てる・写しが そろう

@@ -36,14 +36,19 @@ export function arsenal(sim,map,T) {
     B.add({x,y},r.guns[r.active]+1);
     s.ev.push({k:'build',x,y}); return '';
   };
-  B.trap=(slot,x,y)=>{
+  B.canTrap=(slot,x,y)=>{
     if(!num(slot,2)||a.down||s.phase)return 'bEnd';
     if(r.trapCd[slot]>0)return 'wait';
     if(s.traps.length>=T.trapMax)return 'bTrapMax';
     const p={x,y},why=I.spot(p);
     if(why)return why;
-    if(!I.road(p))return 'bRoad';
-    s.traps.push({...p,kind:r.traps[slot]});
+    return I.road(p)?'':'bRoad';
+  };
+  B.trap=(slot,x,y)=>{
+    const why=B.canTrap(slot,x,y);
+    if(why)return why;
+    s.traps.push({x,y,kind:r.traps[slot]});
+    s.ev.push({k:'build',x,y});
     r.trapCd[slot]=T.trapWait*(a.hero===7?.55:1)/(1+.2*a.ranks[8]);return '';
   };
   const freeze=(e,n)=>{e.slow=Math.max(e.slow||0,n);};
@@ -118,32 +123,24 @@ export function arsenal(sim,map,T) {
       else if((index===5||r.branch===2)&&along>0&&along<=range&&Math.abs(x*dy-y*dx)<.85)hit(t,o,amount*.8);
     }
   };
-  // 防衛時も仲間ごとの位置を発射点にする。モデルと判定を同じ配置にそろえる。
-  B.post=pet=>{
-    const i=r.pets.filter(id=>id!==0).indexOf(pet), g=s.guard;
-    if(!g||i<=0)return g;
-    const x=g.x+(i===1?-1:1),y=g.y+.45;
-    return {x,y,jam:g.jam,ink:g.ink};
-  };
+  // 戦闘オトモは追従中の実際の位置から、それぞれ自動で戦う。
   const petCd=[0,0,0];
   function companions(dt,ctx){
     r.pets.forEach((pet,i)=>{
       if(!pet || (petCd[i]-=dt)>0)return;
-      const t=B.post(pet)||ctx.mates?.find(m=>m.id===pet)||{x:ctx.tx??ctx.kx,y:ctx.ty??ctx.ky};
-      if(t.jam>0)return;
+      const t=ctx.mates?.find(m=>m.id===pet)||{x:ctx.tx??ctx.kx,y:ctx.ty??ctx.ky};
       const range=pet===6?2.5:pet===3?6.8:T.petRange;
       const e=target(t,range,pet===4?o=>o.kind===5:pet===3?o=>o.cap?.weak:null);
       if(!e)return;
       const buff=1+I.aura(10,t)*.4+E.bonus(4)*.33+(r.god===6?.2:0);
       const power=T.petAtk*buff*(1+a.ranks[7]*.42);
-      petCd[i]=(pet===1?T.guardCd:1.55)*(s.guard?.ink?2:1)/(buff*(s.guard?1.25:1));
+      petCd[i]=(pet===1?T.turtleCd:1.55)/buff;
       if(pet===2)freeze(e,1.8);
       if(pet===5&&e.kind!==2){
         e.p=Math.min(map.roads[e.r].pts.length-1,e.p+.65);[e.x,e.y]=sim.at(e.r,e.p);
       }
       const critical=(pet===3&&e.cap?.weak)||(pet===4&&e.kind===5)||pet===6;
       hit(t,e,power*(critical?2.6:1));
-      if(s.guard)s.guard.a=Math.atan2(e.x-t.x,e.y-t.y);
     });
   }
   B.tick=(dt,ctx)=>{

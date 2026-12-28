@@ -27,7 +27,7 @@ export function mountUi(h) {
   const release=(el,fn)=>{
     let pointer = null;
     el.onpointerdown = e => {
-      if (pointer !== null || e.button !== 0) return;
+      if (pointer !== null || e.button !== 0 || e.clientX < 10 || e.clientX > innerWidth-10) return;
       pointer = e.pointerId; el.setPointerCapture(pointer);
     };
     el.onpointerup = e => {
@@ -40,7 +40,7 @@ export function mountUi(h) {
     };
     el.onclick = e => { if (e.detail === 0) fn(); };
   };
-  release($('order'),h.onOrder);
+  release($('switchTrap'),h.onSwitchTrap);
   release($('switchGun'),h.onSwitch);
   const cards = [...document.querySelectorAll('#cards .card')];
   let handKey = '';
@@ -65,14 +65,11 @@ export function mountUi(h) {
   U.hud = o => {
     $('hpFill').style.width = Math.max(0, o.trip.life / o.maxLife * 100) + '%';
     $('life').textContent=o.trip.life+'/'+o.maxLife;
-    $('order').disabled=$('place').disabled=!!o.trip.down;
+    $('trap').disabled=$('place').disabled=!!o.trip.down;
     $('fall').hidden=!o.trip.down && !o.trip.ice;
     $('fall').textContent=o.trip.down?t('down').replace('{n}',Math.ceil(o.trip.down)):t('chill');
     $('nWood').textContent = o.wood; $('nIron').textContent = o.iron; $('mining').hidden = !o.near;
     $('haul').textContent = t('haul'+o.haul);
-    $('mode').textContent = t(o.guard ? 'guard' : 'follow');
-    $('command').textContent = t(o.guard ? 'here' : 'hold');
-    $('order').setAttribute('aria-pressed',!!o.guard);
     ['nWood','nIron'].forEach((id,i) => {
       if (delivered && delivered[i] < o.deposits[i]) {
         const el = $(id).parentElement;

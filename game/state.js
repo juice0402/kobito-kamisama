@@ -1,4 +1,4 @@
-// k6。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
+// k7。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {validPair,validHand,HERO,GOD,GRACE,GEAR,PERK,SIGNAL,equipment} from './data/builds.js';
 import {num} from './economy.js';
@@ -9,7 +9,7 @@ const list=(x,n)=>Array.isArray(x)&&x.every(Number.isSafeInteger)&&(n===undefine
 const event=e=>e?[e.id,pos(e)]:[];
 const read=v=>v.length?{id:v[0],...xy(v[1])}:null;
 const timers=['lock','shield','wind','miracle','ask','move','gift','ship'];
-const keys=['coins','earned','spent','faith','draw','god','bless','active','branch','alert','sector','served','paid','chosen','bonusWood','bonusIron'];
+const keys=['coins','earned','spent','faith','draw','god','bless','active','branch','alert','sector','served','paid','chosen','bonusWood','bonusIron','trapSlot'];
 const flags=t=>((t.type||0)+1)+16*(+!!t.up+2*(+!!t.flash+2*ten(t.broken||0)))+8192*Math.round((t.a+Math.PI)*5);
 
 export function state(sim,map,T){
@@ -28,17 +28,17 @@ export function state(sim,map,T){
         r.stations.flatMap(f=>[pos(f),f.id*4+f.level]),p?[p.id,pos(p),ten(p.left),+p.done]:[],
         r.bag.map(ten),r.blocks.map(ten),[ten(r.heroX),ten(r.heroY)]],
       c:C.snap(visible), e:visible.flatMap(e=>[e.id,e.r,ten(e.p),Math.round(e.hp*100),e.max,e.kind,ten(e.freeze)]),
-      tw:s.turrets.flatMap(t=>[pos(t),flags(t)]),g:s.guard?[pos(s.guard)]:[],
+      tw:s.turrets.flatMap(t=>[pos(t),flags(t)]),
       tr:s.traps.map(t=>pos(t)*4+(t.kind||0)),p:[...s.piles],b:[b.st,ten(b.x),ten(b.y),b.carry,b.res,Math.round(b.f*100)]
     };
   };
   const point=p=>p>=0&&p%2048<map.H*10&&Math.floor(p/2048)<map.W*10;
   const basic=i=>['wood','iron'].includes(resNodes[i]?.res);
   function unpack(m){
-    if(m?.k!=='st'||m.seed!==map.seed||!list(m.a,12)||!list(m.e)||!list(m.g)||!list(m.tw)||!list(m.tr)||
+    if(m?.k!=='st'||m.seed!==map.seed||!list(m.a,12)||!list(m.e)||!list(m.tw)||!list(m.tr)||
        !list(m.b,6)||!list(m.p,resNodes.length)||!Array.isArray(m.v)||m.v.length!==8||
        !Array.isArray(m.u)||m.u.length!==16||![...m.v,...m.u].every(v=>list(v)))return;
-    const {a:A,e:en,tw:tw,g,tr,b}=m;
+    const {a:A,e:en,tw:tw,tr,b}=m;
     const [stats,hand,route,ranks,rigs,hit,bolt,impact]=m.v;
     const [values,time,pets,guns,traps,perks,choice,pouch,cd,stock,belts,stations,ask,bag,blocks,where]=m.u;
     if(!num(A[1],3)||!num(A[3],waves.length+1)||!num(A[9],5)||!num(b[0],4)||!num(b[4],4)||
@@ -50,7 +50,7 @@ export function state(sim,map,T){
         [bolt,impact].some(v=>v.length&&(v.length!==2||!point(v[1]))))return;
     const get=k=>values[keys.indexOf(k)];
     if(values.length!==keys.length||values.some(x=>x<0)||time.length!==timers.length||
-       !num(get('bonusWood'),1000)||!num(get('bonusIron'),1000)||!num(get('god'),GOD.length)||!num(get('bless'),GRACE.length)||!num(get('active'),2)||
+       !num(get('bonusWood'),1000)||!num(get('bonusIron'),1000)||!num(get('god'),GOD.length)||!num(get('bless'),GRACE.length)||!num(get('active'),2)||!num(get('trapSlot'),2)||
        !num(get('alert'),3)||!num(get('sector'),4)||!num(get('branch'),3)||!num(get('draw'),7)||
        !validPair(pets,8,stats[0]===5?3:2)||!validPair(guns,8)||!validPair(traps,4)||
        perks.length!==PERK.length||perks.some(v=>!num(v,4))||choice.length&&!validPair(choice,PERK.length,3)||
@@ -59,8 +59,8 @@ export function state(sim,map,T){
        ask.length&&(ask.length!==4||!num(ask[0],SIGNAL.length)||!point(ask[1]))||
        bag.length>T.mobileMax+4||blocks.length>T.blockMax||where.length!==2)return;
     if(en.length%7||en.length>7*(1+T.capLimit)||tw.length%2||tw.length>2*(T.turretMax+T.mobileMax+4+T.blockMax)||
-       g.length>1||!g.every(point)||tr.length>T.trapMax||!tr.every(n=>point(Math.floor(n/4)))||
-       !tw.every((n,i)=>i%2?n>=0&&n%16<=9:point(n))||!C.valid(m.c,en,tw.length/2+g.length))return;
+       tr.length>T.trapMax||!tr.every(n=>point(Math.floor(n/4)))||
+       !tw.every((n,i)=>i%2?n>=0&&n%16<=9:point(n))||!C.valid(m.c,en,tw.length/2))return;
     for(let i=0;i<en.length;i+=7)if(!map.roads[en[i+1]]||en[i+5]<2||en[i+5]===3||en[i+4]<=0)return;
     // すべての検証を終えてから書き込む。再送時にも購入・納品や報酬を再実行しない。
     const was=s.phase;
@@ -76,7 +76,6 @@ export function state(sim,map,T){
       bag:bag.map(n=>n/10),blocks:blocks.map(n=>n/10),heroX:where[0]/10,heroY:where[1]/10});
     r.stations=Array.from({length:stations.length/2},(_,i)=>({...xy(stations[i*2]),id:stations[i*2+1]>>2,level:stations[i*2+1]%4}));
     r.request=ask.length?{id:ask[0],...xy(ask[1]),left:ask[2]/10,done:!!ask[3]}:null;
-    s.guard=g.length?{...xy(g[0]),a:s.guard?.a||0}:null;
     s.traps=tr.map(v=>({...xy(Math.floor(v/4)),kind:v%4}));
     const old=new Map(s.enemies.map(e=>[e.id,e]));
     s.enemies=[];

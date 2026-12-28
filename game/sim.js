@@ -68,7 +68,7 @@ export function createSim(map, T, setup={}) {
     t: 0, phase: 0, hp: T.homeHp, wave: 0, left: T.firstWave, queue: 0, gap: 0,
     res: [0, 0, 0, 0], piles: resNodes.map(() => 0), enemies: [], turrets: [],
     bv: { st: 0, x: 0, y: 0, f: 0, carry: 0, res: 0, node: -1, i: 0 },   // st：0 ついていく・1 山へ・2 運ぶ・3 もどる
-    cores: 0, guard: null, traps: [], deposits: [0,0], mineCd: 0, id: 1, shots: [], ev: [],
+    cores: 0, traps: [], deposits: [0,0], mineCd: 0, id: 1, shots: [], ev: [],
   };
   const regions = map.nodes.filter(n=>n.kind === 'boss').map(n=>n.biome);
   const waves = rollWaves(map.seed, regions.length, T);
@@ -110,10 +110,6 @@ export function createSim(map, T, setup={}) {
     return v;
   };
 
-  // ── 砲台を 建てる（'' ＝ 建てられる・ほかは わけの 名前＝言葉の 表） ──
-  sim.order = (x,y) => {
-    if (!s.phase) s.guard = s.guard ? null : { x,y,cd:0,a:0 };
-  };
   // ── ビーバー（ctx.bx・by＝ついて 歩いて いる ときの 位置） ──
   const walk = (o, x, y, sp, dt) => {
     const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy), step = sp * dt;

@@ -1,4 +1,4 @@
-// k6 の判定を時間固定で点検。ブラウザやネットワークがなくても実行できる。
+// k7 の判定を時間固定で点検。ブラウザやネットワークがなくても実行できる。
 import {makeMap} from '../game/mapgen.js';
 import {TUNE as T} from '../game/data/tune.js';
 import {defaultBuild,validHand,pageCards,miracles,equipment} from '../game/data/builds.js';
@@ -50,8 +50,24 @@ export function checkEconomy(ok) {
   }
   for(let i=1;i<8;i++){
     const sim=make({pets:[0,i]}), e=put(sim,0,18,40);
-    sim.step(.05,{...base,tx:e.x,ty:e.y});
-    ok(e.hp<40,'戦闘オトモ '+i);
+    const mate={id:i,x:e.x+10,y:e.y},pos={...base,mates:[mate]};
+    sim.step(.05,pos);
+    ok(e.hp===40,'射程外では撃たない '+i);
+    mate.x=e.x;
+    sim.step(.05,pos);
+    ok(e.hp<40,'戦闘オトモが自動で攻撃 '+i);
+  }
+  {
+    const sim=make({traps:[2,3]}), {s,arsenal:B}=sim,r=s.run;
+    const [first,second]=sites(sim).filter(p=>!B.canTrap(0,...p));
+    ok(B.trap(0,sim.home.x,sim.home.y)==='bSite'&&!r.trapCd[0]&&!s.traps.length,'広場では罠を消費しない');
+    ok(!B.trap(0,...first)&&B.canTrap(0,...second)==='wait','足元の罠の再使用待ち');
+    r.trapSlot=1;
+    ok(B.trap(1,...first)==='bNear'&&!r.trapCd[1]&&!B.trap(1,...second),'別枠の罠は独立、重ね置き不可');
+    const mirror=copy(sim,'罠2枠'),m=sim.snap();
+    ok(mirror.s.run.trapSlot===1&&mirror.s.traps.map(t=>t.kind).join()==='2,3','罠2枠と選択を復元');
+    m.u[0][m.u[0].length-1]=2;
+    ok(!mirror.load(m)&&mirror.s.run.trapSlot===1,'範囲外の罠枠を拒否');
   }
   for(let i=0;i<4;i++){
     const sim=make({traps:[i,(i+1)%4]}), e=put(sim,0,18,40);

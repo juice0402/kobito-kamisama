@@ -24,7 +24,12 @@ async def gestures(pg,ok):
     stick = await center('#stick',1)
     stick['x'] += 44
     place = await center('#place',2)
-    order = await center('#order',2)
+    trap = await center('#trap',2)
+    other = await center('#switchTrap',2)
+    ok(not await pg.locator('#order').count() and '自動' in await pg.inner_text('#mode'),'仲間の自動行動表示')
+    await dispatch('Start',trap)
+    await dispatch('End')
+    ok(await pg.evaluate('!__k.sim.s.traps.length && !__k.sim.s.run.trapCd[0] && toast.textContent.includes("ひろば")'),'広場の罠を拒否')
     # 工房前の広場では周囲の空き地へ勝手に置かない。次に道まで移動して押す。
     await pg.evaluate('__k.sim.s.res[1]=6')
     await dispatch('Start',place)
@@ -57,12 +62,27 @@ async def gestures(pg,ok):
     await dispatch('Start',stick,switch)
     await dispatch('End',switch)
     ok(await pg.evaluate('__k.sim.s.run.active===1 && __k.stick.vec().m>.5'),'移動中のサブ砲切替')
-    await dispatch('Start',stick,order)
-    await dispatch('End',order)
-    ok(await pg.evaluate('!!__k.sim.s.guard && __k.stick.vec().m>.5'),'移動中の防衛')
+    await pg.evaluate("""() => {
+      const k=__k,[x,y]=k.S.map.roads[k.sim.enemyRoad].pts[14];
+      Object.assign(k.kobito,{x,y});
+      trap.addEventListener('pointerdown',()=>{
+        window.trapAt=[k.kobito.x,k.kobito.y].map(v=>Math.round(v*10)/10);
+      },{capture:true,once:true});
+    }""")
+    await dispatch('Start',stick,trap)
+    ok(await pg.evaluate("""() => {
+      const k=__k,s=k.sim.s,t=s.traps[0];
+      return k.stick.vec().m>.5 && t && t.x===trapAt[0] && t.y===trapAt[1] && t.kind===s.run.traps[0] && s.run.trapCd[0]>0;
+    }"""),'移動中、押した瞬間の足元に罠を置けない')
+    await dispatch('Move',stick,dict(x=125,y=160,id=2))
+    await dispatch('End',trap)
+    await pg.wait_for_function("trapStatus.textContent.includes('秒')",timeout=4000)
+    await dispatch('Start',stick,other)
+    await dispatch('End',other)
+    ok(await pg.evaluate('__k.sim.s.traps.length===1 && __k.sim.s.run.trapSlot===1 && !__k.sim.s.run.trapCd[1] && __k.stick.vec().m>.5'),'移動中に別の罠へ切替')
     await dispatch('End')
-    await pg.click('#order')
-    ok(await pg.evaluate('!__k.sim.s.guard && !__k.stick.vec().m'),'追従へ復帰')
+    await pg.click('#switchTrap')
+    ok(await pg.evaluate('__k.sim.s.run.trapSlot===0 && !__k.stick.vec().m'),'罠の枠を戻す')
     await pg.evaluate('Object.assign(__k.kobito,{x:pressedAt[0],y:pressedAt[1]})')
     await pg.click('#place')
     ok(await pg.evaluate('__k.sim.s.turrets.length===1 && __k.sim.s.res[1]===6 && toast.textContent.includes("近すぎ")'),'既存砲台と重なる位置に投下')
@@ -91,10 +111,13 @@ async def layouts(pg,ok):
         await pg.set_viewport_size(dict(width=w,height=h))
         await pg.evaluate("() => {__k.setView('kobito'); __k.kobito.reset()}")
         result = await pg.evaluate("""() => {
-          const r = e => e.getBoundingClientRect(), s=r(stick), a=r(place), b=r(order);
+          const r = e => e.getBoundingClientRect(), s=r(stick), a=r(place), b=r(trap), q=r(ask);
+          const outside=e=>{const c=r(e);return c.right<=q.left||c.left>=q.right||c.top>=q.bottom||c.bottom<=q.top;};
           return [innerHeight-s.top-s.height/2, s.width, a.left>=8 && b.right<=innerWidth-8 &&
             s.left>=a.right-1 && s.right<=b.left+1, a.width>=44 && b.width>=44 &&
-            r(switchGun).right<=s.left && r(ask).left>=s.right && r(ask).top>=b.bottom &&
+            r(switchGun).right<=s.left && r(switchTrap).left>=s.right && r(switchTrap).top>=b.bottom &&
+            q.height>=44 && [place,trap,stick,switchGun,switchTrap,...document.querySelectorAll('#mates span')].every(outside) &&
+            [place,trap,switchGun,switchTrap,ask].every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1) &&
             r(wallet).left>=r(life).right && r(wallet).right<=r(document.querySelector('#topKobito .strategy')).left];
         }""")
         rad = min(88, int(h*.15+.5)) if h<540 else 88
@@ -208,6 +231,8 @@ async def main():
         await pg.click('#workDone')
         await pg.click('#backBtn'); ok(await pg.is_visible('#stick'), 'こびとの 画面に もどれない')
         await pg.click('#ask')
+        await pg.click('[data-trap="1"]')
+        ok(await pg.evaluate('__k.sim.s.run.trapSlot===1 && !__k.sim.s.traps.length'),'道具欄では罠を選ぶだけ')
         await pg.click('[data-ask="2"]')
         await pg.mouse.click(196,320)
         await pg.wait_for_selector('#request',state='visible',timeout=8000)

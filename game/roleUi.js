@@ -1,5 +1,5 @@
 import {paintIcons} from './icons.js';
-import {CARDS,GUN,PET,GRACE,SIGNAL,miracles,pageCards} from './data/builds.js';
+import {CARDS,GUN,TRAP,PET,GRACE,SIGNAL,miracles,pageCards} from './data/builds.js';
 import {t} from './data/text.js';
 const $=id=>document.getElementById(id);
 const names=['木','鉄','鉱','晶'];
@@ -29,7 +29,7 @@ export function mountRoles(S,getSim,ui,reset) {
     request.style.top=Math.max(128,Math.min(bottom,v-38))+'px';
     request.classList.toggle('done',m.done);
   }
-  function update(sim,blocked,vein) {
+  function update(sim,blocked,vein,trapBlocked) {
     const {s,arsenal:B,economy:E}=sim,r=s.run;
     pages.forEach((b,i)=>b.setAttribute('aria-pressed',S.page===i));
     const bless=$('grace');
@@ -44,15 +44,26 @@ export function mountRoles(S,getSim,ui,reset) {
     if(r.coins>lastCoins){w.classList.remove('delivered');void w.offsetWidth;w.classList.add('delivered');}
     lastCoins=r.coins;
     $('switchGun').textContent='⇄ '+GUN[r.guns[1-r.active]][0];
-    $('ask').textContent=S.ask!=null?'取消':'罠・合図';
+    $('ask').textContent=S.ask!=null?'取消':'道具・合図';
     $('ask').classList.toggle('on',S.ask!=null);
     const count=B.count(),limit=B.limit();
     art($('place').querySelector('i'),GUN[r.guns[r.active]][2]);
     $('place').querySelector('b').textContent=GUN[r.guns[r.active]][0];
     $('price').textContent=blocked?'× '+t('drop_'+blocked):count<limit?count+'/'+limit:'↻ 入替';
     $('place').classList.toggle('poor',!!blocked);
+    const trap=$('trap'),slot=r.trapSlot,other=1-slot;
+    const [name,,icon]=TRAP[r.traps[slot]],next=TRAP[r.traps[other]][0];
+    art(trap.querySelector('i'),icon);
+    trap.querySelector('b').textContent=name+'罠';
+    trap.setAttribute('aria-label',name+'罠を足元に設置');
+    $('trapStatus').textContent=trapBlocked==='wait'?'◷ '+Math.ceil(r.trapCd[slot])+'秒':
+      trapBlocked?'× '+t('drop_'+trapBlocked):'✓ 設置';
+    trap.classList.toggle('poor',!!trapBlocked);
+    trap.classList.toggle('cooling',trapBlocked==='wait');
+    $('switchTrap').textContent='⇄ '+next+(r.trapCd[other]?'\n'+Math.ceil(r.trapCd[other])+'秒':'');
+    $('switchTrap').setAttribute('aria-label',next+'罠に切り替え');
     const beaver=r.pets.includes(0),fighter=r.pets.find(i=>i!==0);
-    art($('order').querySelector('i'),PET[fighter][2]);
+    $('mode').textContent=t('autoPet');
     art($('mode').parentElement.querySelector('i'),PET[fighter][2]);
     art($('haul').parentElement.querySelector('i'),beaver?'beaver':'worker');
     if(!beaver)$('haul').textContent=r.pouch.reduce((sum,n)=>sum+n,0)+'/'+E.capacity();

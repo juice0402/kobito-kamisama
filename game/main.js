@@ -95,7 +95,7 @@ function sendState(force) {
   st.checked=S.time;
   const {run:r,trip:a}=sim.s;
   const m=sim.snap(),busy=m.e.length||m.b[0]||a.down||r.request;
-  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.tw,m.p,m.g,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,r.branch,a.route]);
+  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.tw,m.p,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,r.branch,a.route]);
   if (!force && S.time - st.t < (busy || sig !== st.sig ? 1 / NET.stHz : NET.stIdle)) return;
   st.t = S.time; st.sig = sig; pair.sendWorld(m);
 }
@@ -104,11 +104,13 @@ function hud() {
   const vein=local && !s.trip.down && sim.vein(kobito.x,kobito.y);
   const near=!!vein;
   const r=s.run;
-  const blocked=local?sim.arsenal.canDrop(...feet(kobito)):'';
+  const at=local && feet(kobito);
+  const blocked=local?sim.arsenal.canDrop(...at):'';
+  const trapBlocked=local?sim.arsenal.canTrap(r.trapSlot,...at):'';
   roles.pin(sim,views);
-  const sig = [r.active,r.pets,r.coins,r.perks,r.bless,r.alert,r.faith,r.choice,Math.ceil(r.lock),
+  const sig = [r.active,r.trapSlot,Math.ceil(r.trapCd[0]),Math.ceil(r.trapCd[1]),trapBlocked,r.pets,r.coins,r.perks,r.bless,r.alert,r.faith,r.choice,Math.ceil(r.lock),
     Math.ceil(r.move),Math.ceil(r.miracle),sim.economy.home(),r.pouch,s.res,S.view,S.page,S.ask,S.from?.x,
-    sim.arsenal.count(),sim.arsenal.limit(),...s.trip.hand,...s.trip.route,s.trip.hero,s.trip.life,s.trip.ranks[0],Math.ceil(s.trip.down),Math.ceil(s.trip.ice),s.res[2],blocked,s.cores,s.guard,s.bv.st,...s.deposits,s.hp, s.res[0], s.res[1], s.wave, Math.ceil(s.left), s.phase,near,vein?.node,vein && !r.stock[vein.node], TUNE.turretCost, host(), S.solo].join();
+    sim.arsenal.count(),sim.arsenal.limit(),...s.trip.hand,...s.trip.route,s.trip.hero,s.trip.life,s.trip.ranks[0],Math.ceil(s.trip.down),Math.ceil(s.trip.ice),s.res[2],blocked,s.cores,s.bv.st,...s.deposits,s.hp, s.res[0], s.res[1], s.wave, Math.ceil(s.left), s.phase,near,vein?.node,vein && !r.stock[vein.node], TUNE.turretCost, host(), S.solo].join();
   if (sig === hudSig) return; hudSig = sig;
   ui.hand(pageCards(s.trip.hand,S.page),S);
   kobito.equip(r.pets);
@@ -118,8 +120,8 @@ function hud() {
     if(s.cores) ui.toast(t('areaClear').replace('{area}',t(sim.regions[s.trip.route[s.cores-1]])));
   }
   ui.hud({ trip:s.trip, maxLife:sim.trip.maxLife(),
-    region:sim.regions[s.trip.route[Math.min(3,s.cores)]], blocked, guard:s.guard, haul:s.bv.st, deposits:s.deposits, hp: s.hp, hpMax: TUNE.homeHp, wood: s.res[0], iron: s.res[1], wave: s.wave, waves: sim.waves.length, next: sim.waves[s.wave], left: s.left, phase: s.phase, near, cost: TUNE.turretCost, host: S.solo || pair.isHost() });
-  roles.update(sim,blocked,vein);
+    region:sim.regions[s.trip.route[Math.min(3,s.cores)]], blocked, haul:s.bv.st, deposits:s.deposits, hp: s.hp, hpMax: TUNE.homeHp, wood: s.res[0], iron: s.res[1], wave: s.wave, waves: sim.waves.length, next: sim.waves[s.wave], left: s.left, phase: s.phase, near, cost: TUNE.turretCost, host: S.solo || pair.isHost() });
+  roles.update(sim,blocked,vein,trapBlocked);
 }
 
 const toTitle = () => { work.close(); S.playing = false; S.solo = true; S.role = 'kobito'; setView('kobito'); };
@@ -138,9 +140,8 @@ const ui = mountUi({
   onSwitch: () => {
     if (host() && !sim.s.phase && !sim.s.trip.down)sim.s.run.active=1-sim.s.run.active;
   },
-  onOrder: () => {
-    if (!host() || sim.s.phase || sim.s.trip.down) return;
-    const m = kobito.mates[1]; sim.order(m.x, m.y);
+  onSwitchTrap: () => {
+    if (host() && !sim.s.phase && !sim.s.trip.down)sim.s.run.trapSlot=1-sim.s.run.trapSlot;
   },
   onRetry: () => remap(),
 });
@@ -192,7 +193,7 @@ function command(kind,value) {
   }
 }
 const roles=mountRoles(S,()=>sim,ui,cancelPlacement);
-const work=mountWorkshop(S,()=>sim,command,()=>{stick.reset();cancelPlacement();},kobito,ui.toast);
+const work=mountWorkshop(S,()=>sim,command,()=>{stick.reset();cancelPlacement();},ui.toast);
 const drawFx=battleFx($('battleFx'),S,views);
 
 // こびとの 画面で、ピンが 画面の 外に ある とき：はしに 矢印
@@ -239,14 +240,8 @@ function frame(now) {
       }
       st.wave = sim.s.wave;
     }
-    const guard=sim.s.guard;
-    for(const m of kobito.mates){
-      m.busy=m.id===0 ? b.st>0 : !!guard;
-      if(!m.busy)continue;
-      if(!m.id){m.x=b.x;m.y=b.y;m.face=b.f;continue;}
-      const offset=sim.arsenal.post(m.id);
-      m.x=offset.x;m.y=offset.y;m.face=guard.a;
-    }
+    bv.busy=bv.id===0 && b.st>0;
+    if(bv.busy){bv.x=b.x;bv.y=b.y;bv.face=b.f;}
   }
   if (S.playing && S.role === 'kobito') {
     const v = S.view === 'kobito' ? stick.vec() : { x: 0, y: 0, m: 0 }, [dx, dy] = views.C.screenToWorldDir(v.x * v.m, v.y * v.m);

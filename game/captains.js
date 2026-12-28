@@ -8,7 +8,6 @@ export function captains(sim,map,T) {
   const spec=e=>toyOf[e.kind];
   const stats=e=>T.leaders[spec(e).stats];
   const attached=e=>e.hp>0 && e.cap;
-  const towers=()=>s.guard?[...s.turrets,s.guard]:s.turrets;
   const radius=T.specialRadius;
   C.radius=radius; C.warning=T.telegraph;
   const close=(e,r=radius)=>s.enemies.filter(o=>o!==e && o.hp>0 && o.kind!==2 && distance(o,e)<=r);
@@ -79,7 +78,7 @@ export function captains(sim,map,T) {
     tin(e){ if(close(e,1.3).some(o=>o.kind===3)) { burst(e,2);expose(e); } },
     bear(e){ if(e.cap.calls++<T.maxCalls) spawn(e,0,1); },
     magnet(e){
-      for(const t of towers()) if(distance(t,e)<radius) jam(t,e,T.effectTime);
+      for(const t of s.turrets) if(distance(t,e)<radius) jam(t,e,T.effectTime);
       for(const o of close(e)) if(o.kind===3 || spec(o)?.material==='tin') {
         o.p+=(e.p-o.p)*.45;[o.x,o.y]=sim.at(o.r,o.p);o.hp-=2;expose(o);
       }
@@ -87,7 +86,7 @@ export function captains(sim,map,T) {
     drum(e){for (const o of close(e)) o.haste=true;},
     train(e){ e.cap.spent=false; },
     yo(e){
-      for(const t of towers()) if(distance(e,t)<radius) jam(t,e,T.effectTime);
+      for(const t of s.turrets) if(distance(e,t)<radius) jam(t,e,T.effectTime);
       burst(e,2);
     },
     box(e){ if(e.cap.calls++<T.maxCalls) spawn(e,1,1); },
@@ -99,7 +98,7 @@ export function captains(sim,map,T) {
     const c=e.cap;
     if(c.spent) return;
     const other=close(e,1.1)[0];
-    const t=towers().find(t=>distance(e,t)<1.1);
+    const t=s.turrets.find(t=>distance(e,t)<1.1);
     if(!other && !t && !map.blocks.some(b=>distance(e,b)<b.r+.55)) return;
     if(other) {other.hp-=spec(other)?.id==='box'?other.hp:5; expose(other);}
     if(t) jam(t,e,T.effectTime);
@@ -107,7 +106,7 @@ export function captains(sim,map,T) {
   }
   C.tick=(dt,ctx)=>{
     const hero={x:ctx.kx,y:ctx.ky};
-    for (const t of towers()) {
+    for (const t of s.turrets) {
       t.jam=Math.max(0,(t.jam||0)-dt);
       t.grace=Math.max(0,(t.grace||0)-dt);
       t.ink=false;
@@ -132,7 +131,7 @@ export function captains(sim,map,T) {
       if(id==='drum') act.drum(e);
       if(id==='ink') {
         act.ink(e);
-        for(const t of towers()) if(distance(e,t)<radius) t.ink=true;
+        for(const t of s.turrets) if(distance(e,t)<radius) t.ink=true;
       }
     }
   };
@@ -153,7 +152,7 @@ export function captains(sim,map,T) {
       if (!haste) e.haste=false;
       if (!ink) e.ink=false;
     }
-    for(const t of towers()) {
+    for(const t of s.turrets) {
       if(!ink) t.ink=false;
       if(t.jam && !s.enemies.some(e=>e.id===t.source && e.hp>0 && !e.cap?.broken && !e.cap?.weak)) t.jam=0;
     }
@@ -167,7 +166,7 @@ export function captains(sim,map,T) {
       const flags=(e.haste?1:0)+(e.ink?2:0)+(e.child?4:0);
       if(flags) effects.push(i,flags);
     });
-    towers().forEach((t,i)=>{if(t.jam||t.ink) buildings.push(i,tenth(t.jam||0),+t.ink);});
+    s.turrets.forEach((t,i)=>{if(t.jam||t.ink) buildings.push(i,tenth(t.jam||0),+t.ink);});
     return [leaders,effects,buildings];
   };
   C.valid=(data,E,n)=>{
@@ -187,7 +186,7 @@ export function captains(sim,map,T) {
     });
   };
   C.load=([leaders,effects,buildings])=>{
-    const list=towers();
+    const list=s.turrets;
     for(const t of list) {t.jam=0;t.ink=false;}
     for(const e of s.enemies) {e.haste=false;e.ink=false;e.child=false;e.cap=null;}
     for(let i=0;i<leaders.length;i+=7) {

@@ -104,9 +104,9 @@ button:disabled{cursor:default}
 .act:before{content:"";position:absolute;inset:3px;border-radius:inherit;border:1px solid #fff2c45e;pointer-events:none}
 .act i{width:48%;margin-top:-3px}
 .act small{font-size:11px}
-#order{background:radial-gradient(ellipse at 50% 15%,#ffe87a,#e78024 54%,#a44311 80%,#713625)}
-#order i{width:53%}
-#order[aria-pressed=true]{border-radius:20px;background:linear-gradient(#4fb578,#206047);border-color:#efffc0}
+#trap{background:radial-gradient(ellipse at 50% 15%,#ffe87a,#e78024 54%,#a44311 80%,#713625)}
+#trap.cooling{background:radial-gradient(ellipse at 50% 15%,#958b94,#534268 70%,#312946)}
+#trap.cooling small{background:#211c36;color:#ffeda8}
 #app :is(.pill,.act,.big,.sub,.card):active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 2px 5px #24203280,0 1px var(--edge)}
 .v-kobito #mates{bottom:calc(var(--sb) + 22px);width:min(92vw,422px)}
 #mates span,#mining,#hint{align-items:center;gap:5px;padding:3px 9px 3px 4px;border-radius:14px;font-size:12px;pointer-events:none}

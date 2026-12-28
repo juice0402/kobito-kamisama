@@ -44,7 +44,7 @@ export const TUNE = {
   trapCost: 2, trapMax: 12, trapPush: 4, trapRadius: 1.6,
   boltCost: 3, boltRadius: 3, stun: 3, boltDmg: 4,
   runnerSpeed: 1.45, bossSpeed: .75, bossHp: 30, bossGrowth: 6,
-  guardCd: 1.2,
+  turtleCd: 1.2,
   // 出発準備・旅の中だけの成長
   life: 3, runnerBoost: .24, minerBoost: .7, strideBonus: .12,
   buddyCarry: 1,

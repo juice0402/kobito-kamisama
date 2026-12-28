@@ -54,11 +54,11 @@ export function checkCaptains(ok) {
     mirror(sim,name);
     sim.captains.tap(e.x,e.y);sim.step(.05,away);
     ok(e.hp<=1,name+' 役割の異なる追撃で短縮');
-    sim=make();e=put(sim,kind);sim.order(e.x+1,e.y);
+    sim=make();e=put(sim,kind);
     sim.s.turrets.push({x:e.x,y:e.y,cd:0,a:0});
     e.cap.time=.01;sim.step(.05,away);mirror(sim,name);
     e.hp=0;sim.step(.05,away);
-    ok(!sim.s.turrets[0].jam && !sim.s.guard.jam,name+' 撃破で妨害解除');
+    ok(!sim.s.turrets[0].jam,name+' 撃破で妨害解除');
   }
   // 全組み合わせ、効果が同時に始まっても二人の基本操作だけで倒せる。
   for(let i=0;i<toys.length;i++) for(const b of toys.slice(i+1)) {

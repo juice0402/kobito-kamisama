@@ -32,33 +32,37 @@ import {priceText} from './roleUi.js';
 import { t } from './data/text.js';
 const $ = id => document.getElementById(id);
 
-// こびとの攻撃は押した瞬間に足元へ1基。指を動かしても狙い直さない。
+// 砲台・罠は押した瞬間に足元へ1つ。指を動かしても狙い直さない。
 export function feet(player) {
   // sim.build・通信と同じ 0.1 マス単位で判定する。
   return [Math.round(player.x*10)/10, Math.round(player.y*10)/10];
 }
 
 export function mountPlacement(S, views, player, getSim, commit, toast, reason) {
-  const button = $('place'), aim = $('aim'), hint = $('hint'), field = $('stage');
+  const aim = $('aim'), hint = $('hint'), field = $('stage');
   let pressing = null, drag;
   function cancel() {
     drag = null; pressing = null; aim.hidden = hint.hidden = true;
   }
-  function drop() {
-    if (!S.playing || S.view !== 'kobito' || getSim().s.phase || getSim().s.trip.down) return;
-    const why=getSim().arsenal.drop(...feet(player));
-    if(why)toast(reason(why));
+  function bindDrop(button, action) {
+    const drop = () => {
+      if (!S.playing || S.view !== 'kobito' || getSim().s.phase || getSim().s.trip.down) return;
+      const why = action(getSim(),feet(player));
+      if(why)toast(reason(why));
+    };
+    button.onpointerdown = e => {
+      if (e.button !== 0 || pressing !== null || e.clientX < 10 || e.clientX > innerWidth-10) return;
+      pressing = e.pointerId; button.setPointerCapture(e.pointerId);
+      drop();
+    };
+    button.onpointerup = button.onpointercancel = button.onlostpointercapture = e => {
+      if (pressing === e.pointerId) pressing = null;
+    };
+    // 読み上げ・キーボードの決定も受ける。指を離した後の click で二重設置しない。
+    button.onclick = e => { if (e.detail === 0 && pressing === null) drop(); };
   }
-  button.onpointerdown = e => {
-    if (e.button !== 0 || pressing !== null || e.clientX < 10) return;
-    pressing = e.pointerId; button.setPointerCapture(e.pointerId);
-    drop();
-  };
-  button.onpointerup = button.onpointercancel = button.onlostpointercapture = e => {
-    if (pressing === e.pointerId) pressing = null;
-  };
-  // キーボード・読み上げからの決定だけ click でも受ける。タッチ後の click で二重に置かない。
-  button.onclick = e => { if (e.detail === 0 && pressing === null) drop(); };
+  bindDrop($('place'),(sim,p)=>sim.arsenal.drop(...p));
+  bindDrop($('trap'),(sim,p)=>sim.arsenal.trap(sim.s.run.trapSlot,...p));
 
   // 神さまのカードは従来通り、地面で予告して離した場所に確定する。
   function preview(e) {
