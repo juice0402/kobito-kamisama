@@ -141,16 +141,11 @@ detailed('worker',
   outline('M4 32Q11 22 34 23Q59 23 61 31L57 35Q35 28 8 36Z','star','#713612',2.3)+
   circle(34,22,9.7,'chrome','#432f2a',2.4)+circle(34,22,6.6,'lens','#313541',1.8)+circle(32,20,2.8,'#fff')+
   '<ellipse cx="32" cy="6.5" rx="16.5" ry="4.2" fill="none" stroke="#feab14" stroke-width="4"/><ellipse cx="32" cy="6" rx="16.5" ry="4" fill="none" stroke="#fffac2" stroke-width="2.1"/>');
-const log=`<g transform="rotate(-35 32 32)">`+
-  outline('M14 19H47Q56 19 56 31Q56 43 47 43H14Z','pine','#5e3019',2.4)+
-  line('M17 22H47M30 27H53','#ffcb80',1.8)+line('M20 35H42M39 30H54','#844420',1.6)+
-  '<ellipse cx="14" cy="31" rx="10" ry="12" fill="#ffd598" stroke="#713315" stroke-width="2.2"/>'+
-  line('M9 28C14 18 24 30 17 37C11 43 6 30 13 29L15 32','#c17537',2)+'</g>';
-detailed('wood',`<g transform="translate(-1 -3)">${log}</g><g transform="translate(17 16) scale(.8)">${log}</g>`);
-detailed('iron',outline('M3 31L27 14L58 16L62 37L40 54H3Z','alloy','#27303b',2.6)+
-  outline('M4 32H39L59 16L61 37L40 53H3Z','chrome','#354153',1.8)+
-  path('M40 32L59 17L61 37L40 53Z','64748b')+path('M5 32L27 15H58L39 32Z','dbe6f3')+
-  line('M4 49L5 32H39L58 17M39 32V51','#fffdf6',2)+line('M10 38H18','#7b808b',2));
+detailed('wood','<g transform="rotate(36 32 32)">'+outline('M22 19H42V49L32 60L22 49Z','chrome','#1b3650',3)+
+  line('M20 35L44 29M20 43L44 37M21 51L43 46','#365069',4)+outline('M11 8L21 4H43L53 8V23L44 28H20L11 23Z','alloy','#172b4b',3)+
+  outline('M11 9L21 4H43L53 9L43 20H21Z','chrome','#456085',1.6)+line('M21 12H43M32 7V17','#273750',4)+'</g>');
+detailed('iron',Array.from({length:10},(_,i)=>'<g transform="rotate('+i*36+' 32 32)">'+outline('M26 4H38V21H26Z','star','#7c3906',2)+'</g>').join('')+
+  circle(32,32,22,'brass','#793d0d',2)+circle(32,32,18,'sun')+circle(32,32,11,'blackout','#fff29b',2)+circle(32,32,6,'star'));
 const turretBase=outline('M5 51L13 41H48L59 48V56L49 61H12L5 58Z','alloy','#231d23',2.4)+
   outline('M7 48L15 41H46L55 47L45 53H13Z','blackout','#292530',1.5)+
   outline('M14 47L18 35L43 34L48 46Q33 54 14 47Z','sun','#44261c',2)+

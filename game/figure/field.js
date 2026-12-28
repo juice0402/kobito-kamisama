@@ -2,7 +2,7 @@
 import {T} from '../../engine/core.js'
 import {hash} from '../mapgen.js'
 import {geometry} from './batch.js'
-import {Shape,TAU,front,both,ink,navy,brass,oak,lemon,ivory,mint,aqua,gold,red} from './shape.js'
+import {Shape,gear,TAU,front,both,ink,navy,brass,oak,lemon,ivory,mint,aqua,gold,red} from './shape.js'
 
 const turf=[
  ['94ca71','85c474','87c871','8cc968','92cd77'],
@@ -115,25 +115,16 @@ export function grove(s,k){
 }
 
 export function resource(s,res){
-  if(res==='wood'){
-    for(const a of both){
-      s.cyl(a*.135,.19,0,.33,.85,oak,front,0,9)
-      s.cyl(a*.135,.19,.43,.246,.027,'ffd184',front,0,9)
-    }
-    s.cyl(0,.42,0,.33,.89,'c17130',front,.02,9)
-    s.cyl(0,.42,.45,.23,.022,'ffdf9a',front,0,9)
-    s.ring(0,.25,0,.33,.04,lemon,front)
-  }else if(res==='iron'){
-    s.box(0,.136,0,.92,.3,.52,navy,.067)
-    s.box(-.076,.33,0,.72,.19,.48,'b0c9dc',.055)
-    s.cyl(.21,.55,.06,.41,.29,'66859b',null,0,6)
-    s.cyl(.21,.71,.06,.51,.17,'dce8f1',null,.025,6)
-    s.box(.21,.801,.06,.33,.01,.059,ink,0)
+  if(res==='wood'||res==='iron'){
+    s.cyl(0,.35,0,.32,.59,'7a99b4',null,0,8)
+    for(let i=0;i<3;i++)s.cyl(0,.158+.152*i,0,.407,.077,'cce4ee',[.11,0,.09],0,8)
+    s.cyl(0,.698,0,.703,.248,'dce8f1',null,.039,6)
+    s.box(0,.826,0,.437,.017,.079,ink,0)
+    s.box(0,.826,0,.079,.017,.437,ink,0)
   }else{
-    const c=res==='gold'?gold:'8f56ec'
-    s.cone(0,0,0,.33,.82,.56,c,6)
-    s.cone(0,.56,0,.82,.44,.28,res==='gold'?lemon:'ea8aff',6)
-    s.cone(0,.84,0,.44,0,.13,ivory,6)
+    s.cyl(0,.083,0,1.055,.16,navy,null,.035,12)
+    gear(s,0,.592,0,.529,gold,10)
+    s.cyl(0,.595,-.14,.308,.14,lemon,front,0,8)
   }
 }
 
@@ -226,7 +217,7 @@ export function buildField(scene,m,paint){
     if(p.k==='home'||p.k==='core')continue
     const x=p.x-cx,z=p.y-cy
     if(p.k==='flower'||p.k==='tuft'){garden(chunk(p.x,p.y),p,x,z);continue}
-    const type=p.res&&p.res!=='wood'?p.res:p.k
+    const type=p.res||p.k
     props.push({x,z,type,scale:.78+p.v*.43,angle:p.v*TAU,res:p.res})
   }
   for(const s of [...chunks.values(),roads])group.add(new T.Mesh(geometry(s),paint.matte))

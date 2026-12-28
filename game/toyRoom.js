@@ -1,0 +1,113 @@
+import {showroom} from './figure/showcase.js';
+import {entries,observe} from './data/collection.js';
+import {profile,offers} from './profile.js';
+import {figurines} from './figurines.js';
+const $=id=>document.getElementById(id);
+const el=id=>$(id).getBoundingClientRect();
+const plates=['foyer','playPanel','shop','album','settings'];
+const pad=n=>String(Math.floor(n)).padStart(2,'0');
+export function mountRoom({renderer,S,setup,work,ui}){
+  const collection=figurines(),app=$('app');
+  let page='foyer',offer=0,confirming=false,last=-1,t=0,draw,seen=-1,result='',stats='';
+  let layout,geometry;
+  function balance(){
+    $('funds').textContent=$('cash').textContent=profile.medals;
+    $('sound').textContent=profile.quiet?'効果音　オフ':'効果音　オン';
+    $('saveNote').textContent=profile.persistent?'編成とメダルはこの端末に保存します。':'保存できません。今回だけのプレイになります。';
+  }
+  function go(id='foyer'){
+    page=id;layout=null;
+    $('title').dataset.page=id;balance();
+    for(const panel of plates)$(panel).hidden=panel!==id;
+    if(page==='album')collection.open();
+    if(page==='shop')products(0);
+  }
+  for(const b of document.querySelectorAll('[data-home]'))b.onclick=()=>go();
+  $('playMenu').onclick=()=>go('playPanel');
+  $('shopBtn').onclick=$('medalBtn').onclick=()=>go('shop');
+  $('collectionBtn').onclick=()=>go('album');
+  $('settingsBtn').onclick=()=>go('settings');
+  $('sound').onclick=()=>{profile.quiet=!profile.quiet;profile.save();balance()};
+  function products(index){
+    offer=index;confirming=false;
+    $('toysTab').ariaPressed=String(index<2);$('skinTab').ariaPressed=String(index>=2);
+    $('products').innerHTML=offers.map(([id,n,name],i)=>(i<2)!==(index<2)?'':
+      '<button data-offer="'+i+'" aria-pressed="'+(i===index)+'"><em class="pic a'+(i+8)+'"></em><small>'+name+'</small>'+
+      (profile.bought.has(id)?'入手済み':'<span class="medal">'+n+'</span>')+'</button>').join('');
+    const [id,n,name,note]=offers[index],owned=profile.bought.has(id),buy=$('buy');
+    $('product').textContent=name;$('productNote').textContent=note;
+    buy.disabled=owned||n>profile.medals;
+    buy.textContent=owned?'入手済み':buy.disabled?'あとメダル '+(n-profile.medals)+' 枚':'購入確認へ';
+  }
+  $('products').onclick=e=>{
+    const b=e.target.closest('[data-offer]');if(b)products(+b.dataset.offer);
+  };
+  $('toysTab').onclick=()=>products(0);$('skinTab').onclick=()=>products(2);
+  $('buy').onclick=()=>{
+    if(!confirming){
+      confirming=true;$('buy').textContent='メダル '+offers[offer][1]+' 枚で購入';return;
+    }
+    if(profile.buy(offers[offer][0]))ui.toast(profile.persistent?'編成で選べるようになったよ！':'今回のプレイだけ使えます');
+    products(offer);balance();
+  };
+  $('endChange').onclick=()=>work.prepare(S.role==='kami'?1:0);
+  $('endHome').onclick=()=>$('homeBtn').click();
+  function score(sim){
+    const s=sim.s;
+    if(s.t>=seen+.35||s.t<seen||s.phase&&result!==S.round){
+      observe(sim,profile,S.view==='kami',S.map);seen=s.t;
+    }
+    if(!s.phase||result===S.round)return;
+    result=S.round;
+    const n=S.practice?0:profile.reward(S.round,s);
+    stats='攻略 '+s.cores+'/4　'+pad(s.t/60)+'分'+pad(s.t%60)+'秒　コイン '+(s.run.coins+s.run.spent);
+    $('endP').textContent=stats;
+    $('earned').textContent=S.practice?'練習終了':'メダル ＋'+n;
+    $('endRetry').hidden=false;$('endSwap').hidden=S.solo;
+    $('endBox').classList.toggle('success',s.phase===2);
+    $('endRetry').ariaPressed=$('endSwap').ariaPressed='false';
+  }
+  function reset(){
+    seen=-1;app.dataset.panel=profile.skin[1];
+    S.skin=profile.skin[0];layout=null;
+  }
+  function arrange(view,w,h){
+    const key=[view,w,h].join();
+    if(key===layout)return geometry;
+    layout=key;
+    if(view==='album'||view==='pilot'||view==='operator'){
+      const r=el(view==='album'?'spin':'preview');
+      const px=Math.min(w*.197,h*.118);
+      const fit=Math.min(r.height/3.57,r.width/4.33)/px;
+      geometry={focus:(r.top+r.height*.831)/h,fit};
+    }else if(view==='play'){
+      const y=$('pair')&&!$('pair').hidden?document.querySelector('.pbox').getBoundingClientRect().top:el(page).top;
+      geometry={focus:Math.min(.39,y/h-.036),fit:Math.min(1,Math.max(.41,(y/h-.04)/.335))};
+    }else{
+      const y=el('mainNav').top/h,from=el('brand').bottom/h;
+      geometry={focus:y-.067,fit:Math.max(.55,Math.min(1.13,(y-from-.065)*h/(3.55*Math.min(w*.153,h*.103))))};
+    }
+    return geometry;
+  }
+  const ro=new ResizeObserver(()=>layout=null);
+  ['playPanel','mainNav','brand','spin','settings','pair','workshop'].forEach(id=>{if($(id))ro.observe($(id))});
+  if(document.querySelector('.pbox'))ro.observe(document.querySelector('.pbox'));
+  function paint(now){
+    if(now-last<33||document.hidden)return;
+    const dt=Math.min(.1,(now-last)/1000);last=now;
+    const prep=work.preview(),w=innerWidth,h=innerHeight;
+    let view=page==='album'?'album':page==='foyer'?'home':'play',state={};
+    if(prep!==null){
+      view=prep===0?'pilot':'operator';
+      state={entry:entries.find(e=>e.key===(prep===0?'hero'+setup.hero:'tower'+setup.hand[0]))||entries[0],yaw:.24*Math.sin(t)};
+    }else if(S.waiting||page==='shop')return;
+    else if($('pair')&&!$('pair').hidden)view='play';
+    else if(view==='album')state=collection.state(dt);
+    if(!state.pause)t+=dt;
+    draw??=showroom();
+    const {scene,cam}=draw({w,h,t,view,skin:profile.skin[0],setup,...state,...arrange(view,w,h)});
+    renderer.render(scene,cam);
+  }
+  go(new URLSearchParams(location.search).get('scene')==='collection'?'album':'foyer');
+  return {home:()=>go(),paint,reset,score,stats:()=>stats};
+}

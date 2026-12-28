@@ -4,15 +4,14 @@
 いる物:  Python の playwright（chromium）"""
 import asyncio, functools, http.server, pathlib, sys, threading
 from playwright.async_api import async_playwright
+from roomCheck import check_room
 from figureCheck import check_figures
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
-
 
 async def gestures(pg,ok):
     session = await pg.context.new_cdp_session(pg)
@@ -106,7 +105,6 @@ async def gestures(pg,ok):
     ok(await pg.evaluate('aim.hidden && __k.sim.s.turrets.length===2 && __k.sim.s.res[1]===4'),'全体図の端で取り消せない')
     await pg.evaluate("__k.setView('kobito');__k.newWorld(7)")
 
-
 async def hud_art(pg,ok):
     # SVG参照切れ・透明なボタン・ゲージ潰れは、座標だけの判定では検出できない。
     state=await pg.evaluate("""() => {
@@ -133,7 +131,6 @@ async def hud_art(pg,ok):
         [skin(stick),skin(stick.firstElementChild,'::after'),skin(place),skin(trap),hpFill.parentElement.clientWidth>12])];
     }""")
     ok(not state[0] and all(state[1:]),f'{pg.viewport_size} ゲージ・ボタン枠・共通の絵 {state}')
-
 
 async def layouts(pg,ok):
     for w,h in [(320,480),(320,568),(390,844),(768,1024),(1024,768),(1024,1366),(1366,1024)]:
@@ -200,7 +197,6 @@ async def layouts(pg,ok):
         if w>h:
             ok(await pg.is_visible('#north'),'横持ちの北表示がない')
 
-
 async def main():
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -215,6 +211,7 @@ async def main():
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
         await pg.goto(base + '?seed=7&dev=1'); await pg.wait_for_function('window.__boot')
         ok(await pg.is_visible('#title'), 'タイトルが 出ない')
+        await check_room(pg,ok)
         await pg.click('#btnPrep')
         await pg.click('[data-hero="1"]')
         await pg.click('[data-slot="guns-1"]')
@@ -226,6 +223,7 @@ async def main():
         await pg.click('[data-tab="2"]')
         await pg.click('[data-region="lava"]')
         await pg.click('#workDone')
+        await pg.click('#playMenu')
         await pg.click('#btnSolo')
         ok(await pg.evaluate('''() => { const {s,regions}=__k.sim, a=s.trip;
           return a.hero===1 && s.run.guns[1]===2 && a.hand[3]===10 && s.run.god===3 && regions[a.route[0]]==='lava'; }'''), '出発時の人選・手札・行き先')
@@ -244,7 +242,7 @@ async def main():
         await pg.evaluate("localStorage.removeItem('kobito.workshop.build.1')")
         await pg.evaluate('() => {__k.sim.s.hp=3;if("life" in __k.sim.s.trip)throw Error("個人HP");}')
         await pg.wait_for_function('life.textContent==="3/10"',timeout=8000)
-        ok(await pg.evaluate('baseHp.classList.contains("hurt") && hpFill.style.width==="30%" && baseHp.ariaLabel==="拠点の体力"'),'拠点HPとこびとの体力が混在')
+        ok(await pg.evaluate('baseHp.classList.contains("hurt") && hpFill.style.width==="30%" && baseHp.ariaLabel==="トイベースの耐久値"'),'拠点HPとこびとの体力が混在')
         await pg.evaluate('__k.sim.s.hp=10')
         await pg.wait_for_function('life.textContent==="10/10" && !baseHp.classList.contains("hurt")')
         # 8方向に 歩く：動く・いつも 陸の 上（まうえは すぐ ホームの 建物に 当たって 止まる）
@@ -308,12 +306,12 @@ async def main():
         ok(hits == await pg.evaluate('__k.sim.veins.map(v=>v.hits)'), '離れても掘り続けた')
         ok(await pg.evaluate('(() => { const s = window.__k.sim.s; return s.piles[1] + s.bv.carry + s.res[1]; })()') >= 1, '掘っても 鉄が 出ない')
         await pg.evaluate('(() => { const k = window.__k, c = { kx: k.kobito.x, ky: k.kobito.y, bx: k.kobito.x, by: k.kobito.y }; for (let i = 0; i < 600; i++) k.sim.step(.05, c); })()')
-        try: await pg.wait_for_function('+document.querySelector("#nIron").textContent >= 1', timeout=8000)   # 数は 次の こまで 変わる（おそい 機械でも 待つ）
+        try: await pg.wait_for_function('+document.querySelector("#nWood").textContent >= 1', timeout=8000)   # 数は 次の こまで 変わる（おそい 機械でも 待つ）
         except Exception: pass
-        ok(await pg.evaluate('window.__k.sim.s.res[1]') >= 1 and int(await pg.inner_text('#nIron')) >= 1, 'ビーバーが 運んでも 鉄の 数が ふえない')
-        ok(await pg.evaluate('nIron.parentElement.classList.contains("delivered") && !nWood.parentElement.classList.contains("delivered")'), '納品の印が違う')
+        ok(await pg.evaluate('window.__k.sim.s.res[1]') >= 1 and int(await pg.inner_text('#nWood')) >= 1, 'ビーバーが 運んでも ネジの 数が ふえない')
+        ok(await pg.evaluate('nWood.parentElement.classList.contains("delivered") && !nIron.parentElement.classList.contains("delivered")'), '納品の印が違う')
         # 砲台：全体図で カードを えらんで 道の そばを タップ → 建つ・鉄が へる。鉄が ないと 建たない
-        await pg.evaluate('window.__k.sim.s.res[1] = 2'); await pg.click('#mapBtn'); await pg.click('#cards .card:nth-child(1)')
+        await pg.evaluate('window.__k.sim.s.res=[0,2,0,0]'); await pg.click('#mapBtn'); await pg.click('#cards .card:nth-child(1)')
         pt = await pg.evaluate('(() => { const k = window.__k, r = k.S.map.roads[k.sim.enemyRoad].pts[10], [X, Z] = k.S.world.toWorld(r[0] + 1.7, r[1]); return k.views.C.project({ x: X, y: 0, z: Z }); })()')
         await pg.mouse.click(pt[0], pt[1]); await pg.wait_for_timeout(200)
         ok(await pg.evaluate('window.__k.sim.s.turrets.length') == 1 and await pg.evaluate('window.__k.sim.s.res[1]') == 0, '砲台が 建たない')
@@ -392,6 +390,5 @@ async def main():
     for e in errs[:8]: bad.append('ページの エラー：' + e)
     print('\n'.join('NG  ' + x for x in bad) if bad else '画面の点検 OK')
     sys.exit(1 if bad else 0)
-
 
 asyncio.run(main())

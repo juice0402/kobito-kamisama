@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>こびとと神さま（仮）</title>
-<meta name="theme-color" content="#2f7fc1">
+<title>トイボックス大作戦</title>
+<meta name="theme-color" content="#102c47">
 <link rel="modulepreload" href="game/main.js">
 <link rel="stylesheet" href="game/style.css">
 <link rel="stylesheet" href="game/workshop.css">
 <link rel="stylesheet" href="game/role.css">
+<link rel="stylesheet" href="game/toyRoom.css">
 </head>
 <body>
 <div id="app" class="title v-kobito">
@@ -61,47 +62,109 @@
   </div>
   <span id="aim" hidden></span><span id="hint" hidden></span>
   <span id="mining" hidden data-t="mining"></span>
-  <!-- タイトル -->
-  <div id="title">
-    <i data-art="worker"></i>
-    <h1><span data-t="title"></span><small data-t="kari"></small></h1>
-    <p data-t="lead"></p>
-    <button id="btnPrep" type="button" class="sub" data-t="prep"></button>
-    <button id="btnSolo" type="button" class="big" data-t="solo"></button>
-    <button id="btnPair" type="button" class="big" data-t="pair"></button>
-    <button id="btnPeek" type="button" class="sub" data-t="peek"></button>
-    <div class="seed"><span data-t="seed"></span> <b id="seedN"></b><button id="btnRemap" type="button" class="sub" data-t="remap"></button></div>
+  <!-- おもちゃ部屋はタイトルを兼ねる。机上のフィギュアは戦場と同じ描画器。 -->
+  <div id="title" class="toy" data-page="home">
+    <div id="foyer">
+      <aside><button class="medal" id="medalBtn" aria-label="メダルとショップ"><span id="funds">0</span></button>
+        <button id="settingsBtn" class="sq" aria-label="設定">⚙︎</button></aside>
+      <h1 id="brand" aria-label="トイボックス大作戦"><svg viewBox="0 0 360 202" aria-hidden="true">
+        <g stroke-linejoin="round" stroke="#fffdf3" stroke-width="20" fill="#0b233e">
+          <path id="sign" d="M137 66L138 37H163V10L197 22L171 33V40H202L219 66Q288 57 344 70L339 129L307 134L302 187Q180 177 56 187L52 134L18 128L13 67Q85 57 137 66Z"/>
+        </g>
+        <use href="#sign" stroke="#0b233e" fill="#0b233e" stroke-width="12" stroke-linejoin="round"/>
+        <path fill="#ffd342" d="M150 61V40H162V48H173V40H184V48H193V40H203V61H185V57Q178 48 171 57V61ZM167 38V11L195 22L171 31V38Z"/>
+        <path fill="#72ceb3" d="M123 60v-9h19v9zm87 0V47h14l7 13Z"/>
+        <path fill="#ffcd32" d="M54 126Q180 114 306 126L300 187Q180 176 60 187Z"/>
+        <text x="180" y="113" fill="#fffaea" textLength="312">トイボックス</text>
+        <text x="180" y="174" fill="#0b233e" textLength="205">大作戦</text>
+      </svg></h1>
+      <nav id="mainNav">
+        <button class="yes" id="playMenu">▶ あそぶ</button>
+        <button id="btnPrep"><em class="pic a0"></em>編成</button>
+        <button id="shopBtn"><em class="pic a1"></em>ショップ</button>
+        <button id="collectionBtn"><em class="pic a2"></em>コレクション</button>
+      </nav>
+    </div>
+    <section id="playPanel" class="drawer" hidden>
+      <header><h2>あそぶ</h2><button class="sq" data-home aria-label="閉じる">×</button></header>
+      <div class="cream">
+        <button id="btnSolo" class="ticket"><em class="pic a5"></em><span data-t="solo"></span></button>
+        <button id="btnPair" class="ticket"><span class="duo"><em class="pic a5"></em><em class="pic a6"></em></span><span data-t="pair"></span></button>
+        <details><summary>練習・地図</summary>
+          <button id="btnPeek" data-t="peek"></button>
+          <div class="seed"><span data-t="seed"></span><b id="seedN"></b><button id="btnRemap" data-t="remap"></button></div>
+        </details>
+      </div>
+    </section>
+    <section id="settings" class="drawer" hidden>
+      <header><h2>設定</h2><button class="sq" data-home aria-label="閉じる">×</button></header>
+      <div class="cream"><button id="sound"></button><p id="saveNote"></p></div>
+    </section>
+    <section id="shop" class="page" hidden>
+      <header><button data-home class="sq" aria-label="戻る">‹</button><h2>ショップ</h2><span id="cash" class="medal"></span></header>
+      <nav class="tabs"><button id="toysTab">おもちゃ</button><button id="skinTab">スキン</button></nav>
+      <div id="products"></div>
+      <footer><strong id="product"></strong><small id="productNote"></small>
+        <button class="yes" id="buy"></button></footer>
+    </section>
+    <section id="album" class="page" hidden>
+      <header><button data-home class="sq" aria-label="戻る">‹</button><h2>コレクション</h2><b id="score"></b></header>
+      <select id="group" aria-label="分類"></select>
+      <div id="spin" aria-label="ドラッグで回転"><strong id="mystery" hidden>？</strong></div>
+      <div id="camera"><button id="closer" aria-label="拡大">＋</button><button id="farther" aria-label="縮小">−</button>
+        <button id="rotate" aria-label="自動回転">⟳</button><button id="freeze" aria-label="動きを止める">Ⅱ</button></div>
+      <div id="entry"><h3 id="toyName"></h3><article>
+        <nav class="tabs"><button id="aboutTab">紹介</button><button id="hintTab">攻略</button></nav>
+        <p id="story"></p></article>
+        <nav class="strip"><button id="prev" aria-label="前">‹</button><div id="shelf"></div><button id="next" aria-label="次">›</button></nav>
+      </div>
+    </section>
   </div>
 
   <!-- ふたりの部屋 -->
-  <div id="pair" hidden>
-    <div class="pbox">
-      <h2 data-t="pair"></h2>
+  <div id="pair" class="toy" hidden>
+    <div class="pbox drawer">
+      <header><button class="sq" id="pairBack" aria-label="戻る">‹</button><h2 data-t="pair"></h2><button id="pairClose" class="sq" aria-label="閉じる">×</button></header><div class="cream">
       <p id="pMsg" role="status"></p>
       <div id="pHome">
-        <button id="pMake" type="button" class="big" data-t="pMake"></button>
-        <div class="pjoin">
+        <button id="pMake" type="button" class="ticket"><em class="pic a3"></em><span data-t="pMake"></span></button>
+        <button id="enterCode" class="ticket"><em class="pic a4"></em>コードで参加</button>
+        <div class="pjoin" hidden>
           <input id="pCode" type="text" inputmode="email" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="8" data-t-ph="pCodeHint" data-t-label="pCodeLabel">
-          <button id="pJoin" type="button" class="sub" data-t="pJoin"></button>
+          <button id="pJoin" type="button" class="yes" data-t="pJoin"></button>
         </div>
       </div>
       <div id="pRoom" hidden>
         <div class="pcode"><small data-t="pCodeLabel"></small><b id="pCodeN"></b></div>
-        <div id="pInvite"><div id="pQr"></div><small data-t="pQr"></small></div>
+        <button class="yes" id="copyCode">コードをコピー</button><div id="pInvite"><div id="pQr"></div><small data-t="pQr"></small></div>
         <div class="proles">
           <button type="button" class="prole" data-r="kobito"><b data-t="roleKobito"></b><small data-t="roleKobitoSub"></small><i class="who"></i></button>
           <button type="button" class="prole" data-r="kami"><b data-t="roleKami"></b><small data-t="roleKamiSub"></small><i class="who"></i></button>
         </div>
-        <button id="pGo" type="button" class="big" data-t="pGo"></button>
+        <button id="roomPrep">編成を変更</button>
+        <button id="pGo" type="button" class="yes" data-t="pGo"></button>
         <p id="pWait"></p>
       </div>
-      <button id="pLeave" type="button" class="sub"></button>
+      <button id="pLeave" type="button"></button></div>
     </div>
   </div>
   <p id="mateBadge" role="status" hidden></p>
   <div id="leaveAsk" hidden><p data-t="pLeaveAsk"></p><div><button id="leaveNo" type="button" class="sub" data-t="pStay"></button><button id="leaveYes" type="button" class="sub" data-t="pLeave"></button></div></div>
   <div id="pinArrow" hidden><i></i></div>
-  <div id="endBox" hidden><i data-art="worker"></i><h2 id="endH"></h2><p id="endP"></p><button id="endRetry" type="button" class="big" data-t="retry"></button></div>
+  <section id="meeting" class="toy final" hidden>
+    <header><button id="meetBack" class="sq" aria-label="部屋を出る">‹</button><h2>出発準備</h2></header>
+    <div class="hill"><span>防衛ごっこ</span></div>
+    <div class="team"><div><b>パイロット</b><strong id="leftName"></strong><em class="pic a5"></em><small id="leftOk"></small></div>
+      <div><b>オペレーター</b><strong id="rightName"></strong><em class="pic a6"></em><small id="rightOk"></small></div></div>
+    <button id="change">編成を変更</button><button id="ready" class="yes">準備完了</button>
+  </section>
+  <section id="endBox" class="toy final" hidden>
+    <h2 id="endH"></h2><div class="hill"><em class="pic a5"></em><em class="pic a7"></em></div>
+    <p id="endP"></p><strong id="earned" class="medal"></strong>
+    <button id="endRetry" class="yes" data-t="retry"></button>
+    <div><button id="endSwap">⇄ 役割交代</button><button id="endChange">編成変更</button></div>
+    <button id="endHome">ホームへ</button>
+  </section>
 
   <div id="toast" role="status"></div>
   <button id="tuneBtn" type="button" data-t="dev"></button>

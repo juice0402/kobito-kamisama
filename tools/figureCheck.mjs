@@ -77,3 +77,21 @@ view.draw(sim,.05,null,true)
 assert.equal(view.count().wild,1)
 S.world.dispose()
 console.log('FIGURE OK')
+
+import {showroom} from '../game/figure/showcase.js'
+import {entries} from '../game/data/collection.js'
+{
+  const draw=showroom()
+  for(const entry of [null,...entries]){
+    const {scene,cam}=draw({w:390,h:844,t:2.1,entry,view:entry?'album':'home',yaw:.26,zoom:1,skin:1,setup:defaultBuild()})
+    assert(cam.projectionMatrix.elements.every(Number.isFinite))
+    let total=0
+    scene.traverseVisible(m=>{
+      if(!m.isMesh)return
+      total+=m.count
+      assert(m.instanceMatrix.array.every(Number.isFinite),entry?.name)
+    })
+    assert(total>1,entry?.name)
+  }
+  console.log('ROOM OK',entries.length)
+}

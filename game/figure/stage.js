@@ -121,7 +121,7 @@ export function figureView(stage,S,k){
     }
     for(const o of world.props){
       if(!local(o.x,o.z))continue
-      const rare=o.res&&o.res!=='wood',type=o.type
+      const rare=o.res,type=o.type
       const scale=o.scale*(cover(o.x,o.z,1)?.49:1)
       if(!sky||o.res)p.shade(o.x,o.z,.812*scale)
       p.at(o.x,.014,o.z,rare?.29:o.angle,scale)
@@ -285,7 +285,7 @@ export function figureView(stage,S,k){
     windowOnField(stage.cam)
     seen=animals=0
     grounds(sim)
-    hero(p,k,nearX,nearZ,t,sky,s.trip.hero)
+    hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)
     if(!sky)for(const c of s.farm.camps)wildlife(c)
     if(s.farm.big)wildlife(s.farm.big)

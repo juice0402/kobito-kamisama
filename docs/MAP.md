@@ -2,6 +2,13 @@
 
 出口は index.html（ビルドなし・ES モジュール）。three.js は assets/ から読む（ネットはいらない）。
 
+## トイボックス大作戦の入口
+- ゲームの正式な呼び名と決定は docs/PLAN.md。以下の作業メモには旧称と通信の識別子も残る。kobito はパイロット、kami はオペレーター。
+- game/toyRoom.js と game/toyRoom.css がホーム、あそぶ、ショップ、設定と結果。game/workshop.js は出発前の編成とワークベンチ。game/rendezvous.js が既存の部屋の中で準備と再戦の合意を扱う。
+- game/art/room.webp は背景、stage.webp は出発・結果、tray.webp は4列のメニュー絵。game/figure/showcase.js は戦場と同じ造形の展示。game/figurines.js が回転、拡大と図録の操作。game/data/collection.js の並びに合わせたサムネイルが game/art/catalog.webp（10列）。項目追加時は模型と一覧の順をそろえる。
+- game/profile.js が端末のメダル、解放、発見とマイセットを toybox.room.1 に保存。従来の編成保存は別途維持。game/materials.js が産地別の4枠をネジ、歯車として合算。game/data/net.js は k10。準備、役割交代、初期サポート、ヘルメットの番号も両端末で同じ版を使う。
+- tools/toyCheck.mjs は simCheck.mjs から、tools/roomCheck.py は playCheck.py から動く。ふたりの準備・再戦・役割交代は tools/pairCheck.py。
+
 ## フィギュアの試作（標準の描画）
 - 造形の基準は比較動画 TinKing-3D.mp4 の右側。黄・紺・アイボリーのつや消し、丸い面、動く小物を使う。動画ファイルはゲームに含めない。
 - game/figure/stage.js が地図と sim の状態を読む。敵の姿勢、砲身、ふた、破片や光は表示専用。攻撃予告と着弾は sim に合わせる。俯瞰では通常兵と小さな野良を描かない。

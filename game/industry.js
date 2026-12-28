@@ -1,6 +1,7 @@
 // 建築・生産・奇跡の共通判定。座標はすべて0.1マス単位。
 import { TILE,walkable } from './mapgen.js';
 import {common,equipment,miracles} from './data/builds.js';
+import {shortage,spend} from './materials.js';
 import {distance} from './economy.js';
 
 export function industry(sim,map,T) {
@@ -9,7 +10,7 @@ export function industry(sim,map,T) {
   const origin=i=>resNodes[i];
   const nearest=(list,p,limit)=>list.reduce((best,q)=>distance(q,p)<(best?distance(best,p):limit)?q:best,null);
   const depositAt=p=>resNodes.indexOf(nearest(nodes,p,T.rigRange));
-  I.radius=t=>(t.id===4?T.lampRange:T.auraRadius)*(1+.16*r.perks[0]+.14*(t.level-1));
+  I.radius=t=>(t.id===4?T.lampRange:T.auraRadius)*(1+(r.god===8?.2:0)+.16*r.perks[0]+.14*(t.level-1));
   I.aura=(id,p)=>{
     let best=0;
     for(const f of r.stations) if(f.id===id && distance(p,f)<=I.radius(f)) best=Math.max(best,1+.25*(f.level-1));
@@ -88,8 +89,7 @@ export function industry(sim,map,T) {
       if(card===4 && r.stations.filter(t=>t.id===4).length>=T.lampMax)return 'maxLamp';
     }
     const price=I.cost(card,p);
-    const lack=price?.findIndex((n,i)=>s.res[i]<n);
-    return lack>=0?['needWood','needIron','needOre','needCrystal'][lack]:'';
+    return shortage(s.res,price);
   };
   function miracle(p,id){
     const boost=1+.35*r.perks[1];
@@ -120,7 +120,7 @@ export function industry(sim,map,T) {
     if(why)return why;
     if(card===27&&!from)return 'pickTower';
     const cost=I.cost(card,p);
-    if(!(r.god===5 && card===1 && ++r.paid%4===0))cost.forEach((n,i)=>s.res[i]-=n);
+    if(!(r.god===5 && card===1 && ++r.paid%4===0))spend(s.res,cost);
     if(card===27){
       Object.assign(I.near(from),p); r.move=T.moveWait;
     } else if(card===0 || card===6) sim.arsenal.add(p,card===6?-1:0);

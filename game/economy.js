@@ -10,7 +10,7 @@ export function economy(sim,map,T,setup) {
   E.threshold=()=>T.faithStep+T.faithAdd*s.run.draw;
   const r=s.run={
     bonusWood:0,bonusIron:0,coins:0,earned:0,spent:0,faith:0,draw:0,perks:PERK.map(()=>0),gift:T.giftTime,
-    god:num(setup.god,GOD.length)?setup.god:0,bless:0,lock:0,shield:0,wind:0,miracle:0,
+    god:num(setup.god,GOD.length)?setup.god:0,bless:num(setup.bless,GRACE.length)?setup.bless:0,lock:0,shield:0,wind:0,miracle:0,
     pets:validPair(setup.pets,8,a.hero===5?3:2)?[...setup.pets]:a.hero===5?[0,1,3]:[0,1],
     guns:validPair(setup.guns,8)?[...setup.guns]:[0,1],traps:validPair(setup.traps,4)?[...setup.traps]:[0,1],
     active:0,trapSlot:0,branch:0,pouch:[0,0,0,0],trapCd:[0,0],bag:[],blocks:[],stations:[],belts:[],

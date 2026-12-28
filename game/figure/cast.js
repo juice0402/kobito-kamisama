@@ -1,7 +1,7 @@
 // 工房の一団。顔とザックが両方読めるように独立した丸いシルエットにする。
 import {both,front,side,TAU,red,ink,navy,mint,gold,brass,oak,aqua,lemon,ivory,gear} from './shape.js'
 const {sin,cos,abs,max}=Math
-const visor=[lemon,aqua,'ff567d',mint,'ff943b','c3a1fe',red,'6a85ad','d0ffa9']
+const visor=[lemon,aqua,'ff567d',mint,'ff943b','c3a1fe',red,'6a85ad','d0ffa9','ff8547']
 export function eyes(s,x,y,z,r=.087,glint=true){
   for(const d of both){
     s.ball(x*d,y,z,r,r*1.43,r*.67,'121e32',null,6)
@@ -10,13 +10,14 @@ export function eyes(s,x,y,z,r=.087,glint=true){
 }
 export function coat(s){
   s.ball(0,.534,0,.983,1.073,.877,ink,null,12)
-  s.ball(0,.5,.151,.846,.887,.699,'fff8e3',null,11)
+  s.ball(0,.496,.144,.912,.899,.731,'198786',null,12)
+  s.box(0,.389,.495,.365,.219,.068,'ffd799',.033)
   for(const i of both){
-    s.ball(i*.339,.539,.267,.081,.583,.096,oak,[.233,0,i*.15])
-    s.cyl(i*.343,.511,.323,.092,.062,lemon,front,0,6)
+    s.ball(i*.339,.539,.267,.081,.583,.096,'26a696',[.233,0,i*.15])
+    s.cyl(i*.304,.659,.446,.1,.068,lemon,front,0,8)
   }
-  s.cyl(0,.85,0,.944,.153,red,null,.045,15)
-  s.ball(-.369,.736,.247,.155,.344,.123,'cb3135',[.31,0,-.61])
+  s.cyl(0,.85,0,.918,.126,'13808a',null,.036,15)
+  
   s.box(0,.568,-.479,.817,.754,.353,oak,.113)
   s.box(0,.693,-.606,.834,.33,.144,'d0803f',.062)
   for(const i of both)s.box(i*.266,.553,-.666,.091,.618,.085,'713b29',.028)
@@ -25,7 +26,8 @@ export function coat(s){
   gear(s,0,.583,-.706,.147,lemon)
   s.cyl(0,.583,-.765,.13,.082,brass,front,0,7)
 }
-export function head(s){
+export function head(s,skin=0){
+  const c=[gold,mint,"ff637b"][skin]||gold
   s.ball(0,1.115,0,1.007,.881,1.011,ink,null,14)
   s.ball(0,1.065,.16,.962,.758,.836,'fffcf0',null,14)
   eyes(s,.189,1.134,.544,.092)
@@ -33,27 +35,29 @@ export function head(s){
     s.ball(a*.334,1.047,.435,.153,.086,.075,'ff9982',[0,a*.673,0])
     s.ball(a*.204,1.258,.495,.193,.062,.07,ink,[0,a*.46,a*.213])
   }
-  s.ball(0,1.011,.589,.231,.132,.186,'ff9223')
-  s.ball(0,1.465,-.009,1.148,.758,1.117,gold,null,16)
+  s.ball(0,.985,.567,.227,.187,.181,'b6521b')
+  s.ball(0,1.04,.589,.26,.119,.191,'ffaa22')
+  s.ball(0,1.465,-.009,1.148,.758,1.117,c,null,16)
   s.cyl(0,1.402,0,1.174,.117,brass,null,.02,18)
-  s.cyl(0,1.35,.054,1.277,.093,lemon,null,.036,20)
-  s.cyl(0,1.557,.557,.349,.149,ink,front,.038,14)
-  s.cyl(0,1.557,.634,.264,.052,'7ec4dc',front,.014,14)
-  s.ball(0,1.553,.663,.193,.193,.055,'fff9cd')
+  s.cyl(0,1.35,.054,1.277,.093,skin?c:lemon,null,.036,20)
+  for(let i=0;i<5;i++){
+    const a=i*TAU/5
+    s.box(.081*sin(a),1.564+.081*cos(a),.544-.024*cos(a),.103,.155,.065,navy,.023,[-.32,0,-a])
+  }
 }
 export const foot=s=>s.ball(0,0,0,.39,.221,.543,'ff9622',null,9)
 export const flipper=s=>s.ball(0,0,0,.223,.641,.282,ink,null,9)
 
-export function hero(p,k,x,z,time,sky,id){
+export function hero(p,k,x,z,time,sky,id,skin=0){
   const w=sin(time*12)*k.moving, scale=sky?1.45:1.02
   p.shade(x,z,.852*scale)
   p.at(x,.094+abs(w)*.091,z,k.face,scale,0,w*.056)
   p.add('coat',coat)
   const rise=.012*sin(3*time)
-  p.add('head',head,0,rise,0,0,1,-.042+.029*sin(time*3),-.027*w)
+  p.add('head'+skin,s=>head(s,skin),0,rise,0,0,1,-.042+.029*sin(time*3),-.027*w)
   p.add('visor'+id,s=>s.ball(0,0,0,.138,.176,.758,visor[id]),0,1.781+rise,0)
   for(const i of both){
-    p.add('flipper',flipper,.473*i,.571,0,0,1,.624*i*w,i*.349)
+    p.add('flipper',flipper,.473*i,.571,0,0,1,.624*i*w,i*(k.wave&&i<0?2.19+.247*sin(time*4):.349))
     p.add('foot',foot,.22*i,.068+max(0,i*w)*.127,.093+i*w*.203,0,1,-.26*w*i)
   }
 }
@@ -111,5 +115,5 @@ export function pal(p,m,x,z,t,walking,cargo,res){
     s.cyl(0,0,.643,.16,.024,ink,front,0,8)
   },0,.818,-.118,.43*sin(t*1.7))
   if(!id)for(let j=0;j<cargo;j++)p.add('load'+res,s=>s.box(0,0,0,.534,.201,.338,
-    [oak,'91bacc',gold,'bf7aff'][res],.063),0,1.075+j*.191,-.311)
+    res<2?'c7ddec':gold,.063),0,1.075+j*.191,-.311)
 }

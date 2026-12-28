@@ -105,7 +105,7 @@ export function arsenal(sim,map,T) {
     const personal=mobile(t), index=t.type-1;
     const [dmg,cd,reach]=personal?T.gunStats[index]:basic(t)?[T.blockDamage,T.blockInterval,T.blockRange]:
       [T.turretDmg+(t.up?T.upgradeDamage:0),T.turretCd,T.turretRange+(t.up?T.upgradeRange:0)];
-    const range=reach+(personal?I.aura(9,t)*2:0);
+    const range=reach+(personal?I.aura(9,t)*2+(a.hero===9&&distance(t,sim.home)<=T.guardRadius?2:0):0);
     const e=target(t,range,index===7?o=>o.cap?.weak:null);
     if(!e)return;
     t.a=Math.atan2(e.x-t.x,e.y-t.y);

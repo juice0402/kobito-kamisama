@@ -1,5 +1,6 @@
 import { paintIcons } from './icons.js';
 import { applyText, t } from './data/text.js';
+import {screws,gears} from './materials.js';
 import {CARDS} from './data/builds.js';
 
 const $ = id => document.getElementById(id);
@@ -58,7 +59,7 @@ export function mountUi(h) {
     U.view(S);
   };
   let delivered;
-  U.reset = () => { delivered = null; };
+  U.reset = () => { delivered = null; endOn=-1; $('endBox').hidden=true; };
   // ふたり共通の拠点耐久値。
   let endOn = -1;
   U.hud = o => {
@@ -70,14 +71,15 @@ export function mountUi(h) {
     $('life').textContent=o.hp+'/'+o.hpMax;
     $('fall').hidden=!o.trip.ice;
     $('fall').textContent=t('chill');
-    $('nWood').textContent = o.wood; $('nIron').textContent = o.iron; $('mining').hidden = !o.near;
+    const res=o.res||[o.wood,o.iron,0,0],delivery=[screws(o.deposits),gears(res)];
+    $('nWood').textContent=screws(res); $('nIron').textContent=gears(res); $('mining').hidden = !o.near;
     ['nWood','nIron'].forEach((id,i) => {
-      if (delivered && delivered[i] < o.deposits[i]) {
+      if (delivered && delivered[i] < delivery[i]) {
         const el = $(id).parentElement;
         el.classList.remove('delivered'); void el.offsetWidth; el.classList.add('delivered');
       }
     });
-    delivered = [...o.deposits];
+    delivered=delivery;
     if (o.phase !== endOn) {
       endOn = o.phase; $('endBox').hidden = !o.phase;
       if (o.phase) { $('endH').textContent = t(o.phase === 2 ? 'win' : 'lose'); $('endP').textContent = t(o.host ? (o.phase === 2 ? 'winSub' : 'loseSub') : 'endWait'); $('endRetry').hidden = !o.host; }

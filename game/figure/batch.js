@@ -28,7 +28,7 @@ function contact(s){
 
 export function paint(stage){
   const {scene,renderer,sun}=stage
-  renderer.shadowMap.enabled=false
+  if(renderer)renderer.shadowMap.enabled=false
   sun.castShadow=false
   sun.intensity=2.04
   for(const l of scene.children){
@@ -75,8 +75,10 @@ export function paint(stage){
     o.scale.set(size*w,size*h,size*d)
     o.updateMatrix()
   }
+  let parent=null
   function at(x,y,z,yaw=0,size=1,rx=0,rz=0,w=1,h=1,d=1){
     set(base,x,y,z,yaw,size,rx,rz,w,h,d)
+    if(parent)base.matrix.premultiply(parent)
   }
   function add(key,build,x=0,y=0,z=0,yaw=0,size=1,rx=0,rz=0,w=1,h=1,d=1){
     if(!x&&!y&&!z&&!rx&&!yaw&&!rz&&size===1&&w===1&&h===1&&d===1)place(key,build,base.matrix)
@@ -108,5 +110,5 @@ export function paint(stage){
       e.count=0
     }
   }
-  return {at,add,shade,rig,flush,matte}
+  return {at,add,shade,rig,flush,matte,offset:m=>{parent=m}}
 }

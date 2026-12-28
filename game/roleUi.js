@@ -2,8 +2,8 @@ import {paintIcons} from './icons.js';
 import {CARDS,GUN,TRAP,GRACE,SIGNAL,miracles,pageCards} from './data/builds.js';
 import {t} from './data/text.js';
 const $=id=>document.getElementById(id);
-const names=['木','鉄','鉱','晶'];
-export const priceText=p=>p?.map((v,i)=>v?names[i]+v:'').join('')||'無料';
+import {shortage,priceText} from './materials.js';
+export {priceText};
 
 function art(el,id) {
   if(el.dataset.art===id)return;
@@ -41,8 +41,8 @@ export function mountRoles(S,getSim,ui,reset) {
     const w=$('wallet');
     w.classList.toggle('atHome',E.home());
     w.querySelector('b').textContent=r.coins;
-    w.setAttribute('aria-label','工房 コイン '+r.coins);
-    w.title=E.home()?'工房で強化':'工房に戻って強化';
+    w.setAttribute('aria-label','ワークベンチ コイン '+r.coins);
+    w.title=E.home()?'ワークベンチで強化':'トイベースに戻って強化';
     if(r.coins>lastCoins){w.classList.remove('delivered');void w.offsetWidth;w.classList.add('delivered');}
     lastCoins=r.coins;
     $('switchGun').textContent='⇄ '+GUN[r.guns[1-r.active]][0];
@@ -68,7 +68,7 @@ export function mountRoles(S,getSim,ui,reset) {
     $('switchTrap').setAttribute('aria-label',next+'罠に切り替え');
     for(const c of document.querySelectorAll('#cards .card')){
       const id=+c.dataset.card,price=sim.industry.cost(id);
-      const poor=price?.some((n,i)=>n>s.res[i]);
+      const poor=!!shortage(s.res,price);
       const wait=miracles.includes(id)?r.miracle:id===27?r.move:0;
       const text=wait?Math.ceil(wait)+'秒':id===1?'対象を選択':id===27?(S.from?'行き先':'対象を選択'):priceText(price);
       c.querySelector('small').textContent=(poor?'×':'')+text;
@@ -76,7 +76,7 @@ export function mountRoles(S,getSim,ui,reset) {
       c.classList.toggle('cooling',!!wait);
       c.setAttribute('aria-label',CARDS[id][0]+' '+text+(poor?' 不足':''));
     }
-    $('mining').textContent=vein?.res<2&&!r.stock[vein.node]?'端材を回収中':t('mining');
+    $('mining').textContent=vein?.res<2&&!r.stock[vein.node]?'ネジを回収中':vein?.res>=2?'ゼンマイ工房・歯車を回収中':t('mining');
   }
   return {update,pin};
 }

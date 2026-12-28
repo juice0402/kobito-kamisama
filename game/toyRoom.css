@@ -1,0 +1,214 @@
+/* おもちゃ部屋。主役の手前には HTML の操作部品だけを置く。 */
+:root{
+ --night:#0d2945;--milk:#fff5df;--pilot:#a5e4d0;--operator:#ffc198;
+ --porcelain:linear-gradient(145deg,#fffaf0,#ffefcd);--go:linear-gradient(#ffdc5a,#ffc936);
+ --drawer:min(96vw,518px);--floor:max(16px,var(--sb));--ceiling:max(10px,var(--st));
+ --lip:inset 0 2px 0 #fffc,0 3px #bcaa89,0 6px 7px #06172e33
+}
+#app #title{padding:0;background:none;overflow:hidden}
+#app.title #title{display:block}
+.title #tuneBtn,.title #vig,.title #fall,.title #battleFx,.title #playerMark,.title #request{display:none}
+.toy,#workshop.prepare{color:var(--milk);font-weight:900;letter-spacing:.01em}
+#app .toy button,#workshop.prepare button,.toy .medal,.toy #toyName{
+ border:1px solid #fff9ec;background:var(--porcelain);color:var(--night);border-radius:14px;
+ min-height:44px;box-shadow:var(--lip);padding:6px 10px;text-shadow:none;line-height:1.2;font-size:clamp(15px,4.5vw,21px);
+ -webkit-text-stroke:.022em;transition:filter .14s,transform .14s
+}
+#app .toy button:not(:disabled):active,#workshop.prepare button:not(:disabled):active{transform:translateY(3px);box-shadow:inset 0 3px 5px #51311938;filter:saturate(1.25)}
+#app .toy button:disabled,#workshop.prepare button:disabled{filter:saturate(.3);opacity:.7;cursor:default}
+#app .toy .yes,#workshop.prepare #workDone{
+ min-height:clamp(52px,9dvh,92px);width:100%;font-size:clamp(20px,min(6.4vw,4dvh),32px);border:2px solid #ffe070;
+ background:var(--go);box-shadow:inset 0 2px #fff19b,0 5px #cf8f07,0 7px 0 #594019ad,0 10px 10px #0a1c3938;
+ border-radius:18px;letter-spacing:.04em
+}
+#app .toy button[aria-pressed=true],#workshop.prepare button[aria-pressed=true]{border-color:#ffcc3b;box-shadow:0 0 0 2px #ffce3e,0 4px #ae841f;background:var(--night);color:var(--milk)}
+.pic,.mini{display:block;aspect-ratio:1;flex-shrink:0;mix-blend-mode:multiply;background:url(art/tray.webp) no-repeat;background-size:400% 400%;pointer-events:none}
+.mini{background-image:url(art/catalog.webp);background-size:1000% 1000%}
+.a0{background-position:0% 0%}
+.a1{background-position:33.333333333333336% 0%}
+.a2{background-position:66.66666666666667% 0%}
+.a3{background-position:100% 0%}
+.a4{background-position:0% 33.333333333333336%}
+.a5{background-position:33.333333333333336% 33.333333333333336%}
+.a6{background-position:66.66666666666667% 33.333333333333336%}
+.a7{background-position:100% 33.333333333333336%}
+.a8{background-position:0% 66.66666666666667%}
+.a9{background-position:33.333333333333336% 66.66666666666667%}
+.a10{background-position:66.66666666666667% 66.66666666666667%}
+.a11{background-position:100% 66.66666666666667%}
+.a12{background-position:0% 100%}
+.a13{background-position:33.333333333333336% 100%}
+.a14{background-position:66.66666666666667% 100%}
+.a15{background-position:100% 100%}
+#app .toy .sq{min-width:44px;padding:0;border-radius:12px;font-size:28px;line-height:1}
+#foyer{position:absolute;inset:0;background:linear-gradient(transparent 63%,#1027402b 71%,#0c2642ed 94%)}
+#foyer aside{position:absolute;top:var(--ceiling);right:max(14px,var(--sr));display:flex;gap:10px;z-index:1}
+#app .medal{font-size:18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.medal:before{content:'★';width:1.41em;height:1.41em;display:grid;place-items:center;color:#ffe67b;font-weight:900;
+ border-radius:50%;background:linear-gradient(150deg,#ffc73a,#e18c08);text-shadow:0 1px 2px #924c00;box-shadow:inset 0 0 0 2px #ffea85,0 2px 0 #965619,0 3px 3px #61370a61}
+#app #brand{position:absolute;top:calc(var(--ceiling) + 3.3dvh);left:50%;width:min(79vw,38dvh,432px);
+ padding:0;transform:translateX(-50%) rotate(-2deg);background:none;filter:drop-shadow(0 5px 1px #061f35aa);line-height:0}
+#brand svg{width:100%;overflow:visible}
+#brand text{font:1000 51px "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif;text-anchor:middle;stroke:currentColor;stroke-width:2px;stroke-linejoin:round}
+#brand text:first-of-type{color:#fffaea;letter-spacing:-.07em}
+#brand text:last-child{font-size:56px;color:var(--night)}
+#mainNav{position:absolute;left:50%;bottom:var(--floor);transform:translateX(-50%);width:min(92vw,508px);
+ display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(7px,2vw,14px);row-gap:clamp(14px,2.15dvh,22px)}
+#app #mainNav button{display:grid;justify-items:center;align-content:center;padding:3px 0 5px;gap:0;font-size:clamp(13px,3.7vw,20px);box-shadow:0 5px #4aaf96,0 7px #102136cc}
+#app #mainNav .yes{grid-column:1/-1;min-height:clamp(55px,10.8dvh,105px);font-size:clamp(24px,min(8.2vw,4.9dvh),42px);box-shadow:inset 0 2px #ffefaa,0 6px #d09417,0 10px #06142966}
+#mainNav .pic{height:clamp(38px,min(15vw,8dvh),90px)}
+@keyframes rise{from{opacity:.5;transform:translateY(26px)}}
+.drawer{position:absolute;bottom:0;left:0;right:0;margin:auto;width:min(100%,520px);border:3px solid #fff6df;border-bottom:0;
+ border-radius:28px 28px 0 0;overflow:auto;overscroll-behavior:contain;max-height:calc(98% - var(--ceiling));background:var(--night);
+ animation:rise .23s ease-out;box-shadow:0 -5px 26px #1225464d}
+.toy header{display:flex;align-items:center;justify-content:space-between;position:relative;min-height:60px;width:100%;padding:6px 12px}
+.toy header h2{position:absolute;left:50%;transform:translateX(-50%);font-size:clamp(18px,5.4vw,26px);margin:0;white-space:nowrap;color:var(--milk);text-shadow:0 2px 0 #021425;-webkit-text-stroke:.03em}
+.drawer header h2:before,.drawer header h2:after{content:'✦';font-size:.68em;color:#ffd345;margin:0 8px}
+#title .drawer header{justify-content:flex-end}
+.cream{color:var(--night);border-radius:24px 24px 0 0;background:var(--porcelain);padding:clamp(12px,3.4vw,20px) 4% calc(var(--floor) + 4px);width:100%}
+#app .toy .ticket{width:100%;border-radius:20px;border-color:#dacbaa;display:flex;align-items:center;justify-content:space-evenly;
+ gap:3px;min-height:clamp(84px,15dvh,145px);background:var(--porcelain);box-shadow:var(--lip),inset 0 0 0 3px #fff;
+ font-size:clamp(19px,5.4vw,27px);letter-spacing:-.03em}
+.ticket+.ticket,.ticket+details{margin-top:clamp(14px,2dvh,24px)}
+.ticket>.pic{height:clamp(69px,min(29vw,13dvh),137px)}
+.duo{display:flex;align-items:center;width:37%}
+.duo .pic{width:53%}
+.duo .pic+.pic{margin-left:-6%}
+summary{padding:10px;cursor:pointer}
+.seed{justify-content:center}
+#app #settings p{margin:20px auto 5px;text-shadow:none}
+#app #pair{background:none;display:block;padding:0}
+#app:has(#pair:not([hidden])) #title{visibility:hidden}
+#pair .pbox{display:block}
+#pHome:has(.pjoin:not([hidden])){min-height:22dvh}
+#pair .pbox:has(#pHome:not([hidden])) #pLeave,#pMsg:empty,#pWait:empty{display:none}
+#pair .pbox:has(#pRoom:not([hidden])) h2{font-size:0}
+#pair .pbox:has(#pRoom:not([hidden])) h2:before{content:'待ち合わせ';font-size:21px;color:var(--milk)}
+#pair .pjoin{display:grid;gap:14px;justify-items:center;width:100%;padding:20px 0}
+#pRoom{display:grid;gap:10px;justify-items:center}
+#pCodeN{color:var(--night);user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+#pair #pMsg.bad{color:#b63414}
+#pQr{width:clamp(104px,17vh,158px);height:auto;aspect-ratio:1}
+#app #pair .prole{background:var(--pilot);padding:6px 3px 25px;min-height:81px}
+#app #pair .prole+button{background:var(--operator)}
+#app #pair .prole.on{outline:3px solid var(--night)}
+#pair .prole b{font-size:clamp(13px,4vw,18px)}
+#pair .who{color:var(--night);font-size:13px}
+#app #pair #pLeave{margin-top:12px}
+#app #pRoom .yes{min-height:50px;font-size:19px}
+#app #pRoom:has(#pInvite[hidden]) #copyCode{display:none}
+#pInvite small{font-size:12px}
+.page,.final{position:absolute;inset:0;margin:auto;display:flex;align-items:center;flex-direction:column;
+ gap:clamp(8px,1.6dvh,15px);padding:var(--ceiling) 12px var(--floor);animation:rise .21s ease-out}
+.page>*{width:min(100%,516px)}
+.page header{min-height:48px;padding:0}
+#app .page header .medal{padding:4px 7px;font-size:15px;min-height:36px}
+#shop{background:var(--milk);color:var(--night)}
+#shop header{box-shadow:0 -25px 0 32px var(--night);background:var(--night);clip-path:inset(-200px -100vw -9px)}
+#shop:before{position:absolute;inset:0 0 auto;content:"";height:calc(var(--ceiling) + 57px);background:var(--night)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--porcelain);padding:3px;box-shadow:var(--lip);border-radius:14px;gap:3px}
+#app .tabs button{border:0;box-shadow:none;background:none;min-height:42px}
+#app .tabs button[aria-pressed=true]{background:var(--night);color:var(--milk);box-shadow:none}
+#products{display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:auto;padding:5px 4px 12px;align-content:start;overscroll-behavior:contain;flex:1}
+#app #products button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:5px 0;font-size:17px;border-color:#d3c1a5}
+#app #products button[aria-pressed=true]{background:var(--milk);color:var(--night);box-shadow:0 0 0 3px var(--night)}
+#products .pic{width:min(75%,18dvh)}
+#app #products .medal{min-height:24px;box-shadow:none;background:none;padding:2px;font-size:15px;border:none}
+#shop footer{background:var(--night);color:var(--milk);border-radius:18px 18px 0 0;padding:11px 15px 0;box-shadow:0 70px var(--night);display:grid;gap:6px;flex-shrink:0}
+#shop footer strong{font-size:21px}
+#shop footer small{font-size:14px}
+#album{background:radial-gradient(ellipse 60% 37% at 50% 38%,#7fc2e00d,transparent)}
+#album #group{background:#214560;border:1px solid #b8d7e088;color:white;border-radius:16px;min-height:35px;font:inherit;padding:4px 12px;width:auto}
+#spin{flex:1;touch-action:none;cursor:grab;display:grid;place-items:center}
+#mystery{font-size:min(28vw,18dvh);color:#92b7c8;text-shadow:0 6px #081e32}
+#camera{position:absolute;right:max(12px,50% - 253px);top:calc(var(--ceiling) + 115px);width:auto;display:grid;gap:8px}
+#app #camera button{font-size:22px;padding:0;width:44px}
+#entry{display:grid;gap:clamp(7px,1.4dvh,14px)}
+#app #toyName{font-size:clamp(18px,5.3vw,26px);padding:5px;margin:0 5px;display:grid;place-items:center}
+#entry article{background:var(--milk);border-radius:16px;padding:7px;color:var(--night)}
+#app #entry p{margin:9px 8px 2px;max-width:none;text-align:left;white-space:pre-line;text-shadow:none;
+ font-size:clamp(13px,3.85vw,19px);line-height:1.46;min-height:4.38em;max-height:5.84em;overflow:auto}
+.strip{display:flex;align-items:center;gap:6px}
+#app .strip button{font-size:25px;padding:0;min-width:38px}
+#shelf{position:relative;display:flex;overflow:auto;gap:8px;flex:1;scrollbar-width:none;padding:5px 3px 8px}
+#app #shelf button{flex:0 0 calc(25% - 6px);aspect-ratio:1;overflow:hidden;background:var(--milk);color:var(--night);border-radius:10px}
+#shelf .mini{width:100%}
+/* 出発準備とごほうび */
+#app .final{background:radial-gradient(ellipse at 50% 42%,#234c69,var(--night) 72%);
+ z-index:7;transform:none;border-radius:0;width:100%;height:100%;border:none;text-align:center;
+ padding:var(--ceiling) 15px var(--floor);overflow:auto;justify-content:safe center}
+#app .final>*{flex-shrink:0;width:min(100%,505px)}
+.final .hill{background:var(--night) url(art/stage.webp) center/cover;border:3px solid var(--milk);height:20dvh;max-height:190px;border-radius:18px;
+ display:flex;align-items:flex-start;overflow:hidden;padding:9px}
+.hill>span{background:var(--milk);color:var(--night);padding:6px 12px;border-radius:14px;font-size:18px}
+.team,.final>div:not(.hill){display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team>div{display:grid;justify-items:center;gap:3px;background:linear-gradient(130deg,#cbf1db,var(--pilot));color:var(--night);border-radius:20px;padding:10px 2px;border:2px solid var(--milk)}
+.team>div+div{background:linear-gradient(130deg,#ffe0c6,var(--operator))}
+.team b,.team small{background:#145954;color:white;font-size:clamp(13px,4vw,18px);padding:3px 12px;border-radius:1em}
+.team>div+div b{background:#ab3c26}
+.team strong{font-size:clamp(18px,4.7vw,25px)}
+.team small{font-size:14px;background:var(--milk);color:#09423a}
+.team .pic{width:min(95%,19dvh)}
+#app #endBox h2{font-size:min(13vw,7dvh);color:var(--milk);-webkit-text-stroke:.045em;transform:rotate(-3deg);letter-spacing:.06em;margin:0;text-shadow:0 5px #041831}
+#app #endBox .hill{height:33dvh;max-height:350px;background-size:cover;align-items:flex-end;justify-content:center;gap:12px;border:none}
+#endBox .hill em{width:min(39%,18dvh);border-radius:50%;mix-blend-mode:normal;background-color:var(--milk);border:4px solid var(--milk);box-shadow:0 4px 7px #54351d52}
+#app #endBox.success:before{content:"";position:absolute;inset:0 0 70%;pointer-events:none;background:
+ radial-gradient(circle at 8% 49%,#fec938 5px,transparent 6px),radial-gradient(circle at 91% 38%,#f3826c 5px,transparent 6px),
+ radial-gradient(circle at 81% 10%,#60ccac 4px,transparent 5px),radial-gradient(circle at 13% 11%,#70d9cd 6px,transparent 7px)}
+#app #endBox p{margin:0;font-size:clamp(12px,3.5vw,18px)}
+#app #earned{font-size:clamp(19px,5.7vw,26px)}
+#app #endHome{color:var(--milk);text-decoration:underline;background:none;box-shadow:none;border:0}
+/* 編成は背後の模型とタブを残し、下の道具だけをスクロール。 */
+.dressing #app>:not(#stage,#workshop,#toast){visibility:hidden}
+#workshop.prepare[open]{position:fixed;display:flex;flex-direction:column;gap:10px;background:none;
+ margin:auto;inset:0;height:100%;max-height:none;max-width:none;width:min(100%,540px);border:none;box-shadow:none;border-radius:0;
+ padding:var(--ceiling) 10px calc(var(--floor) + clamp(68px,11dvh,113px));overflow:hidden;--paper:var(--night)}
+#workshop.prepare::backdrop{background:none}
+.strategy #workshop.prepare::backdrop{background:var(--night)}
+#workshop.prepare header{position:static;display:grid;justify-items:center;justify-content:center;background:var(--night);padding:8px 0;border:0;box-shadow:0 -35px 0 40px var(--night);clip-path:inset(-100px -100vw -4px);z-index:auto}
+#workshop.prepare h2{color:var(--milk);font-size:21px;text-shadow:none}
+#workshop.prepare #workDone{position:fixed;bottom:var(--floor);width:min(92vw,504px);left:50%;transform:translateX(-50%);z-index:10}
+#workshop.prepare #workTabs{display:grid;grid-template-columns:1fr 1fr .7fr;padding:3px;gap:3px;background:var(--milk);
+ position:static;border-radius:14px;box-shadow:var(--lip);margin:0;flex-shrink:0}
+#workshop.prepare #workTabs button{font-size:clamp(12px,3.6vw,18px);box-shadow:none;border:none}
+#workshop.prepare #workBody{display:block;overflow:auto;overscroll-behavior:contain;scroll-padding-block:12px;
+ background:var(--milk);padding:10px 9px 15px;border-radius:16px;color:var(--night);box-shadow:var(--lip);min-height:0}
+#workshop.prepare #preview{position:absolute;top:calc(var(--ceiling) + 118px);bottom:calc(var(--floor) + 11dvh + 31dvh);left:7%;width:86%;
+ pointer-events:none;display:flex;align-items:end}
+#workshop.prepare #preview b{background:var(--night);padding:5px 12px;border-radius:12px;color:white}
+#workshop.prepare:not([data-tab="2"]) #workBody{margin-top:auto;flex:0 0 clamp(182px,31dvh,355px)}
+#workshop.prepare #workBody :is(h3,p,small){color:inherit}
+#workshop.prepare #workBody button{font-size:clamp(12px,3.48vw,16px);padding:5px 2px}
+#workshop.prepare .tools,.preset{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#workshop.prepare .tools em{height:clamp(39px,min(16vw,8.3dvh),92px)}
+.preset{margin-top:11px}
+.preset>div{display:grid;gap:5px}
+#workshop.prepare #workBody [data-load]{font-size:12px}
+#workshop.prepare #workBody [data-store]{background:#d3ecde}
+#app[data-panel="1"].v-kami{--ribbon:linear-gradient(#459bc4,#234d78)}
+#app[data-panel="2"].v-kami{--ribbon:linear-gradient(#885ba3,#432b69)}
+#app[data-panel="1"].v-kami .card{background-color:#185b92}
+#app[data-panel="2"].v-kami .card{background-color:#593466}
+@media(max-width:640px){.hp .gauge small{display:none}#rail #grace b{font-size:10px;white-space:normal;line-height:1.08}}
+@media(max-height:650px){
+ #camera{grid-template-columns:44px 44px}
+ #app #brand{top:calc(var(--ceiling) + 37px);width:min(69vw,32dvh)}
+ #app #entry p{font-size:13px;min-height:3em;line-height:1.38;max-height:4.14em}
+ #workshop.prepare:not([data-tab="2"]) #workBody{flex-basis:166px}
+ #workshop.prepare #preview{bottom:calc(var(--floor) + 235px)}
+ #app .final{gap:8px}
+}
+@media(max-height:490px){
+ #app .page{overflow:auto}
+ #spin{min-height:150px}
+ #camera{top:118px}
+ #app #brand{width:31dvh;top:var(--ceiling)}
+ #app #mainNav{grid-template-columns:repeat(3,1fr);width:min(95%,480px);gap:8px}
+ #app #mainNav .yes{grid-column:auto;width:135px;position:absolute;right:0;bottom:91px;min-height:48px;font-size:21px}
+ #app #mainNav .pic{height:32px}
+ #workshop.prepare:not([data-tab="2"]) #workBody{flex:1}
+ #workshop.prepare #preview{display:none}
+ #shop .tabs,#products{flex-shrink:0}
+ #products{min-height:120px}
+}
+@media(prefers-reduced-motion:reduce){.drawer,.page,.final{animation:none}}

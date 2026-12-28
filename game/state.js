@@ -1,4 +1,4 @@
-// k9。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
+// k10。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {validPair,validHand,HERO,GOD,GRACE,GEAR,PERK,SIGNAL,equipment} from './data/builds.js';
 import {num} from './economy.js';

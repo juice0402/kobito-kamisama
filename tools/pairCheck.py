@@ -38,12 +38,12 @@ async def main():
             print('NG  手元の サーバーが 立たない'); sys.exit(1)
         async with async_playwright() as p:
             b = await p.chromium.launch(args=ARGS)
-            A = await page(b, BASE + '/?dev=1'); await A.click('#btnPair'); await A.click('#pMake')
+            A = await page(b, BASE + '/?dev=1'); await A.click('#playMenu'); await A.click('#btnPair'); await A.click('#pMake')
             await A.wait_for_function('document.querySelector("#pCodeN").textContent.length === 5')
             code = await A.text_content('#pCodeN')
             ok(await A.is_visible('#pQr svg') and await A.is_disabled('#pGo'), '部屋を 作った あとの 画面（QR・はじめるは まだ 押せない）')
             # ない 部屋・3人目
-            X = await page(b, BASE + '/?dev=1'); await X.click('#btnPair'); await X.fill('#pCode', 'zzzzz'); await X.click('#pJoin')
+            X = await page(b, BASE + '/?dev=1'); await X.click('#playMenu'); await X.click('#btnPair'); await X.click('#enterCode'); await X.fill('#pCode', 'zzzzz'); await X.click('#pJoin')
             await X.wait_for_function('document.querySelector("#pMsg").classList.contains("bad")'); ok('見つからなかった' in await X.text_content('#pMsg'), 'ない 部屋の ひとこと')
             # 2人目：招待の 住所（?room=）で 入る
             B = await page(b, BASE + f'/?dev=1&room={code.lower()}')
@@ -55,7 +55,13 @@ async def main():
             await B.click('.prole[data-r=kobito]'); await A.wait_for_function('window.__k.pair.role() === "kami"'); await B.wait_for_function('window.__k.pair.role() === "kobito"')
             await A.click('.prole[data-r=kobito]'); await B.wait_for_function('window.__k.pair.role() === "kami"'); await A.wait_for_function('window.__k.pair.role() === "kobito"')
             # はじめる：同じ 地図・それぞれの 視点
-            await A.click('#pGo'); await A.wait_for_function('window.__k.S.playing && !window.__k.S.solo'); await B.wait_for_function('window.__k.S.playing && !window.__k.S.solo')
+            await A.click('#pGo')
+            await B.click('#change'); await B.click('#workDone')
+            await A.click('#ready')
+            await B.wait_for_function('leftOk.textContent.includes("OK")')
+            ok(not await A.evaluate('__k.S.playing'),'相棒の準備前に出発した')
+            await B.click('#ready')
+            await A.wait_for_function('window.__k.S.playing && !window.__k.S.solo'); await B.wait_for_function('window.__k.S.playing && !window.__k.S.solo')
             sa, sb = await A.evaluate('[__k.S.seed, __k.S.view, __k.S.map.nodes.map(n => n.x + "," + n.y).join()]'), await B.evaluate('[__k.S.seed, __k.S.view, __k.S.map.nodes.map(n => n.x + "," + n.y).join()]')
             ok(sa[0] == sb[0] and sa[2] == sb[2], '2人の 地図が 同じ'); ok(sa[1] == 'kobito' and sb[1] == 'kami', 'それぞれの 視点')
             ok(await A.is_visible('#stick') and not await A.is_visible('#mapBtn') and await B.is_visible('#cards') and not await B.is_visible('#backBtn'), 'ふたりの 間の 画面の わく')
@@ -83,7 +89,7 @@ async def main():
             qa, qb = await A.evaluate('__k.S.pin'), await B.evaluate('__k.S.pin'); ok(qa == qb, f'ピンの 場所が そろわない {qa} {qb}')
             await A.wait_for_function('!document.querySelector("#pinArrow").hidden')   # こびとの 画面に ピンへの 矢印
             # 中身：こびと役の 鉄が 神さまの 画面にも・神さまが 砲台を 頼む → 2人とも 建つ・通常兵は地上だけに映る
-            await A.evaluate('window.__k.sim.s.res[1] = 5'); await B.wait_for_function('document.querySelector("#nIron").textContent === "5"', timeout=8000)
+            await A.evaluate('window.__k.sim.s.res[1] = 5'); await B.wait_for_function('document.querySelector("#nWood").textContent === "5"', timeout=8000)
             await B.click('#cards .card:nth-child(1)')
             pt = await B.evaluate('(() => { const k = window.__k, r = k.S.map.roads[k.sim.enemyRoad].pts[10], [X, Z] = k.S.world.toWorld(r[0] + 1.7, r[1]); return k.views.C.project({ x: X, y: 0, z: Z }); })()')
             await B.mouse.click(pt[0], pt[1]); await A.wait_for_function('window.__k.sim.s.turrets.length === 1', timeout=8000); await B.wait_for_function('window.__k.sim.s.turrets.length === 1 && window.__k.sim.s.res[1] === 3', timeout=8000)
@@ -145,12 +151,20 @@ async def main():
                '罠の位置・種類・待ち時間が一致しない')
             ok(not await B.is_visible('#trap'), '神さまに足元の設置ボタンが表示された')
             # ホストが 地図を 変える → 2人とも 新しい 地図
-            await A.evaluate('window.__k.pair.restart()'); await B.wait_for_function(f'window.__k.S.seed !== {sa[0]}'); ok(await A.evaluate('__k.S.seed') == await B.evaluate('__k.S.seed'), 'やり直しの 地図が 同じ')
+            await A.evaluate('__k.sim.s.phase=1')
+            await B.click('#endRetry'); await A.click('#endRetry'); await B.wait_for_function(f'window.__k.S.seed !== {sa[0]}'); ok(await A.evaluate('__k.S.seed') == await B.evaluate('__k.S.seed'), 'やり直しの 地図が 同じ')
             # 新しい地図で大型を早めに登場させ、両端末で種類・残耐久を確認。
             await A.evaluate('__k.sim.s.farm.next=0')
             await B.wait_for_function('__k.sim.s.farm.big && __k.simView.count().wild===1',timeout=8000)
             big='[__k.sim.s.farm.big.kind,__k.sim.s.farm.big.toys.reduce((n,e)=>n+e.hp,0)]'
             ok(await A.evaluate(big)==await B.evaluate(big),'大型目標の種類と残耐久')
+            await A.evaluate('__k.sim.s.phase=1')
+            await A.click('#endSwap'); await B.click('#endSwap')
+            await B.wait_for_function('__k.S.role==="kobito" && __k.S.playing && !__k.sim.s.phase')
+            await A.wait_for_function('__k.S.role==="kami"')
+            await B.evaluate('__k.sim.s.hp=6')
+            await A.wait_for_function('__k.sim.s.hp===6')
+            ok(await A.is_visible('#cards') and await B.is_visible('#stick'),'部屋を保って役割交代')
             # 出る：2回 押す
             await B.click('#homeBtn'); ok(await B.is_visible('#leaveAsk') and await B.evaluate('!__k.S.solo'), '出る 前の 確かめが 出ない')
             await B.click('#leaveNo'); ok(not await B.is_visible('#leaveAsk') and await B.evaluate('!__k.S.solo'), '「やめる」で 部屋に のこる')
@@ -165,9 +179,9 @@ async def main():
             class Q(http.server.SimpleHTTPRequestHandler):
                 def log_message(self, *a): pass
             st = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=st.serve_forever, daemon=True).start()
-            C = await page(b, f'http://127.0.0.1:{st.server_address[1]}/index.html?dev=1&api=http://127.0.0.1:{PORT}'); await C.click('#btnPair'); await C.click('#pMake')
+            C = await page(b, f'http://127.0.0.1:{st.server_address[1]}/index.html?dev=1&api=http://127.0.0.1:{PORT}'); await C.click('#playMenu'); await C.click('#btnPair'); await C.click('#pMake')
             await C.wait_for_function('document.querySelector("#pMsg").classList.contains("bad")', timeout=15000); ok('ソロで遊べます' in await C.text_content('#pMsg'), 'つながらない ときの ひとこと')
-            await C.click('#pLeave'); await C.click('#btnSolo'); ok(await C.evaluate('__k.S.playing && __k.S.solo'), 'つながらなくても ソロで 遊べる')
+            await C.click('#pairBack'); await C.click('#btnSolo'); ok(await C.evaluate('__k.S.playing && __k.S.solo'), 'つながらなくても ソロで 遊べる')
             await b.close(); st.shutdown()
     finally:
         stop()

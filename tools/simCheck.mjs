@@ -1,3 +1,4 @@
+import './toyCheck.mjs';
 // しくみの 点検（node だけ）：掘る → ビーバーが 運ぶ → 砲台 → 敵の 波 → 勝ち負け・写しが そろう
 // 使い方：node tools/simCheck.mjs  →「しくみの 点検 OK」
 import { makeMap } from '../game/mapgen.js';
