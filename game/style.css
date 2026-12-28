@@ -37,6 +37,8 @@ button:disabled{cursor:default}
 .chip,.hp,.pill{display:none;align-items:center;justify-content:center;min-height:44px;gap:4px;
  padding:0 10px;background:var(--case) center/100% 100% no-repeat;filter:var(--cast);
  border:0;color:#fffdf8;font-size:16px;text-shadow:0 1px 2px #08070c}
+/* 所持数は縮めず、拠点ゲージの長さだけで残り幅に合わせる。 */
+.resource{flex:none}
 .chip i,.pill i{width:26px}
 .chip small{font-size:12px;color:#fff0c8}
 .hp{display:flex;flex:0 1 184px;margin-right:auto;padding:0 13px 0 0;gap:1px}
@@ -146,14 +148,14 @@ button:disabled{cursor:default}
  .chip{gap:6px;padding-inline:14px}
  .v-kami #cards{width:min(78%,594px)}
 }
-@media(max-width:679px){
+@media(max-width:759px){
  #homeBtn{width:44px;padding:0}
  #homeBtn span,.resource small{display:none}
  .hp{flex-basis:164px}
  .resource{padding:0 7px;gap:2px;font-size:14px}
  .resource i{width:22px}
 }
-@media(max-width:440px){
+@media(max-width:490px){
  .top{gap:4px}
  .hp{padding-right:9px}
  .hp>i{width:42px;padding:5px}
@@ -167,10 +169,10 @@ button:disabled{cursor:default}
  .top{padding-inline:10px;gap:3px}
  #homeBtn{margin-left:1px}
  .hp{padding-right:7px}
- .hp>i{width:36px;padding:4px}
+ .hp>i{width:34px;padding:4px}
  .gauge small{font-size:10px}
  #life{font-size:11px}
- .resource{padding:0 5px;gap:1px;font-size:12px}
+ .resource{padding:0 4px;gap:1px;font-size:12px}
  .resource i{width:18px}
  .poor small,.act small{font-size:10px;padding:1px 2px}
  .act{font-size:10px}

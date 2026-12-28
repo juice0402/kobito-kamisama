@@ -125,12 +125,13 @@ async def hud_art(pg,ok):
       const fit=els.every((e,i)=>e.scrollWidth<=e.clientWidth+1 && bounds[i].right<=innerWidth-8 &&
         (!i||bounds[i-1].right<=bounds[i].left) && (!e.matches('button')||bounds[i].height>=44));
       const gauge=hpFill.parentElement.clientWidth>35 && life.getBoundingClientRect().left>=baseHp.querySelector('small').getBoundingClientRect().right-1;
+      const bad=fit&&gauge?[]:els.map(e=>[e.id||e.className,e.clientWidth,e.scrollWidth,e.clientHeight]);
       [nWood.textContent,nIron.textContent,wallet.querySelector('b').textContent]=old;
-      return [fit,gauge,bar.offsetHeight<=48, !document.querySelector('#waveNote,.nCore,#mates'),sheet.length===1, [...document.querySelectorAll('[data-art]')].filter(el=>el.clientWidth>0).every(drawn),
+      return [bad,fit,gauge,bar.offsetHeight<=48, !document.querySelector('#waveNote,.nCore,#mates'),sheet.length===1, [...document.querySelectorAll('[data-art]')].filter(el=>el.clientWidth>0).every(drawn),
         skin(baseHp), ...(__k.S.view==='kami'?[skin(nWood.parentElement),cards.querySelectorAll('.card use').length===5]:
         [skin(stick),skin(stick.firstElementChild,'::after'),skin(place),skin(trap),hpFill.parentElement.clientWidth>12])];
     }""")
-    ok(all(state),f'{pg.viewport_size} ゲージ・ボタン枠・共通の絵 {state}')
+    ok(not state[0] and all(state[1:]),f'{pg.viewport_size} ゲージ・ボタン枠・共通の絵 {state}')
 
 
 async def layouts(pg,ok):
