@@ -31,8 +31,24 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #backBtn{right:12px;top:calc(var(--st) + 60px);border-color:var(--gold);color:var(--gold)}
 #homeBtn{left:12px;top:calc(var(--st) + 60px);font-size:12px;min-height:34px;padding:0 12px;opacity:.85}
 .v-kobito #mapBtn,.v-kami:not(.r-kami) #backBtn,#homeBtn{display:block}
-#slowNote{position:absolute;left:0;right:0;top:calc(var(--st) + 108px);z-index:3;margin:0;text-align:center;font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);display:none;pointer-events:none}
+#slowNote{position:absolute;left:0;right:0;top:calc(var(--st) + 114px);z-index:3;margin:0;text-align:center;font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);display:none;pointer-events:none}
 .slow #slowNote{display:block}
+/* 波と ホームの 体力（2人とも 同じ 行） */
+#waveNote{position:absolute;left:50%;top:calc(var(--st) + 60px);z-index:3;transform:translateX(-50%);margin:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 12px 4px;background:rgba(10,22,52,.6);border-radius:12px;font-size:11px;line-height:1.25;color:#fff;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+#waveNote b{font-size:14px;color:var(--gold)}
+.title #waveNote,.title #endBox{display:none}
+.card{position:relative}
+.card .cost{position:absolute;left:3px;top:3px;display:inline-flex;align-items:center;gap:2px;padding:0 5px 0 2px;background:rgba(10,22,52,.75);border-radius:9px;font-size:12px}
+.card .cost .ic{width:14px;height:14px}
+.card.poor{filter:saturate(.35) brightness(.8)}
+.act.ready{box-shadow:0 0 0 3px #fff,0 0 16px rgba(255,179,71,.9)}
+.act.hold{transform:translateY(3px)}
+.act.a1:not(.ready){opacity:.55}
+#endBox{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);z-index:7;width:min(calc(100% - 48px),300px);padding:18px 16px;background:rgba(10,22,52,.95);border:2px solid var(--gold);border-radius:18px;text-align:center}
+#endBox[hidden]{display:none}
+#endBox h2{margin:0 0 6px;font-size:22px;color:var(--gold)}
+#endBox p{margin:0 0 14px;font-size:13px;line-height:1.5}
+#endBox button{width:100%}
 
 /* 神さまの カード */
 #cards{position:absolute;left:0;right:0;bottom:0;z-index:3;display:none;gap:6px;padding:10px 10px calc(var(--sb) + 10px);background:linear-gradient(rgba(10,22,52,0),rgba(10,22,52,.9) 34%)}
@@ -108,7 +124,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* 調整パネル（?dev=1 のときだけ） */
-#tuneBtn{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--st) + 60px);z-index:5;font-size:12px;min-height:34px;padding:0 12px;background:var(--pl);border:1px solid var(--ln);border-radius:17px}
+#tuneBtn{position:absolute;left:12px;top:calc(var(--st) + 102px);z-index:5;font-size:12px;min-height:34px;padding:0 12px;background:var(--pl);border:1px solid var(--ln);border-radius:17px}
 #tune{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 10px);z-index:9;width:min(calc(100% - 24px),440px);max-height:62%;overflow:auto;background:#f6f3ea;color:#20261f;padding:12px 14px;border-radius:8px;font:600 14px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
 #tune h2{margin:0 0 4px;font-size:15px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #tune h2 button{font-size:12px;border:0;background:#e3dfd2;color:#20261f;min-height:32px;padding:0 12px}

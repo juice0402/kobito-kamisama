@@ -14,6 +14,32 @@ export const TUNE = {
   // 神さま
   kamiEl: 70,        // 神さまのカメラの高さの角度（度）
   mapSlow: .25,      // ソロで全体図を開いている間の時間の速さ
+  // 掘る・運ぶ（game/sim.js）
+  mineReach: 1.6,    // 掘れる近さ（マス）
+  mineCd: .32,       // 1回掘る間（秒）
+  mineHits: 4,       // 何回掘ると資源が1こ出るか
+  pileMax: 9,        // 資源の山にためられる数
+  carry: 3,          // ビーバーが1回に運ぶ数
+  beaverSpeed: 3.8,  // ビーバーが運ぶ速さ（マス／秒）
+  // 砲台
+  turretCost: 2,     // 砲台の値段（鉄）
+  turretRange: 4.6,  // 届く遠さ（マス）
+  turretCd: .8,      // 撃つ間（秒）
+  turretDmg: 1,      // 1発の強さ
+  turretGap: 1.6,    // 砲台どうしの間（マス）
+  turretMax: 24,     // 置ける数
+  // 敵の波とホーム
+  homeHp: 10,        // ホームの体力
+  firstWave: 35,     // 最初の波までの秒
+  waveGap: 32,       // 波と波の間（秒）
+  waves: 5,          // 波の数（全部しのいだら「ためしクリア」）
+  waveBase: 4,       // 最初の波の敵の数
+  waveAdd: 1,        // 波ごとにふえる数
+  spawnGap: 1.3,     // 敵が出る間（秒）
+  enemyHp: 3,        // 敵の体力
+  enemyHpAdd: 1,     // 波ごとにふえる体力
+  enemySpeed: .9,    // 敵の速さ（マス／秒）
+  enemyMax: 30,      // 同時にいる敵の上限
 };
 
 // 調整パネルの行：[名前, ラベル, 最小, 最大, きざみ]
@@ -27,6 +53,14 @@ export const TUNE_ROWS = [
   ['roadBend', '道の曲がり', 0, 9, .5],
   ['density', '木や岩の多さ', 0, .2, .005],
   ['mapSlow', '全体図の間の速さ', 0, 1, .05],
+  ['mineHits', '掘る回数（1こ）', 1, 10, 1],
+  ['turretCost', '砲台の値段（鉄）', 0, 10, 1],
+  ['turretRange', '砲台の届く遠さ', 2, 9, .2],
+  ['turretCd', '砲台の撃つ間', .2, 2, .05],
+  ['firstWave', '最初の波まで（秒）', 5, 90, 5],
+  ['waveGap', '波の間（秒）', 10, 90, 2],
+  ['enemyHp', '敵の体力', 1, 20, 1],
+  ['enemySpeed', '敵の速さ', .3, 3, .1],
 ];
 
 // 画面の言葉でない決まりの数字
