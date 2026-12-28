@@ -42,7 +42,7 @@ export function createViews(stage, el, TUNE) {
     const sideways = w > h && width / height > 1.27;
     const across = sideways ? b-t : r-l, depth = sideways ? r-l : b-t;
     const tilt = Math.asin(Math.min(1, height * across / (width * depth))) * 180 / Math.PI;
-    C.setAngles(sideways ? 90 : 0, Math.min(TUNE.kamiEl, Math.max(40, tilt)));
+    C.setAngles(sideways ? 90 : 0, Math.min(TUNE.kamiEl, Math.max(31, tilt)));
     C.setView(w,h,top,bot);
     C.setBounds(l,r,t,b,-1.3,2);
     C.fit(pad);

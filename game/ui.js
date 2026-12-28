@@ -1,6 +1,7 @@
-import { paintIcons, cardArt } from './icons.js';
+import { paintIcons } from './icons.js';
 import { applyText, t } from './data/text.js';
-import { RULE, TUNE } from './data/tune.js';
+import {CARDS} from './data/builds.js';
+import { RULE } from './data/tune.js';
 
 const $ = id => document.getElementById(id);
 
@@ -23,21 +24,24 @@ export function mountUi(h) {
   document.querySelectorAll('#cards .card').forEach((c, i) => press(c, () => h.onCard(Number(c.dataset.card ?? i))));
   press($('endRetry'), () => h.onRetry());
   // 第2の指では click が発生しない。離した場所まで確認して1回だけ切り替える。
-  const order = $('order');
-  let pointer = null;
-  order.onpointerdown = e => {
-    if (pointer !== null || e.button !== 0) return;
-    pointer = e.pointerId; order.setPointerCapture(pointer);
+  const release=(el,fn)=>{
+    let pointer = null;
+    el.onpointerdown = e => {
+      if (pointer !== null || e.button !== 0) return;
+      pointer = e.pointerId; el.setPointerCapture(pointer);
+    };
+    el.onpointerup = e => {
+      if (pointer !== e.pointerId) return;
+      pointer = null;
+      if (el.contains(document.elementFromPoint(e.clientX,e.clientY))) fn();
+    };
+    el.onpointercancel = el.onlostpointercapture = e => {
+      if (pointer === e.pointerId) pointer = null;
+    };
+    el.onclick = e => { if (e.detail === 0) fn(); };
   };
-  order.onpointerup = e => {
-    if (pointer !== e.pointerId) return;
-    pointer = null;
-    if (order.contains(document.elementFromPoint(e.clientX,e.clientY))) h.onOrder();
-  };
-  order.onpointercancel = order.onlostpointercapture = e => {
-    if (pointer === e.pointerId) pointer = null;
-  };
-  order.onclick = e => { if (e.detail === 0) h.onOrder(); };
+  release($('order'),h.onOrder);
+  release($('switchGun'),h.onSwitch);
   const cards = [...document.querySelectorAll('#cards .card')];
   let handKey = '';
   U.hand = (hand,S) => {
@@ -46,9 +50,9 @@ export function mountUi(h) {
     handKey=key;
     cards.forEach((c,i)=>{
       c.dataset.card=hand[i];
-      c.querySelector('i').dataset.art=cardArt[hand[i]];
-      c.querySelector('span').textContent=t('card'+hand[i]);
-      c.title=t('art'+hand[i]);
+      c.querySelector('i').dataset.art=CARDS[hand[i]][2];
+      c.querySelector('span').textContent=CARDS[hand[i]][0];
+      c.title=CARDS[hand[i]][1];
     });
     paintIcons($('cards'));
     if (!hand.includes(S.card)) S.card=-1;
@@ -64,22 +68,7 @@ export function mountUi(h) {
     $('order').disabled=$('place').disabled=!!o.trip.down;
     $('fall').hidden=!o.trip.down && !o.trip.ice;
     $('fall').textContent=o.trip.down?t('down').replace('{n}',Math.ceil(o.trip.down)):t('chill');
-    for (const b of document.querySelectorAll('.strategy')) {
-      b.classList.toggle('reward',!!(o.trip.stars || o.gold) && o.local);
-    }
     $('nWood').textContent = o.wood; $('nIron').textContent = o.iron; $('mining').hidden = !o.near;
-    const prices=[o.cost,TUNE.upgradeCost,TUNE.trapCost,TUNE.boltCost,TUNE.lampCost,TUNE.rigCost];
-    for (const c of cards) {
-      const i=Number(c.dataset.card), cost=prices[i], name=[0,1,5].includes(i)?'iron':'wood', have=o[name];
-      const price = t(name)+cost+(have < cost ? t('short') : '');
-      c.querySelector('small').textContent = price;
-      c.classList.toggle('poor',have < cost);
-      if (!i) {
-        const why = o.blocked;
-        $('price').textContent = why ? '× ' + t('drop_' + why) : price;
-        $('place').classList.toggle('poor', !!why || have < cost);
-      }
-    }
     $('haul').textContent = t('haul'+o.haul);
     $('mode').textContent = t(o.guard ? 'guard' : 'follow');
     $('command').textContent = t(o.guard ? 'here' : 'hold');

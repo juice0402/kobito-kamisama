@@ -26,7 +26,7 @@ for (let seed = 1; seed <= 40; seed++) {
 }
 ok(counts.size > 1 && types.size === 4, '中隊の種類と回数が変わらない');
 
-for (const seed of [7, 123, 4242]) {
+for (const seed of [7, 123, 4242, 11]) {
   const map = makeMap(seed, { W: TUNE.mapW, H: TUNE.mapH, roadWidth: TUNE.roadWidth, roadBend: TUNE.roadBend, density: TUNE.density });
   const tag = `タネ${seed}：`;
 
@@ -65,8 +65,8 @@ for (const seed of [7, 123, 4242]) {
   run(sample,36,()=>k);
   const foe = sample.s.enemies[0];
   const mid = sample.snap();
-  ok(copy.load(mid) && copy.s.queue === sample.s.queue && Math.abs(copy.s.gap - sample.s.gap) <= .051, tag+'隊列途中での復帰');
-  ok(!copy.load({...mid,q:[100,0]}) && !copy.load({...mid,q:null}),tag+'中隊の不正な残数');
+  ok(copy.load(mid) && copy.s.wave === sample.s.wave && !copy.s.enemies.length && copy.s.run.alert>0, tag+'兵の位置は伏せて交戦状態を復元');
+  ok(!copy.load({...mid,e:[100,0]}) && !copy.load({...mid,e:null}),tag+'中隊の不正な列');
   const fast = createSim(map, TUNE), slow = createSim(map, TUNE);
   run(slow, TUNE.firstWave + 20, () => k);
   run(fast, TUNE.firstWave + 20, () => k, () => {
@@ -74,9 +74,9 @@ for (const seed of [7, 123, 4242]) {
   });
   ok(fast.s.wave >= 2 && slow.s.wave === 1, tag+'早期撃破で次の波が早まらない');
   ok(!sample.build(foe.x,foe.y,3) && foe.freeze && sample.s.res[0] === 1,tag+'雷');
-  ok(copy.load(sample.snap()) && !copy.s.guard && copy.s.enemies[0].freeze === TUNE.stun,tag+'追従と雷の同期');
+  ok(copy.load(sample.snap()) && !copy.s.guard && !copy.s.enemies.length && copy.s.trip.bolt,tag+'追従と雷の同期');
   run(sample,43,()=>k);
-  ok(!sample.s.traps.length && sample.build(...trap,5) === 'unavailable',tag+'罠消費・未編成拒否');
+  ok(!sample.s.traps.length && sample.build(...trap,26) === 'unavailable',tag+'罠消費・未編成拒否');
   // 4. 砲台を ならべると 勝てる・写しが そろう
   for (const r of map.roads.filter(r=>r.to.startsWith('boss'))) {
     for (const i of [9,12,15,18,21]) sim.build(...r.pts[i]);
@@ -112,14 +112,16 @@ for (const seed of [7, 123, 4242]) {
 ok(Math.max(...durations) - Math.min(...durations) > 60, '引きによる時間の差が小さい');
 
 
+import {checkEconomy} from './economyCheck.mjs';
+checkEconomy(ok);
 import {checkCaptains} from './captainCheck.mjs';
 checkCaptains(ok);
 {
-  const map=makeMap(5), T=TUNE, sim=createSim(map,T,{hero:1,hand:[0,1,2,4,5]}),{s,trip:A}=sim;
+  const map=makeMap(5), T=TUNE, sim=createSim(map,T,{hero:1}),{s,trip:A}=sim;
   const ctx={kx:map.cx,ky:map.cy,bx:map.cx,by:map.cy}, a=s.trip;
   ok(A.speed()>T.speed && A.maxLife()===T.life && !A.grow(0),'走り屋、強化不足');
-  s.res=[15,15,2,0];a.stars=1;
-  ok(A.grow(0) && A.grow(1) && A.grow(2) && !A.grow(2) && !a.stars && !s.res[2],'星優先の強化');
+  s.res=[15,15,2,0];s.run.coins=21;
+  ok(A.grow(0) && A.grow(1) && A.grow(2) && !A.grow(2) && !s.run.coins && s.res[2]===2,'強化はお金のみ');
   const r=map.roads[sim.enemyRoad].pts;
   ok(!sim.build(...r[12]) && !sim.build(...r[12],1) && sim.build(...r[12],1)==='maxTower' && s.res[1]===11,'強化の二重課金なし');
   ok(!sim.build(...r[17],4),'灯台の建設');
@@ -143,7 +145,7 @@ checkCaptains(ok);
     ok(a.warning && copy.load(sim.snap()) && !!copy.s.trip.warning,mode+' 予告を同期');
     if(mode==='jungle') ok(a.warning.r===T.jungleRadius,'密林の範囲');
     if(mode==='ruins') ok(a.warning.left===T.ruinsWait,'遺跡の速さ');
-    if(mode==='shield') s.res[3]=1;
+    if(mode==='shield') sim.economy.bless(2);
     if(mode==='down') a.life=1;
     if(mode==='bolt') {s.res[0]=3;ok(!sim.build(x,y,3) && !a.warning && a.bolt,'雷で予告中断');}
     run(sim,1.8,()=>mode==='dodge'?ctx:local);
@@ -156,7 +158,7 @@ checkCaptains(ok);
       ok(!a.down && a.life===sim.trip.maxLife() && s.ev.some(e=>e.k==='revive'),'復帰');
     }
     ok(copy.load(sim.snap()) && copy.s.trip.life===a.life && copy.s.trip.serial===a.serial,mode+' 着弾同期');
-    giant.hp=0;sim.step(.05,local);ok(s.cores===1 && a.stars===1 && !a.warning,'コアの報酬');
+    giant.hp=0;sim.step(.05,local);ok(s.cores===1 && s.run.coins===T.rewards[2] && !a.warning,'コアの報酬');
   }
 }
 

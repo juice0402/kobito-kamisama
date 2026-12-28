@@ -43,7 +43,7 @@ async def gestures(pg,ok):
     ok(await pg.evaluate("""() => {
       const k=__k,t=k.sim.s.turrets[0];
       return k.stick.vec().m>.5 && aim.hidden && hint.hidden && t && t.x===pressedAt[0] &&
-        t.y===pressedAt[1] && k.sim.s.res[1]===4;
+        t.y===pressedAt[1] && k.sim.s.res[1]===6;
     }"""), '移動中、押した瞬間の足元に投下されない')
     # 押したまま離れ、別の指を動かしても砲台の移動や追加投下はしない
     await pg.evaluate('__k.step(30)')
@@ -51,8 +51,12 @@ async def gestures(pg,ok):
     await dispatch('End',place)
     ok(await pg.evaluate("""() => {
       const s=__k.sim.s,t=s.turrets[0];
-      return s.turrets.length===1 && t.x===pressedAt[0] && t.y===pressedAt[1] && s.res[1]===4 && aim.hidden;
+      return s.turrets.length===1 && t.x===pressedAt[0] && t.y===pressedAt[1] && s.res[1]===6 && aim.hidden;
     }"""),'ドラッグ・長押しで砲台が動くか二重に置かれた')
+    switch = await center('#switchGun',2)
+    await dispatch('Start',stick,switch)
+    await dispatch('End',switch)
+    ok(await pg.evaluate('__k.sim.s.run.active===1 && __k.stick.vec().m>.5'),'移動中のサブ砲切替')
     await dispatch('Start',stick,order)
     await dispatch('End',order)
     ok(await pg.evaluate('!!__k.sim.s.guard && __k.stick.vec().m>.5'),'移動中の防衛')
@@ -61,24 +65,24 @@ async def gestures(pg,ok):
     ok(await pg.evaluate('!__k.sim.s.guard && !__k.stick.vec().m'),'追従へ復帰')
     await pg.evaluate('Object.assign(__k.kobito,{x:pressedAt[0],y:pressedAt[1]})')
     await pg.click('#place')
-    ok(await pg.evaluate('__k.sim.s.turrets.length===1 && __k.sim.s.res[1]===4 && toast.textContent.includes("近すぎ")'),'既存砲台と重なる位置に投下')
+    ok(await pg.evaluate('__k.sim.s.turrets.length===1 && __k.sim.s.res[1]===6 && toast.textContent.includes("近すぎ")'),'既存砲台と重なる位置に投下')
     await pg.evaluate("""() => {
       const k=__k,[x,y]=k.S.map.roads[k.sim.enemyRoad].pts[17];
       Object.assign(k.kobito,{x,y}); k.sim.s.res[1]=0;
     }""")
     await pg.click('#place')
-    ok(await pg.evaluate('__k.sim.s.turrets.length===1 && toast.textContent.includes("鉄")'),'鉄不足の投下')
+    ok(await pg.evaluate('__k.sim.s.turrets.length===2 && __k.sim.s.res[1]===0'),'鉄ゼロでも足元投下できる')
     await pg.evaluate('__k.sim.s.res[1]=4')
     await dispatch('Start',place)
     await dispatch('Cancel')
-    ok(await pg.evaluate('__k.sim.s.turrets.length===2 && __k.sim.s.res[1]===2'),'投下後の中断で消えたか二重消費')
+    ok(await pg.evaluate('__k.sim.s.turrets.length===2 && __k.sim.s.res[1]===4'),'投下後の中断で消えたか二重消費')
     # 全体図では選んだカードの着地点予告と、端での取消を残す。
     await pg.evaluate("__k.setView('kami');document.querySelector('.card').click()")
     await dispatch('Start',dict(x=pg.viewport_size['width']//2,y=pg.viewport_size['height']//2,id=2))
     ok(await pg.is_visible('#aim'),'全体図の設置予告がない')
     await dispatch('Move',dict(x=3,y=170,id=2))
     await dispatch('End')
-    ok(await pg.evaluate('aim.hidden && __k.sim.s.turrets.length===2 && __k.sim.s.res[1]===2'),'全体図の端で取り消せない')
+    ok(await pg.evaluate('aim.hidden && __k.sim.s.turrets.length===2 && __k.sim.s.res[1]===4'),'全体図の端で取り消せない')
     await pg.evaluate("__k.setView('kobito');__k.newWorld(7)")
 
 
@@ -89,7 +93,9 @@ async def layouts(pg,ok):
         result = await pg.evaluate("""() => {
           const r = e => e.getBoundingClientRect(), s=r(stick), a=r(place), b=r(order);
           return [innerHeight-s.top-s.height/2, s.width, a.left>=8 && b.right<=innerWidth-8 &&
-            s.left>=a.right-1 && s.right<=b.left+1, a.width>=44 && b.width>=44];
+            s.left>=a.right-1 && s.right<=b.left+1, a.width>=44 && b.width>=44 &&
+            r(switchGun).right<=s.left && r(ask).left>=s.right && r(ask).top>=b.bottom &&
+            r(wallet).left>=r(life).right && r(wallet).right<=r(document.querySelector('#topKobito .strategy')).left];
         }""")
         rad = min(88, int(h*.15+.5)) if h<540 else 88
         ok(result == [(18 if h<540 else 88)+rad,2*rad,True,True],f'{w}x{h} 操作位置 {result}')
@@ -100,7 +106,7 @@ async def layouts(pg,ok):
         }"""), f'{w}x{h} カメラが近すぎるか仲間が重なる')
         await pg.evaluate("__k.setView('kami')")
         ok(await pg.evaluate("""() => {
-          const top=waveNote.getBoundingClientRect().bottom, bottom=cards.getBoundingClientRect().top;
+          const top=waveNote.getBoundingClientRect().bottom, bottom=rail.getBoundingClientRect().top;
           const info=waveNote.getBoundingClientRect();
           return info.left>homeBtn.getBoundingClientRect().right && info.right<backBtn.getBoundingClientRect().left
             && [...cards.children].every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1)
@@ -112,7 +118,7 @@ async def layouts(pg,ok):
         # 陸地の投影面積と、横向きでも狙った位置に戻ること。四隅は陸の端まで測る。
         result = await pg.evaluate("""() => {
           const k=__k, {views,S}=k, m=S.map;
-          const us=[],vs=[], top=waveNote.getBoundingClientRect().bottom, bottom=cards.getBoundingClientRect().top;
+          const us=[],vs=[], top=waveNote.getBoundingClientRect().bottom, bottom=rail.getBoundingClientRect().top;
           m.tile.forEach((t,i)=>{
             if (!t) return;
             const [x,z]=S.world.toWorld(i%m.W,Math.floor(i/m.W)),[u,v]=views.C.project({x,y:0,z});
@@ -147,23 +153,32 @@ async def main():
         ok(await pg.is_visible('#title'), 'タイトルが 出ない')
         await pg.click('#btnPrep')
         await pg.click('[data-hero="1"]')
-        await pg.click('[data-buddy="1"]')
-        await pg.click('[data-slot="4"]')
+        await pg.click('[data-slot="guns-1"]')
+        await pg.click('[data-change="2"]')
+        await pg.click('[data-tab="1"]')
+        await pg.click('[data-god="3"]')
+        await pg.click('[data-slot="equip-3"]')
+        await pg.click('[data-change="10"]')
+        await pg.click('[data-tab="2"]')
         await pg.click('[data-region="lava"]')
         await pg.click('#workDone')
         await pg.click('#btnSolo')
         ok(await pg.evaluate('''() => { const {s,regions}=__k.sim, a=s.trip;
-          return a.hero===1 && a.buddy===1 && a.hand[4]===5 && regions[a.route[0]]==='lava'; }'''), '出発時の人選・手札・行き先')
-        await pg.evaluate('__k.sim.s.trip.stars=1')
-        await pg.click('.strategy:visible')
+          return a.hero===1 && s.run.guns[1]===2 && a.hand[3]===10 && s.run.god===3 && regions[a.route[0]]==='lava'; }'''), '出発時の人選・手札・行き先')
+        await pg.evaluate('__k.sim.s.run.coins=7')
+        await pg.click('#wallet')
         stopped=await pg.evaluate('__k.sim.s.t')
         await pg.click('[data-rank="0"]')
+        await pg.click('[data-tab="2"]')
         await pg.click('[data-region="ice"]')
         ok(await pg.evaluate('''() => { const {s,regions}=__k.sim;
-          return s.trip.ranks[0]===1 && regions[s.trip.route[0]]==='ice' && s.trip.stars===0; }''') and stopped==await pg.evaluate('__k.sim.s.t'), '作戦中の停止・強化・行き先')
+          return s.trip.ranks[0]===1 && regions[s.trip.route[0]]==='ice' && s.run.coins===0; }''') and stopped==await pg.evaluate('__k.sim.s.t'), '作戦中の停止・強化・行き先')
         await pg.click('#workDone')
         ok(await pg.is_visible('#stick') and await pg.is_visible('#acts') and not await pg.is_visible('#cards'), 'こびとの 画面の わくが 出ない')
         await gestures(pg,ok)
+        await pg.wait_for_function('wNext.textContent.startsWith("次 ")', timeout=8000)
+        ok(await pg.evaluate("JSON.parse(localStorage.getItem('kobito.workshop.build.1')).guns[1]===2"),'編成を保存')
+        await pg.evaluate("localStorage.removeItem('kobito.workshop.build.1')")
         ok(await pg.evaluate('''() => {
           const k=__k, w=k.sim.waves;
           return wWave.textContent.endsWith('/'+w.length) && wNext.textContent.startsWith('次 ');
@@ -181,7 +196,22 @@ async def main():
         ok(await pg.evaluate('window.__k && document.querySelector("#app").classList.contains("v-kami")'), '神さまの 視点で ない')
         await pg.click('#cards .card:nth-child(2)'); ok(await pg.evaluate('__k.S.card')==1,'強化を選べない')
         await pg.click('#cards .card:nth-child(3)'); ok(await pg.evaluate('window.__k.S.card') == 2, 'ばね罠を選べない')
+        await pg.click('[data-page="2"]')
+        await pg.click('#cards .card:first-child')
+        ok(await pg.evaluate('__k.S.card===6'),'基本のつみき砲を選べない')
+        await pg.evaluate('__k.sim.economy.progress(18)')
+        await pg.click('#grace')
+        stopped=await pg.evaluate('__k.sim.s.t')
+        await pg.click('[data-bless="1"]')
+        await pg.locator('[data-perk]').first.click()
+        ok(await pg.evaluate('__k.sim.s.run.bless===1 && !__k.sim.s.run.choice?.length') and stopped<await pg.evaluate('__k.sim.s.t'),'加護と止まらない信仰3択')
+        await pg.click('#workDone')
         await pg.click('#backBtn'); ok(await pg.is_visible('#stick'), 'こびとの 画面に もどれない')
+        await pg.click('#ask')
+        await pg.click('[data-ask="2"]')
+        await pg.mouse.click(196,320)
+        await pg.wait_for_selector('#request',state='visible',timeout=8000)
+        ok(await pg.evaluate('__k.sim.s.run.request?.id===2') and '建てて' in await pg.inner_text('#request'),'お願いの吹き出しが見えない')
         # 神さまの 画面：陸を タップ → ピン・海を タップ → 出ない
         await pg.goto(base + '?scene=kami&seed=7&dev=1'); await pg.wait_for_function('window.__boot')
         await pg.mouse.click(195, 380); await pg.wait_for_timeout(200)
@@ -216,6 +246,9 @@ async def main():
         ok(await pg.evaluate('window.__k.sim.s.turrets.length') == 1 and not await pg.evaluate('window.__k.pin.visible'), '鉄が ないのに 建った・ピンが 出た')
         # 敵の 波：来る・映る。何も しないと 負けて「もう一度」（連打）→ 新しい 世界
         await pg.evaluate('(() => { const k = window.__k, c = { kx: 0, ky: 0, bx: 0, by: 0 }; for (let i = 0; i < 1100 && !k.sim.s.enemies.length; i++) k.sim.step(.05, c); })()')
+        await pg.wait_for_function('__k.sim.s.run.alert>0')
+        ok(await pg.evaluate('__k.simView.count().enemies===0 && __k.sim.s.enemies.length>0'),'神さまに通常兵が見える')
+        await pg.click('#backBtn')
         try: await pg.wait_for_function('window.__k.simView.count().enemies === window.__k.sim.s.enemies.length && window.__k.sim.s.enemies.length > 0', timeout=8000)
         except Exception: pass
         r = await pg.evaluate('(() => { const k = window.__k; return { e: k.sim.s.enemies.length, v: k.simView.count().enemies, w: k.sim.s.wave }; })()')

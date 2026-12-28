@@ -68,7 +68,7 @@ async def main():
             await B.mouse.click(195, 300); await A.wait_for_function('window.__k.pin.visible')
             qa, qb = await A.evaluate('__k.S.pin'), await B.evaluate('__k.S.pin'); ok(qa == qb, f'ピンの 場所が そろわない {qa} {qb}')
             await A.wait_for_function('!document.querySelector("#pinArrow").hidden')   # こびとの 画面に ピンへの 矢印
-            # 中身：こびと役の 鉄が 神さまの 画面にも・神さまが 砲台を 頼む → 2人とも 建つ・敵が 写る
+            # 中身：こびと役の 鉄が 神さまの 画面にも・神さまが 砲台を 頼む → 2人とも 建つ・通常兵は地上だけに映る
             await A.evaluate('window.__k.sim.s.res[1] = 5'); await B.wait_for_function('document.querySelector("#nIron").textContent === "5"', timeout=8000)
             await B.click('#cards .card:nth-child(1)')
             pt = await B.evaluate('(() => { const k = window.__k, r = k.S.map.roads[k.sim.enemyRoad].pts[10], [X, Z] = k.S.world.toWorld(r[0] + 1.7, r[1]); return k.views.C.project({ x: X, y: 0, z: Z }); })()')
@@ -79,20 +79,23 @@ async def main():
             for pg in (A,B):
                 await pg.wait_for_function('__k.sim.s.turrets[0]?.up && __k.sim.s.res[1] === 1', timeout=8000)
             await B.click('#cards .card:nth-child(2)')
-            await B.click('.strategy:visible')
-            await B.click('[data-region]:nth-child(3)')
+            await A.click('.strategy:visible')
+            await A.click('[data-region]:nth-child(3)')
+            await A.click('#workDone')
+            await B.click('#grace')
+            await B.click('[data-bless="1"]')
             await B.click('#workDone')
             for pg in (A,B):
-                await pg.wait_for_function('__k.sim.s.trip.route[0]===2',timeout=8000)
-            await A.evaluate('(() => { const k = window.__k, c = { kx: k.kobito.x, ky: k.kobito.y, bx: k.kobito.x, by: k.kobito.y }; for (let i = 0; i < 760; i++) k.sim.step(.05, c); })()')
-            await B.wait_for_function('window.__k.sim.s.enemies.length > 0 && window.__k.simView.count().enemies > 0 && window.__k.sim.s.wave === 1', timeout=8000)
+                await pg.wait_for_function('__k.sim.s.trip.route[0]===2 && __k.sim.s.run.bless===1',timeout=8000)
+            await A.evaluate('(() => { const k = window.__k, c = { kx: k.kobito.x, ky: k.kobito.y, bx: k.kobito.x, by: k.kobito.y }; k.sim.s.left=0; for (let i = 0; i < 40; i++) k.sim.step(.05, c); })()')
+            await B.wait_for_function('window.__k.sim.s.run.alert>0 && __k.sim.s.enemies.length===0 && __k.simView.count().enemies===0 && window.__k.sim.s.wave === 1', timeout=8000)
             ok(await A.evaluate('__k.sim.s.enemies.length') > 0, 'こびと役に 敵が いない')
             # 切れても もどれる（読みこみ直し＝同じ 席・同じ 地図・ピンと 位置が もどる）
             await B.reload(); await B.wait_for_function('window.__boot'); await B.wait_for_function('window.__k && window.__k.S.playing && !window.__k.S.solo', timeout=15000)
             ok(await role(B) == 'kami' and await B.evaluate('__k.S.seed') == sa[0], '読みこみ直しても 同じ 席・同じ 地図')
             await B.wait_for_function('window.__k.kobito.net', timeout=8000)
             pb = await B.evaluate('[__k.kobito.net.x, __k.kobito.net.y]'); ok(abs(pa[0] - pb[0]) < .15, 'もどった あと こびとの 位置が 届く')
-            await B.wait_for_function('window.__k.sim.s.turrets.length === 1 && window.__k.sim.s.wave === 1', timeout=8000)   # 世界の ようすも もどる
+            await B.wait_for_function('window.__k.sim.s.turrets[0]?.up && __k.sim.s.run.bless===1 && window.__k.sim.s.wave === 1', timeout=8000)   # 世界の ようすも もどる
             # ホストが 地図を 変える → 2人とも 新しい 地図
             await A.evaluate('window.__k.pair.restart()'); await B.wait_for_function(f'window.__k.S.seed !== {sa[0]}'); ok(await A.evaluate('__k.S.seed') == await B.evaluate('__k.S.seed'), 'やり直しの 地図が 同じ')
             # 出る：2回 押す

@@ -8,6 +8,7 @@
 <link rel="modulepreload" href="game/main.js">
 <link rel="stylesheet" href="game/style.css">
 <link rel="stylesheet" href="game/workshop.css">
+<link rel="stylesheet" href="game/role.css">
 </head>
 <body>
 <div id="app" class="title v-kobito">
@@ -17,6 +18,7 @@
   <span id="fall" hidden></span>
   <dialog id="workshop" aria-labelledby="workTitle">
     <header><h2 id="workTitle"></h2><button type="button" id="workDone"></button></header>
+    <nav id="workTabs"></nav>
     <div id="workBody"></div>
   </dialog>
   <div id="north" data-t="north"></div>
@@ -30,6 +32,7 @@
   </div>
   <div id="topKobito" class="top">
     <span class="hp" data-t-label="ownLife"><i data-art="heart"></i><span class="bar"><i id="hpFill"></i></span><b id="life"></b></span>
+    <button id="wallet" class="chip"><i data-art="coin"></i><b>0</b></button>
     <button class="chip strategy" type="button"><i data-art="gem"></i><b class="nCore">0/4</b><em data-t="tactics"></em></button>
   </div>
 
@@ -38,6 +41,13 @@
   <button id="homeBtn" type="button" class="pill"><i data-art="home"></i><span data-t="toTitle"></span></button>
   <p id="waveNote" role="status"><b id="wWave"></b><span id="wHp"></span><span id="wNext"></span><i id="wBar"></i></p>
 
+  <div id="rail">
+    <button data-page="0" data-t="battle"></button><button data-page="1" data-t="support"></button><button data-page="2" data-t="basic"></button>
+    <button id="grace"><i data-art="wind"></i><b data-t="bless"></b></button>
+  </div>
+  <div id="kit"><button id="switchGun"></button><button id="ask" data-t="signal"></button></div>
+
+  <div id="request" hidden></div>
   <div id="cards">
     <button type="button" class="card"><i data-art="tower"></i><span data-t="card0"></span><small></small></button>
     <button type="button" class="card"><i data-art="upgrade"></i><span data-t="card1"></span><small></small></button>

@@ -159,9 +159,9 @@ export function captains(sim,map,T) {
     }
   };
   // 配列の添字で参照し、能力のある個体と影響中の設備だけ追加で送る。
-  C.snap=()=>{
+  C.snap=(visible=s.enemies)=>{
     const leaders=[], effects=[], buildings=[];
-    s.enemies.forEach((e,i)=>{
+    visible.forEach((e,i)=>{
       const c=e.cap;
       if(c) leaders.push(i,tenth(c.time),tenth(c.active),tenth(c.weak),c.who,tenth(c.tap),+c.broken);
       const flags=(e.haste?1:0)+(e.ink?2:0)+(e.child?4:0);

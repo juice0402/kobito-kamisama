@@ -1,0 +1,75 @@
+/* カード5枚の手前に棚。島は棚の上端までに収める。 */
+:root{--bot-h:172px;--deck:96px}
+#kit,#rail{position:absolute;z-index:4;display:none;left:50%;transform:translateX(-50%);gap:5px}
+.v-kami:not(.title) #rail{display:grid;grid-template-columns:1fr 1fr 1fr 1.65fr;
+  width:min(94%,558px);bottom:calc(var(--sb) + var(--deck) + 18px)}
+#rail button,#kit button{position:relative;pointer-events:auto;min-height:44px;border:2px solid #84afd2;
+  color:#fffaef;background:var(--plate);box-shadow:var(--rim);border-radius:13px;padding:2px 4px;font-size:13px}
+#kit button:active,#rail button:active,#wallet:active{transform:translateY(2px)}
+#rail button[aria-pressed=true],#kit .on,#rail #grace.ready{background:linear-gradient(#fff4a1,#f2a82b);
+  border-color:#ffde90;color:#522804;box-shadow:inset 0 -3px #d3722e,0 2px #673714}
+#rail #grace{display:flex;align-items:center;justify-content:center;gap:3px;border-color:#ffc966;
+ background:linear-gradient(#37538c,#332252);padding-bottom:6px}
+#grace:after{content:"";position:absolute;height:4px;bottom:3px;border-radius:3px;width:84%;background:linear-gradient(90deg,#79ffe2 var(--faith),#121c36 var(--faith))}
+#grace i{width:26px}
+.card span{font-size:clamp(10px,3.15vw,14px)}
+.card small{font-size:clamp(10px,2.8vw,12px);padding-inline:2px}
+.card.cooling i{filter:saturate(.2);opacity:.64}
+.v-kami #hint:not([hidden]){bottom:calc(var(--sb) + var(--deck) + 67px)}
+.v-kobito:not(.title) #kit{display:flex;justify-content:space-between;width:var(--reach);pointer-events:none;bottom:calc(var(--base) + var(--r)*.7)}
+#kit button{width:clamp(50px,18vw,82px);font-size:12px;border-color:#ffd57f;line-height:1.2}
+#wallet{pointer-events:auto;flex:none;min-height:41px;color:var(--gold);font-size:16px;gap:1px}
+#wallet.atHome{background:linear-gradient(#87451a,#592815);border-color:#fff096}
+#wallet i{width:25px}
+#wallet.atHome:after{content:'工房';font-size:10px;margin-left:3px}
+#request{pointer-events:none;position:absolute;transform:translate(-50%,-50%);background:#fa6c37;
+  color:white;border:2px solid #fff2a0;text-shadow:0 1px #67211a;font-size:12px;box-shadow:var(--rim);
+  padding:5px 9px;border-radius:12px;z-index:2}
+#request.done{background:#1e9073}
+#request:after{content:"";position:absolute;bottom:-10px;left:45%;border-top:9px solid #fff2a0;border-inline:6px solid transparent}
+#wNext[data-danger="2"]{color:#ff9581}
+#wNext[data-danger="1"]{color:#ffe374}
+#workTabs{display:grid;padding:9px 10px 2px;grid-template-columns:repeat(3,1fr);gap:6px}
+#workshop .pocket.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#workshop .pocket.slots:has(:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+#workshop .slots button,#workshop .wide button{width:100%;min-height:58px;line-height:1.23}
+#workshop .slots button,#workshop .wide button:has(i){grid-template-columns:35px 1fr;column-gap:2px;padding:6px}
+#workshop .slots i,#workshop .wide i{width:32px;grid-row:1/3}
+#workshop .wide{grid-template-columns:repeat(2,minmax(0,1fr))}
+#workshop button:disabled:not([aria-pressed=true]){opacity:.65}
+#workshop button:is([data-recall],[data-block]){width:100%;margin-top:9px;grid-template-columns:40px auto}
+#workshop button:is([data-recall],[data-block]) i{grid-row:1/3}
+#workshop .purse{font-size:13px;border:1px solid #45678c;border-radius:9px;background:#0b1f36;padding:6px}
+#workshop [data-hero="1"] i{filter:hue-rotate(145deg)}
+#workshop [data-hero="2"] i{filter:hue-rotate(290deg)}
+@media(min-width:680px){
+ :root{--deck:110px;--bot-h:186px}
+ .v-kami:not(.title) #rail{width:min(78%,594px)}
+ #topKobito{justify-content:start}
+ #topKobito .strategy{margin-left:auto}
+ #topKobito .hp{flex-basis:min(20vw,210px)}
+}
+@media(max-width:380px){
+ .top .hp{min-width:68px}
+ #life{font-size:11px}
+ #wallet{padding:0 5px;font-size:14px}
+ #wallet.atHome:after{display:none}
+ #kit button{font-size:11px}
+ #rail button{font-size:12px}
+ #grace i{width:21px}
+ .card small,.card.poor small{font-size:10px;letter-spacing:-.5px;padding-inline:0}
+ #workshop .slots button{grid-template-columns:1fr;padding:3px}
+ #workshop .wide button{font-size:12px}
+ #workshop .wide button:has(i){grid-template-columns:27px 1fr;padding:4px}
+ #workshop .wide i{width:25px}
+}
+@media(max-height:660px){:root{--deck:80px;--bot-h:150px}}
+@media(max-height:539px){
+ :root{--deck:72px;--bot-h:141px;--top-h:102px}
+ #rail button{min-height:42px}
+ #kit button{min-height:42px}
+ .card svg{max-height:28px}
+ .v-kobito #mates{bottom:calc(var(--sb) + 4px)}
+ .v-kobito #mates span{flex-direction:row;padding:2px 4px}
+ #mates i{width:22px}
+}

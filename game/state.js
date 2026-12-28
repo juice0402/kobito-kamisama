@@ -1,0 +1,103 @@
+// k6。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
+// 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
+import {validPair,validHand,HERO,GOD,GRACE,GEAR,PERK,SIGNAL,equipment} from './data/builds.js';
+import {num} from './economy.js';
+
+const ten=n=>Math.round(n*10), pos=o=>ten(o.x)*2048+ten(o.y);
+const xy=p=>({x:Math.floor(p/2048)/10,y:p%2048/10});
+const list=(x,n)=>Array.isArray(x)&&x.every(Number.isSafeInteger)&&(n===undefined||n===x.length);
+const event=e=>e?[e.id,pos(e)]:[];
+const read=v=>v.length?{id:v[0],...xy(v[1])}:null;
+const timers=['lock','shield','wind','miracle','ask','move','gift','ship'];
+const keys=['coins','earned','spent','faith','draw','god','bless','active','branch','alert','sector','served','paid','chosen','bonusWood','bonusIron'];
+const flags=t=>((t.type||0)+1)+16*(+!!t.up+2*(+!!t.flash+2*ten(t.broken||0)))+8192*Math.round((t.a+Math.PI)*5);
+
+export function state(sim,map,T){
+  const {s,waves,resNodes,captains:C}=sim,a=s.trip,r=s.run;
+  sim.snap=()=>{
+    // 兵と分裂した子の位置・数・個別効果は出さない。隊長の添字も送信用の列で引き直す。
+    const visible=s.enemies.filter(e=>e.kind===2||e.cap);
+    const w=a.warning,p=r.request,b=s.bv;
+    return {
+      k:'st',seed:map.seed,a:[ten(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
+      v:[[a.hero,a.life,ten(a.down),ten(a.grace),ten(a.ice),ten(a.heal),ten(a.cooldown),a.serial],
+        [...a.hand],[...a.route],[...a.ranks],a.rigs.flatMap(f=>[f.node,f.level,ten(f.left)]),
+        w?[pos(w),ten(w.r),ten(w.left),ten(w.duration)]:[],event(a.bolt),event(a.impact)],
+      u:[keys.map(k=>r[k]),timers.map(k=>ten(r[k])),[...r.pets],[...r.guns],[...r.traps],
+        [...r.perks],[...(r.choice||[])],[...r.pouch],r.trapCd.map(ten),[...r.stock],[...r.belts],
+        r.stations.flatMap(f=>[pos(f),f.id*4+f.level]),p?[p.id,pos(p),ten(p.left),+p.done]:[],
+        r.bag.map(ten),r.blocks.map(ten),[ten(r.heroX),ten(r.heroY)]],
+      c:C.snap(visible), e:visible.flatMap(e=>[e.id,e.r,ten(e.p),Math.round(e.hp*100),e.max,e.kind,ten(e.freeze)]),
+      tw:s.turrets.flatMap(t=>[pos(t),flags(t)]),g:s.guard?[pos(s.guard)]:[],
+      tr:s.traps.map(t=>pos(t)*4+(t.kind||0)),p:[...s.piles],b:[b.st,ten(b.x),ten(b.y),b.carry,b.res,Math.round(b.f*100)]
+    };
+  };
+  const point=p=>p>=0&&p%2048<map.H*10&&Math.floor(p/2048)<map.W*10;
+  const basic=i=>['wood','iron'].includes(resNodes[i]?.res);
+  function unpack(m){
+    if(m?.k!=='st'||m.seed!==map.seed||!list(m.a,12)||!list(m.e)||!list(m.g)||!list(m.tw)||!list(m.tr)||
+       !list(m.b,6)||!list(m.p,resNodes.length)||!Array.isArray(m.v)||m.v.length!==8||
+       !Array.isArray(m.u)||m.u.length!==16||![...m.v,...m.u].every(v=>list(v)))return;
+    const {a:A,e:en,tw:tw,g,tr,b}=m;
+    const [stats,hand,route,ranks,rigs,hit,bolt,impact]=m.v;
+    const [values,time,pets,guns,traps,perks,choice,pouch,cd,stock,belts,stations,ask,bag,blocks,where]=m.u;
+    if(!num(A[1],3)||!num(A[3],waves.length+1)||!num(A[9],5)||!num(b[0],4)||!num(b[4],4)||
+        A.slice(5).some(v=>v<0)||!num(A[2],T.homeHp+1)||m.p.some(v=>!num(v,T.pileMax+1))||
+        stats.length!==8||!num(stats[0],HERO.length)||!validHand(hand)||!validPair(route,4,4)||
+        ranks.length!==GEAR.length||ranks.some(v=>!num(v,4))||stats[1]<0||stats[1]>T.life+1+ranks[0]||
+        rigs.length%3||rigs.length>6||!rigs.every((v,i)=>i%3===0?basic(v):i%3===1?v>0&&v<=5:v>=0)||
+        (hit.length&&(hit.length!==4||!point(hit[0])||hit[1]<=0||hit[3]<=0||hit[2]<0))||
+        [bolt,impact].some(v=>v.length&&(v.length!==2||!point(v[1]))))return;
+    const get=k=>values[keys.indexOf(k)];
+    if(values.length!==keys.length||values.some(x=>x<0)||time.length!==timers.length||
+       !num(get('bonusWood'),1000)||!num(get('bonusIron'),1000)||!num(get('god'),GOD.length)||!num(get('bless'),GRACE.length)||!num(get('active'),2)||
+       !num(get('alert'),3)||!num(get('sector'),4)||!num(get('branch'),3)||!num(get('draw'),7)||
+       !validPair(pets,8,stats[0]===5?3:2)||!validPair(guns,8)||!validPair(traps,4)||
+       perks.length!==PERK.length||perks.some(v=>!num(v,4))||choice.length&&!validPair(choice,PERK.length,3)||
+       pouch.length!==4||cd.length!==2||stock.length!==resNodes.length||!belts.every(basic)||belts.length>2||
+       stations.length%2||stations.length>2*T.workshopMax||!stations.every((n,i)=>i%2?n%4&&equipment.includes(n>>2)&&n>=16:point(n))||
+       ask.length&&(ask.length!==4||!num(ask[0],SIGNAL.length)||!point(ask[1]))||
+       bag.length>T.mobileMax+4||blocks.length>T.blockMax||where.length!==2)return;
+    if(en.length%7||en.length>7*(1+T.capLimit)||tw.length%2||tw.length>2*(T.turretMax+T.mobileMax+4+T.blockMax)||
+       g.length>1||!g.every(point)||tr.length>T.trapMax||!tr.every(n=>point(Math.floor(n/4)))||
+       !tw.every((n,i)=>i%2?n>=0&&n%16<=9:point(n))||!C.valid(m.c,en,tw.length/2+g.length))return;
+    for(let i=0;i<en.length;i+=7)if(!map.roads[en[i+1]]||en[i+5]<2||en[i+5]===3||en[i+4]<=0)return;
+    // すべての検証を終えてから書き込む。再送時にも購入・納品や報酬を再実行しない。
+    const was=s.phase;
+    s.t=A[0]/10;s.phase=A[1];s.hp=A[2];s.wave=A[3];s.left=A[4]/10;s.res=A.slice(5,9);s.cores=A[9];s.deposits=A.slice(10);
+    [a.hero,a.life]=stats;[a.down,a.grace,a.ice,a.heal,a.cooldown]=stats.slice(2,7).map(n=>n/10);
+    a.serial=stats[7];a.hand=[...hand];a.route=[...route];a.ranks=[...ranks];
+    a.rigs=Array.from({length:rigs.length/3},(_,i)=>({node:rigs[i*3],level:rigs[i*3+1],left:rigs[i*3+2]/10}));
+    a.warning=hit.length?{...xy(hit[0]),r:hit[1]/10,left:hit[2]/10,duration:hit[3]/10}:null;
+    a.bolt=read(bolt);a.impact=read(impact);
+    keys.forEach((k,i)=>r[k]=values[i]);timers.forEach((k,i)=>r[k]=time[i]/10);
+    Object.assign(r,{pets:[...pets],guns:[...guns],traps:[...traps],perks:[...perks],choice:choice.length?[...choice]:null,
+      pouch:[...pouch],trapCd:cd.map(n=>n/10),stock:[...stock],belts:[...belts],
+      bag:bag.map(n=>n/10),blocks:blocks.map(n=>n/10),heroX:where[0]/10,heroY:where[1]/10});
+    r.stations=Array.from({length:stations.length/2},(_,i)=>({...xy(stations[i*2]),id:stations[i*2+1]>>2,level:stations[i*2+1]%4}));
+    r.request=ask.length?{id:ask[0],...xy(ask[1]),left:ask[2]/10,done:!!ask[3]}:null;
+    s.guard=g.length?{...xy(g[0]),a:s.guard?.a||0}:null;
+    s.traps=tr.map(v=>({...xy(Math.floor(v/4)),kind:v%4}));
+    const old=new Map(s.enemies.map(e=>[e.id,e]));
+    s.enemies=[];
+    for(let i=0;i<en.length;i+=7){
+      const [id,road,p,hp,max,kind,freeze]=en.slice(i,i+7),tp=p/10;
+      const prev=old.get(id);
+      const e={id,r:road,p:prev&&Math.abs(prev.p-tp)<=.65?prev.p:tp,tp,hp:hp/100,max,kind,freeze:freeze/10};
+      [e.x,e.y]=sim.at(road,e.p); s.enemies.push(e);
+    }
+    const oldCount=s.turrets.length;
+    s.turrets=Array.from({length:tw.length/2},(_,i)=>{
+      const info=tw[2*i+1];
+      return {...xy(tw[i*2]),type:info%16-1,up:!!(info&16),flash:info&32?.24:0,broken:((info>>6)&127)/10,a:(info>>13)/5-Math.PI};
+    });
+    if(oldCount<s.turrets.length)s.ev.push({k:'build',...s.turrets.at(-1)});
+    C.load(m.c);s.piles=[...m.p];
+    const o=s.bv, far=Math.hypot(b[1]/10-o.x,b[2]/10-o.y)>5||!o.st;
+    [o.st,o.tx,o.ty,o.carry,o.res,o.f]=[b[0],b[1]/10,b[2]/10,b[3],b[4],b[5]/100];
+    if(far){o.x=o.tx;o.y=o.ty;}
+    if(s.phase&&!was)s.ev.push({k:s.phase===1?'lose':'win'});
+    return true;
+  }
+  sim.load=m=>!!unpack(m);
+}

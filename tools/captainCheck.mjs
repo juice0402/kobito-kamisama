@@ -5,8 +5,8 @@ import { TUNE as T } from '../game/data/tune.js';
 import { toys } from '../game/data/captains.js';
 
 export function checkCaptains(ok) {
-  const map=makeMap(5), make=()=>createSim(map,T,{hero:1,buddy:1,hand:[0,1,2,4,5]});
-  const away={kx:0,ky:0,bx:0,by:0};
+  const map=makeMap(5), make=()=>createSim(map,T,{hero:1,pets:[0,7]});
+  const away={kx:0,ky:0,bx:0,by:0,tx:0,ty:0};
   function put(sim,kind,p=21) {
     const s=sim.s,r=sim.enemyRoad,[x,y]=sim.at(r,p);
     const t=toys.find(t=>t.kind===kind);

@@ -22,6 +22,18 @@ export const TUNE = {
   pileMax: 9,        // 資源の山にためられる数
   carry: 3,          // ビーバーが1回に運ぶ数
   beaverSpeed: 3.8,  // ビーバーが運ぶ速さ（マス／秒）
+  // k6。上限は機能ごとに独立。連射砲〜狙撃砲の [威力、間隔、射程]。
+  mobileMax:3, blockMax:3, blockDamage:.48, blockInterval:1.65, blockRange:3.9,
+  gunStats:[[.72,.39,4.9],[2.4,1.55,4.6],[1.25,1.05,4.6],[1,.72,5],[.48,.34,3.7],[2.2,1.5,7],[1.1,1.32,5.1],[3,1.86,8]],
+  dropDelay:.45, breakTime:8, trapWait:13, trapDmg:5, petRange:4.8, petAtk:1.1,
+  homeShop:6, rankPrices:[7,21,46], evolvePrice:24, rewards:[2,6,18],
+  stash:999, workshopMax:12, auraRadius:5.8, blessingWait:5, barrierWait:14, faithStep:18, faithAdd:17,
+  giftTime:21, signalWait:4, signalTime:6, moveWait:4, transferTime:2.8,
+  rigIntervals:[5,3.5,2.5,2,1.5], rigPrices:[2,3,4,6], rigFuel:40, rigBackup:5, scrapHits:3,
+  miracleWait:12, miracleTime:6, auraMax:1.6, shotMax:28,
+  // [木材、鉄、金鉱石、水晶] の順。未指定は0。
+  prices:{7:[3],8:[0,3],9:[3,1],10:[4],11:[2,3],12:[4,2],13:[3,1],14:[4,0,0,1],15:[3,3,1],16:[2,2],
+    17:[3,4,0,1],21:[0,4],22:[2,4,1],23:[4,3,1],26:[3,2]},
   // 砲台
   turretCost: 2,     // 砲台の値段（鉄）
   turretRange: 4.6,  // 届く遠さ（マス）
@@ -35,7 +47,7 @@ export const TUNE = {
   guardCd: 1.2,
   // 出発準備・旅の中だけの成長
   life: 3, runnerBoost: .24, minerBoost: .7, strideBonus: .12,
-  buddyCarry: 1, buddyCd: .72, goldCost: 1, shieldCost: 1,
+  buddyCarry: 1,
   upgradeCost: 2, upgradeRadius: 1.9, upgradeDamage: 1, upgradeRange: .85,
   lampCost: 4, lampMax: 3, lampRange: 4.5, healTime: 3,
   rigCost: 2, rigRange: 3.6, rigTime: 5, homeHealRange: 4.5,
@@ -56,7 +68,7 @@ export const TUNE = {
   homeHp: 10,        // ホームの体力
   firstWave: 35,     // 最初の波までの秒
   // 地域ごとの中隊数を抽選。後半は頭数を増やし、隊内の間隔と撃破後の猶予を短くする
-  squadsMin: 3, squadsMax: 7,    // 最後の1隊は巨人を護衛
+  squadsMin: 4, squadsMax: 7,    // 最後の1隊は巨人を護衛
   waveBase: 4, waveAdd: 1,       // 基本人数・地域ごとの増員
   spawnGap: 1.55, gapDrop: .23,  // 隊内の間隔・地域ごとの短縮（秒）
   waveGap: 47, waveDrop: 6,      // 次の隊までの上限・地域ごとの短縮（秒）

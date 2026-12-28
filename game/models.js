@@ -24,7 +24,7 @@ export function makePenguin(parent) {
   bx(body,.13,.22,.07,-.16,.55,.25,0xde3427);
   for (const side of [-1,1]) bx(body,.07,.27,.05,.21*side,.41,.226,0xb86427);
   // 帽子のラインは職種ごとに切り替える。共用の材質を塗り直さない。
-  const stripes=[0xffce38,0x25e4ff,0xff567d].map(color=>bx(body,.17,.065,.46,0,1.18,0,color));
+  const stripes=[0xffce38,0x25e4ff,0xff567d,0x38d27e,0xff943b,0xc3a1fe,0xff4353,0x6a85ad,0xd0ffa9].map(color=>bx(body,.17,.065,.46,0,1.18,0,color));
   g.userData.hero=i=>stripes.forEach((stripe,k)=>{stripe.visible=i===k;});
   g.userData.hero(0);
   const wl = bx(body, .08, .36, .26, -.29, .44, 0, NAVY), wr = bx(body, .08, .36, .26, .29, .44, 0, NAVY);
@@ -79,4 +79,29 @@ export function makePin(parent) {
   const ring = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), new T.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: .45, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
   g.userData.ring = ring; g.visible = false; parent.add(g); return g;
+}
+
+// 追加のオトモ。動きと色だけに頼らず、耳・鼻・翼や針で見分ける。
+export function makePet(parent,id) {
+  if(id===0)return makeBeaver(parent);
+  if(id===1)return makeTurtle(parent);
+  const g=new T.Group(),color=[0,0,0xbb7337,0xfff3df,0xffbd24,0x87c8eb,0xd28658,0xb56534][id];
+  const b=(...args)=>bx(g,...args);
+  b(.46,.35,.51,0,.27,0,color,null,true);
+  b(.46,.32,.32,0,.46,.2,color,null,true);
+  b(.19,.13,.12,0,.4,.37,0xffdbb0);
+  for(const side of [-1,1]) {
+    b(.06,.08,.04,.12*side,.51,.375,NAVY);
+    b(.15,.1,.21,.13*side,.075,.06,NAVY);
+    if(id===2)b(.13,.32,.2,.25*side,.48,.16,0x6f3828);
+    if(id===3)b(.11,.36,.11,.13*side,.74,.17,color).rotation.z=-side*.18;
+    if(id===4)b(.35,.065,.33,.28*side,.51,-.04,0xcaf7ff).rotation.z=side*.35;
+    if(id===5)b(.26,.36,.1,.27*side,.48,.13,0x6299bf);
+    if(id===7)b(.2,.22,.17,.25*side,.5,.19,0xffc48f);
+    if(id===6)for(const z of [-.2,0,.2])b(.13,.25,.12,.15*side,.51,z,0x743e30).rotation.x=-.6;
+  }
+  if(id===4)b(.47,.36,.14,0,.27,-.09,NAVY);
+  if(id===5)b(.12,.29,.14,0,.32,.46,color);
+  else b(.085,.06,.05,0,.42,.44,NAVY);
+  parent.add(g);return g;
 }

@@ -13,6 +13,24 @@ const face = c => path('M5 12H10V7H30V12H35V31H29V36H11V31H5Z',c)
 // 40四方の玩具。盤上と同じ砲身・金の帯・金属の台座を使う。
 const shine = path('M6 5h2v3h3v2H8v3H6v-3H3V8h3z','fffbd9');
 const art = {
+  coin:gold(4,12,25,22)+box(8,14,17,18,'e38117','ffa82e','ad461d')+path('M14 15h6v3h3v4h-3v5h-6v-5h-3v-4h3Z','ffed79')+shine,
+  blocks:box(2,29,28,8,'d68340','ffe6a2','a54425')+box(5,14,18,15,'ee623b','ffb654','a33f29')+gold(14,11,14,10)+path('M22 10h4v17h-4Z','472923'),
+  clock:steel(6,28,22,10)+gold(3,10,27,21)+path('M7 12h19v16H7z','fff5d1')+path('M15 13h3v7h6v3h-9Z','273d56'),
+  wind:path('M1 20H23V16H34V9H30V6H20V11H14V7H18V2H32V5H39V18H34V22H1ZM4 26H30V29H34V36H28V39H16V33H27V30H4Z','a5faff')+shine,
+  fire:path('M4 18H9V10H15V2H23V12H29V17H35V29H30V35H10V32H5Z','ff7144')+path('M14 34V23H19V15H22V21H27V35Z','ffe583'),
+  shield:path('M3 9L20 2 37 9V24L20 39 3 24Z','ffb737')+path('M8 12L20 7 32 12V22L20 32 8 22Z','42bddd')+shine,
+  battery:steel(11,8,10,8)+box(6,14,21,23,'6ac845','bbff6f','387930')+path('M14 16h5v6h5v5h-5v5h-5v-5h-5v-5h5z','ffffae'),
+  factory:steel(2,22,27,15)+gold(4,16,22,8)+steel(19,7,7,11)+path('M5 26h6v6H5zM16 26h6v6h-6z','223853'),
+  belt:steel(2,17,29,14)+path('M4 18l6 7-6 4h6l6-4-6-7zM16 18l6 7-6 4h6l6-4-6-7Z','ffd338'),
+  totem:steel(2,30,29,7)+gold(8,21,18,10)+box(5,10,22,12,'d95542','ff9977','992020')+path('M7 13h6v5H7zM18 13h6v5h-6z','45293b'),
+  stage:gold(1,29,30,8)+cyan(6,20,18,10)+shine+path('M17 2L22 12 32 13 25 19 27 29 17 24 8 29 10 19 2 13 13 12Z','ffea4c'),
+  antenna:steel(2,32,29,5)+steel(14,11,5,22)+cyan(11,8,10,9)+path('M2 5H8V9H5V18H9V22H3ZM30 5h6v17h-6v-4h3V9h-3Z','ffe175'),
+  magnet:path('M3 5H13V24H26V5H36V30H31V35H8V30H3Z','e44957')+steel(3,6,8,6)+steel(26,6,8,6),
+  copy:cyan(15,10,17,16)+gold(2,22,18,15)+shine,
+  expand:gold(6,11,22,21)+path('M11 24h5v-6h-4l8-6 7 6h-5v6h5l-8 6Z','fff0b4'),
+  arrow:path('M3 30L22 11 15 4H36V25L30 18 11 37Z','ffe6aa')+shine,
+  scope:steel(3,15,17,19)+cyan(11,20,21,7)+gold(13,9,14,7),
+
   gem: path('M20 1L37 18 20 39 3 18Z','224873')+path('M20 3L35 18 20 36 5 18Z','55ebff')
     + path('M5 18H35L20 36Z','087de6')+path('M20 3V18H5Z','dcffff')
     + path('M20 18L28 18 20 36 12 18Z','2bcbfe')+shine,
@@ -45,7 +63,14 @@ const art = {
     +path('M11 26h18v7H11Z','ffec90')+path('M15 28h10v2H15Z','405535')+path('M10 17h2v2h-2zM25 17h2v2h-2z','ffffff'),
   beaver: path('M4 6h9v9H4zM27 6h9v9h-9z','7d4425')+face('c57e42')+path('M10 25h20v9H10zM10 8h20v3H10z','f5b86f')+path('M15 25h10v4H15z','392520')+path('M17 29h6v6h-6z','fffde8'),
 };
-export const cardArt = ['tower','upgrade','spring','bolt','lamp','drill'];
+art.gun=art.tower+cyan(19,23,13,4);
+art.cannon=art.tower+steel(21,15,12,12);
+art.power=art.factory+art.bolt;
+for (const [id,color,ears] of [
+  ['dog','bd7437','M2 7h8v18H2zM30 7h8v18h-8z'],['rabbit','fff5db','M8 0h7v16H8zM25 0h7v16h-7z'],
+  ['bee','ffd32d','M0 9h7v13H0zM33 9h7v13h-7z'],['elephant','87c8eb','M0 9h7v15H0zM33 9h7v15h-7zM16 27h8v13h-8z'],
+  ['hedge','f59265','M5 0l6 10H5zM17 0l5 10h-8zM31 0l2 10h-8z'],['monkey','ce8547','M0 13h9v13H0zM31 13h9v13h-9z']
+]) art[id]=face(color)+path(ears,id==='bee'?'c3eeff':color)+path('M16 26h7v3h-7z','5c3935');
 export function paintIcons(root=document) {
   root.querySelectorAll('[data-art]').forEach(el => {
     el.innerHTML = '<svg aria-hidden="true" viewBox="0 0 40 40">'+art[el.dataset.art]+'</svg>';

@@ -2,6 +2,7 @@
 // 絵は コードだけ。こびと役でも 神さま役（写し）でも 同じ 物を 映す
 import { T, bx } from '../engine/core.js';
 
+import { facility,blocks } from './supportView.js';
 import { dress } from './captainView.js';
 import { toyOf } from './data/captains.js';
 import { TUNE } from './data/tune.js';
@@ -54,11 +55,43 @@ function makeEnemy(parent, e, region) {
   if (boss) {
     const crown=new T.Group();body.add(crown);
     for (let i=-2;i<=2;i++) bx(crown,.11,.23+(i%2?.03:.14),.11,i*.115,1.12,0,0xff9d20);
+    // 怒ると肩のからくりが開く。上空からも形で地域を区別できる。
+    const parts=[];
+    for(const side of [-1,1]){
+      const arm=new T.Group();body.add(arm);arm.position.set(side*.34,.55,-.03);
+      const piece=(w,h,d,x,y,z,color)=>bx(arm,w,h,d,x*side,y,z,color);
+      if(region==='ice'){
+        for(let j=0;j<3;j++){
+          const crystal=piece(.13,.58-.09*j,.15,.04+j*.1,.21-j*.05,.03-j*.08,j===1?0xf1ffff:0x8ee8ff);
+          crystal.rotation.z=-side*(.14+j*.31);
+        }
+      }else if(region==='lava'){
+        piece(.3,.3,.33,.05,.13,0,0x553136);
+        piece(.24,.13,.26,.05,.34,0,0xff822c);
+        piece(.13,.2,.14,.05,.45,0,0xffd33f);
+      }else if(region==='jungle'){
+        for(let j=-1;j<=1;j++)piece(.5,.12,.17,.17,.16,.13*j,j?0x4fc969:0xb3ed55).rotation.y=side*j*.57;
+        piece(.16,.15,.16,.05,.27,0,0xff643d);
+      }else{
+        piece(.23,.56,.36,.11,.09,0,0xd6934d);
+        piece(.3,.11,.42,.11,.4,0,0xffdf83);
+        piece(.16,.16,.09,.11,.12,.19,0xabfff4).rotation.z=.785;
+      }
+      parts.push(arm);
+    }
+    g.userData.rage=(mad,t)=>{
+      crown.visible=mad;
+      parts.forEach((arm,i)=>{
+        arm.rotation.z=(i?1:-1)*(mad?-.72+.12*Math.sin(t*7):.08*Math.sin(t*3));
+        arm.scale.setScalar(mad?1.28:.87);
+      });
+    };
     g.userData.crown=crown;
   }
   parent.add(g); return g;
 }
-function makeTurret(parent) {
+function makeTurret(parent,type) {
+  if(type===-1)return blocks(parent);
   const g = new T.Group(), head = new T.Group(); head.position.y = .62; g.add(head);
   bx(g, .7, .22, .7, 0, .11, 0, 0x5a6478, null, true); bx(g, .44, .34, .44, 0, .39, 0, 0x7c88a0, null, true);
   bx(head, .46, .3, .46, 0, .12, 0, 0x2fb7c9, null, true); bx(head, .16, .16, .56, 0, .14, .42, 0x248e9c, null, true); bx(head, .2, .2, .1, 0, .14, .72, 0x1a2a3a);
@@ -72,6 +105,15 @@ function makeTurret(parent) {
   const crown = new T.Group(); head.add(crown);
   bx(crown,.58,.08,.47,0,.32,0,0xffc338);
   bx(crown,.12,.12,.12,0,.42,0,0xffed8f);
+  if(type>0){
+    const shade=[0,0xffc84a,0xde5136,0xa55dd1,0x55d7ed,0xff7b35,0x995c42,0x4fcb87,0x44587d][type];
+    bx(head,.48,.14,.48,0,.3,0,shade);
+    if(type===2)bx(head,.34,.31,.46,0,.17,.56,shade);
+    if(type===1||type===5)bx(head,.09,.14,.47,.16,.16,.58,shade);
+    if(type===3||type===4)bx(head,.23,.22,.23,0,.51,0,shade).rotation.y=.78;
+    if(type===6||type===7)bx(head,.84,.11,.17,0,.21,.41,shade);
+    if(type===8)bx(head,.15,.15,.84,0,.14,.63,shade);
+  }
   g.userData = { head, crown, grow: 0 };
   parent.add(g); return g;
 }
@@ -95,24 +137,7 @@ export function createSimView(scene, getWorld) {
   const at = (o, x, y) => { const [X, Z] = getWorld().toWorld(x, y); o.position.x = X; o.position.z = Z; };
 
   const fixtures = [];
-  function facility(lamp) {
-    const g = new T.Group();root.add(g); fixtures.push(g);
-    bx(g,.96,.22,.96,0,.11,0,0x4e5e78);
-    if (lamp) {
-      bx(g,.56,.8,.56,0,.59,0,0xfff2cf);
-      bx(g,.66,.44,.66,0,1.2,0,0xffd545,{emissive:0xf7b332});
-      bx(g,.84,.2,.84,0,1.51,0,0xd85028);
-      bx(g,.46,.19,.46,0,1.68,0,0xff7848);
-      bx(g,.44,.12,.12,0,.62,.3,0x169e58);
-      bx(g,.12,.44,.12,0,.62,.3,0x169e58);
-    } else {
-      bx(g,.52,.76,.52,0,.56,0,0x6b829a);
-      bx(g,.86,.44,.84,0,1.08,0,0xfab42d);
-      bx(g,.4,.22,.4,0,1.4,0,0x405b74);
-      bx(g,.5,.12,.15,0,1.06,.44,0x4f3b2d);
-    }
-    return g;
-  }
+  let lastView;
   const V = {};
   V.reset = sim => {
     while (fixtures.length) root.remove(fixtures.pop());
@@ -135,50 +160,63 @@ export function createSimView(scene, getWorld) {
     cargo.visible = false;
   };
 
-  function puff(x, y, col, n = 5, up = 1) {
+  function puff(x, y, col, n = 5, up = 1, material='') {
     for (let i = 0; i < n && puffs.length<48; i++) {
       const m = new T.Mesh(BOX, new T.MeshBasicMaterial({ color: col, transparent: true })); m.scale.setScalar(.14);
+      if(material==='cloth')m.scale.setScalar(.18+i%3*.045);
+      if(material==='tin')m.scale.set(.08,.28,.09);
+      if(material==='wood')m.scale.set(.28,.17,.23);
+      if(material==='plastic')m.scale.set(.22,.09,.22);
       at(m, x, y); m.position.y = .5; root.add(m);
-      const a = Math.random() * 6.28; puffs.push({ m, vx: Math.cos(a) * 1.4, vz: Math.sin(a) * 1.4, vy: 2.2 * up + Math.random(), t: .45 });
+      const a = Math.random() * 6.28; puffs.push({ m, vx: Math.cos(a) * 1.4, vz: Math.sin(a) * 1.4, vy: 2.2 * up + Math.random(), t: material? .75:.45,
+        spin:material==='cloth'?2:material?9+i%5:0 });
     }
   }
 
   // sim＝世界・dt・beaver＝ビーバーの 模型（荷物を のせる）
   V.draw = (sim, dt, beaver, overview) => {
     const s = sim.s;
+    if(lastView!==overview){
+      lastView=overview;
+      for(const r of rays)root.remove(r.m);
+      for(const p of puffs){root.remove(p.m);p.m.material.dispose();}
+      rays=[];puffs=[];
+    }
     // できごと（1回だけ 見せる）
     for (const e of s.ev) {
       if (e.k === 'hit') puff(e.x, e.y, RES_COL[e.res], 3, .7);
       else if (e.k === 'pop') puff(e.x, e.y, RES_COL[e.res], 8);
       else if (e.k === 'dep') puff(e.x, e.y, RES_COL[e.res], 8);
-      else if (e.k === 'die') puff(e.x, e.y, 0xb48cff, 9);
+      else if (!overview && e.k === 'die') puff(e.x, e.y, 0xb48cff, 9);
       else if (e.k === 'hurt') puff(e.x, e.y, 0xff4a5a, 12);
       else if (e.k === 'build') puff(e.x, e.y, 0x7fe3ff, 10);
     }
     while (traps.length > s.traps.length) root.remove(traps.pop());
     s.traps.forEach((t,i) => {
-      if (!traps[i]) {
-        const g = new T.Group(); root.add(g); traps.push(g);
+      if (!traps[i]||traps[i].userData.kind!==t.kind) {
+        if(traps[i])root.remove(traps[i]);
+        const g = new T.Group(); root.add(g); traps[i]=g; g.userData.kind=t.kind;
         bx(g,.84,.12,.84,0,.06,0,0x58677e);
         bx(g,.44,.21,.44,0,.2,0,0x9aa7b8);
-        bx(g,.8,.12,.8,0,.36,0,0xffad27);
+        bx(g,.8,.12,.8,0,.36,0,[0xffad27,0xef5735,0x49dff5,0xd960dc][t.kind||0]);
+        if(t.kind===1)bx(g,.18,.21,.18,0,.52,0,0xffd856);
+        if(t.kind===2)bx(g,.28,.28,.28,0,.57,0,0xddffff).rotation.z=.785;
+        if(t.kind===3)for(const side of [-1,1])bx(g,.15,.31,.15,.25*side,.52,0,0xffe6c6);
       }
       at(traps[i],t.x,t.y);
     });
-    // 挿入順とは無関係に灯台と採掘機の描画を分ける。
-    let lamp=0,rig=0;
-    for (const g of fixtures) {
-      const obj=g.userData.lamp?s.trip.lamps[lamp++]:sim.resNodes[s.trip.rigs[rig++]?.node];
-      g.visible=!!obj;
-      if (obj) { at(g,obj.x,obj.y); g.scale.setScalar(overview?1.55:1); }
-    }
-    for (const isLamp of [true,false]) {
-      const list=isLamp?s.trip.lamps:s.trip.rigs;
-      for(let i=isLamp?lamp:rig;i<list.length;i++){
-        const g=facility(isLamp), p=isLamp?list[i]:sim.resNodes[list[i].node];
-        g.userData.lamp=isLamp; at(g,p.x,p.y);
+    let index=0;
+    const show=(id,p,level)=>{
+      let g=fixtures[index];
+      if(g?.userData.id!==id){
+        if(g)root.remove(g);
+        g=fixtures[index]=facility(root,id);
       }
-    }
+      at(g,p.x,p.y);g.scale.setScalar((overview?1.48:1)*(1+.06*(level-1)));index++;
+    };
+    for(const t of s.run.stations)show(t.id,t,t.level);
+    for(const f of s.trip.rigs)show(5,sim.resNodes[f.node],f.level);
+    while(fixtures.length>index)root.remove(fixtures.pop());
     const lane = sim.trip.lane();
     route.forEach((dot,i) => {
       dot.visible = !s.phase;
@@ -186,12 +224,13 @@ export function createSimView(scene, getWorld) {
       at(dot,x,y); dot.rotation.y = Math.atan2(nx-x,ny-y);
       dot.scale.setScalar(overview ? 1.85 : 1);
     });
-    const close = s.enemies.find(e=>e.p<8);
+    const close = overview ? (s.run.sector===1?{r:lane}:null) : s.enemies.find(e=>e.p<8);
     danger.visible = !!close && s.t%1<.65;
     if (close) at(danger,...sim.at(close.r,4));
     // 敵
     const seen = new Set();
     for (const e of s.enemies) {
+      if(overview&&!e.cap&&e.kind!==2)continue;
       let g = enemies.get(e.id); if (!g) { g = makeEnemy(root,e,sim.regions[e.r-sim.enemyRoad]); g.userData.hp = e.hp; enemies.set(e.id, g); }
       g.scale.setScalar((e.kind === 2 ? 2.55 : e.cap ? 1.58 : e.child ? .79 : e.kind === 1 ? .93 : 1.14) * (overview ? 1.65 : 1));
       g.userData.stun.visible = e.freeze > 0;
@@ -200,7 +239,7 @@ export function createSimView(scene, getWorld) {
       const [nx, ny] = sim.at(e.r, Math.max(0, e.p - .6)); at(g, e.x, e.y);
       if (Math.hypot(nx - e.x, ny - e.y) > .01) g.rotation.y = Math.atan2(nx - e.x, ny - e.y);
       u.body.position.y = Math.abs(Math.sin(u.t * 6)) * .1; const k = 1 + u.hit * 2.2; u.body.scale.set(k, 2 - k, k);
-      if(u.crown) u.crown.visible=e.hp<=e.max*TUNE.bossRage;
+      if(u.rage)u.rage(e.hp<=e.max*TUNE.bossRage,u.t);
       if(u.dress) u.dress(e,u.t);
       u.x=e.x;u.y=e.y;
       u.bar.scale.x = .6 * Math.max(.05, e.hp / (e.max || e.hp)); u.bar.visible = e.hp < (e.max || e.hp);
@@ -209,7 +248,7 @@ export function createSimView(scene, getWorld) {
       const u=g.userData;
       if(u.toy) {
         const col={cloth:0xfff2df,tin:0xcce6fc,wood:0xffac56,plastic:u.toy.color};
-        puff(u.x,u.y,col[u.toy.material],8,1.6);
+        puff(u.x,u.y,col[u.toy.material],8,1.6,u.toy.material);
         puff(u.x,u.y,u.toy.color,5);
       }
       if(u.crown) puff(u.x,u.y,0xffda5d,23,1.9);
@@ -218,14 +257,22 @@ export function createSimView(scene, getWorld) {
     // 砲台
     while (turrets.length > s.turrets.length) root.remove(turrets.pop());
     s.turrets.forEach((t, i) => {
-      const g = turrets[i] || (turrets[i] = makeTurret(root)), u = g.userData;
+      let g=turrets[i];
+      if(!g||g.userData.type!==t.type){
+        if(g)root.remove(g);
+        g=turrets[i]=makeTurret(root,t.type);g.userData.type=t.type;
+      }
+      const u=g.userData;
+      g.rotation.z=t.broken?1.08:0;
+      u.head.position.y=(t.type===-1?.59:.62)+(t.flash>0?.1:0);
       u.crown.visible=!!t.up;
       u.head.rotation.z=t.jam?.55:t.ink?-.3:0;
       at(g, t.x, t.y); u.head.rotation.y = t.a;
-      u.grow = Math.min(1, u.grow + dt * 5); g.scale.setScalar((.4 + u.grow * .75)*(overview ? 1.55 : 1));
+      u.grow = Math.min(1, u.grow + dt * 5); g.scale.setScalar((.4 + u.grow * .75)*(overview ? 1.55 : 1)*(t.type>0&&sim.industry.aura(15,t)?1.4:1));
     });
     // 弾の 光（砲台 → 敵）
-    for (const h of s.shots) {
+    if(!overview)for (const h of s.shots) {
+      if(rays.length>=TUNE.shotMax)break;
       const w = getWorld(), [x0, z0] = w.toWorld(h.x, h.y), [x1, z1] = w.toWorld(h.ex, h.ey), L = Math.hypot(x1 - x0, z1 - z0);
       const m = new T.Mesh(BOX, rayMat); m.scale.set(.09, .09, L); m.position.set((x0 + x1) / 2, .78, (z0 + z1) / 2); m.rotation.y = Math.atan2(x1 - x0, z1 - z0);
       root.add(m); rays.push({ m, t: .09 });
@@ -233,6 +280,7 @@ export function createSimView(scene, getWorld) {
     rays = rays.filter(r => (r.t -= dt) > 0 || (root.remove(r.m), false));
     puffs = puffs.filter(p => {
       if ((p.t -= dt) <= 0) { root.remove(p.m); p.m.material.dispose(); return false; }
+      if(p.spin){p.m.rotation.z+=p.spin*dt;p.m.rotation.y+=p.spin*.75*dt;}
       p.vy -= 9 * dt; p.m.position.x += p.vx * dt; p.m.position.z += p.vz * dt; p.m.position.y = Math.max(.07, p.m.position.y + p.vy * dt); p.m.material.opacity = Math.min(1, p.t * 4);
       return true;
     });

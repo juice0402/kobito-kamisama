@@ -28,6 +28,7 @@ export function mountStick(el, enabled) {
     } };
 }
 
+import {priceText} from './roleUi.js';
 import { t } from './data/text.js';
 const $ = id => document.getElementById(id);
 
@@ -45,7 +46,8 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
   }
   function drop() {
     if (!S.playing || S.view !== 'kobito' || getSim().s.phase || getSim().s.trip.down) return;
-    commit(...feet(player), 0);
+    const why=getSim().arsenal.drop(...feet(player));
+    if(why)toast(reason(why));
   }
   button.onpointerdown = e => {
     if (e.button !== 0 || pressing !== null || e.clientX < 10) return;
@@ -76,14 +78,23 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     }
     hint.hidden = false; aim.hidden = !p;
     if (!p) { hint.textContent = t('cancel'); return; }
-    const why = drag.card < 0 ? '' : sim.canBuild(...p, drag.card);
+    const why = drag.card < 0 ? '' : sim.canBuild(...p,drag.card,S.from);
     const [X,Z] = S.world.toWorld(...p), [sx,sy] = views.C.project({x:X,y:0,z:Z});
     aim.style.left = sx+'px'; aim.style.top = sy+'px';
     aim.classList.toggle('bad', !!why); aim.textContent = why ? '×' : '○';
     hint.textContent = why ? '× '+reason(why) : t(drag.card === 3 ? 'readyBolt' : drag.card===1 ? 'upgradeOK' : 'valid');
+    if(!why && drag.card===1)hint.textContent=t('upgradeOK')+' '+priceText(sim.industry.cost(1,{x:p[0],y:p[1]}));
+    if(!why && drag.card===27)hint.textContent=S.from?'移設先':'移す設備';
     return p;
   }
   field.onpointerdown = e => {
+    if(S.playing && S.view==='kobito' && S.ask!=null && e.button===0) {
+      if(e.clientX<10||e.clientX>innerWidth-10||e.clientY<105)return;
+      const p=views.ground(e.clientX,e.clientY);
+      if(p && getSim().economy.ask(S.ask,...S.world.toTile(p.x,p.z)))S.ask=null;
+      else toast(t('pinSea'));
+      return;
+    }
     if (!S.playing || S.view !== 'kami' || drag || getSim().s.phase || e.button !== 0) return;
     drag = { id:e.pointerId, x:e.clientX, y:e.clientY, card:S.card };
     field.setPointerCapture(e.pointerId);
