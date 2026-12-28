@@ -93,7 +93,7 @@ export function economy(sim,map,T,setup) {
     }
     s.res[i]=Math.min(T.stash,s.res[i]+n);
     E.progress(Math.min(3,n));
-    s.ev.push({k:'dep',x:p.x,y:p.y,res:i,n});
+    s.ev.push({k:'dep',wild:p.wild!==undefined,x:p.x,y:p.y,res:i,n});
   };
   E.tick=(dt,ctx)=>{
     r.heroX=ctx.kx;r.heroY=ctx.ky;

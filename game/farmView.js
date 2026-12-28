@@ -149,7 +149,7 @@ export function makeWildView(root,at) {
 // 画面に枠を増やさず、手掛かりは地面に付ける。上端には取得済みの効果だけ。
 export function fieldHints(g,screen,ring,S) {
   const tau=2*Math.PI;
-  let current,coins=[],burst=[],wallet,priceY=0;
+  let current,coins=[],burst=[],wallet,priceY=0,bosses=[];
   const text=(x,y,msg,ink,size=12)=>{
     g.font='900 '+size+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
     g.lineWidth=3.5;g.lineJoin='round';g.strokeStyle='#202534';g.fillStyle=ink;
@@ -165,7 +165,7 @@ export function fieldHints(g,screen,ring,S) {
   };
   return (sim,dt)=>{
     const {s,home}=sim,{farm:f,run:r,t}=s,sky=S.view==='kami', W=g.canvas.width,H=g.canvas.height;
-    if(current!==sim){current=sim;coins=[];burst=[];priceY=0;}
+    if(current!==sim){current=sim;coins=[];burst=[];priceY=0;bosses=S.map.nodes.filter(n=>n.kind==='boss');}
     g.save();
     const close=(p,radius)=>Math.abs(p.x-r.heroX)<radius&&Math.abs(p.y-r.heroY)<radius;
     const onScreen=(x,y)=>x>-25&&x<W+25&&y>42&&y<H;
@@ -182,6 +182,18 @@ export function fieldHints(g,screen,ring,S) {
         dot(x,y,29,11,'#ffe04d42');star(x+12,y-5,5+Math.sin(t*5)*2,'#fff99c');
       }
     }
+    if(!sky)for(const [i,b] of bosses.entries()){
+      if(!close(b,12)||sim.trip.cleared(i))continue;
+      for(let j=0;j<7;j++){
+        const p=(t*.45+j*.38)%1, a=j*2.4;
+        const [x,y]=screen(b.x+Math.cos(a)*b.rad*.84,b.y+Math.sin(a)*b.rad*.84);
+        const v=y+(b.biome==='ice'?p-1:-p)*27;
+        g.globalAlpha=Math.sin(p*Math.PI)*.9;
+        if(b.biome==='ruins'||b.biome==='lava')star(x,v,5,b.biome==='ruins'?'#fbceff':'#ffb92e');
+        else dot(x+Math.sin(t+a)*4,v,b.biome==='ice'?2:4,2,b.biome==='ice'?'#ffffff':'#c7ff74');
+      }
+      g.globalAlpha=1;
+    }
     if(!sky)for(const v of sim.veins){
       if(!close(v,10)||(v.res<2&&!r.stock[v.node]))continue;
       const k=Math.sin(t*3+v.x*2+v.y);
@@ -191,6 +203,10 @@ export function fieldHints(g,screen,ring,S) {
     }
     let nearest,shortest=14;
     const hero={x:r.heroX,y:r.heroY};
+    if(sky&&f.engaged){
+      const [x,y]=screen(r.heroX,r.heroY);
+      for(const side of [-1,1])star(x+side*12,y-5,5,'#ffbc31');
+    }
     const tell=e=>{
       if(!e.tell)return;
       const w=e.tell;
@@ -207,6 +223,7 @@ export function fieldHints(g,screen,ring,S) {
       const color=def[4]||'#ffde85';
       if(sky){
         if(!big){
+          if(!rest&&c.cycle>1&&t-c.born<1.4)star(x,y,17,'#fffac9');
           dot(x,y,11,11,'#252334da');dot(x,y,9,9,rest?'#5e6678':color);
           if(rest)text(x,y+1,String(Math.ceil(c.back-t)),'#fff',11);
           else {
@@ -243,6 +260,7 @@ export function fieldHints(g,screen,ring,S) {
         tell(e);
         if(sky)continue;
         dot(u,v+2,k===REX?28:13,k===REX?9:4,'#36263536');
+        if(e.cross>t)text(u,v-52,'✦','#ffdc48',18);
         if(k===CRAB||e.weak||e.freeze){
           const [a,b]=k===CRAB?screen(e.x-Math.sin(e.face)*.75,e.y-Math.cos(e.face)*.75):[u+12,v-24];
           star(a,b,7,'#fff291');
@@ -256,6 +274,9 @@ export function fieldHints(g,screen,ring,S) {
     for(const c of f.camps)camp(c);
     if(f.big)camp(f.big);
     if(!sky){
+      for(const e of s.enemies)if(!e.cap&&e.kind!==2&&close(e,10)){
+        const [u,v]=screen(e.x,e.y);dot(u+2,v+1,10,3,'#42231238');
+      }
       for(const e of s.enemies)if(e.tell)tell(e);
       // 巣が見えない間は一番近い場所へ短い足跡。危険な時は帰路を優先。
       const danger=r.alert===2&&r.sector===1;

@@ -154,6 +154,15 @@ export function createSimView(scene, getWorld) {
   const BOX = cargoBox[0].geometry;
   const at = (o, x, y) => { const [X, Z] = getWorld().toWorld(x, y); o.position.x = X; o.position.z = Z; };
 
+  // 画面外の火花を作らず、弾28・粒48の上限内で箱と材質を再利用する。
+  const spareRays=[], spareParts=[];
+  const recycle=(m,pool)=>{root.remove(m);pool.push(m);};
+  const clearEffects=()=>{
+    for(const r of rays)recycle(r.m,spareRays);
+    for(const p of puffs)recycle(p.m,spareParts);
+    rays=[];puffs=[];
+  };
+  let visibleHere=()=>true;
   const wild=makeWildView(root,at);
   const fixtures = [];
   let lastView;
@@ -161,9 +170,9 @@ export function createSimView(scene, getWorld) {
   V.reset = sim => {
     wild.reset();
     while (fixtures.length) root.remove(fixtures.pop());
-    for (const g of [...enemies.values(), ...turrets, ...piles, ...rays.map(r => r.m), ...puffs.map(p => p.m)]) root.remove(g);
-    for (const p of puffs) p.m.material.dispose();
-    enemies.clear(); turrets = []; rays = []; puffs = [];
+    for (const g of [...enemies.values(), ...turrets, ...piles]) root.remove(g);
+    clearEffects();
+    enemies.clear(); turrets = [];
     // 資源の 山：場所ごとに 箱を ならべて おく（数だけ 見せる）
     piles = sim.resNodes.map((n, k) => {
       const g = new T.Group(), c = RES_COL[['wood', 'iron', 'gold', 'crystal'].indexOf(n.res)]; at(g, n.x, n.y);
@@ -181,8 +190,11 @@ export function createSimView(scene, getWorld) {
   };
 
   function puff(x, y, col, n = 5, up = 1, material='') {
+    if(!visibleHere(x,y))return;
     for (let i = 0; i < n && puffs.length<48; i++) {
-      const m = new T.Mesh(BOX, new T.MeshBasicMaterial({ color: col, transparent: true })); m.scale.setScalar(.14);
+      const m=spareParts.pop()||new T.Mesh(BOX,new T.MeshBasicMaterial({color:col,transparent:true}));
+      m.material.color.setHex(col);m.material.opacity=1;
+      m.rotation.set(0,0,0);m.scale.setScalar(.14);
       if(material==='cloth')m.scale.setScalar(.18+i%3*.045);
       if(material==='tin')m.scale.set(.08,.28,.09);
       if(material==='wood')m.scale.set(.28,.17,.23);
@@ -196,18 +208,17 @@ export function createSimView(scene, getWorld) {
   // sim＝世界・dt・beaver＝ビーバーの 模型（荷物を のせる）
   V.draw = (sim, dt, beaver, overview) => {
     const s = sim.s;
+    visibleHere=(x,y)=>overview||Math.abs(x-s.run.heroX)<15&&Math.abs(y-s.run.heroY)<15;
     wild.draw(sim,overview);
     if(lastView!==overview){
       lastView=overview;
-      for(const r of rays)root.remove(r.m);
-      for(const p of puffs){root.remove(p.m);p.m.material.dispose();}
-      rays=[];puffs=[];
+      clearEffects();
     }
     // できごと（1回だけ 見せる）
     for (const e of s.ev) {
       if (e.k === 'hit') puff(e.x, e.y, RES_COL[e.res], 3, .7);
       else if (e.k === 'pop') puff(e.x, e.y, RES_COL[e.res], 8);
-      else if (e.k === 'dep') puff(e.x, e.y, RES_COL[e.res], 8);
+      else if (e.k === 'dep'&&(!overview||!e.wild)) puff(e.x, e.y, RES_COL[e.res], 8);
       else if (!overview && e.k==='die') puff(e.x,e.y,e.kind===3?0xc9d4e5:0xf8ae52,6,1.25,e.kind===3?'tin':'wood');
       else if (!overview && e.k==='wild') puff(e.x,e.y,WILD[e.id][1],e.id>=12?19:9,1.34,e.id===10?'cloth':e.id===1?'plastic':'tin');
       else if (!overview && e.k==='pulse') puff(e.x,e.y,0xff642f,7,1.2,'plastic');
@@ -308,14 +319,15 @@ export function createSimView(scene, getWorld) {
     // 弾の 光（砲台 → 敵）
     if(!overview)for (const h of s.shots) {
       if(rays.length>=TUNE.shotMax)break;
+      if(!visibleHere(h.ex,h.ey)&&!visibleHere(h.x,h.y))continue;
       puff(h.ex,h.ey,0xffe589,2,.58);
       const w = getWorld(), [x0, z0] = w.toWorld(h.x, h.y), [x1, z1] = w.toWorld(h.ex, h.ey), L = Math.hypot(x1 - x0, z1 - z0);
-      const m = new T.Mesh(BOX, rayMat); m.scale.set(.063, .063, L); m.position.set((x0 + x1) / 2, .78, (z0 + z1) / 2); m.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+      const m = spareRays.pop()||new T.Mesh(BOX, rayMat); m.scale.set(.063, .063, L); m.position.set((x0 + x1) / 2, .78, (z0 + z1) / 2); m.rotation.y = Math.atan2(x1 - x0, z1 - z0);
       root.add(m); rays.push({ m, t: .09 });
     }
-    rays = rays.filter(r => (r.t -= dt) > 0 || (root.remove(r.m), false));
+    rays = rays.filter(r => (r.t -= dt) > 0 || (recycle(r.m,spareRays), false));
     puffs = puffs.filter(p => {
-      if ((p.t -= dt) <= 0) { root.remove(p.m); p.m.material.dispose(); return false; }
+      if ((p.t -= dt) <= 0) { recycle(p.m,spareParts); return false; }
       if(p.spin){p.m.rotation.z+=p.spin*dt;p.m.rotation.y+=p.spin*.75*dt;}
       p.vy -= 9 * dt; p.m.position.x += p.vx * dt; p.m.position.z += p.vz * dt; p.m.position.y = Math.max(.07, p.m.position.y + p.vy * dt); p.m.material.opacity = Math.min(1, p.t * 4);
       return true;
@@ -330,6 +342,6 @@ export function createSimView(scene, getWorld) {
     s.ev.length = 0;
   };
   const mats = RES_COL.map(c => new T.MeshLambertMaterial({ color: c })), matOf = i => mats[i] || mats[0];
-  V.count = () => ({ enemies: enemies.size, wild:wild.count(), turrets: turrets.length });
+  V.count = () => ({ enemies: enemies.size, wild:wild.count(), parts:puffs.length, rays:rays.length, turrets: turrets.length });
   return V;
 }

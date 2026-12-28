@@ -49,7 +49,7 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     const drop = () => {
       if (!S.playing || S.view !== 'kobito' || getSim().s.phase) return;
       const why = action(getSim(),feet(player));
-      if(why)toast(reason(why));
+      if(why)toast(reason(button===$('trap')&&why==='bRoad'?'farmTrap':why));
     };
     button.onpointerdown = e => {
       if (e.button !== 0 || pressing !== null || e.clientX < 10 || e.clientX > innerWidth-10) return;

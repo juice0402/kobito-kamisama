@@ -1,6 +1,6 @@
 // type 0=資源で建てた攻撃塔、-1=つみき砲、1〜8=こびとの装備。
 // 手動回収と上限時の入替で、装填・故障・妨害の残り時間は同じ枠に引き継ぐ。
-import {RED,BLUE,BEAR} from './data/farm.js';
+import {RED,BLUE,BEAR,HELI,UFO} from './data/farm.js';
 import {distance,num} from './economy.js';
 const mobile=t=>t.type>0;
 const basic=t=>t.type===-1;
@@ -116,7 +116,7 @@ export function arsenal(sim,map,T) {
     const big=I.aura(15,t),fast=I.aura(7,t),strong=I.aura(8,t);
     t.cd/=Math.min(3,1+(sim.farm.active(RED)?T.farmRate:0)+fast*.45+.22*a.ranks[5]+.28*E.bonus(1)+(r.branch===1?.4:0));
     amount*=Math.min(3,1+s.farm.power*T.farmPower+strong*.38+big*.22+.24*a.ranks[4]+(r.god===6?.2:0));
-    if(index===7 && e.cap?.weak)amount*=2;
+    if(index===7 && (e.cap?.weak||e.weak))amount*=2;
     hit(t,e,amount);
     if(index===3)freeze(e,1.3);
     if(index===6 && extras.length<12) extras.push({t,e,amount,left:.43});
@@ -147,7 +147,7 @@ export function arsenal(sim,map,T) {
       if(!pet || (petCd[i]-=dt)>0)return;
       const t=ctx.mates?.find(m=>m.id===pet)||{x:ctx.tx??ctx.kx,y:ctx.ty??ctx.ky};
       const range=pet===6?2.5:pet===3?6.8:T.petRange;
-      const e=target(t,range,pet===4?o=>o.kind===5:pet===3?o=>o.cap?.weak:null);
+      const e=target(t,range,pet===4?o=>o.kind===5||o.wild===HELI||o.wild===UFO:pet===3?o=>o.cap?.weak||o.weak:null);
       if(!e)return;
       const buff=1+I.aura(10,t)*.4+E.bonus(4)*.33+(r.god===6?.2:0);
       const power=T.petAtk*(sim.farm.active(BEAR)?2:1)*buff*(1+a.ranks[7]*.42);
@@ -156,7 +156,7 @@ export function arsenal(sim,map,T) {
       if(pet===5&&e.kind!==2&&e.wild===undefined){
         e.p=Math.min(map.roads[e.r].pts.length-1,e.p+.65);[e.x,e.y]=sim.at(e.r,e.p);
       }
-      const critical=(pet===3&&e.cap?.weak)||(pet===4&&e.kind===5)||pet===6;
+      const critical=(pet===3&&(e.cap?.weak||e.weak))||(pet===4&&(e.kind===5||e.wild===HELI||e.wild===UFO))||pet===6;
       hit(t,e,power*(critical?2.6:1));
     });
   }

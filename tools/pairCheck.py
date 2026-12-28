@@ -146,6 +146,11 @@ async def main():
             ok(not await B.is_visible('#trap'), '神さまに足元の設置ボタンが表示された')
             # ホストが 地図を 変える → 2人とも 新しい 地図
             await A.evaluate('window.__k.pair.restart()'); await B.wait_for_function(f'window.__k.S.seed !== {sa[0]}'); ok(await A.evaluate('__k.S.seed') == await B.evaluate('__k.S.seed'), 'やり直しの 地図が 同じ')
+            # 新しい地図で大型を早めに登場させ、両端末で種類・残耐久を確認。
+            await A.evaluate('__k.sim.s.farm.next=0')
+            await B.wait_for_function('__k.sim.s.farm.big && __k.simView.count().wild===1',timeout=8000)
+            big='[__k.sim.s.farm.big.kind,__k.sim.s.farm.big.toys.reduce((n,e)=>n+e.hp,0)]'
+            ok(await A.evaluate(big)==await B.evaluate(big),'大型目標の種類と残耐久')
             # 出る：2回 押す
             await B.click('#homeBtn'); ok(await B.is_visible('#leaveAsk') and await B.evaluate('!__k.S.solo'), '出る 前の 確かめが 出ない')
             await B.click('#leaveNo'); ok(not await B.is_visible('#leaveAsk') and await B.evaluate('!__k.S.solo'), '「やめる」で 部屋に のこる')

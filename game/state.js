@@ -43,7 +43,7 @@ export function state(sim,map,T){
     const [values,time,pets,guns,traps,perks,choice,pouch,cd,stock,belts,stations,ask,bag,blocks,where]=m.u;
     if(!num(A[1],3)||!num(A[3],waves.length+1)||!num(A[9],5)||!num(b[0],4)||!num(b[4],4)||
         A.slice(5).some(v=>v<0)||!num(A[2],T.homeHp+1)||m.p.some(v=>!num(v,T.pileMax+1))||
-        !sim.farm.valid(m.f)||stats.length!==5||!num(stats[0],HERO.length)||!validHand(hand)||!validPair(route,4,4)||
+        !sim.farm.valid(m.f,A[0])||stats.length!==5||!num(stats[0],HERO.length)||!validHand(hand)||!validPair(route,4,4)||
         ranks.length!==GEAR.length||ranks.some(v=>!num(v,4))||stats.slice(1).some(n=>n<0)||
         rigs.length%3||rigs.length>6||!rigs.every((v,i)=>i%3===0?basic(v):i%3===1?v>0&&v<=5:v>=0)||
         (hit.length&&(hit.length!==4||!point(hit[0])||hit[1]<=0||hit[3]<=0||hit[2]<0))||

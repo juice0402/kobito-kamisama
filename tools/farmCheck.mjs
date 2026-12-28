@@ -39,7 +39,7 @@ export function checkFarm(ok) {
     if(k===2||k===3||k===4||k===5)ok(s.res[0]+s.res[1]>0,'基本資源の報酬');
     const coins=s.run.coins, m=a.snap();
     ok(b.load(m)&&b.load(m)&&b.s.run.coins===coins&&b.s.hp===T.homeHp,'撃破報酬と拠点耐久の再送');
-    if(k>=RED)ok(camp(b,k).back===Math.ceil(c.back)&&b.farm.active(k),'神さまに残り時間を復元');
+    if(k>=RED)ok(Math.abs(camp(b,k).back-c.back)<.051&&b.farm.active(k),'神さまに残り時間を復元');
     const invalid={...m,f:m.f.slice(1),a:[...m.a]};invalid.a[2]=0;
     ok(!b.load(invalid)&&b.s.hp===T.homeHp,'壊れた便りは全部拒否');
     run(a,c,2*T.buffReturn);
@@ -84,6 +84,27 @@ export function checkFarm(ok) {
       return T.wildHp[5]-(c.toys[0]?.hp||0);
     };
     ok(score(true)>score(false),'強化の実効値 '+WILD[k][0]);
+  }
+  {
+    const a=make(),s=a.s, c=camp(a,RED), e=c.toys[0];
+    const t={x:e.x+2,y:e.y,type:1};
+    s.run.heroX=e.x+1;s.run.heroY=e.y;
+    const start=e.hp;a.farm.strike(e,t,1);const front=e.hp;
+    s.run.heroX=e.x-1;a.farm.strike(e,t,1);
+    ok(front-e.hp>start-front&&!!e.cross,'挟撃は移動と固定砲台の組合せで成立');
+    s.farm.next=0;
+    const r=a.trip.lane(), [x,y]=a.at(r,6);
+    s.enemies.push({kind:0,r,p:6,hp:5,max:5,x,y,freeze:0});
+    step(a,a.home);
+    ok(!s.farm.big,'拠点近くに敵がいると大型の出現を保留');
+    s.enemies=[];step(a,a.home);
+    ok(!!s.farm.big,'危険が去ると大型が出現');
+    const invalid=a.snap(),b=make();
+    invalid.f[2]+=99999;
+    ok(!b.load(invalid),'不正なバフ時刻を拒否');
+    const c0=s.run.coins;s.left=300;
+    run(a,a.home,T.eventLife+.25);
+    ok(!s.farm.big&&s.run.coins===c0&&s.hp===T.homeHp,'見送った大型は無報酬で退出');
   }
   const seen=new Set();
   for(let i=1;i<=20&&seen.size<3;i++){

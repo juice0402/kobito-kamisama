@@ -4,6 +4,7 @@ import {distance,num} from './economy.js';
 import {MOUSE,PIG,BLADE,CRAB,HELI,VAN,RED,BLUE,CAT,GREEN,RABBIT,REX,TRAIN,UFO} from './data/farm.js';
 
 const tau=Math.PI*2;
+const tenth=n=>Math.round(n*10);
 const land=(m,x,y)=>m.tile[Math.round(y)*m.W+Math.round(x)]===TILE.land;
 function habitats(m) {
   const random=rnd32(m.seed^0x34cde);
@@ -148,10 +149,20 @@ export function farm(sim,map,T){
       spawn(c);
     }
     const d=distance(c,p);
-    if(d>13){c.cold=true;return;} // 遠方は時刻のみ。近づいたときに巡回を再開。
+    if(d>13){
+      if(!c.cold)for(const e of c.toys){e.tell=null;e.rush=0;e.freeze=e.slow=e.hit=0;}
+      c.cold=true;c.idle=0;return;
+    } // 遠方は時刻のみ。近づいたときに巡回を再開。
     c.cold=false;
     if(moved)engage(c,p);
     const active=d<T.wildReach+1&&c.engaged>s.t;
+    // 初回の観察距離の外では個体を低頻度で巡回させる。
+    if(!active&&d>8&&c!==f.big){
+      c.idle=(c.idle||0)+dt;
+      if(c.idle<.25)return;
+      dt=c.idle;
+    }
+    c.idle=0;
     for(const e of c.toys) {
       if(e.hp<=0)continue;
       if(!active)e.tell=null;
@@ -177,11 +188,19 @@ export function farm(sim,map,T){
     for(const c of camps)run(c,p,dt,moved);
     if(f.big)run(f.big,p,dt,moved);
   };
+  // 砲台と反対側へ回り込むと挟撃。通常攻撃やタップによる追加のダメージはない。
+  F.flank=(e,t)=>{
+    if(!(t.type>0))return false;
+    const x=t.x-e.x,y=t.y-e.y,u=r.heroX-e.x,v=r.heroY-e.y;
+    const dist=u*u+v*v;
+    return dist>.36&&dist<25&&x*u+y*v<-.55*Math.sqrt((x*x+y*y)*dist);
+  };
   F.strike=(e,t,n)=>{
     const k=e.wild;
     if(e.hp<=0)return;
     const side=(t.x-e.x)*Math.sin(e.face)+(t.y-e.y)*Math.cos(e.face);
     const mul=e.weak||e.freeze?1.55:k===CRAB?(side>0?.32:1.6):k===HELI?.64:1;
+    if(F.flank(e,t)){n*=1+T.flankBonus;e.cross=s.t+.38;}
     e.hp=Math.round((e.hp-n*mul)*100)/100;e.hit=.14;
     if(k===PIG&&e.leaked<2&&e.hp<=e.max*(2-e.leaked)/3){
       e.leaked++;E.award(1,e);
@@ -218,7 +237,7 @@ export function farm(sim,map,T){
     });
     if(c.toys.length)return;
     if(c===f.big) {
-      if(c.kind===REX)f.power=1;
+      if(c.kind===REX){f.power=1;s.ev.push({k:'buff',id:REX});}
       if(c.kind===TRAIN)E.deposit(2+(f.round%2),1,c);
       if(c.kind===UFO){
         c.load.forEach((n,i)=>E.deposit(i,2+n,c));
@@ -235,27 +254,36 @@ export function farm(sim,map,T){
   // 通信は絶対時刻、6つの巣、任意の大型1か所だけ。通常個体もバフ個体も座標は送らない。
   F.snap=()=>{
     const b=f.big,e=b?.toys[0],w=e?.tell;
-    return [f.power,+f.engaged,...f.until.map(Math.ceil),...special.map(c=>Math.ceil(c.back)),
-      ...(b?[f.round,Math.ceil(b.end),Math.round(e.x*10),Math.round(e.y*10),
-        Math.max(1,Math.round(b.toys.reduce((n,o)=>n+o.hp,0)*10)),b.toys.length,
+    return [f.power,+f.engaged,...f.until.map(tenth),...special.map(c=>tenth(c.back)),
+      ...(b?[f.round,tenth(b.end),tenth(e.x),tenth(e.y),
+        Math.max(1,tenth(b.toys.reduce((n,o)=>n+o.hp,0))),b.cars||b.toys.length,
         ...(w?[Math.round(w.x*10),Math.round(w.y*10),Math.round(w.left*10)]:[])]:[])];
   };
-  F.valid=v=>{
+  F.valid=(v,now)=>{
     const j=8+special.length;
-    return Array.isArray(v)&&v.every(n=>num(n,1e6))&&num(v[0],2)&&num(v[1],2)&&
-      (v.length===j||([j+6,j+9].includes(v.length)&&events.length&&v[j]>0&&v[j+2]<map.W*10&&v[j+3]<map.H*10&&
-        v[j+4]>0&&v[j+5]>0&&v[j+5]<=3&&(v.length===j+6||v[j+6]<map.W*10&&v[j+7]<map.H*10&&v[j+8]<=T.wildTell*10+1)));
+    if(!Array.isArray(v)||!v.every(n=>num(n,1e6))||!num(v[0],2)||!num(v[1],2)||
+       v.slice(2,8).some(n=>n>now+tenth(T.buffTime)+1)||
+       v.slice(8,j).some(n=>n>now+tenth(T.buffReturn)+1))return false;
+    if(v.length===j)return true;
+    if(!events.length||![j+6,j+9].includes(v.length)||v[j]===0)return false;
+    const k=REX+(first+v[j]-1)%3, n=v[j+5];
+    return v[j+1]<=now+tenth(T.eventLife)+1&&v[j+2]<map.W*10&&v[j+3]<map.H*10&&
+      n>0&&n<=(k===TRAIN?3:1)&&v[j+4]>0&&v[j+4]<=tenth(T.wildHp[k]*n)&&
+      (v.length===j+6||(k!==TRAIN&&v[j+6]<map.W*10&&v[j+7]<map.H*10&&v[j+8]<=tenth(T.wildTell)+1));
   };
   F.load=v=>{
     const j=8+special.length;
-    f.power=v[0];f.engaged=!!v[1];f.until=v.slice(2,8);
-    special.forEach((c,i)=>c.back=v[8+i]);
+    f.power=v[0];f.engaged=!!v[1];f.until=v.slice(2,8).map(n=>n/10);
+    special.forEach((c,i)=>{
+      if(c.back&&!v[8+i]){c.cycle++;c.born=s.t;}
+      c.back=v[8+i]/10;
+    });
     f.big=null;
     if(v.length===j)return;
     f.round=v[j];
     const k=REX+(first+f.round-1)%3,n=v[j+5],max=T.wildHp[k];
     const e={wild:k,x:v[j+2]/10,y:v[j+3]/10,hp:v[j+4]/10,max:max*n,slot:0,face:0};
     if(v.length===j+9)e.tell={x:v[j+6]/10,y:v[j+7]/10,left:v[j+8]/10,r:k===REX?2.15:1.35};
-    f.big={...events[(f.round-1)%events.length],kind:k,end:v[j+1],toys:[e],cars:n,load:[0,0]};
+    f.big={...events[(f.round-1)%events.length],kind:k,end:v[j+1]/10,toys:[e],cars:n,load:[0,0]};
   };
 }

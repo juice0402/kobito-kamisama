@@ -130,6 +130,18 @@ export function buildWorld(scene, map) {
     if (p.k === 'tree' || p.k === 'pine' || p.k === 'restree') {
       list.push([.32,.23,.32,X-.36*s,.82*s,Z+.31*s,p.k==='pine'?0xf2fcff:0x79c83d]);
     }
+    // 足元の暗い草・根、木口、鉱脈のかけらは地面と同じバッチに焼き込む。
+    if(p.k==='tree'||p.k==='restree'){
+      list.push([.86*s,.025,.61*s,X+.06,.003,Z+.12,0x5fa34a],
+        [.42*s,.14,.29*s,X+.12,.07,Z+.07,0x92603b],
+        [.13,.31*s,.16,X-.085,.27*s,Z+.085,0xc48347]);
+      if(p.k==='restree')list.push([.63,.13,.13,X,.48,Z+.16,0x78472b],[.12,.13,.15,X+.31,.48,Z+.16,0xffce82]);
+    }
+    if(p.k==='ore'||p.k==='gem'){
+      list.push([1.14,.05,.82,X+.09,.004,Z,0x948162],
+        [.2,.15,.24,X-.45,.075,Z+.29,0x76717b],
+        [.11,.13,.1,X-.45,.2,Z+.29,SPECK[p.res]||0x64ecfc]);
+    }
     if (p.k === 'flower') { list.push([.06, .2, .06, X, .1, Z, 0x4f9a3a], [.16, .12, .16, X, .26, Z, FLOWER[Math.floor(p.v * 4) % 4]]); continue; }
     for (const q of SHAPES[p.k]) list.push([q[0] * s, q[1] * s, q[2] * s, X + q[3] * s, (q[4] + q[1] / 2) * s, Z + q[5] * s, q[6] || SPECK[p.res] || 0xe3e9f1]);
   }

@@ -38,7 +38,7 @@ export const TEXT = {
     drop_bRoad: '道・巣', locked:'道具で保護を外そう', drop_locked:'保護中', drop_bTrapMax: '上限',
     mining: '自動採掘中',
     cancel: '× 取消', valid: '○ 設置可', short: '不足', unavailable: '手札にないよ', missed: '敵を選んでね',
-    readyBolt: '⚡ 発動', bWoodBolt: '雷の木材不足', bWoodTrap: '罠の木材不足', bTrapMax: '罠がいっぱい', bRoad: '敵の道に置いてね',
+    readyBolt: '⚡ 発動', bWoodBolt: '雷の木材不足', bWoodTrap: '罠の木材不足', bTrapMax: '罠がいっぱい', farmTrap:'道か巣の近くに置こう', bRoad: '敵の道に置いてね',
     mate0: 'ビーバー', mate1: 'カメ',
     wood: '木材', iron: '鉄', core: '攻略',
     pinSea: 'そこは海だよ',

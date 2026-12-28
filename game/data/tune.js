@@ -5,7 +5,7 @@ export const TUNE = {
   wildCoins:[3,10,2,2,5,6,3,3,3,3,3,3,24,6,17],
   wildReturn:38, buffReturn:88, buffTime:50, wildReach:5.3, wildLeash:2.45,
   eventFirst:85, eventGap:104, eventLife:64, wildTell:1.15, wildLock:1.35,
-  farmRate:.5, farmPower:.18, guardRadius:8, jamGrace:3.2,
+  farmRate:.5, farmPower:.18, flankBonus:.45, guardRadius:8, jamGrace:3.2,
   // 地図
   mapW: 48,          // 横のマス
   mapH: 80,          // 縦のマス

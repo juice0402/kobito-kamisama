@@ -78,7 +78,7 @@ function kit(sim) {
   const {s,arsenal:B}=sim,r=s.run;
   return title('足元のタレット ・ 無料 '+B.count()+'/'+B.limit())+
     row(r.guns.map((id,i)=>btn('data-switch="'+i+'"',GUN[id][0],GUN[id][1],GUN[id][2],r.active===i)))+
-    title('タレットの保護')+note('工房の近くは自動で保護。上限では保護していない古い砲台から入替。')+
+    title('タレットの保護')+note('工房から'+TUNE.guardRadius+'マス以内は自動で保護。上限では保護していない古い砲台から入替。')+
     row(B.units().map((t,i)=>btn('data-keep="'+i+'"',GUN[t.type-1][0]+' '+(i+1),
       t.keep?'保護中 ・ 外す':B.next()===t?'次の回収 ・ 保護':'保護する',t.keep?'shield':GUN[t.type-1][2],t.keep)))+
     btn('data-recall','保護していない砲台を回収','古い順','return',false,!B.next())+
