@@ -70,12 +70,18 @@ async def main():
         await pg.mouse.click(pt[0] + 40, pt[1]); await pg.wait_for_timeout(200)
         ok(await pg.evaluate('window.__k.sim.s.turrets.length') == 1 and not await pg.evaluate('window.__k.pin.visible'), '鉄が ないのに 建った・ピンが 出た')
         # 敵の 波：来る・映る。何も しないと 負けて「もう一度」（連打）→ 新しい 世界
-        await pg.evaluate('(() => { const k = window.__k, c = { kx: 0, ky: 0, bx: 0, by: 0 }; for (let i = 0; i < 1100; i++) k.sim.step(.05, c); })()'); await pg.wait_for_timeout(200)
+        await pg.evaluate('(() => { const k = window.__k, c = { kx: 0, ky: 0, bx: 0, by: 0 }; for (let i = 0; i < 1100; i++) k.sim.step(.05, c); })()')
+        try: await pg.wait_for_function('window.__k.simView.count().enemies === window.__k.sim.s.enemies.length && window.__k.sim.s.enemies.length > 0', timeout=8000)
+        except Exception: pass
         r = await pg.evaluate('(() => { const k = window.__k; return { e: k.sim.s.enemies.length, v: k.simView.count().enemies, w: k.sim.s.wave }; })()')
         ok(r['w'] >= 1 and r['e'] >= 1 and r['v'] == r['e'], f'敵が 出ない・映らない（{r}）')
-        await pg.evaluate('(() => { const k = window.__k, c = { kx: 0, ky: 0, bx: 0, by: 0 }; for (let i = 0; i < 9000 && !k.sim.s.phase; i++) k.sim.step(.05, c); })()'); await pg.wait_for_timeout(200)
+        await pg.evaluate('(() => { const k = window.__k, c = { kx: 0, ky: 0, bx: 0, by: 0 }; for (let i = 0; i < 9000 && !k.sim.s.phase; i++) k.sim.step(.05, c); })()')
+        try: await pg.wait_for_selector('#endBox', state='visible', timeout=8000)
+        except Exception: pass
         ok(await pg.is_visible('#endBox') and await pg.is_visible('#endRetry'), 'おわりの 画面が 出ない')
-        await pg.evaluate('(() => { const b = document.querySelector("#endRetry"); for (let i = 0; i < 6; i++) b.click(); })()'); await pg.wait_for_timeout(250)
+        await pg.evaluate('(() => { const b = document.querySelector("#endRetry"); for (let i = 0; i < 6; i++) b.click(); })()')
+        try: await pg.wait_for_selector('#endBox', state='hidden', timeout=8000)
+        except Exception: pass
         ok(not await pg.is_visible('#endBox') and await pg.evaluate('window.__k.sim.s.phase') == 0 and await pg.evaluate('window.__k.simView.count().turrets') == 0, '「もう一度」で 新しく ならない')
         await pg.close(); await b.close()
     srv.shutdown()
