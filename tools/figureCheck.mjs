@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {T} from '../engine/core.js'
 import {Shape} from '../game/figure/shape.js'
 import {makeKing} from '../game/figure/king.js'
+import {makeRoyal} from '../game/figure/regents.js'
 import {grove} from '../game/figure/field.js'
 import {hero} from '../game/figure/cast.js'
 import {soldier,mitten,boot,key,leader,dress} from '../game/figure/toys.js'
@@ -27,6 +28,20 @@ function size(draw){
 }
 const king=makeKing(false),geometry=king.parts.map(p=>p.shape)
 const tris=model=>model.parts.reduce((n,p)=>n+p.shape.triangles,0)
+for(let id=1;id<=3;id++){
+  const close=makeRoyal(id),far=makeRoyal(id,true)
+  console.log('ROYAL',id,tris(close),tris(far))
+  assert(tris(close)<=10000&&tris(far)<tris(close))
+  for(const rig of [close,far]){
+    const pose=action=>{
+      rig.pose(1,2,.85,action,.15)
+      return rig.parts.flatMap(p=>p.matrix.elements)
+    }
+    const a=pose(0),b=pose(.71)
+    assert(a.every(Number.isFinite)&&b.every(Number.isFinite))
+    assert.notDeepEqual(a,b)
+  }
+}
 const pose=t=>{king.pose(1,.4,1,t,0);return king.parts.map(p=>p.matrix.toArray())}
 assert.notDeepEqual(pose(0),pose(.65))
 assert(geometry.every((s,i)=>king.parts[i].shape===s))

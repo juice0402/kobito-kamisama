@@ -2,7 +2,7 @@ import {TUNE} from './data/tune.js';
 import {showroom} from './figure/showcase.js';
 import {entries,observe} from './data/collection.js';
 import {profile,offers} from './profile.js';
-import {figurines} from './figurines.js';
+import {figurines,thumbnail} from './figurines.js';
 const $=id=>document.getElementById(id);
 const el=id=>$(id).getBoundingClientRect();
 const plates=['foyer','playPanel','shop','album','settings'];
@@ -31,9 +31,11 @@ export function mountRoom({renderer,S,setup,work,ui}){
   $('sound').onclick=()=>{profile.quiet=!profile.quiet;profile.save();balance()};
   function products(index){
     offer=index;confirming=false;
-    $('toysTab').ariaPressed=String(index<2);$('skinTab').ariaPressed=String(index>=2);
-    $('products').innerHTML=offers.map(([id,n,name],i)=>(i<2)!==(index<2)?'':
-      '<button data-offer="'+i+'" aria-pressed="'+(i===index)+'"><em class="pic a'+(i+8)+'"></em><small>'+name+'</small>'+
+    const skins=offers[index][0].startsWith('s');
+    $('toysTab').ariaPressed=String(!skins);$('skinTab').ariaPressed=String(skins);
+    $('products').innerHTML=offers.map(([id,n,name],i)=>id.startsWith('s')!==skins?'':
+      '<button data-offer="'+i+'" aria-pressed="'+(i===index)+'">'+
+        (i===6?thumbnail('hero10'):i===7?thumbnail('tower13'):'<em class="pic a'+(i+8)+'"></em>')+'<small>'+name+'</small>'+
       (profile.bought.has(id)?'入手済み':'<span class="medal">'+n+'</span>')+'</button>').join('');
     const [id,n,name,note]=offers[index],owned=profile.bought.has(id),buy=$('buy');
     $('product').textContent=name;$('productNote').textContent=note;

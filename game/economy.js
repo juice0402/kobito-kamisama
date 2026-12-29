@@ -13,7 +13,7 @@ export function economy(sim,map,T,setup) {
     god:num(setup.god,GOD.length)?setup.god:0,bless:num(setup.bless,GRACE.length)?setup.bless:0,lock:0,shield:0,wind:0,miracle:0,
     pets:validPair(setup.pets,8,a.hero===5?3:2)?[...setup.pets]:a.hero===5?[0,1,3]:[0,1],
     guns:validPair(setup.guns,8)?[...setup.guns]:[0,1],traps:validPair(setup.traps,4)?[...setup.traps]:[0,1],
-    active:0,trapSlot:0,branch:0,pouch:[0,0,0,0],trapCd:[0,0],bag:[],blocks:[],stations:[],belts:[],
+    active:0,trapSlot:0,branch:0,pouch:[0,0,0,0],trapCd:[0,0],bag:[],blocks:[],stations:[],belts:[],freight:0,cargo0:0,cargo1:0,
     stock:sim.resNodes.map(()=>T.rigFuel),ship:0,move:0,request:null,ask:0,alert:0,sector:0,
     heroX:map.spawn.x,heroY:map.spawn.y,served:0,paid:0,chosen:0,choice:null
   };
@@ -71,7 +71,7 @@ export function economy(sim,map,T,setup) {
     return true;
   };
   E.evolve=n=>{
-    if(![1,2].includes(n)||r.branch||a.ranks[4]<2||!pay(T.evolvePrice))return false;
+    if(![1,2,3].includes(n)||r.branch||a.ranks[4]<2||!pay(T.evolvePrice))return false;
     r.branch=n;return true;
   };
   E.loot=e=>{
@@ -142,6 +142,8 @@ export function acceptOrder(sim,m) {
   if(code===1)return sim.economy.bless(id);
   if(code===2)return sim.economy.pick(id,x);
   if(code===3)return sim.arsenal.recall(true);
+  if(code===5&&op.length===3)return sim.industry.specialize(id,x);
+  if(code===6&&op.length===2)return sim.industry.express(id);
   if(code===4)return sim.captains.tap(x,y,id);
   return false;
 }

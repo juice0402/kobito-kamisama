@@ -65,7 +65,7 @@ export function arsenal(sim,map,T) {
   };
   const freeze=(e,n)=>{e.slow=Math.max(e.slow||0,n);};
   B.trigger=(t,e)=>{
-    const scale=1+.3*a.ranks[8]+.25*I.aura(10,t);
+    const scale=1+(a.hero===10?.45:0)+.3*a.ranks[8]+.25*I.aura(10,t);
     if(e.wild!==undefined)return sim.farm.trap(t,e,T.trapDmg*scale);
     C.spring(e);
     if(!t.kind){
@@ -90,6 +90,7 @@ export function arsenal(sim,map,T) {
   };
   function hit(t,e,dmg,from=t) {
     if(e.dig||e.hp<=0)return;
+    if(e.kind===2&&a.opening>0)dmg*=T.openingBonus;
     if(e.wild!==undefined)sim.farm.strike(e,t,dmg);
     else e.hp=Math.round((e.hp-C.damage(e,t,dmg))*100)/100;
     e.push=Math.atan2(e.x-from.x,e.y-from.y);
@@ -106,7 +107,8 @@ export function arsenal(sim,map,T) {
     const personal=mobile(t), index=t.type-1;
     const [dmg,cd,reach]=personal?T.gunStats[index]:basic(t)?[T.blockDamage,T.blockInterval,T.blockRange]:
       [T.turretDmg+(t.up?T.upgradeDamage:0),T.turretCd,T.turretRange+(t.up?T.upgradeRange:0)];
-    const range=reach+(personal?I.aura(9,t)*2+(a.hero===9&&distance(t,sim.home)<=T.guardRadius?2:0):0);
+    const custom=r.branch===3&&personal;
+    const range=reach+(custom?(index===5?2:index===4?.8:0):0)+(personal?I.aura(9,t)*2+(a.hero===9&&distance(t,sim.home)<=T.guardRadius?2:0):0);
     const e=target(t,range,index===7?o=>o.cap?.weak:null);
     if(!e)return;
     t.a=Math.atan2(e.x-t.x,e.y-t.y);
@@ -115,17 +117,19 @@ export function arsenal(sim,map,T) {
     t.cd=cd;t.flash=.24;
     if(!personal){hit(t,e,dmg);return;}
     const big=I.aura(15,t),fast=I.aura(7,t),strong=I.aura(8,t);
-    t.cd/=Math.min(3,1+(sim.farm.active(RED)?T.farmRate:0)+fast*.45+.22*a.ranks[5]+.28*E.bonus(1)+(r.branch===1?.4:0));
+    t.cd/=Math.min(3,1+(sim.farm.active(RED)?T.farmRate:0)+fast*.45+.22*a.ranks[5]+.28*E.bonus(1)+(r.branch===1?.4:0)+(I.cheer(t)?.26:0));
     amount*=Math.min(3,1+s.farm.power*T.farmPower+strong*.38+big*.22+.24*a.ranks[4]+(r.god===6?.2:0));
-    if(index===7 && (e.cap?.weak||e.weak))amount*=2;
+    if(index===7 && (e.cap?.weak||e.weak||(e.kind===2&&a.opening)))amount*=custom?3:2;
+    if(custom&&index===7)amount*=1.15;
     hit(t,e,amount);
-    if(index===3)freeze(e,1.3);
-    if(index===6 && extras.length<12) extras.push({t,e,amount,left:.43});
+    if(custom&&index===0)hit(t,e,amount*.5);
+    if(index===3)freeze(e,custom?2:1.3);
+    if(index===6 && extras.length<12) extras.push({t,e,amount:amount*(custom?2:1),left:.43});
     if((a.hero===8 && ++r.chosen%4===0)||I.aura(17,t))hit(t,e,amount*.7);
     if(index===2){
       let prev=e;
       const seen=[e];
-      for(let i=0;i<2;i++){
+      for(let i=0;i<(custom?4:2);i++){
         const o=targets.find(v=>!v.dig && v.hp>0 && !seen.includes(v) && distance(v,prev)<3.2);
         if(!o)break;
         hit(t,o,amount*.8,prev);seen.push(o);prev=o;
@@ -136,9 +140,10 @@ export function arsenal(sim,map,T) {
     for(const o of targets) {
       if(o===e||o.hp<=0)continue;
       const x=o.x-t.x,y=o.y-t.y,along=x*dx+y*dy;
-      if(index===1 && distance(o,e)<=2.5*spread)hit(t,o,amount*.85,e);
-      else if(index===4 && along>distance(o,t)*.7 && distance(o,t)<=range*spread)hit(t,o,amount);
-      else if((index===5||r.branch===2)&&along>0&&along<=range&&Math.abs(x*dy-y*dx)<.85)hit(t,o,amount*.8);
+      if(custom&&index===3&&distance(o,e)<2.4){hit(t,o,amount*.45,e);freeze(o,1.8);}
+      else if(index===1 && distance(o,e)<=(custom?3.65:2.5)*spread)hit(t,o,amount*.85,e);
+      else if(index===4 && along>distance(o,t)*(custom?.4:.7) && distance(o,t)<=range*spread)hit(t,o,amount);
+      else if((index===5||r.branch===2)&&along>0&&along<=range&&Math.abs(x*dy-y*dx)<(custom?1.5:.85))hit(t,o,amount*.8);
     }
   };
   // 戦闘オトモは追従中の実際の位置から、それぞれ自動で戦う。

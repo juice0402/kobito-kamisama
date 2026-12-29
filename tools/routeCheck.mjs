@@ -95,6 +95,7 @@ for(let seed=1;seed<=1000;seed++){
   }
 }
 assert(minGap>.27&&valid===4000);
+assert(coverage.every(n=>n===1000)&&short.every(n=>n>=950));
 assert(first>=34.99&&first<35.1&&shots.length===8);
 console.log('ROUTE geometry',valid,'clearance',minGap.toFixed(3),'range 4.9 / 3.7',coverage,short);
 console.log('ROUTE mouse',clears,'depart',first.toFixed(2),'hits 7 SE',shots.join(' '));

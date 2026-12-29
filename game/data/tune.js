@@ -60,6 +60,7 @@ export const TUNE = {
   lampCost: 4, lampMax: 3, lampRange: 4.5,
   rigCost: 2, rigRange: 3.6, rigTime: 5,
   // 巨人の予告から着弾まで。氷雪＝減速、溶岩＝長めの妨害、密林＝広域、遺跡＝短い予告
+  openingTime:2.6, openingBonus:1.32,
   strikeReach: 7, strikeRadius: 1.7, strikeWait: 1.6, strikeGap: 4.4,
   jungleRadius: 2.6, ruinsWait: 1.1, iceTime: 2.4, iceFactor: .62,
   lavaDelay: 1.9, invincible: 3.2,

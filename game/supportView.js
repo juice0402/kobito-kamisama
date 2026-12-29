@@ -1,3 +1,4 @@
+import {parcel} from './finishView.js';
 import {T,bx} from '../engine/core.js';
 import {GRACE} from './data/builds.js';
 
@@ -68,6 +69,7 @@ export function terrainFx(g,sim,screen,ring,S){
     g.lineWidth=sky?5:12;g.strokeStyle='#354662c2';g.stroke();
     g.setLineDash([sky?4:9,sky?6:15]);g.lineDashOffset=s.t*(sky?14:40);
     g.lineWidth=sky?2:5;g.strokeStyle='#ffce55';g.stroke();g.setLineDash([]);g.lineDashOffset=0;
+    parcel(g,s,i,p,sky,screen);
   }
   for(const f of r.stations){
     if(!sky && Math.hypot(f.x-r.heroX,f.y-r.heroY)>12)continue;

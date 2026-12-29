@@ -1,3 +1,5 @@
+import {royalId,royals} from './royals.js';
+import {variants,express,specs} from './mods.js';
 // 出発前の選択だけをこの端末に覚える。資源・育成・戦闘結果は持ち越さない。
 import {thumbnail} from './figurines.js';
 import { toyOf } from './data/captains.js';
@@ -78,12 +80,13 @@ function routePanel(sim,prep,kami){
     return `<button class="${region}" data-region="${region}" ${i<start?'disabled':''}><strong>${label}</strong>${t(region)}</button>`;
   }).join('')+'</div>';
   if(prep)return route+note(t('chooseNext'))+note('パイロットが最初の地域を決め、オペレーターは戦場のピンで提案できます。');
+  const [,boss,hint]=royals[royalId(order[Math.min(3,s.cores)])];
   const ids=new Set([...(sim.waves[s.wave]?.leaders||[]),...s.enemies.filter(e=>e.cap).map(e=>e.kind)]);
   return route+note(kami?'気になる地域を選んで、パイロットにピンで提案。':t('chooseNext'))+
     (ids.size?title('中隊長と弱点')+[...ids].map(i=>note('【'+toyOf[i].icon+'】'+toyOf[i].name+' ・ '+toyOf[i].attack+' ／ '+toyOf[i].weak)).join(''):'')+
     note(t('captainHelp'))+title('作戦メモ')+
     note('左右のネジは建設に。上下のゼンマイ工房で歯車を集めて上位設備を作ろう。')+
-    note('ブリキ王の攻撃は赤い輪の外へ。ブリキ王がトイベースに着いたら負け。')+
+    note(boss+' ・ '+hint+' 回避か落雷で反撃のチャンス。トイベースに着いたら負け。')+
     note('全体図では道の矢印と砂ぼこりが手がかり。カードを外すとピンを置けるよ。');
 }
 const purse=s=>'<div class="purse">コイン '+s.run.coins+'　ネジ '+screws(s.res)+'　歯車 '+gears(s.res)+'</div>';
@@ -93,9 +96,10 @@ function shop(sim){
     row(GEAR.map(([label,hint,art],i)=>{
       const price=E.price(i);
       return btn('data-rank="'+i+'"',label+' '+a.ranks[i],hint+' '+(price?'●'+price:'最大'),art,false,!near||!price||r.coins<price);
-    }))+title('レンチ Lv.2 で分岐進化')+row(['連射を加速','弾丸が貫通'].map((name,i)=>
+    }))+title('レンチ Lv.2 で分岐進化')+row(['連射を加速','弾丸が貫通','専用カスタム'].map((name,i)=>
       btn('data-evolve="'+(i+1)+'"',name,r.branch===i+1?'進化済み':'●'+TUNE.evolvePrice,'upgrade',r.branch===i+1,
         !near||!!r.branch||a.ranks[4]<2||r.coins<TUNE.evolvePrice)))+
+    (!r.branch||r.branch===3?title('専用カスタムの効果')+r.guns.map(i=>note(GUN[i][0]+' → '+variants[i].join(' ・ '))).join(''):'')+
     note('装備とコインは今回の出発だけ有効。');
 }
 function kit(sim) {
@@ -117,7 +121,7 @@ function signals(){
 function blessings(sim) {
   const {run:r}=sim.s;
   return purse(sim.s)+title('ひらめき '+(r.draw>=6?'達成':r.faith+' / '+sim.economy.threshold()))+
-    (r.choice?items('perk',PERK,-1,r.choice,'gem'):note('中隊長・ブリキ王の撃破、納品、お願いへの支援でたまるよ。'))+
+    (r.choice?items('perk',PERK,-1,r.choice,'gem'):note('中隊長・キングトイの撃破、納品、お願いへの支援でたまるよ。'))+
     note(PERK.flatMap(([name],i)=>r.perks[i]?[name+' '+r.perks[i]]:[]).join('　'))+
     title('サポートアクション ・ 常時1つ '+(r.lock?'次まで '+Math.ceil(r.lock)+'秒':'無料'))+
     row(GRACE.map(([name,desc,art],i)=>btn('data-bless="'+i+'"',name,i===2&&r.shield?'充填 '+Math.ceil(r.shield)+'秒':desc,art,r.bless===i,!!r.lock||r.bless===i)))+
@@ -127,8 +131,18 @@ function facilities(sim){
   const s=sim.s,r=s.run,blocks=s.turrets.filter(t=>t.type===-1).length;
   const rigs=s.trip.rigs.map(f=>note((sim.resNodes[f.node].x<sim.home.x?'西のネジ工場':'東のネジ工場')+' Lv.'+f.level+'　残り '+r.stock[f.node]+
     (f.level>=4?' 自動転送':r.belts.includes(f.node)?' ベルト搬送':'')+(f.level<5?'　次 '+priceText(sim.industry.cost(1,sim.resNodes[f.node])):'　自家生産')));
+  const lines=r.belts.map((i,j)=>btn('data-express="'+j+'"',(sim.resNodes[i].x<sim.home.x?'西':'東')+'のベルト',
+    express(r,j)?'速達中':'速達へ ・ 歯車1','belt',express(r,j),express(r,j)||!gears(s.res)));
+  const high=r.stations.map((f,i)=>{
+    if(f.level<3)return '';
+    const label=CARDS[f.id][0]+' #'+(i+1)+' ・ '+(f.y<sim.home.y?'北':'南')+(f.x<sim.home.x?'西':'東');
+    return f.mod?note(label+' ・ '+specs[f.mod]):title(label)+row([1,2].map(n=>
+      btn('data-mod="'+i+'-'+n+'"',specs[n],n===1?'タレットを加速':'範囲拡大',n===1?'fire':'antenna')));
+  }).join('');
   return purse(s)+title('基本設備')+btn('data-block','つみき砲を回収　'+blocks+'/'+TUNE.blockMax,'一番古いものから','blocks',false,!blocks)+
     rigs.join('')+note('基本のネジ工場はネジの産地に。強化で増産、Lv.4で転送、Lv.5で枯渇後も生産。ベルトは資源専用。')+
+    (lines.length?row(lines)+note('速達は搬送枠が倍に。産地のネジ工場が加速し、発電所と組むとさらに増産。'):'')+
+    (high?title('Lv.3 の分岐 ・ 各設備で一度だけ')+high:note('Lv.3 の支援設備で応援か広域を選べます。'))+
     note('支援設備は同種の一番強い効果を適用。強化は対象を選択、移設は対象→移設先。')+
     title('ツールボックスと基本の道具')+'<div class="legend">'+[...s.trip.hand,1,2,5,6,13,27].map(i=>'<div>'+icon(CARDS[i][2])+'<b>'+CARDS[i][0]+'</b>'+CARDS[i][1]+'</div>').join('')+'</div>';
 }
@@ -143,7 +157,7 @@ export function mountWorkshop(S,getSim,act,reset,toast){
     if(s.phase&&!prep){dialog.close();return;}
     if(tab==='signal'&&!force)return;
     const sig=[s.wave,s.cores,s.res,r.coins,r.perks,r.faith,r.choice,r.bless,Math.ceil(r.lock),Math.ceil(r.shield),r.draw,
-      Math.ceil(r.ask),r.trapSlot,r.trapCd.map(Math.ceil),a.route,a.ranks,r.branch,r.stock,s.turrets.length,a.rigs.map(f=>f.level),r.belts,sim.economy.home(),a.hand].join();
+      Math.ceil(r.ask),r.trapSlot,r.trapCd.map(Math.ceil),a.route,a.ranks,r.branch,r.stock,r.freight,r.stations.map(f=>[f.x,f.y,f.level,f.mod]),s.turrets.length,a.rigs.map(f=>f.level),r.belts,sim.economy.home(),a.hand].join();
     if(!force&&sig===last)return;
     last=sig;
     const sending=tab==='signal';
@@ -199,7 +213,9 @@ export function mountWorkshop(S,getSim,act,reset,toast){
         if(j>=0)list[j]=list[i];list[i]=+d.change;pick=null;
       }
     }else if(kami()){
-      if(d.perk!==undefined)act('god',[2,+d.perk,r.draw]);
+      if(d.mod!==undefined)act('god',[5,...d.mod.split('-').map(Number)]);
+      else if(d.express!==undefined)act('god',[6,+d.express]);
+      else if(d.perk!==undefined)act('god',[2,+d.perk,r.draw]);
       else if(d.bless!==undefined)act('god',[1,+d.bless]);
       else if(d.block!==undefined)act('god',[3]);
     }else if(d.rank!==undefined)sim.trip.grow(+d.rank);

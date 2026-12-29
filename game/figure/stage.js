@@ -5,7 +5,8 @@ import {WILD} from '../data/farm.js'
 import {toyOf} from '../data/captains.js'
 import {paint} from './batch.js'
 import {TAU,both,gear,ink,red,gold,ivory,aqua,mint,lemon} from './shape.js'
-import {makeKing} from './king.js'
+import {makeRoyal} from './regents.js'
+import {royalId} from '../royals.js'
 import {buildField,grove,resource,region} from './field.js'
 import {hero,pal} from './cast.js'
 import {boot,mitten,soldier,runner,key,leader,dress,wild} from './toys.js'
@@ -142,6 +143,11 @@ export function figureView(stage,S,k){
       p.add('box'+color,b=>chest(b,color,false))
       p.add('lid'+color,b=>chest(b,color,true),0,1.128,-.878,0,1,-lids[i]*1.823)
       if(open&&s.left===-1)p.add('halo',halo,0,1.317,0,0,1.93+.17*sin(9*t))
+      if(!done&&(!sky||open))for(let j=0;j<4;j++){
+        const a=PI*j*.5+t*.57,u=(j*.238+t*.35)%1
+        p.add('mote'+color,b=>b.cone(0,-.143,0,.227,.042,.286,color,5),
+          2.45*sin(a),.293+u*1.71,2.45*cos(a),a,1.15*sin(PI*u),j+t*2,t)
+      }
       if(done)p.add('flag',flag,0,2.027,0)
     }
     for(const c of s.farm.camps){
@@ -199,14 +205,16 @@ export function figureView(stage,S,k){
     p.at(x+sin(push)*q.hit,y,z+cos(push)*q.hit,q.angle,sz,e.tell?-.32:0,
       q.hit*1.03+(cap?.weak?.11*sin(t*17):0),1+q.hit,1-q.hit,1+q.hit)
     if(boss){
-      const model=kings[+sky]??=makeKing(sky)
+      const id=royalId(sim.regions[e.r-sim.enemyRoad]),slot=id*2+Number(sky)
+      const model=kings[slot]??=makeRoyal(id,sky)
       if(a.impact?.id!==q.impact){q.slam=.645;q.impact=a.impact?.id}
       // 振りかぶりは予告の間だけ。雷で中断されたら着弾モーションも止める。
       if(e.freeze)q.slam=0
       const action=w?.644*(1-w.left/w.duration):q.slam
       model.pose(t,q.phase,e.freeze?0:1,action||0,0)
       if(q.slam>0&&(q.slam+=dt)>1.21)q.slam=0
-      p.rig(sky?'royalFar':'royal',model)
+      p.rig('royal'+slot,model)
+      if(a.opening)p.add('weakSpot',b=>gear(b,0,0,0,.53,mint),0,3.494,.948,0,1.06+.13*sin(t*9),-.7,t*2)
       if(e.hp<=e.max*TUNE.bossRage)p.add('halo',halo,0,.073,0,0,2.64+.21*sin(10*t))
     }else{
       const style=e.style||(e.kind===3?'guard':e.kind===1?'spring':'soldier')
@@ -262,6 +270,7 @@ export function figureView(stage,S,k){
       p.shade(x,z,.978)
       p.at(x,.067,z,0,(sky?1.532:1)*(1+.049*(level-1))*(cover(x,z,1)?.51:1))
       p.add('station'+id,b=>facility(b,id))
+      if(o.mod)p.add('mod'+o.mod,b=>b.ring(0,0,0,.766,.063,o.mod===1?gold:mint),0,.172,0)
       if(id===7)p.add('clock',hands,0,1.468,.393,0,.853,0,-t*1.3)
       else if([5,11,12,17,23,26].includes(id))p.add('cog',cog,0,.85,id===5?.304:.572,0,.715,0,t*1.58)
     }
@@ -285,6 +294,8 @@ export function figureView(stage,S,k){
       p.add('base'+type,b=>gunBase(b,type))
       p.add('gun'+type,b=>turret(b,type),0,type===-1?.559:.735,-r*.176,0,1,-r*.167,o.jam?.67:o.ink?-.3:0)
       if(o.up||type>0&&(s.trip.ranks[4]||s.trip.ranks[5]))p.add('halo',halo,0,.331,0,0,.689)
+      if(type>0&&s.run.branch===3)for(const i of both)
+        p.add('wing',b=>b.box(0,0,0,.156,.383,.582,lemon,.073),i*.405,.749,-.126,0,1,-.38,-i*.219)
       if(r>.26)p.add('flash',b=>lit(b,'fff5a3'),0,.882,type===8?1.131:.864,0,r*.429)
     }
     for(const [id,q] of guns)if(!q.shown)guns.delete(id)

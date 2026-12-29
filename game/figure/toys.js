@@ -146,10 +146,17 @@ export function dress(p,e,t){
     },0,.429,.468,0,1,.24)
     return
   }
-  if(k===11||k===13)return
+  if(k===11||k===13){
+    if(k===11&&c.active)p.add('stitch',s=>{
+      s.box(0,0,0,.324,.097,.081,mint)
+      s.box(0,0,0,.097,.324,.081,mint)
+    },.033,.613+.082*sin(t*8),.433)
+    if(k===13&&!c.weak)p.add('seam',s=>s.ring(0,0,0,.431,.027,gold),0,.393,0,0,1+.047*sin(t*5))
+    return
+  }
   const taut=k===5&&c.calls<TUNE.maxCalls&&!c.weak&&!e.freeze&&c.time<TUNE.telegraph
   const wave=taut?.116*(1-c.time/TUNE.telegraph):c.active?sin(t*17)*.112:0
-  const z=k===4?.536:k===7?.46:k===8?.294:k===12?-.442:k===9?.46+1.63*sin(PI*c.active/1.6):0
+  const z=k===4?.536:k===7?.46:k===8?.294:k===12?-.442:k===9?.46+1.63*sin(PI*c.active/TUNE.effectTime):0
   const h=[.602,1.23,1.526,.457,1.018,.73,1.197,0,.871][k-4]
   p.add('tool'+k,s=>tool(s,k),k===9?.419:0,h+wave,z,k===9?t*9:0,taut?1+wave:1,k===4&&(c.weak||e.freeze)?1.37:0,k===10&&c.active?.92:0)
 }

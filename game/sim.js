@@ -226,6 +226,7 @@ export function createSim(map, T, setup={}) {
     if (s.phase) return;
     const tell=s.farm.big?.toys[0]?.tell;
     if(tell)tell.left=Math.max(0,tell.left-dt);
+    a.opening=Math.max(0,a.opening-dt);
     if (a.warning) a.warning.left=Math.max(0,a.warning.left-dt);
     s.t += dt; if (s.left > 0) s.left = Math.max(0, s.left - dt);
     for (const e of s.enemies) {

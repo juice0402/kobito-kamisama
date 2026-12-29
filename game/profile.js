@@ -10,6 +10,8 @@ export const offers=[
   ['s11',2,SKIN[1][1],'オペレーターの操作盤','map'],
   ['s02',3,SKIN[0][2],'パイロットのヘルメット','worker'],
   ['s12',3,SKIN[1][2],'オペレーターの操作盤','map'],
+  ['hero10',5,...HERO[10],'spring'],
+  ['god9',5,...GOD[9],'belt'],
 ];
 const int=(i,n)=>Number.isInteger(i)&&i>=0&&i<n;
 const copy=o=>JSON.parse(JSON.stringify(o));
@@ -27,7 +29,7 @@ export function createProfile(storage){
   const found=new Set(list(saved.found));
   const owned=(tab,id)=>id===0||bought.has('s'+tab+id);
   const skin=[0,1].map(i=>owned(i,saved.skin?.[i])?saved.skin[i]:0);
-  const unlocked=(i,n)=>i?n!==8||bought.has('god8'):n!==9||bought.has('hero9');
+  const unlocked=(i,n)=>n<(i?8:9)||bought.has((i?'god':'hero')+n);
   const good=(b,i)=>validSide(b,i)&&unlocked(i,i?b.god:b.hero)&&owned(i,b.skin)&&(!i||int(b.bless,GRACE.length));
   const sets=[0,1].map(i=>[0,1,2].map(j=>{const v=saved.sets?.[i]?.[j];return good(v,i)?v:null}));
   const clears=list(saved.clears).slice(-64);

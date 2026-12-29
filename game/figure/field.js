@@ -167,6 +167,32 @@ function plaza(s){
   }
 }
 
+// 出入口は空け、箱の奥だけを小さな舞台にする。地面と同時にまとめて描く。
+function backdrop(s,x,z,b,angle){
+  const put=(a,d)=>[x+sin(angle+a)*d,z+cos(angle+a)*d]
+  for(const i of both){
+    const [u,v]=put(.817*i,3.462)
+    if(b===1){
+      s.cyl(u,.687,v,.667,1.355,navy,null,.059,9)
+      s.cyl(u,1.284,v,.781,.241,red)
+      s.cyl(u,1.451,v,.592,.122,ink)
+      for(let j=0;j<3;j++)s.cyl(u,.27+j*.286,v,.682,.091,j===1?gold:brass,null,0,8)
+    }else if(b===2){
+      for(let j=-1;j<=1;j++){
+        const k=j*.39
+        s.cone(u+k,.048,v,.657,.202,j===0?1.938:1.229,j===0?ivory:'9ce3ff',6,[0,0,-k*.512])
+      }
+    }else if(b===3){
+      s.box(u,.624,v,1.165,1.209,.992,navy,.162,[0,angle,0])
+      s.box(u,1.299,v,1.307,.302,1.186,mint,.088,[0,angle,0])
+      for(const j of both)s.cyl(u+cos(angle)*j*.288,1.504,v-sin(angle)*j*.288,.403,.223,lemon)
+    }else{
+      s.cyl(u,.643,v,.731,1.212,'ca9a85',null,.032,8)
+      for(const j of both)s.cyl(u,.703+j*.573,v,.891,.214,'ffe8af',null,.048,8)
+      s.cone(u,1.397,v,.709,.186,.498,gold,6)
+    }
+  }
+}
 export function buildField(scene,m,paint){
   const group=new T.Group(),chunks=new Map(),props=[],{W,H,cx,cy,tile,biome}=m
   const chunk=(x,z)=>{
@@ -203,6 +229,7 @@ export function buildField(scene,m,paint){
   for(const n of m.nodes.slice(1,5)){
     const angle=Math.atan2(n.x-cx,n.y-cy),b=['','lava','ice','jungle','ruins'].indexOf(n.biome)
     const patch=chunk(n.x,n.y)
+    backdrop(patch,n.x-cx,n.y-cy,b,angle)
     for(let i=-6;i<=6;i++){
       const a=angle+i*.341,x=n.x-cx+sin(a)*4.184,z=n.y-cy+cos(a)*4.184
       patch.box(x,.08,z,1.258,.167,.452,region[b],.062,[0,a,0])

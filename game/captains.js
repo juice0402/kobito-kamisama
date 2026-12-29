@@ -21,7 +21,7 @@ export function captains(sim,map,T) {
     const c=e.cap;
     if (!c) return;
     c.weak=T.comboTime; c.who=who; c.active=0; c.time=stats(e)[2];
-    if (['bear','drum','doll','magnet','ink'].includes(spec(e).id)) c.broken=true;
+    if (['bear','drum','doll','magnet','ink','yo'].includes(spec(e).id)) c.broken=true;
   };
   // 波及は一段のみ。ボスを巻き込まず、他の中隊長の効果は止められる。
   const burst=(e,dmg)=>{
@@ -68,7 +68,7 @@ export function captains(sim,map,T) {
     if(id==='tin') {
       const [x,y]=sim.at(e.r,e.p-1);
       const facing=(x-e.x)*(t.x-e.x)+(y-e.y)*(t.y-e.y);
-      return facing>0 ? dmg*.5 : dmg+2;
+      return facing>0 && !c.broken ? dmg*.5 : dmg+2;
     }
     return dmg;
   };
@@ -93,10 +93,7 @@ export function captains(sim,map,T) {
     },
     drum(e){for (const o of close(e)) o.haste=true;},
     train(e){ e.cap.spent=false; },
-    yo(e){
-      for(const t of s.turrets) if(distance(e,t)<radius) jam(t,e,T.effectTime);
-      burst(e,2);
-    },
+    yo(e){ e.cap.spent=false; },
     box(e){ if(e.cap.calls++<T.maxCalls) spawn(e,1,1); },
     doll(e){ if(e.cap.calls++<T.maxCalls) e.hp=Math.min(e.max,e.hp+2); },
     ink(e){for(const o of close(e)) o.ink=true;},
@@ -131,11 +128,18 @@ export function captains(sim,map,T) {
       }
       if(e.freeze || c.broken || c.weak || id==='nest') {c.active=0;continue;}
       c.active=Math.max(0,c.active-dt);
+      if((id==='box'||id==='bear'||id==='doll')&&c.calls>=T.maxCalls&&!c.active)continue;
       if ((c.time-=dt)<=0) {
         c.time=stats(e)[2]; c.active=T.effectTime; act[id](e);
       }
       if (!c.active) continue;
       if(id==='train') collision(e);
+      if(id==='yo'){
+        // 回転の輪が往復する時だけ砲台に触れる。糸を先に切れば巻き戻しも消える。
+        const wave=radius*Math.sin(Math.PI*c.active/T.effectTime);
+        for(const t of s.turrets)if(Math.abs(distance(e,t)-wave)<.6)jam(t,e,T.effectTime);
+        if(c.active<=T.effectTime*.5&&!c.spent){c.spent=true;burst(e,2);}
+      }
       if(id==='drum') act.drum(e);
       if(id==='ink') {
         act.ink(e);

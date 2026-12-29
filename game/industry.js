@@ -1,3 +1,4 @@
+import {express,cargoKey} from './mods.js';
 // 建築・生産・奇跡の共通判定。座標はすべて0.1マス単位。
 import { TILE,walkable } from './mapgen.js';
 import {common,equipment,miracles} from './data/builds.js';
@@ -10,11 +11,24 @@ export function industry(sim,map,T) {
   const origin=i=>resNodes[i];
   const nearest=(list,p,limit)=>list.reduce((best,q)=>distance(q,p)<(best?distance(best,p):limit)?q:best,null);
   const depositAt=p=>resNodes.indexOf(nearest(nodes,p,T.rigRange));
-  I.radius=t=>(t.id===4?T.lampRange:T.auraRadius)*(1+(r.god===8?.2:0)+.16*r.perks[0]+.14*(t.level-1));
+  I.radius=t=>(t.id===4?T.lampRange:T.auraRadius)*(1+(r.god===8?.2:0)+.16*r.perks[0]+.14*(t.level-1)+(t.mod===2?.45:0));
   I.aura=(id,p)=>{
     let best=0;
     for(const f of r.stations) if(f.id===id && distance(p,f)<=I.radius(f)) best=Math.max(best,1+.25*(f.level-1));
     return Math.min(T.auraMax,best);
+  };
+  // 設備は建設順。移設しても添字は不変。強化済みの設備だけ一度分岐。
+  I.specialize=(i,mod)=>{
+    const f=r.stations[i];
+    if(s.phase||!Number.isInteger(i)||f?.level!==3||f.mod||![1,2].includes(mod))return false;
+    f.mod=mod;
+    s.ev.push({k:'build',x:f.x,y:f.y});return true;
+  };
+  I.cheer=p=>r.stations.some(f=>f.mod===1&&distance(p,f)<=I.radius(f));
+  I.express=i=>{
+    if(s.phase||!Number.isInteger(i)||i<0||i>=r.belts.length||express(r,i)||!spend(s.res,[0,0,1]))return false;
+    r.freight|=1<<i;
+    s.ev.push({k:'build',...origin(r.belts[i])});return true;
   };
   const rigAt=p=>a.rigs.find(o=>o.node===depositAt(p));
   const paid=()=>s.turrets.filter(t=>!t.type);
@@ -141,7 +155,10 @@ export function industry(sim,map,T) {
     for(const f of a.rigs){
       const n=origin(f.node), dry=r.stock[f.node]<=0;
       if(dry && f.level<5)continue;
-      f.left-=dt*(1+.5*I.aura(11,n)+(r.god===4?.35:0));
+      const slot=r.belts.indexOf(f.node), linked=slot>=0&&express(r,slot);
+      const boost=I.aura(11,n);
+      // 速達の空き箱を工場に戻す。倍率は加算し、搬送や加工を再帰させない。
+      f.left-=dt*Math.min(2.65,1+.5*boost+(r.god===4?.35:0)+(linked?.45:0)+(linked&&boost?.2:0));
       if(f.left<=0) {
         f.left+=dry?T.rigBackup:T.rigIntervals[f.level-1];
         const count=Math.min(f.level>=3&&!dry?2:1,T.pileMax-s.piles[f.node],dry?1:r.stock[f.node]);
@@ -150,14 +167,17 @@ export function industry(sim,map,T) {
       }
     }
     if((r.ship-=dt)>0)return;
-    r.ship=T.transferTime/E.speed();
+    r.ship=T.transferTime/E.speed()/(r.god===9?1.6:1);
     for(const n of nodes) {
       const i=resNodes.indexOf(n);
       if(!s.piles[i])continue;
-      const belt=r.belts.includes(i),auto=a.rigs.some(f=>f.node===i && f.level>=4);
-      const take=Math.min(s.piles[i],auto?T.pileMax:belt?4:I.aura(22,n)?3:I.aura(21,n)?2:0);
+      const slot=r.belts.indexOf(i),auto=a.rigs.some(f=>f.node===i && f.level>=4);
+      const drone=I.aura(22,n),magnet=I.aura(21,n);
+      const cap=slot>=0?(express(r,slot)?8:4)+(drone?2:0):drone?3:magnet?2:0;
+      const take=Math.min(s.piles[i],auto?T.pileMax:cap);
       if(!take)continue;
       s.piles[i]-=take;
+      if(slot>=0)r[cargoKey(slot)]=1+Math.round(s.t*10);
       E.deposit(n.res==='wood'?0:1,take,n);
     }
   };

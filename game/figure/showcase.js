@@ -2,7 +2,7 @@
 import {T} from '../../engine/core.js';
 import {paint} from './batch.js';
 import {hero,pal} from './cast.js';
-import {makeKing} from './king.js';
+import {makeRoyal} from './regents.js';
 import {soldier,runner,boot,mitten,key,leader,dress,wild} from './toys.js';
 import {castle,gunBase,turret,trap,facility,hands,chest} from './workshop.js';
 import {resource} from './field.js';
@@ -45,7 +45,8 @@ export function showroom(){
   sun.position.set(-5,8,6);scene.add(hemi,sun);
   const p=paint({scene,sun}),arm=new T.Group();
   // 机と台座は固定し、模型だけを回す。
-  let king,photo;
+  const kings=[];
+  let photo;
   const blue=new T.Color(0x102c46),soft=new T.Color(0xb8e3cc),peach=new T.Color(0xffcea9);
   function background(w,h,short){
     if(!photo&&typeof Image!=='undefined'){
@@ -66,9 +67,9 @@ export function showroom(){
     if(g==='pet')return pal(p,{id:i,face:yaw},0,0,t,.6,0,0);
     p.at(0,.129,z,yaw,n);
     if(g==='king'){
-      king??=makeKing(false);
+      const king=kings[i]??=makeRoyal(i,false);
       king.pose(t,t*5,.78,Math.min(1.21,(t%4.2)*.72),0);
-      p.rig('king',king);
+      p.rig('king'+i,king);
     }else if(g==='cap'||g==='enemy'){
       const cap=g==='cap',style=marchStyles[i],basic=['soldier','guard','medic'].includes(style);
       if(cap){
@@ -92,6 +93,11 @@ export function showroom(){
     }else if(g==='trap')p.add('trap'+i,s=>trap(s,i),0,.086+.078*w,0);
     else if(g==='tower'){
       p.add('tower'+i,s=>facility(s,i));
+      if(i===13)p.add('crate',s=>{
+        s.box(0,0,0,.626,.586,.611,'c47638',.065)
+        s.box(0,.015,0,.109,.629,.649,lemon,.027)
+        gear(s,0,0,.353,.192,gold,6)
+      },sin(t*1.6)*.576,.995,0)
       if(i===7)p.add('hands',hands,0,1.468,.393,0,.853,0,-t);
     }else if(g==='place'){
       if(!i)p.add('castle',castle);

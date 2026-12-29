@@ -1,7 +1,7 @@
 // 工房の一団。顔とザックが両方読めるように独立した丸いシルエットにする。
 import {both,front,side,TAU,red,ink,navy,mint,gold,brass,oak,aqua,lemon,ivory,gear} from './shape.js'
 const {sin,cos,abs,max}=Math
-const visor=[lemon,aqua,'ff567d',mint,'ff943b','c3a1fe',red,'6a85ad','d0ffa9','ff8547']
+const visor=[lemon,aqua,'ff567d',mint,'ff943b','c3a1fe',red,'6a85ad','d0ffa9','ff8547','e03850']
 export function eyes(s,x,y,z,r=.087,glint=true){
   for(const d of both){
     s.ball(x*d,y,z,r,r*1.43,r*.67,'121e32',null,6)
@@ -56,6 +56,10 @@ export function hero(p,k,x,z,time,sky,id,skin=0){
   const rise=.012*sin(3*time)
   p.add('head'+skin,s=>head(s,skin),0,rise,0,0,1,-.042+.029*sin(time*3),-.027*w)
   p.add('visor'+id,s=>s.ball(0,0,0,.138,.176,.758,visor[id]),0,1.781+rise,0)
+  if(id===10)p.add('windHat',s=>{
+    for(const i of both)s.ring(.126*i,0,0,.114,.033,lemon,front)
+    s.cyl(0,-.124,0,.07,.21,gold)
+  },0,2.035+rise,0,time*1.7)
   for(const i of both){
     p.add('flipper',flipper,.473*i,.571,0,0,1,.624*i*w,i*(k.wave&&i<0?2.19+.247*sin(time*4):.349))
     p.add('foot',foot,.22*i,.068+max(0,i*w)*.127,.093+i*w*.203,0,1,-.26*w*i)

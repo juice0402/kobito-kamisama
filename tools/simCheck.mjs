@@ -1,3 +1,4 @@
+import './finishCheck.mjs';
 import './routeCheck.mjs';
 import './toyCheck.mjs';
 import './coopCheck.mjs';

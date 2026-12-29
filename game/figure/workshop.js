@@ -157,6 +157,14 @@ export function trap(s,i){
 const paints={4:lemon,5:'f38f39',7:blue,8:red,9:aqua,10:'c17ed6',11:lemon,12:oak,14:mint,15:'f9ac48',
   16:'50ce8c',17:'ae79ee',21:red,22:blue,23:'ec858c',26:mint}
 export function facility(s,id){
+  if(id===13){
+    for(const i of both){
+      s.box(0,.408,i*.454,1.866,.373,.166,navy,.057)
+      for(let j=-2;j<=2;j++)s.cyl(j*.355,.409,i*.549,.195,.077,lemon,front,0,8)
+    }
+    for(let j=-2;j<=2;j++)s.cyl(j*.355,.493,0,.364,.838,'7494ae',front)
+    return
+  }
   const color=paints[id]||blue
   s.cyl(0,.18,0,1.253,.281,navy,null,.075,14)
   s.cyl(0,.349,0,1.074,.166,color)

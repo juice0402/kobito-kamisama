@@ -1,3 +1,4 @@
+import {captainCue} from './finishView.js';
 // 外装は各模型の上に取り付ける。発動と損壊の状態だけを判定側から読む。
 import { T,bx } from '../engine/core.js';
 import {pass,sign} from './coopView.js';
@@ -88,7 +89,7 @@ export function captainSignals(g,sim,screen,ring,overview,card=-1) {
   for(const e of sim.s.enemies) {
     if(!e.cap) continue;
     const c=e.cap, toy=toyOf[e.kind], [x,y]=screen(e.x,e.y);
-    const bear=e.kind===5, spent=bear&&c.calls>=TUNE.maxCalls, linked=sim.coop.mode>1;
+    const bear=e.kind===5, spent=['bear','box','doll'].includes(toy.id)&&c.calls>=TUNE.maxCalls, linked=sim.coop.mode>1;
     if(bear&&linked&&!overview&&!c.broken&&!c.weak){
       g.save();g.setLineDash([5,6]);g.globalAlpha=.48;
       ring(e.x,e.y,sim.captains.radius,'#fff5c8');g.restore();
@@ -99,6 +100,7 @@ export function captainSignals(g,sim,screen,ring,overview,card=-1) {
       g.globalAlpha=.72;
       ring(e.x,e.y,bear&&overview?1.36:sim.captains.radius,color);g.globalAlpha=1;
     }
+    if(active||warn&&toy.id==='train')captainCue(g,e,toy,screen,ring,sim);
     const [u,v]=screen(...sim.at(e.r,e.p-1.2));
     const angle=Math.atan2(v-y,u-x);
     g.save();g.translate(x,y);g.rotate(angle);

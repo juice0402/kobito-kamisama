@@ -112,7 +112,7 @@ summary{padding:10px;cursor:pointer}
 #products{display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:auto;padding:5px 4px 12px;align-content:start;overscroll-behavior:contain;flex:1}
 #app #products button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:5px 0;font-size:17px;border-color:#d3c1a5}
 #app #products button[aria-pressed=true]{background:var(--milk);color:var(--night);box-shadow:0 0 0 3px var(--night)}
-#products .pic{width:min(75%,18dvh)}
+#products .pic,#products .mini{width:min(75%,18dvh)}
 #app #products .medal{min-height:24px;box-shadow:none;background:none;padding:2px;font-size:15px;border:none}
 #shop footer{background:var(--night);color:var(--milk);border-radius:18px 18px 0 0;padding:11px 15px 0;box-shadow:0 70px var(--night);display:grid;gap:6px;flex-shrink:0}
 #shop footer strong{font-size:21px}

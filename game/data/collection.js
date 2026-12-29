@@ -1,3 +1,4 @@
+import {royals,royalId} from '../royals.js';
 import {HERO,PET,GUN,TRAP,CARDS,equipment} from './builds.js';
 import {toys} from './captains.js';
 import {WILD} from './farm.js';
@@ -14,7 +15,7 @@ function add(group,id,name,hint,copy,art='star'){
 function addSet(group,items,lines,art){
   items.forEach(([name,hint,icon],i)=>add(group,i,name,hint,lines[i],icon||art));
 }
-addSet('hero',HERO,[
+addSet('hero',HERO.slice(0,10),[
   'あらゆる故障に対応する。｜最初に裏を二回たたく。',
   '指定された時刻に到着する。｜指定は本人が行う。',
   '床下の調査を担当している。｜先月の消しゴムが出土した。',
@@ -113,6 +114,14 @@ addSet('part',[
 addSet('award',[['当直一日目','初めて戦績発表を迎えた。'],['四隅の番人','四地域の防衛ごっこを制した。'],['工場見学','ネジ工場を稼働させた。']],
   ['初出勤を記録した。｜出勤簿は自由帳の裏側にある。','すべての角を守った。｜テーブルの角には保護材を取り付けた。','最後まで列を乱さず見学した。｜列の長さは一名。'],'flag');
 
+// 旧一覧の並びと発見済みのキーを維持する。
+for(let i=1;i<royals.length;i++){
+  const [,name,hint,,copy]=royals[i];
+  add('king',i,name,hint,copy.replace('。','。｜'),'flag');
+}
+add('hero',10,...HERO[10],'仕掛けの位置はすべて記憶している。｜昨日の分は除く。','worker');
+
+add('tower',13,CARDS[13][0],CARDS[13][1]+'。歯車1個で速達にできる。','行き先はトイベースに限る。｜お母さんへのお届けは玄関まで。','belt');
 export function available(e,p){
   if(e.group==='hero')return p.unlocked(0,e.id);
   if(['pet','gun','trap','tower'].includes(e.group))return true;
@@ -124,12 +133,13 @@ export function observe(sim,p,sky,map){
   const ids=['place0','place1','part0','part2','part3'];
   if(s.trip.rigs.length)ids.push('award2');
   if(s.res[2]+s.res[3])ids.push('part1');
-  if(s.cores)ids.push('king0','place3');
+  if(s.cores)ids.push('place3');
+  for(const i of s.trip.route.slice(0,s.cores))ids.push('king'+royalId(sim.regions[i]));
   if(sky||sim.resNodes.some(o=>['crystal','gold'].includes(o.res)&&near(o)))ids.push('place2');
   if(sky||map?.nodes.some(n=>n.kind==='boss'&&near(n)))ids.push('place3');
   for(const e of s.enemies){
     if(!sky&&!near(e))continue;
-    if(e.kind===2)ids.push('king0');
+    if(e.kind===2)ids.push('king'+royalId(sim.regions[e.r-sim.enemyRoad]));
     else if(e.cap)ids.push('cap'+e.kind);
     else if(!sky&&!e.dig)ids.push('enemy'+Math.max(0,marchStyles.indexOf(e.style)));
   }

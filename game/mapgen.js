@@ -66,7 +66,15 @@ export function makeMap(seed, o = {}) {
     const steps = Math.ceil(L * 2.5); let lx = 1e9, ly = 1e9;
     for (let s = 0; s <= steps; s++) {
       const t = s / steps, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, c = 3 * (1 - t) * t * t, d = t ** 3;
-      const px = a * home.x + b * c1[0] + c * c2[0] + d * n.x, py = a * home.y + b * c1[1] + c * c2[1] + d * n.y;
+      let px = a * home.x + b * c1[0] + c * c2[0] + d * n.x, py = a * home.y + b * c1[1] + c * c2[1] + d * n.y;
+      // 北側の入口だけ、広場の手前で外周のカーブを通す。以降は地図本来の線形。
+      if(W===48&&H===80&&n.kind==='boss'&&dy<0&&t<.38){
+        const q=Math.min(1,Math.max(0,(t-.13)/.25));
+        const mix=1-q*q*(3-2*q);
+        const dx0=(4.11+.033*o1)*Math.min(1.34,t/.126);
+        px+=(cx+Math.sign(dx)*dx0-px)*mix;
+        py+=(cy-2.36*t/.126-py)*mix;
+      }
       disk(px, py, rw + 1.3, land); disk(px, py, rw, i => { tile[i] = TILE.road; });
       if (Math.hypot(px - lx, py - ly) >= 1 || s === steps) { pts.push([Math.round(px * 100) / 100, Math.round(py * 100) / 100]); lx = px; ly = py; }
     }

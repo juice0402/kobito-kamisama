@@ -32,7 +32,8 @@ export function figurines(){
   function list(start=0){
     items=entries.filter(e=>e.group===group.value);
     shelf.innerHTML=items.map((e,i)=>'<button data-index="'+i+'" aria-label="'+(known(e)?e.name:'未発見')+'">'+(known(e)?thumbnail(e.key):'？')+'</button>').join('');
-    select(start);
+    const first=items.findIndex(known);
+    select(start||Math.max(first,0));
   }
   group.onchange=()=>list();
   shelf.onclick=e=>{const b=e.target.closest('button');if(b)select(+b.dataset.index)};
@@ -60,7 +61,7 @@ export function figurines(){
         return '<option value="'+id+'">'+n+'　'+arr.filter(known).length+'/'+arr.length+'</option>';
       }).join('');
       $('score').textContent=entries.filter(known).length+'/'+entries.length;
-      group.value=profile.found.has('king0')?'king':'hero';list();
+      group.value=entries.some(e=>e.group==='king'&&known(e))?'king':'hero';list();
     },
     state(dt){
       if(auto)view.yaw+=dt*.85;

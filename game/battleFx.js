@@ -1,3 +1,4 @@
+import {targetRings,groundSlam,counter} from './finishView.js';
 import {trail,ratchet} from './routeView.js';
 // 拠点の目印、攻撃予告と着弾。両視点とも地面の座標から毎フレーム投影する。
 import {cue,stars,ping} from './coopView.js';
@@ -93,7 +94,7 @@ export function battleFx(canvas,S,views) {
     }
     // 静止時に加護を毎コマ描き直さない。地上は追従カメラが止まったときだけ再利用。
     const r=sim.s.run;
-    if(!sweeping(sim)&&!a.warning&&!flashes.length&&!hasCaptain&&!r.belts.length&&!r.stations.length&&!r.alert&&!a.rigs.length){
+    if(!sweeping(sim)&&!a.warning&&!a.opening&&!flashes.length&&!hasCaptain&&!r.belts.length&&!r.stations.length&&!r.alert&&!a.rigs.length){
       const [x,y]=screen(r.heroX,r.heroY);
       const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),r.bless,cores,a.route,S.card,S.page,sim.s.res,sim.s.first.found,r.pouch,sim.s.bv.st,sim.s.turrets.length,Math.floor(sim.s.t),sim.s.farm.engaged,sim.s.farm.until].join();
       if(idle===key)return;
@@ -107,20 +108,13 @@ export function battleFx(canvas,S,views) {
     cue(g,sim,screen,ring,S);
     if(hasCaptain) S.labels=captainSignals(g,sim,screen,ring,S.view==='kami',S.card);
     const w=a.warning;
-    if (w) {
-      const progress=1-w.left/w.duration;
-      ring(w.x,w.y,w.r,'#ac122f');
-      g.fillStyle='rgba(238,30,59,'+(.21+progress*.2)+')';g.fill();
-      ring(w.x,w.y,w.r,'#fff5c7',progress);
-      ring(w.x,w.y,w.r*.85,'#ff4a46');
-      const [x,y]=screen(w.x,w.y);
-      g.fillStyle='#fff3d8';g.strokeStyle='#8f1930';g.lineWidth=4;
-      g.textAlign='center';g.font='bold 20px sans-serif';
-      g.strokeText('!',x,y+7);g.fillText('!',x,y+7);
-    }
+    if(w)targetRings(g,w,screen,ring);
+    const exposed=a.opening&&sim.s.enemies.find(e=>e.kind===2);
+    if(exposed)counter(g,exposed,a.opening,screen,ring,S.view==='kami');
     for(const f of flashes) {
       g.globalAlpha=f.t;
       if(f.k==='link')stars(g,...screen(f.x,f.y),f.t);
+      else if(f.form!==undefined)groundSlam(g,f,screen,ring);
       else if(f.bolt) light(f.x,f.y,f.t);
       else {
         ring(f.x,f.y,.4+(1-f.t)*2,f.core?'#fff5a3':'#ff5631');
@@ -140,7 +134,7 @@ export function battleFx(canvas,S,views) {
 
 // 短いブリキの衝突音。連続撃破は同じノイズの響きだけ変える。音源は同時に増やさない。
 export function toyClicks() {
-  let ctx,noise,last=-2,combo=0,warned;
+  let ctx,noise,last=-2,combo=0,warned,battle,pending,impact,wasOpen=false;
   function unlock(){
     const Audio=window.AudioContext||window.webkitAudioContext;
     if(!Audio||ctx)return;
@@ -158,6 +152,13 @@ export function toyClicks() {
     const link=s.ev.some(e=>e.k==='link');
     if(link||s.ev.some(e=>e.k==='open'))ping(ctx,link);
     if(!s.wave&&s.left<=5&&warned!==s){warned=s;ratchet(ctx,noise,'box');}
+    const a=s.trip;
+    if(battle===s){
+      if(a.warning&&!pending)ratchet(ctx,noise,'box');
+      if(a.impact?.id!==impact&&a.impact)ratchet(ctx,noise,'hit');
+      if(a.opening&&!wasOpen&&!link)ping(ctx,true);
+    }
+    battle=s;pending=!!a.warning;impact=a.impact?.id;wasOpen=!!a.opening;
     if(!ground)return;
     const strike=s.ev.find(e=>(e.k==='hit'||e.k==='pop')&&e.res<2);
     if(strike)ratchet(ctx,noise,strike.k);
