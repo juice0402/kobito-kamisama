@@ -1,5 +1,6 @@
-// 戦場、机、コレクションで描画器を共有。背景は一枚の静止画。
+// 戦場、机、コレクションで描画器を共有。机の奥は画面比に合う一枚だけを使う。
 import {T} from '../../engine/core.js';
+import {roomArt} from './roomArt.js';
 import {paint} from './batch.js';
 import {star} from './blocks.js';
 import {hero,pal} from './cast.js';
@@ -49,30 +50,6 @@ function badge(s,id){
   if(id!==2)for(const a of both)s.box(a*.218,1.428,0,.265,.753,.078,a===1?red:aqua,.034,[0,0,-a*.47]);
 }
 const scale={hero:1.25,pet:1.68,enemy:1.57,king:.553,cap:1.253,wild:1.479,gun:1.628,trap:1.766,place:.477,part:1.35,tower:1.21,award:1.2};
-// おもちゃ部屋の背景。絵のファイルを使わず、積み木のマス（1マス16px・32×48マス）でコードから描く。
-function roomArt(){
-  const c=document.createElement('canvas'),u=16;c.width=32*u;c.height=48*u;
-  const g=c.getContext('2d'),box=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x*u,y*u,w*u,h*u)};
-  const wood='8a5a36',toys=['e2483d','f5c542','3f8fd6','49b36b','f08a3c'];
-  // 縦持ちでは横のまん中6割だけが見えるので、窓と棚は 7〜26 マスの間に置く。
-  box(0,0,32,29,'#3d6772');box(0,0,32,2,'#'+wood);
-  box(7,5,7,11,'#'+wood);box(8,6,5,9,'#d6f0ff');box(8,10,5,1,'#'+wood);box(10,6,1,9,'#'+wood);box(6,16,9,1,'#a8713f');
-  [[19,9],[19,16],[19,23],[6,24]].forEach(([x,y],k)=>{
-    box(x,y,8,1,'#'+wood);box(x,y+1,8,1,'#335b66');
-    for(let i=0,at=x+1;at<x+7;i++){
-      const w=1+(i+k)%2,h=1+(i*2+k)%3;
-      box(at,y-h,w,h,'#'+toys[(i+2*k)%5]);
-      at+=w+(i+k)%2;
-    }
-  });
-  box(0,28,32,1,'#2c4c55');
-  const planks=['#c98a4b','#bf7f42','#d39655','#c58545'];
-  for(let y=29;y<48;y+=2)for(let x=-((y>>1)%3)*2,i=0;x<32;x+=6,i++){
-    box(x,y,6,2,planks[(i+(y>>1))%4]);g.fillStyle='#a56c36';g.fillRect(x*u,y*u,2,2*u);g.fillRect(x*u,(y+2)*u-2,6*u,2);
-  }
-  g.fillStyle='rgba(255,238,176,.2)';g.beginPath();g.moveTo(7*u,30*u);g.lineTo(14*u,30*u);g.lineTo(22*u,45*u);g.lineTo(9*u,45*u);g.closePath();g.fill();
-  return c;
-}
 export function showroom(){
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,130);
   const sun=new T.DirectionalLight(0xfff5e6,2.22),hemi=new T.HemisphereLight(0xfff7eb,0xffdddb,1.58);
@@ -80,17 +57,8 @@ export function showroom(){
   const p=paint({scene,sun},true),arm=new T.Group();
   // 机と台座は固定し、模型だけを回す。
   const kings=[];
-  let photo;
+  const background=roomArt();
   const blue=new T.Color(0x102c46),soft=new T.Color(0xb8e3cc),peach=new T.Color(0xffcea9);
-  function background(w,h,short){
-    if(!photo&&typeof document!=='undefined'){
-      photo=new T.CanvasTexture(roomArt());photo.colorSpace=T.SRGBColorSpace;photo.magFilter=1003;   // NearestFilter（小さくした three には名前がない）
-    }
-    if(!photo)return soft;
-    const height=Math.min(short?.55:.89,.68*h/w),width=Math.min(1,height*1.5*w/h);
-    photo.repeat.set(width,height);photo.offset.set((1-width)/2,Math.max(0,.407-height*(short?.806:.51)));
-    return photo;
-  }
   function model({group:g,id:i},time,skin,yaw,z=0,size=1){
     const t=time,w=sin(5*t),base=g==='place'?[.429,1.32,1.83,.763][i]:g==='part'&&i<2?2.37:g==='wild'&&i===12?1.19:scale[g];
     const n=size*base;
@@ -141,9 +109,9 @@ export function showroom(){
   const chosen={face:0,moving:0,wave:true};
   function draw({w,h,t,entry,setup,skin,view,yaw,zoom=1,focus,fit=1,centerX=.5}){
     const album=!!entry||view==='album',short=view==='play';
-    scene.background=album?(view==='pilot'?soft:view==='operator'?peach:blue):background(w,h,short);
     const px=album?Math.min(w*.197,h*.118)*zoom*fit:Math.min(w*.153,h*(short?.075:.103))*fit;
     const anchor=focus??(album?.445:short?.397:.638);
+    scene.background=album?(view==='pilot'?soft:view==='operator'?peach:blue):background(w,h,anchor,short,px);
     const height=h/px,width=w/px;
     Object.assign(cam,{left:-width*centerX,right:width*(1-centerX),top:height*anchor,bottom:height*(anchor-1)});
     cam.position.set(0,album?11:8.6,40);cam.lookAt(0,0,0);cam.updateProjectionMatrix();
@@ -156,7 +124,7 @@ export function showroom(){
       model(entry,t,skin,yaw,0,view==='operator'&&entry.id===0?1.28:1);
       p.offset(null);
     }else if(!album){
-      p.shade(0,0,2.91);p.at(0,0,0);p.add('desk',desk);
+      p.shade(.12,.63,3.62,.75);p.at(0,0,0);p.add('desk',desk);
       chosen.face=.167*sin(t*.84)-.066;
       arm.position.set(0,.586,.04);arm.scale.setScalar(1.54);arm.updateMatrix();p.offset(arm.matrix);
       hero(p,chosen,0,0,t,false,setup.hero,skin);p.offset(null);

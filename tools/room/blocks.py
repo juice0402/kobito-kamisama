@@ -79,8 +79,9 @@ def finish(color):
         nt.links.new(noise.outputs['Fac'], ramp.inputs[0])
         nt.links.new(ramp.outputs[0], shader['Base Color'])
     if kind in ('bulb', 'sky', 'leaf'):
+        mat.cycles.emission_sampling = 'NONE'
         shader['Emission Color'].default_value = (*base, 1)
-        shader['Emission Strength'].default_value = dict(bulb=6, sky=2.2, leaf=.47)[kind]
+        shader['Emission Strength'].default_value = dict(bulb=5, sky=1.42, leaf=.24)[kind]
     return mat
 
 
