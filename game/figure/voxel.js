@@ -60,6 +60,11 @@ export function stamp(s,verts,w,h,d){
 }
 export function brick(s,w,h,d){stamp(s,cube,w,h,d)}
 
+// 地面に置く積み木。底・北・西の面は作らない。戦場のカメラは南の上（縦）か東の上（横長の全体図）から
+// 見るだけで、この3面は映らない（game/views.js）。カメラの向きを足すときは、ここも直す。
+const seen=cube.filter((_,i)=>{const j=i-i%24;return cube[j+3]!==-1&&cube[j+4]!==-1&&cube[j+5]!==-1})
+export function ground(s,w,h,d){stamp(s,seen,w,h,d)}
+
 // 上から見た各段の半幅を奥から手前へ指定。帽子・顔など色面の端を揃える。
 export function cut(s,halfWidths,h,unit){
   const r=max(...halfWidths),depth=halfWidths.length

@@ -2,6 +2,7 @@
 import {T} from '../../engine/core.js'
 import {hash,noise} from '../mapgen.js'
 import {trailsOnField} from './verge.js'
+import {ground} from './voxel.js'
 import {geometry} from './batch.js'
 import {Shape,gear,TAU,front,both,ink,navy,brass,oak,lemon,ivory,mint,aqua,gold,red} from './shape.js'
 
@@ -20,9 +21,8 @@ function mat(s,x,z,w,d,b,v,coast,shade){
   // 岸の側面は高さを分けた帯だけにする。芝の裏にもう1枚の天面を置かない。
   if(coast){
     const band=(lo,hi,color)=>{
+      // 北と西の壁はどのカメラにも映らないので作らない（南の上か東の上から見る＝game/views.js）。
       s.quad([l,lo,u],[r,lo,u],[r,hi,u],[l,hi,u],color,[0,0,1])
-      s.quad([r,lo,t],[l,lo,t],[l,hi,t],[r,hi,t],color,[0,0,-1])
-      s.quad([l,lo,t],[l,lo,u],[l,hi,u],[l,hi,t],color,[-1,0,0])
       s.quad([r,lo,u],[r,lo,t],[r,hi,t],[r,hi,u],color,[1,0,0])
     }
     band(-.865,-.4125,b===2?'8cbec9':'976348')
@@ -40,17 +40,22 @@ function mat(s,x,z,w,d,b,v,coast,shade){
   }
 }
 
+// 草花の小さな積み木は、見えない底・北・西の面を作らない。
+function block(s,x,y,z,w,h,d,c){
+  s.at(x,y,z,c)
+  ground(s,w,h,d)
+}
 function garden(s,p,x,z){
   const a=p.v*TAU
   if(p.k==='flower'){
     const c=p.b===3?'ffbd9a':'fff9da'
-    s.box(x,.091,z,.341,.079,.119,c)
-    s.box(x,.095,z,.117,.077,.333,c)
-    s.box(x,.149,z,.131,.084,.13,gold)
-    s.box(x-.124,.034,z+.071,.171,.078,.119,'4a973b')
+    block(s,x,.091,z,.341,.079,.119,c)
+    block(s,x,.095,z,.117,.077,.333,c)
+    block(s,x,.149,z,.131,.084,.13,gold)
+    block(s,x-.124,.034,z+.071,.171,.078,.119,'4a973b')
   }else for(let i=-1;i<2;i++){
     const h=.207-.091*abs(i)
-    s.box(x+i*.087,h*.5,z+sin(a+i)*.073,.085,h,.094,i?'5b9e39':'7cb937')
+    block(s,x+i*.087,h*.5,z+sin(a+i)*.073,.085,h,.094,i?'5b9e39':'7cb937')
   }
 }
 
