@@ -20,7 +20,7 @@ function desk(s){
   s.plate(0,.211,0,cut,.084,.102,gold);
   s.plate(0,.341,0,cut,.178,.101,'a75a29');
   s.plate(0,.446,0,cut,.087,.102,'deb06a');
-  s.plate(0,.511,0,cut,.073,.103,'288675');
+  s.plate(0,.507,0,cut,.064,.103,'288675');
   s.plate(0,.562,0,cut,.046,.103,'a8d965');
   for(const i of both){
     for(let j=0;j<3;j++){
@@ -47,7 +47,7 @@ function badge(s,id){
   s.cyl(0,.751,0,1.188,.209,id===2?gold:lemon,front,.058,26);
   s.cyl(0,.751,.105,.922,.115,id===2?'e99414':navy,front,.045,24);
   gear(s,0,.751,.205,.387,id===2?ivory:gold);
-  if(id!==2)for(const a of both)s.box(a*.218,1.428,0,.265,.753,.078,a===1?red:aqua,.034,[0,0,-a*.47]);
+  if(id!==2)for(const a of both)s.box(a*.218,1.428,a*.018,.265,.753,.078,a===1?red:aqua,.034,[0,0,-a*.47]);
 }
 const scale={hero:1.25,pet:1.68,enemy:1.57,king:.553,cap:1.253,wild:1.479,gun:1.628,trap:1.766,place:.477,part:1.35,tower:1.21,award:1.2};
 export function showroom(){
