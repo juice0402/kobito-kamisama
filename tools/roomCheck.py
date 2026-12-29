@@ -1,4 +1,5 @@
 """実際のボタン・模型・端末保存の導線。"""
+from motionCheck import check_motion
 SIZES=[(320,480),(320,568),(360,640),(390,744),(390,844,47,34,0),
        (480,320),(568,320),(844,390,0,21,47),(768,1024),(1024,768)]
 
@@ -25,6 +26,7 @@ async def check_shop_layout(pg,ok):
                     if(ids.length!==4)return '商品数';
                     for(const id of ids){
                         products.querySelector('[data-offer="'+id+'"]').click();
+                        for(const a of shop.getAnimations({subtree:true}))if(a.id==='toy-motion')a.finish();
                         const icons=[...products.querySelectorAll('.stock')].map(rect);
                         if(icons.some(b=>b.width<52||Math.abs(b.width-b.height)>1||Math.abs(b.width-icons[0].width)>1))return '画像サイズ '+id;
                         const nodes=shop.querySelectorAll('button,.priceLine,.stock,small,strong,.medal,.owned');
@@ -127,6 +129,7 @@ async def check_loadout(pg,ok):
     await pg.click('#workDone')
 
 async def check_room(pg,ok):
+    await check_motion(pg,ok)
     for w,h in [(320,568),(768,1024),(1024,768),(390,844)]:
         await pg.set_viewport_size(dict(width=w,height=h))
         await pg.wait_for_function("document.querySelector('#playMenu').offsetHeight>=44")

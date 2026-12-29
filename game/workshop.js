@@ -2,6 +2,7 @@ import {royalId,royals} from './royals.js';
 import {variants,express,specs} from './mods.js';
 // 出発前の選択だけをこの端末に覚える。資源・育成・戦闘結果は持ち越さない。
 import {createLoadout} from './loadout.js';
+import {turnKit} from './motion.js';
 import { toyOf } from './data/captains.js';
 import { t } from './data/text.js';
 import { paintIcons,modelArt } from './icons.js';
@@ -138,14 +139,21 @@ export function mountWorkshop(S,getSim,act,reset,toast){
   }
   tabs.onclick=e=>{
     const b=e.target.closest('[data-tab]');if(!b)return;
+    const dir=Math.sign(+b.dataset.tab-tab);
     tab=+b.dataset.tab;render(true);dialog.scrollTop=body.scrollTop=0;
+    turnKit(dir);
   };
-  $('openSets').onclick=()=>{loadout.select(tab,{open:'sets'});render(true);};
+  $('openSets').onclick=()=>{loadout.select(tab,{open:'sets'});render(true);turnKit(1);};
   body.onclick=e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;
     const d=b.dataset,sim=getSim(),r=sim.s.run;
-    if(editing)loadout.select(tab,d);
-    else if(kami()){
+    if(editing){
+      const before=loadout.picking();
+      loadout.select(tab,d);render(true);
+      if(d.turn||before!==loadout.picking())turnKit(d.turn?Number(d.turn):before?-1:1);
+      return;
+    }
+    if(kami()){
       if(d.mod!==undefined)act('god',[5,...d.mod.split('-').map(Number)]);
       else if(d.express!==undefined)act('god',[6,+d.express]);
       else if(d.perk!==undefined)act('god',[2,+d.perk,r.draw]);
@@ -176,7 +184,7 @@ export function mountWorkshop(S,getSim,act,reset,toast){
     else if(!getSim().s.run.ask) show('signal');
   };
   function back(){
-    if(editing&&loadout.picking()){loadout.back();render(true);}
+    if(editing&&loadout.picking()){loadout.back();render(true);turnKit(-1);}
     else dialog.close();
   }
   $('workDone').onclick=back;

@@ -1,4 +1,5 @@
 import {paintIcons,modelArt} from './icons.js';
+import {turnHand} from './motion.js';
 import {CARDS,GUN,TRAP,GRACE,SIGNAL,miracles,pageCards} from './data/builds.js';
 import {t} from './data/text.js';
 const $=id=>document.getElementById(id);
@@ -13,8 +14,10 @@ export function mountRoles(S,getSim,ui,reset) {
   let lastCoins=0;
   const pages=[...document.querySelectorAll('#rail [data-page]')];
   pages.forEach((page,i)=>page.onclick=()=>{
+    const dir=Math.sign(i-S.page);
     reset(); S.page=i;S.card=-1;S.from=null;
     ui.hand(pageCards(getSim().s.trip.hand,i),S);ui.view(S);
+    turnHand(dir);
   });
   const request=$('request');
   function pin(sim,views){

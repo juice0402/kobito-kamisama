@@ -1,6 +1,7 @@
 // 実際の模型を10列で焼いた一覧。大きな1体だけを WebGL で動かす。
 import {entries,sections,available} from './data/collection.js';
 import {profile} from './profile.js';
+import {turnEntry} from './motion.js';
 const $=id=>document.getElementById(id);
 export function thumbnail(key){
   const i=entries.findIndex(o=>o.key===key);
@@ -25,20 +26,26 @@ export function figurines(){
     cur.ariaPressed='true';
     shelf.scrollLeft=cur.offsetLeft-(shelf.clientWidth-cur.offsetWidth)/2;
   }
-  function select(i){
+  function select(i,move=true){
+    const dir=Math.sign(i-index);
     index=(i+items.length)%items.length;
     tip=false;describe();
+    if(dir&&move)turnEntry(dir);
   }
   function list(start=0){
     items=entries.filter(e=>e.group===group.value);
     shelf.innerHTML=items.map((e,i)=>'<button data-index="'+i+'" aria-label="'+(known(e)?e.name:'未発見')+'">'+(known(e)?thumbnail(e.key):'？')+'</button>').join('');
     const first=items.findIndex(known);
-    select(start||Math.max(first,0));
+    select(start||Math.max(first,0),false);
   }
-  group.onchange=()=>list();
+  group.onchange=()=>{list();turnEntry(1)};
   shelf.onclick=e=>{const b=e.target.closest('button');if(b)select(+b.dataset.index)};
   $('prev').onclick=()=>select(index-1);$('next').onclick=()=>select(index+1);
-  $('aboutTab').onclick=()=>{tip=false;describe()};$('hintTab').onclick=()=>{tip=true;describe()};
+  function showTip(on){
+    if(tip===on)return;
+    tip=on;describe();turnEntry(on?1:-1,true);
+  }
+  $('aboutTab').onclick=()=>showTip(false);$('hintTab').onclick=()=>showTip(true);
   $('closer').onclick=()=>view.zoom=Math.min(1.55,view.zoom+.15);
   $('farther').onclick=()=>view.zoom=Math.max(.65,view.zoom-.15);
   const turn=on=>{auto=on;$('rotate').ariaPressed=String(on)};

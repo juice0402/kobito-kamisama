@@ -39,6 +39,7 @@
 - node tools/voxelCheck.mjs は面の向き、段の先端、部品再利用、職業別の見分けを点検。node tools/figureCheck.mjs は模型の予算と描画前後の便りの一致を点検。tools/figureCheck.py は playCheck から実行。戦闘24体に描画だけの48体を足して比較する。仮想 Chromium の値と実機の速度・発熱の記録は分ける。
 
 ## いまある物（土台①：世界・2つのカメラ・ソロの画面／土台②：ふたりの部屋）
+- game/motion.js と game/motion.css は各画面・タブ・装備選択・出撃・全体図・結果の切り替え。画面を同期的に切り替えた後の見た目だけを担当。通信と戦闘は待たせず、操作領域とカメラの基準位置を維持する。OSの「視差効果を減らす」で演出を省く。点検は tools/motionCheck.py（playCheck.py と pairCheck.py から実行）。
 - index.html：画面のわく（タイトル・上の数・神さまのカード5わく・こびとのスティックとボタン）。字は data-t で game/data/text.js から入る
 - game/main.js：はじまりと毎こまの流れ。S＝いまのようす（seed・role この端末の役・view いまの視点・solo〔false＝ふたり〕・card・pin）。newWorld(タネ)・setView('kobito'|'kami')・placePin(x,y,fromNet)・sendPos・resync
 - game/mapgen.js：**地図の計算だけ（three なし・同じタネ → 同じ地図）**。makeMap(seed, {W,H,roadWidth,roadBend,density}) → { tile, biome, nodes, roads, props, blocks, spawn }

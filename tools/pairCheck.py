@@ -6,6 +6,7 @@
 いる物:  Python の playwright（chromium）・server/node_modules の wrangler"""
 import asyncio, os, pathlib, signal, subprocess, sys, time, urllib.request
 from playwright.async_api import async_playwright
+from motionCheck import track_pair_motion
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = 8798
@@ -38,7 +39,9 @@ async def main():
             print('NG  手元の サーバーが 立たない'); sys.exit(1)
         async with async_playwright() as p:
             b = await p.chromium.launch(args=ARGS)
-            A = await page(b, BASE + '/?dev=1'); await A.click('#playMenu'); await A.click('#btnPair'); await A.click('#pMake')
+            A = await page(b, BASE + '/?dev=1')
+            await track_pair_motion(A)
+            await A.click('#playMenu'); await A.click('#btnPair'); await A.click('#pMake')
             await A.wait_for_function('document.querySelector("#pCodeN").textContent.length === 5')
             code = await A.text_content('#pCodeN')
             ok(await A.is_visible('#pQr svg') and await A.is_disabled('#pGo'), '部屋を 作った あとの 画面（QR・はじめるは まだ 押せない）')
@@ -62,6 +65,8 @@ async def main():
             ok(not await A.evaluate('__k.S.playing'),'相棒の準備前に出発した')
             await B.click('#ready')
             await A.wait_for_function('window.__k.S.playing && !window.__k.S.solo'); await B.wait_for_function('window.__k.S.playing && !window.__k.S.solo')
+            shown=await A.evaluate('pairMotion')
+            ok(all(s in shown for s in ['#pair .cream','#pRoom','#meeting','#boxMotion']),f'部屋・出発準備・出撃の演出 {shown}')
             sa, sb = await A.evaluate('[__k.S.seed, __k.S.view, __k.S.map.nodes.map(n => n.x + "," + n.y).join()]'), await B.evaluate('[__k.S.seed, __k.S.view, __k.S.map.nodes.map(n => n.x + "," + n.y).join()]')
             ok(sa[0] == sb[0] and sa[2] == sb[2], '2人の 地図が 同じ'); ok(sa[1] == 'kobito' and sb[1] == 'kami', 'それぞれの 視点')
             ok(await A.is_visible('#stick') and not await A.is_visible('#mapBtn') and await B.is_visible('#cards') and not await B.is_visible('#backBtn'), 'ふたりの 間の 画面の わく')

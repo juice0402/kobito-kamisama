@@ -3,6 +3,7 @@ import {showroom} from './figure/showcase.js';
 import {entries,observe} from './data/collection.js';
 import {profile,offers} from './profile.js';
 import {figurines} from './figurines.js';
+import {mountMotion,turnShop} from './motion.js';
 const $=id=>document.getElementById(id);
 const el=id=>$(id).getBoundingClientRect();
 const plates=['foyer','playPanel','shop','album','settings'];
@@ -44,10 +45,15 @@ export function mountRoom({renderer,S,setup,work,ui}){
     buy.disabled=owned||n>profile.medals;
     buy.textContent=owned?'入手済み':buy.disabled?'あとメダル '+(n-profile.medals)+' 枚':'購入確認へ';
   }
+  function choose(index){
+    const previous=offer,skin=i=>Number(offers[i][0].startsWith('s'));
+    products(index);
+    if(previous!==index)turnShop(skin(index)-skin(previous));
+  }
   $('products').onclick=e=>{
-    const b=e.target.closest('[data-offer]');if(b)products(+b.dataset.offer);
+    const b=e.target.closest('[data-offer]');if(b)choose(+b.dataset.offer);
   };
-  $('toysTab').onclick=()=>products(0);$('skinTab').onclick=()=>products(2);
+  $('toysTab').onclick=()=>choose(0);$('skinTab').onclick=()=>choose(2);
   $('buy').onclick=()=>{
     if(!confirming){
       confirming=true;$('buy').textContent='メダル '+offers[offer][1]+' 枚で購入';return;
@@ -122,5 +128,6 @@ export function mountRoom({renderer,S,setup,work,ui}){
   }
   const scene=new URLSearchParams(location.search).get('scene');
   go(scene==='collection'?'album':scene==='shop'?'shop':'foyer');
+  mountMotion();
   return {home:()=>go(),paint,reset,score,stats:()=>stats};
 }
