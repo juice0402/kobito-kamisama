@@ -1,6 +1,7 @@
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
 import {celebration,entrance} from './celebration.js'
 import {blueprint} from './blueprint.js'
+import {breakup,turretKey} from './breakup.js'
 import {landmark} from './scenery.js'
 import {T} from '../../engine/core.js'
 import {TUNE} from '../data/tune.js'
@@ -24,6 +25,8 @@ const bolt=s=>{s.lit=true;s.box(0,0,0,.058,.058,1,'fff3aa',0)}
 const mark=s=>{s.lit=true;for(const i of both)s.box(i*.124,0,0,.128,.038,.404,'ff892f',0,[0,-i*.79,0])}
 const bar=s=>{s.lit=true;s.box(0,0,0,.73,.064,.066,'ff5358',0)}
 const halo=s=>{s.lit=true;s.ring(0,0,0,.832,.058,gold,null,20)}
+const tick=s=>{s.lit=true;s.box(0,0,0,.233,.093,.127,'ffdd62')}
+const last=s=>{s.lit=true;s.box(0,0,0,.246,.102,.14,'ff6738')}
 const rotor=s=>{for(const a of [0,PI/2])s.box(0,0,0,.143,.061,1.593,ink,.018,[0,a,0])}
 const ridge=s=>{for(const a of both)s.ball(a*.191,.111,0,.487,.334,.453,'9e653a',null,6)}
 const plank=s=>{
@@ -32,7 +35,7 @@ const plank=s=>{
 }
 export function figureView(stage,S,k){
   const p=paint(stage),kings=[],cache=new Map(),guns=new Map()
-  const draft=blueprint(stage.scene),showtime=celebration(p)
+  const draft=blueprint(stage.scene),showtime=celebration(p),pieces=breakup(p)
   const parts=[],rays=[],free=[],lids=[0,0,0,0]
   let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,seen=0,animals=0,stress=0
   const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
@@ -58,7 +61,7 @@ export function figureView(stage,S,k){
     cx=S.map.cx;cy=S.map.cy
     cache.clear();guns.clear();lids.fill(0);parts.length=rays.length=0
     seen=animals=0;castleScale=1
-    wave=-1;draft(null);S.blueprint=null;showtime.reset()
+    wave=-1;draft(null);S.blueprint=null;showtime.reset();pieces.reset()
   }
   function puff(x,z,c,n=6,kind='spark'){
     if(!local(x,z))return
@@ -74,8 +77,8 @@ export function figureView(stage,S,k){
       if(e.k==='build')puff(x,z,mint,9)
       if(e.k==='hurt')puff(x,z,red,13)
       if(e.k==='dep'&&(!sky||!e.wild)||!sky&&['pop','hit','pulse','fix'].includes(e.k))puff(x,z,lemon,4)
-      if(!sky&&e.k==='wild')puff(x,z,WILD[e.id][1],10,e.id===10?'cotton':'nut')
-      if(!sky&&e.k==='die'&&!toyOf[e.kind]&&e.kind!==2)puff(x,z,gold,6,'nut')
+      if(!sky&&e.k==='wild')puff(x,z,WILD[e.id][1],3,e.id===10?'cotton':'nut')
+      if(!sky&&e.k==='die'&&!toyOf[e.kind]&&e.kind!==2)puff(x,z,gold,3)
     }
     if(!sky)for(const h of s.shots){
       const x=h.x-cx,z=h.y-cy,u=h.ex-cx,v=h.ey-cy
@@ -232,13 +235,16 @@ export function figureView(stage,S,k){
       const action=w?.644*(1-w.left/w.duration):q.slam
       model.pose(t,q.phase,e.freeze?0:1,action||0,0)
       if(q.slam>0&&(q.slam+=dt)>1.21)q.slam=0
+      p.watch(sky?'map':'boss')
       p.rig('royal'+slot,model)
+      p.watch()
       showtime.armor(e,q,slot,model,sz,dt)
       if(a.opening)p.add('weakSpot',b=>gear(b,0,0,0,.53,mint),0,3.494,.948,0,1.06+.13*sin(t*9),-.7,t*2)
       if(e.hp<=e.max*TUNE.bossRage)p.add('halo',halo,0,.073,0,0,2.64+.21*sin(10*t))
     }else{
       const style=e.style||(e.kind===3?'guard':e.kind===1?'spring':'soldier')
       const soldierLike=['soldier','medic','guard'].includes(style)
+      pieces.track(e.id,sky?'map':'enemy',x,z)
       if(cap){
         p.add('officer'+e.kind,b=>leader(b,e.kind))
         dress(p,e,t)
@@ -248,6 +254,7 @@ export function figureView(stage,S,k){
         if(cap||soldierLike)p.add('mitten',mitten,i*(cap?.388:.33),.509,0,0,1,i*swing*.634)
       }
       if(e.kind===4||style==='mouse'||(!cap&&soldierLike))p.add('key',key,0,.507,-.424,0,cap?1.4:.92,0,q.phase*.48)
+      p.watch()
     }
     if(e.freeze)p.add('frozen',b=>b.ring(0,0,0,.7,.082,aqua),0,.245,0,0,boss?2.65:1)
     if(e.hp<e.max){
@@ -273,9 +280,11 @@ export function figureView(stage,S,k){
       p.shade(x,z,.824*scale)
       p.at(x,.07+(flying?.82:.08)+sin(8*t+id)*.076,z,e.face||0,scale,e.tell?-.29:0,
         e.freeze?.24:.061*sin(7*t),1+hit,1-hit,1+hit)
+      pieces.track(e,'wild',x,z)
       p.add('wild'+id+'-'+(id===13&&e.slot?1:0),b=>wild(b,id,e.slot))
       if(id===4)p.add('rotor',rotor,0,1.19,0,t*19)
       if(!id)p.add('key',key,0,.453,-.398,0,1,0,t*4)
+      p.watch()
       if(!id&&e.scout&&!e.fleeing){
         p.add('resiron',b=>resource(b,'iron'),-.09,.05,.64+.07*sin(t*3),t,.47,t*3)
       }
@@ -312,7 +321,7 @@ export function figureView(stage,S,k){
     for(const o of s.turrets){
       const x=o.x-cx,z=o.y-cy,type=o.type
       if(!local(x,z))continue
-      const id=o.x+','+o.y+','+type
+      const id=turretKey(o)
       const q=guns.get(id)||{size:.43,a:o.a}
       guns.set(id,q);q.shown=true
       q.size=min(1.07,q.size+dt*4.25);q.a=approach(q.a,o.a,dt*19)
@@ -320,12 +329,23 @@ export function figureView(stage,S,k){
       const size=q.size*(sky?1.59:1)*(type>0&&sim.industry.aura(15,o)?1.4:1)
       p.shade(x,z,.815*size)
       p.at(x,.062,z,q.a,size,0,o.broken?1.057:0)
+      if(type)pieces.track(id,null,x,z)
       p.add('base'+type,b=>gunBase(b,type))
       p.add('gun'+type,b=>turret(b,type),0,type===-1?.559:.735,-r*.176,0,1,-r*.167,o.jam?.67:o.ink?-.3:0)
+      p.watch()
       if(o.up||type>0&&(s.trip.ranks[4]||s.trip.ranks[5]))p.add('halo',halo,0,.331,0,0,.689)
       if(type>0&&s.run.branch===3)for(const i of both)
         p.add('wing',b=>b.box(0,0,0,.156,.383,.582,lemon,.073),i*.405,.749,-.126,0,1,-.38,-i*.219)
       if(r>.26)p.add('flash',b=>lit(b,'fff5a3'),0,.882,type===8?1.131:.864,0,r*.429)
+      // 残り5秒で台座の目盛りが一つずつ外れる。照準につられて回さない。
+      const left=o.expires-s.t
+      if(type>0&&left<=5&&left>0){
+        p.at(x,.126,z,0,size)
+        for(let i=0;i<Math.ceil(left);i++){
+          const a=(i-2)*.55
+          p.add(left<=2?'lastTick':'fuseTick',left<=2?last:tick,.685*sin(a),0,.685*cos(a),a)
+        }
+      }
     }
     for(const [id,q] of guns)if(!q.shown)guns.delete(id)
   }
@@ -336,7 +356,9 @@ export function figureView(stage,S,k){
     nearX=k.x-cx;nearZ=k.y-cy
     if(lastSky!==sky){parts.length=rays.length=0;cache.clear();lastSky=sky}
     windowOnField(stage.cam)
+    p.rimPlane()
     seen=animals=0
+    pieces.start(s,sky)
     showtime.start(sim,dt,sky,S.map)
     grounds(sim)
     hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
@@ -353,13 +375,13 @@ export function figureView(stage,S,k){
     for(const [id,q] of cache)if(!q.shown){
       if(q.boss&&sim.trip.cleared(q.road-sim.enemyRoad)&&local(q.x,q.z)){
         showtime.dismantle(q);puff(q.x,q.z,gold,8,'gear')
-      }else if(q.cap)puff(q.x,q.z,gold,9,q.material==='cloth'?'cotton':'gear')
+      }else if(q.cap&&s.ev.some(e=>e.k==='die'&&e.id===id))puff(q.x,q.z,gold,4,q.material==='cloth'?'cotton':'gear')
       cache.delete(id)
     }
     draft(sky&&!s.phase&&S.blueprint?.selection===S.card?S.blueprint:null)
     showtime.finish(dt,sky)
-    machines(sim);fx(s);p.flush()
+    machines(sim);pieces.finish(dt);fx(s);p.flush()
   }
   return {build,reset,draw,loadTest:n=>{stress=min(64,max(0,n|0))},
-    count:()=>({enemies:seen,wild:animals,parts:parts.length,rays:rays.length,turrets:guns.size,stress})}
+    count:()=>({enemies:seen,wild:animals,parts:parts.length,loose:pieces.count(),rays:rays.length,turrets:guns.size,stress})}
 }

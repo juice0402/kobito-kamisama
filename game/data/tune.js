@@ -31,7 +31,7 @@ export const TUNE = {
   carry: 3,          // ビーバーが1回に運ぶ数
   beaverSpeed: 3.8,  // ビーバーが運ぶ速さ（マス／秒）
   // k6。上限は機能ごとに独立。連射砲〜狙撃砲の [威力、間隔、射程]。
-  mobileMax:3, blockMax:3, blockDamage:.48, blockInterval:1.65, blockRange:3.9,
+  mobileMax:3, mobileLife:20, blockMax:3, blockDamage:.48, blockInterval:1.65, blockRange:3.9,
   gunStats:[[.72,.39,4.9],[2.4,1.55,4.6],[1.25,1.05,4.6],[1,.72,5],[.48,.34,3.7],[2.2,1.5,7],[1.1,1.32,5.1],[3,1.86,8]],
   dropDelay:.45, breakTime:8, trapWait:13, trapDmg:5, petRange:4.8, petAtk:1.1,
   homeShop:6, rankPrices:[7,29,79], evolvePrice:32, rewards:[2,6,18],

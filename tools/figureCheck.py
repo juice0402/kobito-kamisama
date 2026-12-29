@@ -90,6 +90,33 @@ async def check_figures(page, base, ok):
             ok(data['enemies'] == 2 and not data['wild'], '俯瞰で王様・隊長のみ')
         if mode == 'stress':
             ok(data['enemies'] == data['simCount'] + 48 and data['simCount'] == 24, '負荷用の兵を同期しない')
+        rims=await page.evaluate("""()=>{
+          const names=[]
+          __k.stage.scene.traverseVisible(o=>{if(o.name.startsWith('outline/'))names.push(o.name)})
+          return names
+        }""")
+        if mode == 'battle':
+            ok('outline/enemy' in rims and 'outline/boss' in rims,'地上の敵とボスに縁取り')
+        if mode == 'map':
+            ok('outline/enemy' not in rims and 'outline/map' in rims,'全体図には小型敵の縁を残さない')
+    await page.goto(base+'?scene=solo&seed=7&dev=1')
+    await page.wait_for_function('window.__boot && window.__k && __k.S.playing')
+    for motion in ('no-preference','reduce'):
+        await page.emulate_media(reduced_motion=motion)
+        await page.evaluate("""()=>{
+          const {sim,kobito:{x,y}}=__k
+          sim.s.left=150
+          sim.arsenal.add({x:x+2,y:y+1},1)
+        }""")
+        await page.wait_for_function('__k.simView.count().turrets===1')
+        await page.evaluate('__k.sim.s.t=__k.sim.s.turrets[0].expires-.02')
+        await page.wait_for_function('__k.simView.count().turrets===0')
+        if motion=='no-preference':
+            ok(await page.evaluate('__k.simView.count().loose>=4'),'砲身と台座が外れる')
+        else:
+            ok(await page.evaluate('__k.simView.count().loose===0'),'視差効果を減らす設定では分解を省略')
+        await page.wait_for_function('__k.simView.count().loose===0')
+    await page.emulate_media(reduced_motion='no-preference')
     await page.goto(base + '?scene=solo&seed=7&dev=1&art=classic')
     await page.wait_for_function('window.__boot && __k.renderer.info.render.calls')
     ok(await page.is_visible('#stick'), '旧版に戻せない')

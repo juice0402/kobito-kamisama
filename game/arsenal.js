@@ -15,6 +15,18 @@ export function arsenal(sim,map,T) {
   B.count=()=>counts(mobile);
   B.units=()=>s.turrets.filter(mobile);
   B.next=()=>B.units().find(t=>!t.keep);
+  function retire(index){
+    const old=s.turrets.splice(index,1)[0];
+    s.ev.push({k:'retire',x:old.x,y:old.y,type:old.type});
+    return old;
+  }
+  // 保護は上限での自動入替だけに作用。故障・妨害中もゼンマイは進む。
+  B.expire=()=>{
+    for(let i=s.turrets.length-1;i>=0;i--){
+      const t=s.turrets[i];
+      if(mobile(t)&&t.expires<=s.t+1e-8)retire(i);
+    }
+  };
   B.protect=i=>{
     const t=B.units()[i];
     if(!t||s.phase)return;
@@ -28,16 +40,18 @@ export function arsenal(sim,map,T) {
     if(n>=max) {
       const target=type>0?B.next():s.turrets.find(basic);
       if(!target)return;
-      const old=s.turrets.splice(s.turrets.indexOf(target),1)[0];
+      const old=retire(s.turrets.indexOf(target));
       delay=Math.max(delay,ready(old));
     } else if(n+reserve.length>=max)delay=Math.max(delay,reserve.shift());
-    s.turrets.push({...p,type,keep:type>0&&distance(p,sim.home)<=T.guardRadius&&counts(t=>mobile(t)&&t.keep)<max-1,cd:delay,a:0,broken:0,jam:0,grace:0});
+    const t={...p,type,keep:type>0&&distance(p,sim.home)<=T.guardRadius&&counts(t=>mobile(t)&&t.keep)<max-1,cd:delay,a:0,broken:0,jam:0,grace:0};
+    if(mobile(t))t.expires=s.t+T.mobileLife;
+    s.turrets.push(t);
   };
   B.recall=block=>{
     if(s.phase)return false;
     const index=block?s.turrets.findIndex(basic):s.turrets.indexOf(B.next());
     if(index<0)return false;
-    (block?r.blocks:r.bag).push(ready(s.turrets.splice(index,1)[0]));
+    (block?r.blocks:r.bag).push(ready(retire(index)));
     return true;
   };
   B.canDrop=(x,y)=>s.phase?'bEnd':B.count()>=B.limit()&&!B.next()?'locked':I.spot({x,y});
@@ -107,7 +121,6 @@ export function arsenal(sim,map,T) {
     if(e.wild!==undefined)sim.farm.strike(e,t,dmg);
     else e.hp=Math.round((e.hp-C.damage(e,t,dmg))*100)/100;
     e.push=Math.atan2(e.x-from.x,e.y-from.y);
-    if(e.hp<=0&&e.wild===undefined)s.ev.push({k:'die',x:e.x,y:e.y,kind:e.kind});
     if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y});
   }
   const attack=(t,dt)=>{
@@ -186,7 +199,7 @@ export function arsenal(sim,map,T) {
       const shot=extras[i];
       if((shot.left-=dt)>0)continue;
       extras.splice(i,1);
-      if(shot.e.hp>0&&targets.includes(shot.e))hit(shot.t,shot.e,shot.amount);
+      if(shot.e.hp>0&&s.turrets.includes(shot.t)&&targets.includes(shot.e))hit(shot.t,shot.e,shot.amount);
     }
     for(const t of s.turrets){t.flash=Math.max(0,(t.flash||0)-dt);attack(t,dt);}
     companions(dt,ctx);

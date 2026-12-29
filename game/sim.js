@@ -186,6 +186,7 @@ export function createSim(map, T, setup={}) {
     s.shots.length = 0;
     if (s.phase) return;
     s.t += dt; s.mineCd -= dt;
+    sim.arsenal.expire();
     E.tick(dt,ctx); sim.industry.tick(dt);
     advanceWave(dt); C.tick(dt,ctx); co.delayDen?.(); sim.farm.tick(dt);
     // 敵：道を ホームへ
@@ -205,7 +206,11 @@ export function createSim(map, T, setup={}) {
     for (const e of s.enemies) if (e.kind === BOSS && e.hp <= 0 && s.hp) {
       s.cores++; sim.trip.clear(); s.ev.push({k:'core',r:e.r});
     }
-    for(const e of s.enemies)if(e.hp<=0)E.loot(e);
+    // 罠・落雷・巻き込みでも同じ瞬間に一度だけ。拠点への到着は撃破に含めない。
+    for(const e of s.enemies)if(e.hp<=0){
+      if(!e.arrived)s.ev.push({k:'die',id:e.id,x:e.x,y:e.y,kind:e.kind});
+      E.loot(e);
+    }
     s.enemies = s.enemies.filter(e => e.hp > 0);
     E.danger();
     beaver(dt, ctx);

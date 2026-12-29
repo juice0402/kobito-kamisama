@@ -63,7 +63,7 @@ function shop(sim){
 }
 function kit(sim,gear) {
   const B=sim.arsenal;
-  return gear.render(sim)+title('タレットの保護　'+B.count()+'/'+B.limit())+note('トイベースから'+TUNE.guardRadius+'マス以内は自動で保護。上限では保護していない古い砲台から入替。')+
+  return gear.render(sim)+title('タレットの保護　'+B.count()+'/'+B.limit())+note('タレットは保護中も'+TUNE.mobileLife+'秒で分解。上限では保護していない古い順に入替。トイベースから'+TUNE.guardRadius+'マス以内は自動保護。')+
     row(B.units().map((t,i)=>btn('data-keep="'+i+'"',GUN[t.type-1][0]+' '+(i+1),
       t.keep?'保護中 ・ 外す':B.next()===t?'次の回収 ・ 保護':'保護する',t.keep?'shield':modelArt(GUN,t.type-1),t.keep)))+
     btn('data-recall','保護していない砲台を回収','古い順','return',false,!B.next())+

@@ -22,9 +22,34 @@ export function checkEconomy(ok) {
     const m=JSON.parse(JSON.stringify(sim.snap())), b=make();
     ok(b.load(m)&&b.load(m),name+' 同じ状態を再送');
     const two=b.snap();
-    for(const key of ['a','u','v','c','tw','e','p','tr','f'])ok(JSON.stringify(m[key])===JSON.stringify(two[key]),name+' 復元 '+key);
+    for(const key of ['a','u','v','c','tw','life','e','p','tr','f'])ok(JSON.stringify(m[key])===JSON.stringify(two[key]),name+' 復元 '+key);
     return b;
   };
+  {
+    const a=make(),b=make(),{s,arsenal:B}=a;
+    advance(a,.55);
+    const x=map.spawn.x,y=map.spawn.y;
+    B.add({x,y},1); B.add({x:x+5,y},0); B.add({x:x-5,y},-1);
+    const first=s.turrets[0],deadline=s.t+20,m=a.snap();
+    ok(first.keep&&first.expires===deadline&&m.life.length===1,'保護中も設置時点から20秒、設備には期限なし');
+    ok(b.load(m)&&b.load(m)&&b.s.turrets[0].expires===m.life[0]/10,'0.55秒の丸めと再送');
+    const previous=JSON.stringify(b.snap());
+    for(const life of [null,[],[1,2],[-1],[m.a[0]-1],[m.a[0]+201],[.5]]){
+      ok(!b.load({...m,life})&&JSON.stringify(b.snap())===previous,'期限の個数・時間・整数を変更前に検査');
+    }
+    advance(a,19.95);
+    Object.assign(first,{broken:3,jam:2});
+    ok(B.count()===1&&first.expires===deadline&&a.snap().life[0]===m.life[0],'20秒直前に装備が残り、送信する期限は一定');
+    ok(b.load(a.snap()),'消滅直前の残り時間を受信');
+    a.step(.05,base);
+    const done=a.snap(),retired=e=>e.k==='retire';
+    ok(B.count()===0&&s.turrets.length===2&&s.ev.filter(retired).length===1,'故障中も20秒で一度だけ分解、攻撃塔とつみき砲は残る');
+    ok(b.load(done)&&b.load(done)&&b.s.ev.filter(retired).length===1&&!done.life.length,'受信側でも分解は一度だけ');
+    const c=make(); c.load(m); c.s.ev.length=0; c.resume();
+    ok(c.load(done)&&!c.s.ev.some(retired),'再接続では分解を再演しない');
+    B.add({x,y},1);
+    ok(B.count()===1&&B.units()[0].expires===s.t+20,'壊れた直後の同じ位置にも20秒の新品');
+  }
   {
     const {hand}=defaultBuild();
     ok(validHand(hand)&&!validHand([0,...hand.slice(0,7)])&&!validHand([...hand.slice(0,7),8]),'設備と奇跡の枠');
@@ -34,6 +59,7 @@ export function checkEconomy(ok) {
     for(let i=0;i<3;i++)ok(!B.drop(...pts[i]),'資源なしの足元投下');
     const first=s.turrets[0];first.cd=1.42;
     ok(!B.drop(...pts[3])&&B.count()===3&&!s.turrets.includes(first)&&s.turrets.at(-1).cd===1.42,'古い順で装填維持');
+    ok(s.ev.filter(e=>e.k==='retire'&&e.x===first.x&&e.y===first.y).length===1,'上限入替では外れた1基を分解');
     s.turrets[0].broken=7;
     ok(B.recall(false)&&!B.drop(...pts[4])&&s.turrets.at(-1).cd>=7,'故障中の入替で即発射不可');
     for(let i=5;i<8;i++)ok(!sim.build(...pts[i],6),'無料のつみき砲');
@@ -135,9 +161,11 @@ export function checkEconomy(ok) {
     const build=id=>sim.build(n.x,n.y,id);
     ok(!build(5)&&!build(13)&&build(13)==='beltExists','ベルトの二重建築防止');
     const pt=sites(sim)[0];sim.arsenal.drop(...pt);
-    const before=s.res[1];advance(sim,24);
+    const before=s.res[1];advance(sim,12);
+    ok(s.turrets[0].x===pt[0] && s.turrets[0].y===pt[1],'ベルト運搬中でもタレットは固定');
+    advance(sim,12);
     const total=()=>s.res[1]-before+s.piles[1]+s.bv.carry+r.stock[1];
-    ok(total()===T.rigFuel && s.res[1]>before && s.turrets[0].x===pt[0] && s.turrets[0].y===pt[1],'採掘・ベルト・ビーバーで保存、砲台は固定');
+    ok(total()===T.rigFuel && s.res[1]>before && !s.turrets.length,'タレットの分解後も採掘・ベルト・ビーバーで保存');
     for(let i=2;i<=4;i++)ok(!build(1)&&s.trip.rigs[0].level===i,'採掘機 Lv.'+i);
     r.stock[1]=0;
     ok(build(1)==='needOre','金鉱石なしでは最終段階に進まない');

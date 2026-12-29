@@ -1,6 +1,7 @@
 // 静物は区画単位、可動部は等しい型ごとに1回。毎フレーム書き直すのは行列のみ。
 import {T} from '../../engine/core.js'
 import {Shape,TAU} from './shape.js'
+import {outline} from './outline.js'
 
 export function geometry(s){
   // 同梱の縮小版 Three で公開されている PlaneGeometry とその属性型を使う。
@@ -45,22 +46,37 @@ export function paint(stage,show=false){
   const entries=new Map(), root=new T.Group(), base=new T.Group(), part=new T.Group()
   scene.add(root)
   const matrix=new T.Group().matrix
+  // 正射影なので視線方向へずらしても映る位置は変わらない。縁だけを地面すれすれに
+  // 集め、重なったブロック同士の境目や顔に色がにじむのを防ぐ。手前の木にも隠れる。
+  const back=new T.Matrix4(),rimMatrix=new T.Matrix4()
+  function rimPlane(){
+    const r=stage.cam.matrixWorld.elements
+    if(Math.abs(r[9])<.01)return back.identity()
+    const x=r[8]/r[9],z=r[10]/r[9],h=.071,k=.963
+    back.set(1,-x*k,0,x*h, 0,1-k,0,h, 0,-z*k,1,z*h, 0,0,0,1)
+  }
+  let trace,edge
+  function watch(style,pose){
+    edge=style;trace=pose
+    if(pose)pose.count=0
+  }
   const cache=(key,build)=>{
     let entry=entries.get(key)
     if(!entry){
       // 共用の試合用原型と、台座で拡大して見るときの分割数。
       const s=key==='castle'?new Shape(.153,18):show?new Shape(.071,16):new Shape()
+      if(!show&&/^(army|officer|wild|gun|base)/.test(key))s.bricks=[]
       build(s)
-      entry={geo:geometry(s),mat:s.alpha?shadow:s.lit?glow:matte,count:0}
+      entry={geo:geometry(s),mat:s.alpha?shadow:s.lit?glow:matte,count:0,bricks:s.bricks}
       entries.set(key,entry)
     }
     return entry
   }
-  function place(key,build,m){
-    const e=cache(key,build)
+  function instance(e,m){
     if(!e.mesh||e.count>=e.mesh.instanceMatrix.count){
       const o=e.mesh
       e.mesh=new T.InstancedMesh(e.geo,e.mat,Math.max(4,e.count*2))
+      if(e.name)e.mesh.name=e.name
       if(o){
         e.mesh.instanceMatrix.array.set(o.instanceMatrix.array)
         root.remove(o);o.dispose()
@@ -69,6 +85,21 @@ export function paint(stage,show=false){
       root.add(e.mesh)
     }
     e.mesh.setMatrixAt(e.count++,m)
+  }
+  function place(key,build,m){
+    const e=cache(key,build)
+    instance(e,m)
+    if(edge){
+      if(!e[edge]) {
+        const rim=e[edge]={geo:geometry(outline(e.geo,edge)),mat:glow,count:0,name:'outline/'+edge}
+        entries.set('rim/'+edge+'/'+key,rim)
+      }
+      instance(e[edge],rimMatrix.multiplyMatrices(back,m))
+    }
+    if(trace){
+      const i=trace.count++,part=trace.parts[i]??={matrix:new T.Matrix4()}
+      part.key=key;part.matrix.copy(m)
+    }
   }
   function set(o,x,y,z,yaw,size,rx,rz,w,h,d){
     o.position.set(x,y,z)
@@ -111,5 +142,29 @@ export function paint(stage,show=false){
       e.count=0
     }
   }
-  return {at,add,shade,rig,flush,matte,offset:m=>{parent=m}}
+  // 分解は元の頂点・色を共有し、閉じた積み木をまとめた面番号だけ別にする。
+  function pieces(key){
+    const e=entries.get(key)
+    if(e.pieces)return e.pieces
+    const groups=[[],[]],{geo:g,bricks}=e
+    if(bricks)for(let i=0;i<bricks.length;i++){
+      const {start,y,z}=bricks[i],end=bricks[i+1]?.start??g.index.count
+      const upper=key.startsWith('gun')?z>.29:y>(key.startsWith('base')?.28:.65)
+      for(let k=start;k<end;k++)groups[+upper].push(g.index.array[k])
+    }
+    if(groups.some(a=>!a.length))return e.pieces=[{key,center:g.boundingSphere.center}]
+    return e.pieces=groups.map((indices,i)=>{
+      const id='loose/'+key+'/'+i,sub=new T.BufferGeometry()
+      for(const name in g.attributes)sub.setAttribute(name,g.attributes[name])
+      sub.setIndex(indices)
+      const low=new T.Vector3(Infinity,Infinity,Infinity),high=low.clone().negate(),v=new T.Vector3()
+      for(const j of indices){
+        v.fromBufferAttribute(g.attributes.position,j)
+        low.min(v);high.max(v)
+      }
+      entries.set(id,{geo:sub,mat:e.mat,count:0})
+      return {key:id,center:low.lerp(high,.5)}
+    })
+  }
+  return {at,add,shade,rig,flush,matte,rimPlane,watch,pieces,loose:(id,m)=>instance(entries.get(id),m),offset:m=>{parent=m}}
 }

@@ -1,6 +1,7 @@
 // 同梱の Three.js で型と行列を検査。WebGL コンテキスト不要。
 import './voxelCheck.mjs'
 import './polishCheck.mjs'
+import './breakupCheck.mjs'
 import assert from 'node:assert/strict'
 import {T} from '../engine/core.js'
 import {Shape} from '../game/figure/shape.js'
@@ -70,7 +71,7 @@ for(let i=0;i<14;i++){
   const e={x:k.x,y:k.y-2,kind:i,id:s.id++,r:0,p:9,face:.2,hp:12,max:12,freeze:0}
   sim.captains.attach(e);s.enemies.push(e)
 }
-for(let i=-1;i<=8;i++)s.turrets.push({type:i,x:k.x+i*.41,y:k.y,a:.4,up:true,flash:.214})
+for(let i=-1;i<=8;i++)s.turrets.push({type:i,x:k.x+i*.41,y:k.y,a:.4,up:true,flash:.214,expires:s.t+TUNE.mobileLife})
 for(let i=0;i<28;i++)s.run.stations.push({x:k.x+i*.19,y:k.y+1,id:i,level:1})
 view.loadTest(48)
 const before=JSON.stringify(sim.snap())
