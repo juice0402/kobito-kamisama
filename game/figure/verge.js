@@ -61,7 +61,7 @@ function sprout(s,x,z,b,v){
 }
 
 // 先に近い側の線分を決める。角の内側や合流部で重なった面を描かない。
-export function trailsOnField(m,chunk){
+export function trailsOnField(m,chunk,pond){
   const {W,H,cx,cy,seed}=m
   const width=W*grid,height=H*grid
   const dist=new Float32Array(width*height).fill(8)
@@ -86,6 +86,7 @@ export function trailsOnField(m,chunk){
     for(let k=0;k<width;k++){
       const index=i*width+k, x=(k+.5)*step,z=(i+.5)*step
       if(dist[index]<.62){
+        if(pond&&Math.abs(x-pond.x)<1.55&&Math.abs(z-pond.y)<1.38)continue
         const a=x-cx,b=z-cy
         const away=a*a+b*b
         const cell=Math.round(x)+Math.round(z)*W

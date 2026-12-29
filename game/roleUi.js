@@ -10,8 +10,56 @@ function art(el,id) {
   if(el.dataset.art===id)return;
   el.dataset.art=id;paintIcons(el.parentElement);
 }
+// 背面を残したまま押し面だけが沈む。移動中の2本目の指でも反応させる。
+function switches(){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const running=new WeakMap();
+  function move(el,frames,duration){
+    if(reduced.matches||document.hidden||!el.animate)return;
+    running.get(el)?.cancel();
+    running.set(el,el.animate(frames.map(transform=>({transform})),{duration,easing:'ease-out',id:'toy-key'}));
+  }
+  const held=new Map();
+  function up(id){
+    const b=held.get(id);
+    held.delete(id);
+    if(b&&![...held.values()].includes(b))b.classList.remove('pushed');
+  }
+  for(const b of document.querySelectorAll('#acts button,#kit button,#rail button,#cards button')){
+    b.addEventListener('pointerdown',e=>{
+      if(e.button||b.disabled)return;
+      held.set(e.pointerId,b);b.classList.add('pushed');
+      if(b.classList.contains('act'))move(b.querySelector('svg'),
+        ['scale(1)','scale(.82)','scale(1.08)','scale(1)'],174);
+    });
+  }
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])
+    window.addEventListener(name,e=>up(e.pointerId),true);
+  const cancel=()=>{for(const id of held.keys())up(id)};
+  window.addEventListener('blur',cancel);
+  document.addEventListener('visibilitychange',cancel);
+  const next=(id,data,index,seconds=0)=>{
+    const b=$(id);
+    if(!b.firstElementChild)b.innerHTML='<span class="swap"><span>⇄</span><i></i></span><b></b>';
+    const label=data[index][0],tag=b.querySelector('span span');
+    b.lastElementChild.textContent=label;
+    tag.textContent=seconds?Math.ceil(seconds)+'秒':'⇄';
+    tag.classList.toggle('wait',!!seconds);
+    b.setAttribute('aria-label',label+'に切り替え'+(seconds?'、あと'+Math.ceil(seconds)+'秒':''));
+    art(b.querySelector('i'),modelArt(data,index));
+  };
+  return {next,move};
+}
+
 export function mountRoles(S,getSim,ui,reset) {
-  let lastCoins=0;
+  let lastCoins=0, battle;
+  const keys=switches(), funded=new Map();
+  const load=(button,data,id)=>{
+    const el=$(button).querySelector('i'),previous=el.dataset.art;
+    art(el,modelArt(data,id));
+    if(previous!==el.dataset.art&&S.view==='kobito'&&battle===getSim())
+      keys.move(el,['translateY(5px) rotate(-17deg) scale(.57)','translateY(-3px) rotate(7deg) scale(1.09)','none'],214);
+  };
   const trapKey=$('trap');
   let dial=-1;
   const pages=[...document.querySelectorAll('#rail [data-page]')];
@@ -59,31 +107,36 @@ export function mountRoles(S,getSim,ui,reset) {
     w.title=E.home()?'ワークベンチで強化':'トイベースに戻って強化';
     if(r.coins>lastCoins){w.classList.remove('delivered');void w.offsetWidth;w.classList.add('delivered');}
     lastCoins=r.coins;
-    $('switchGun').textContent='⇄ '+GUN[r.guns[1-r.active]][0];
+    keys.next('switchGun',GUN,r.guns[1-r.active]);
     const ask=$('ask'), aiming=S.ask!=null;
     ask.querySelector('b').textContent=aiming?t('cancelSignal'):r.ask?Math.ceil(r.ask)+'秒':t('signal');
     ask.classList.toggle('on',aiming);
     ask.disabled=!aiming && r.ask>0;
     const count=B.count(),limit=B.limit();
-    art($('place').querySelector('i'),modelArt(GUN,r.guns[r.active]));
+    load('place',GUN,r.guns[r.active]);
     $('place').querySelector('b').textContent=GUN[r.guns[r.active]][0];
     $('price').textContent=blocked?'× '+t('drop_'+blocked):count<limit?count+'/'+limit:'↻ 入替';
     $('place').classList.toggle('poor',!!blocked);
     const trap=$('trap'),slot=r.trapSlot,other=1-slot;
-    const [name,,icon]=TRAP[r.traps[slot]],next=TRAP[r.traps[other]][0];
-    art(trap.querySelector('i'),icon);
+    const [name]=TRAP[r.traps[slot]];
+    load('trap',TRAP,r.traps[slot]);
     trap.querySelector('b').textContent=name+'罠';
     trap.setAttribute('aria-label',name+'罠を足元に設置');
     $('trapStatus').textContent=trapBlocked==='wait'?'◷ '+Math.ceil(r.trapCd[slot])+'秒':
       trapBlocked?'× '+t('drop_'+trapBlocked):'✓ 設置';
     trap.classList.toggle('poor',!!trapBlocked);
     trap.classList.toggle('cooling',trapBlocked==='wait');
-    $('switchTrap').textContent='⇄ '+next+(r.trapCd[other]?'\n'+Math.ceil(r.trapCd[other])+'秒':'');
-    $('switchTrap').setAttribute('aria-label',next+'罠に切り替え');
+    keys.next('switchTrap',TRAP,r.traps[other],r.trapCd[other]);
+    if(battle!==sim){battle=sim;funded.clear()}
     for(const c of document.querySelectorAll('#cards .card')){
       const id=+c.dataset.card,price=sim.industry.cost(id);
       const poor=!!shortage(s.res,price);
       const wait=miracles.includes(id)?r.miracle:id===27?r.move:0;
+      // 初回描画・ページ切替で一斉に跳ねない。手持ちが実費に届いた一瞬だけ。
+      const old=funded.get(c);
+      if(old?.id===id&&old.poor&&!poor&&!wait&&S.view==='kami'&&old.page===S.page)
+        keys.move(c.querySelector('svg'),['none','translateY(-5px) scale(1.09)','translateY(1px) scale(.98)','none'],310);
+      funded.set(c,{id,poor,page:S.view==='kami'?S.page:-1});
       const text=wait?Math.ceil(wait)+'秒':id===1?'対象を選択':id===27?(S.from?'行き先':'対象を選択'):priceText(price);
       c.querySelector('small').textContent=(poor?'×':'')+text;
       c.classList.toggle('poor',!!poor);

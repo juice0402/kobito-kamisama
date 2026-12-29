@@ -1,6 +1,7 @@
 // マスの輪郭・道・衝突半径は必ず同じ地図から。高さは装飾だけ。
 import {T} from '../../engine/core.js'
 import {hash,noise} from '../mapgen.js'
+import {shore,crossing,details,clump,heather} from './scenery.js'
 import {trailsOnField} from './verge.js'
 import {ground} from './voxel.js'
 import {geometry} from './batch.js'
@@ -213,7 +214,10 @@ export function buildField(scene,m,paint){
       .74*noise(m.seed+17,x*.14,z*.14)+.26*v)
   }
   const roads=new Shape(.144,24)
-  trailsOnField(m,chunk)
+  const pond=crossing(m), accents=details(m)
+  if(pond)shore(chunk(pond.x,pond.y),pond.x-cx,pond.y-cy)
+  trailsOnField(m,chunk,pond)
+  heather(m,chunk,pond)
   // 中央は手入れした芝生と、玄関を囲む回転盤。
   roads.cyl(0,-.045,0,8.48,.142,'bd7738')
   roads.cyl(0,.029,0,8.26,.021,'b0d969')
@@ -241,7 +245,14 @@ export function buildField(scene,m,paint){
   for(const p of m.props){
     if(p.k==='home'||p.k==='core')continue
     const x=p.x-cx,z=p.y-cy
-    if(p.k==='flower'||p.k==='tuft'){garden(chunk(p.x,p.y),p,x,z);continue}
+    if(p.k==='flower'||p.k==='tuft'){
+      if(pond&&abs(x)<3.23&&abs(p.y-pond.y)<1.82)continue
+      const s=chunk(p.x,p.y);garden(s,p,x,z)
+      if(p.k==='flower'&&p.v<.47)clump(s,x,z,p.v)
+      continue
+    }
+    const toy=accents.get(p)
+    if(toy){props.push({x,z,...toy});continue}
     const type=p.res||p.k
     props.push({x,z,type,scale:.78+p.v*.43,angle:p.v*TAU,res:p.res})
   }

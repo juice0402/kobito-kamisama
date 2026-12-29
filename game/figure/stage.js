@@ -1,4 +1,5 @@
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
+import {landmark} from './scenery.js'
 import {T} from '../../engine/core.js'
 import {TUNE} from '../data/tune.js'
 import {WILD} from '../data/farm.js'
@@ -122,6 +123,13 @@ export function figureView(stage,S,k){
     }
     for(const o of world.props){
       if(!local(o.x,o.z))continue
+      if(o.kind){
+        const size=o.scale*(cover(o.x,o.z,1.31)?.38:1)
+        if(!sky)p.shade(o.x,o.z,1.08*size)
+        p.at(o.x,.007,o.z,0,size)
+        p.add("landmark"+o.kind,b=>landmark(b,o.kind))
+        continue
+      }
       const rare=o.res,type=o.type
       const scale=o.scale*(cover(o.x,o.z,1)?.49:1)
       if(!sky||o.res)p.shade(o.x,o.z,.812*scale)
