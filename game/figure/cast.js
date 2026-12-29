@@ -50,9 +50,9 @@ function badge(s,id){
     if(id===7)for(const i of both)s.box(i*.236,-.337,-.706,.614,.112,.139,ink,0,[0,i*.6,.22*i])
   }
   if(id===9)for(const i of both){
-    s.cyl(i*.181,-.072,.255,.304,.501,navy,front)
-    s.cyl(i*.181,-.072,.504,.245,.048,aqua,front)
-    s.box(i*.181-.036,-.036,.536,.095,.086,.032,ivory)
+    s.cyl(i*.181,-.044,.255,.304,.501,navy,front)
+    s.cyl(i*.181,-.044,.504,.245,.048,aqua,front)
+    s.box(i*.181-.036,-.008,.536,.095,.086,.032,ivory)
   }
 }
 export function hero(p,k,x,z,time,sky,id,skin=0){
@@ -61,8 +61,16 @@ export function hero(p,k,x,z,time,sky,id,skin=0){
   p.at(x,.094+abs(w)*.091,z,k.face,scale,0,w*.056)
   p.add('coat',coat)
   const rise=.012*sin(3*time)
-  p.add('head'+skin,s=>head(s,skin),0,rise,0,0,1,-.042+.029*sin(time*3),-.027*w)
-  p.add('visor'+id,s=>badge(s,id),0,1.799+rise,0,0,1,-.042+.029*sin(time*3),-.027*w)
+  const tilt=-.042+.029*sin(time*3),roll=-.027*w
+  p.add('head'+skin,s=>head(s,skin),0,rise,0,0,1,tilt,roll)
+  // 装備の高さは原型に焼き、首と同じ支点で回す。歩くたびに帽子を突き抜けない。
+  p.add('visor'+id,s=>{
+    badge(s,id)
+    for(let j=0;j<s.pos.length;j+=3){
+      s.pos[j+1]+=1.795
+      s.pos[j+2]+=.075
+    }
+  },0,rise,0,0,1,tilt,roll)
   if(id===10)p.add('windHat',s=>{
     for(const i of both)s.ring(.126*i,0,0,.114,.033,lemon,front)
     s.cyl(0,-.124,0,.07,.21,gold)
@@ -82,9 +90,9 @@ export function companion(s,id){
   if(!id)return beaver(s)
   if(id===1)return turtle(s)
   s.ball(0,.456,-.037,.827,.773,.887,c,null,9)
-  s.ball(0,.417,.107,.696,.67,.788,'ffe0a4')
-  s.ball(0,.753,.184,.859,.72,.737,c,null,10)
-  s.ball(0,.651,.443,.57,.352,.334,ivory)
+  s.ball(0,.422,.115,.678,.67,.788,'ffe0a4')
+  s.ball(0,.753,.192,.859,.72,.737,c,null,10)
+  s.ball(0,.651,.443,.58,.352,.334,ivory)
   eyes(s,.184,.792,.511,.076)
   for(const i of both){
     const h=[.22,.25,.481,.559,.219,.694,.194,.376][id]
@@ -103,7 +111,7 @@ export function companion(s,id){
   if(id===4)for(const i of both){
     s.box(i*.136,1.119,.221,.043,.231,.041,ink)
     s.box(i*.136,1.231,.221,.099,.099,.101,navy)
-    s.box(i*.349,.535,0,.134,.141,.56,navy)
+    s.box(i*.349,.545,0,.134,.141,.56,navy)
   }
   if(id===5)s.ball(0,.52,.623,.163,.49,.184,c,[-.364,0,0])
   else s.ball(0,.697,.601,.188,.121,.108,ink)
@@ -118,7 +126,7 @@ export function pal(p,m,x,z,t,walking,cargo,res){
   p.add('buddy'+id,s=>companion(s,id))
   for(const i of both){
     for(const j of both)p.add('paw'+id,s=>s.ball(0,0,0,.205,.195,.273,fur[id],null,6),
-      .321*i,.106+max(0,w*i*j)*.132,.231*j+w*i*j*.144)
+      .321*i,.106+max(0,w*i*j)*.132,.231*j+w*i*j*.144,i*.078,1,j*.043)
   }
   if(id===1)p.add('shellGun',s=>{
     s.box(0,0,0,.532,.369,.537,gold)
@@ -132,5 +140,5 @@ export function pal(p,m,x,z,t,walking,cargo,res){
     s.cyl(0,0,.643,.16,.024,ink,front,0,8)
   },0,.818,-.118,.43*sin(t*1.7))
   if(!id)for(let j=0;j<cargo;j++)p.add('load'+res,s=>s.box(0,0,0,.534,.201,.338,
-    res<2?'c7ddec':gold,.063),0,1.075+j*.191,-.311)
+    res<2?'c7ddec':gold,.063),0,1.075+j*.201,-.311)
 }

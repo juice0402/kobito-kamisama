@@ -7,8 +7,8 @@ export function castle(s){
   s.cyl(0,.158,0,4.75,.27,oak,null,.07,32)
   s.cyl(0,.322,0,4.64,.14,'de9c51',null,.045,32)
   s.cyl(0,.422,0,4.42,.15,stone,null,.032,32)
-  s.box(0,1.07,0,3.32,1.3,2.46,ivory,.17)
-  s.box(0,.64,0,3.57,.32,2.64,navy,.12)
+  s.box(0,1.08,0,3.32,1.28,2.46,ivory,.17)
+  s.box(0,.64,0,3.57,.32,2.67,navy,.12)
   s.box(0,1.64,0,3.47,.28,2.5,blue,.1)
   s.cyl(0,2,-.25,2.32,2,ivory,null,.14,22)
   s.cyl(0,2.37,-.25,2.39,.14,stone,null,.03,22)
@@ -51,7 +51,7 @@ export function castle(s){
     }
     // 門の縁取りとランプ。
     s.box(a*.814,1.15,1.332,.27,.67,.23,brass,.05)
-    s.ball(a*.814,1.37,1.48,.275,.325,.28,lemon)
+    s.ball(a*.814,1.37,1.48,.292,.325,.28,lemon)
     for(let j=0;j<3;j++)s.box(a*(.32+j*.29),1.9,1.15,.22,.39,.3,ivory,.05)
   }
   for(const a of both){
@@ -64,10 +64,10 @@ export function castle(s){
   s.cyl(0,1.305,1.477,.941,.136,ink,front,.029,18)
   s.box(0,.858,1.488,.938,.97,.146,ink,.042)
   for(let i=0;i<3;i++)s.box(0,.371-i*.104,1.672+i*.25,1.32+i*.123,.165,.32,'d9954d',.047)
-  s.box(0,.473,1.697,.93,.051,.354,red,.021)
-  for(const a of both)s.box(.408*a,.501,1.697,.056,.022,.319,gold,0)
+  s.box(0,.486,1.697,.93,.051,.354,red,.021)
+  for(const a of both)s.box(.408*a,.517,1.697,.056,.022,.319,gold,0)
   // 表の時計と背面の蒸気筒。
-  s.cyl(0,2.535,.954,1.226,.276,navy,front,.062,24)
+  s.cyl(0,2.535,.966,1.226,.276,navy,front,.062,24)
   s.cyl(0,2.535,1.077,1.133,.142,gold,front,.028,24)
   s.cyl(0,2.535,1.158,.927,.051,ivory,front,.016,24)
   for(let i=0;i<12;i++){
@@ -77,7 +77,7 @@ export function castle(s){
   for(const a of both){
     s.cyl(a*.639,2.183,-1.26,.372,1.714,tile)
     s.cyl(a*.639,3,-1.26,.47,.32,navy)
-    s.cyl(a*.639,3.164,-1.26,.372,.027,ink)
+    s.cyl(a*.639,3.177,-1.26,.372,.027,ink)
   }
 }
 export function hands(s){
@@ -133,11 +133,11 @@ export function turret(s,type){
   if(type===-1){
     s.box(0,0,.12,.293,.255,.96,'efb474',.055)
     s.box(0,.053,.374,.871,.138,.113,oak,.047)
-    for(const i of both)s.box(i*.17,.084,.12,.052,.072,.629,lemon,0,[0,i*.6,0])
+    for(const i of both)s.box(i*.17,.102,.12,.052,.072,.629,lemon,0,[0,i*.6,0])
     return
   }
-  s.plate(0,0,-.087,[3,4,5,5,5,5,5,5,4,3],.532,.082,c)
-  s.plate(0,.294,-.102,[2,3,4,4,4,4,3,2],.106,.081,c)
+  s.plate(0,0,-.087,[3,4,5,5,5,5,5,5,4,3],.532,.08,c)
+  s.plate(0,.294,-.093,[2,3,4,4,4,4,3,2],.106,.081,c)
   for(const i of both)s.box(i*.182,.319,-.113,.086,.101,.377,type?gold:navy)
   s.box(0,-.264,-.143,.593,.149,.417,navy)
   s.cyl(0,0,0,.51,.842,navy,side,.043,12)
@@ -161,8 +161,8 @@ export function turret(s,type){
     s.box(i*.224,.392,.03,.231,.08,.086,'9efaff')
   }
   if(type===5)for(const i of both){
-    s.cyl(i*.332,.161,-.202,.248,.637,red)
-    s.cyl(i*.332,.512,-.202,.123,.12,lemon)
+    s.cyl(i*.332,.161,-.216,.248,.637,red)
+    s.cyl(i*.332,.512,-.216,.123,.12,lemon)
   }
   if(type===7)s.box(0,.363,.372,.131,.086,.557,mint)
   if(type===6||type===7)for(const i of both)s.box(i*.35,0,.34,.73,.136,.137,oak,.031,[0,i*.49,0])
@@ -170,7 +170,7 @@ export function turret(s,type){
 }
 export function trap(s,i){
   s.box(0,.104,0,.813,.164,.812,ink)
-  for(const a of both)s.box(a*.221,.182,0,.103,.095,.814,lemon)
+  for(const a of both)s.box(a*.221,.182,0,.103,.095,.84,lemon)
   for(let j=0;j<3;j++)s.box(0,.221+j*.088,0,.451,.081,.121,'b3dcf7',0,[0,0,j%2?-.293:.293])
   const color=[gold,red,aqua,'ee77d1'][i]
   s.plate(0,.427,0,[3,4,4,4,4,4,4,3],.158,.114,color)
@@ -198,10 +198,10 @@ export function facility(s,id){
   s.cyl(0,.18,0,1.253,.281,navy,null,.075,14)
   s.cyl(0,.349,0,1.074,.166,color)
   if([11,12,17,23,26].includes(id)){
-    s.box(0,.716,0,.985,.817,.94,ivory,.109)
+    s.box(0,.716,0,.985,.817,.915,ivory,.109)
     s.box(0,1.103,0,1.115,.235,1.036,color,.081)
     for(const i of both){
-      s.cyl(i*.262,1.265,-.241,.241,.559,navy)
+      s.cyl(i*.262,1.284,-.241,.241,.559,navy)
       s.cyl(i*.262,1.537,-.241,.273,.129,color)
       s.box(i*.21,.784,.459,.321,.344,.092,id===26?red:blue,.037)
     }
@@ -234,14 +234,14 @@ export function facility(s,id){
       s.cyl(0,1.198,0,.9,.238,gold)
       if(id!==21)s.ball(0,1.505,.173,.418,.404,.412,color)
       if(id===21)for(const a of both)s.box(a*.399,1.888,0,.288,.152,.372,'c9e5f6')
-      if(id===10)s.box(0,1.64,.32,.529,.063,.498,lemon)
+      if(id===10)s.box(0,1.64,.337,.529,.063,.498,lemon)
       if(id===8)for(const a of both)s.box(a*.136,1.526,.362,.122,.084,.074,ink)
     }else if(id===16){
       s.cyl(0,1.523,0,.713,.836,mint)
       s.cyl(0,1.974,0,.377,.145,ink)
     }else{
       s.ball(0,1.421,0,.649,.661,.655,color)
-      s.ring(0,1.457,0,.479,.057,lemon,front)
+      s.ring(0,1.46,0,.479,.057,lemon,front)
       if(id===9||id===15)s.ring(0,1.501,0,.658,.045,color,front,16)
       if(id===22)s.box(0,1.871,0,1.388,.122,.149,navy,.036)
     }

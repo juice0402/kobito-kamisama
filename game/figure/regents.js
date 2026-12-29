@@ -29,7 +29,7 @@ function teddy(b,h,paw,boot,far){
   paw.ball(0,-.497,.398,.479,.414,.191,rose)
   for(let j=-1;j<=1;j++)paw.ball(j*.198,-.199,.391-abs(j)*.05,.133,.148,.124,rose,null,6)
   boot.ball(0,0,.124,1.104,.867,1.22,fur,null,12)
-  boot.cyl(0,.196,.021,1.053,.19,plum)
+  boot.cyl(0,.216,.021,1.053,.19,plum)
   b.cyl(0,.528,1.242,.285,.185,lemon,front)
   h.ball(0,-.262,.862,.956,.646,.493,'efc28f',null,14)
   h.ball(0,-.132,1.106,.334,.249,.17,ink)
@@ -37,7 +37,7 @@ function teddy(b,h,paw,boot,far){
   h.cyl(0,.845,0,1.112,.278,gold,null,.06,16)
   for(let j=0;j<6;j++){
     const a=j*PI/3
-    h.cone(.389*sin(a),1.109,.389*cos(a),.416,.052,.524,j%2?lemon:aqua,6)
+    h.cone(.389*sin(a),1.109,.389*cos(a),.323,.052,.524,j%2?lemon:aqua,6)
     h.ball(.389*sin(a),1.381,.389*cos(a),.13,.13,.13,ivory,null,6)
   }
 }
@@ -50,7 +50,7 @@ function dinosaur(b,h,paw,boot,far){
     b.cone(0,.246-j*.224,-1.201-j*.504,.736-j*.107,.039,.865-j*.175,red,5,[-.383,0,0])
   }
   h.box(0,.09,-.037,2.305,1.526,1.789,mint,.339)
-  h.box(0,-.435,.85,1.932,.476,1.326,ivory,.18)
+  h.box(0,-.455,.85,1.932,.476,1.326,ivory,.18)
   h.box(0,-.241,1.013,1.975,.269,1.267,ink,.101)
   h.box(0,.112,1.079,2.113,.763,1.252,'6fd734',.242)
   for(const i of both){

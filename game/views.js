@@ -49,6 +49,21 @@ export function createViews(stage, el, TUNE) {
     el.parentElement.classList.toggle('north-right',sideways);
   }
 
+  // 島全体を視線方向に投影して、奥行きの精度を遊べる範囲に使う。
+  // 水平に3マス、海底まで2マス、ボスや演出に上12マスの余白を残す。
+  // 追従は投影窓の移動なので、島と視点が同じ間は前後の境界を動かさない。
+  const {cam} = stage, near = cam.near, far = cam.far;
+  function depthRange() {
+    if (!cam.isOrthographicCamera) return;
+    cam.updateMatrixWorld();
+    const m = cam.matrixWorld.elements;
+    const center = m[8]*m[12] + m[9]*m[13] + m[10]*m[14];
+    const span = Math.abs(m[8])*(V.map.W/2+3) + Math.abs(m[10])*(V.map.H/2+3);
+    cam.near = Math.max(near, Math.floor(center - span - 12*m[9]));
+    cam.far = Math.min(far, Math.ceil(center + span + 2*m[9]));
+    cam.updateProjectionMatrix();
+  }
+
   // view：'kobito' か 'kami'。pos：こびとの 世界の 位置（Vector3）
   V.set = (view, pos) => {
     V.view = view; const [w, h] = size();
@@ -67,6 +82,7 @@ export function createViews(stage, el, TUNE) {
       const tiles = Math.max(TUNE.kobitoAcross, Math.min(w,h) / TUNE.tilePx);
       C.zoomTiles(tiles, tiles); C.follow(pos, 1);
     }
+    depthRange();
   };
 
   V.follow = (pos, dt) => {

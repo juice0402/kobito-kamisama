@@ -25,7 +25,7 @@ export function soldier(s,style){
   s.cyl(0,1.11,0,.673,.373,c,null,.048,10)
   s.cyl(0,.952,0,.702,.083,ink,null,0,10)
   s.cyl(0,1.051,.325,.14,.066,lemon,front,0,6)
-  s.cyl(0,1.27,0,.683,.06,lemon,null,0,10)
+  s.cyl(0,1.287,0,.696,.06,lemon,null,0,10)
   if(medic){
     s.box(0,1.162,.337,.068,.24,.064,red,0)
     s.box(0,1.162,.339,.237,.067,.063,red,0)
@@ -54,7 +54,7 @@ export function runner(s,k){
       if(k!=='mole')s.ball(.266*a,k==='spring'?1.038:k==='dog'?.522:.791,0,.27,
         k==='spring'?.717:k==='dog'?.573:.326,.202,k==='dog'?oak:c,[0,0,-a*.33],7)
     }
-    s.ball(0,.451,.338,.363,.244,.232,ivory,null,6)
+    s.ball(0,.451,.35,.363,.244,.232,ivory,null,6)
     s.ball(0,.473,.452,.161,.115,.104,red,null,6)
     if(k==='mole'){
       s.cyl(0,.776,0,.767,.142,gold,null,.055,9)
@@ -70,7 +70,7 @@ export function leader(s,k){
     soldier(s,'soldier')
     s.ball(0,1.422,0,.212,.451,.231,k===4?aqua:ivory,[.42,0,0])
     for(const a of both){
-      s.ball(a*.295,.623,.015,.218,.175,.324,lemon)
+      s.ball(a*.295,.623,.04,.218,.175,.324,lemon)
       s.ball(a*.096,.702,.291,.249,.115,.096,ivory,[0,0,a*.17])
     }
     return
@@ -79,15 +79,15 @@ export function leader(s,k){
     car(s,c)
     s.box(0,.832,-.188,.707,.631,.553,navy,.063)
     s.box(0,1.118,-.188,.837,.128,.648,gold,.056)
-    s.cyl(0,.578,.378,.566,.439,c,front)
+    s.cyl(0,.578,.398,.566,.439,c,front)
     return
   }
   const animal=k===5||k===11
   s.ball(0,.459,0,.772,.861,.73,c,null,10)
   s.ball(0,.935,0,.84,.704,.781,c,null,10)
-  if(animal)for(const a of both)s.ball(.338*a,1.184,0,.337,.387,.211,a===1?ivory:c)
+  if(animal)for(const a of both)s.ball(.353*a,1.184,0,.337,.387,.211,a===1?ivory:c)
   else s.cyl(0,1.18,0,.818,.195,navy)
-  s.ball(0,.907,.217,.677,.439,.416,ivory)
+  s.ball(0,.907,.217,.705,.439,.416,ivory)
   eyes(s,.166,.961,.398)
   s.ball(0,.836,.433,.128,.084,.08,ink)
   if(k===11)for(let i=0;i<4;i++)s.box(-.073+.052*i,.362+.08*i,.366,.12,.034,.027,oak,0,[0,0,-.34])
@@ -105,13 +105,13 @@ export function tool(s,k,broken=false){
   }else if(k===5){
     for(const i of both){
       s.cyl(.106*i,.369,0,.033,.834,ivory,[0,0,-.273*i],0,5)
-      s.ball(.274*i,.986,0,.619,.853,.604,i<0?red:aqua)
+      s.ball(.303*i,.986+.026*i,.032*i,.619,.853,.604,i<0?red:aqua)
     }
   }else if(k===6){
     s.box(0,.326,0,1.084,.284,.253,red,.083)
     for(const i of both){
       s.box(i*.405,.09,0,.273,.632,.261,red,.052)
-      s.box(i*.405,-.279,0,.273,.216,.279,'c6d9e7',.037)
+      s.box(i*.405,-.279,0,.296,.216,.279,'c6d9e7',.037)
     }
     s.box(0,-.264,-.326,.471,.717,.171,ink,.045)
     if(!broken)s.box(0,-.264,-.377,.412,.674,.316,mint,.054)
@@ -213,7 +213,7 @@ export function wild(s,k,slot=0){
     }else if(k===3){
       for(const i of both){
         s.ball(i*.561,.643,.278,.425,.488,.389,c)
-        s.cone(i*.595,.749,.277,.208,.039,.371,ivory,6)
+        s.cone(i*.585,.749,.277,.208,.039,.371,ivory,6)
       }
     }else if(k===12){
       s.ball(0,1.104,.244,.938,.891,1.017,c)
@@ -236,5 +236,5 @@ export function wild(s,k,slot=0){
     }
     if(k!==12)eyes(s,.184,.621,k===4?.591:.47)
   }
-  for(const i of both)s.ball(.286*i,.174,0,.272,.224,.517,navy,null,6)
+  for(const i of both)s.ball(.286*i,.174,0,.272,.224,.488,navy,null,6)
 }

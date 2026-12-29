@@ -71,7 +71,7 @@ export function gear(s,x,y,z,r,c=gold,n=8) {
  s.cyl(x,y,z,r*1.72,r*.32,c,front,0,12)
  for(let i=0;i<n;i++){
   const a=TAU*i/n
-  s.box(x+sin(a)*r*.927,y+cos(a)*r*.927,z,.38*r,.34*r,.31*r,c,0,[0,0,-a])
+  s.box(x+sin(a)*r*.927,y+cos(a)*r*.927,z,.38*r,.34*r,.265*r,c,0,[0,0,-a])
  }
  s.cyl(x,y,z+.16*r,r*1.12,r*.2,ink,front,0)
  s.cyl(x,y,z+.27*r,r*.62,r*.24,lemon,front,0,6)

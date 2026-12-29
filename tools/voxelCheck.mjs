@@ -5,9 +5,78 @@ import {showroom} from '../game/figure/showcase.js'
 import {entries} from '../game/data/collection.js'
 import {defaultBuild} from '../game/data/builds.js'
 import {grove} from '../game/figure/field.js'
-import {soldier,runner} from '../game/figure/toys.js'
-import {hero} from '../game/figure/cast.js'
+import './depthCheck.mjs'
+import {checkSurfaces} from './surfaceCheck.mjs'
+import {makeRoyal} from '../game/figure/regents.js'
+import {castle,chest,gunBase,turret,facility,trap} from '../game/figure/workshop.js'
+import {soldier,runner,leader,tool,wild} from '../game/figure/toys.js'
+import {hero,pal} from '../game/figure/cast.js'
 import {flipper} from '../game/figure/blocks.js'
+
+// 角が触れるだけの面は許し、回した薄い別色の板が重なる場合は検出する。
+const sample=new Shape()
+sample.box(0,0,0,1,1,1,'ff0000')
+sample.box(1,0,0,1,1,1,'ffff00')
+checkSurfaces(sample,'隣接')
+sample.box(.64,.0003,0,.7,1,.8,'0000ff',0,[0,.45,0])
+assert.throws(()=>checkSurfaces(sample,'交差'),/交差 面/)
+
+// 端末ごとに色の前後が入れ替わらないよう、同じ型の中で近接する面も調べる。
+// 実際に使う戦場用と展示用の両方で検査。関節は動くので別々に扱う。
+let surfaces=0
+for(const close of [false,true]){
+  const done=new Set()
+  const add=(key,build)=>{
+    if(done.has(key))return
+    done.add(key)
+    const s=close?new Shape(.071,16):new Shape()
+    build(s)
+    if(!s.triangles)return
+    checkSurfaces(s,key)
+    surfaces++
+  }
+  const p={at(){},shade(){},add}
+  for(const {group,id} of entries){
+    if(group==='hero'){
+      // 頭と装備は同じ支点なので、一緒に検査してから個々の型も調べる。
+      const pair={pos:[],norm:[],col:[]},poses=[]
+      hero({...p,add(key,build,...pose){
+        add(key,build)
+        if(!key.startsWith('head')&&!key.startsWith('visor'))return
+        const s=close?new Shape(.071,16):new Shape()
+        build(s)
+        for(const k of Object.keys(pair))pair[k].push(...s[k])
+        poses.push(pose)
+      }},{moving:1,face:0},0,0,.2,false,id,id%3)
+      assert.equal(poses.length,2)
+      assert.deepEqual(poses[0],poses[1],'帽子の装備が頭と同じ支点で動く')
+      checkSurfaces(pair,'頭と装備'+id)
+      surfaces++
+    }
+    if(group==='pet')pal(p,{id,face:0},0,0,.2,1,0,0)
+    if(group==='cap'){
+      add('隊長'+id,s=>leader(s,id))
+      add('道具'+id,s=>tool(s,id))
+      add('破損'+id,s=>tool(s,id,true))
+    }
+    if(group==='wild')add('野生'+id,s=>wild(s,id))
+    if(group==='trap')add('罠'+id,s=>trap(s,id))
+    if(group==='tower'&&id!==0&&id!==6)add('設備'+id,s=>facility(s,id))
+  }
+  for(let i=-1;i<=8;i++){
+    add('砲身'+i,s=>turret(s,i))
+    add('砲座'+i,s=>gunBase(s,i))
+  }
+  for(const lid of [true,false])add(lid?'ふた':'箱',s=>chest(s,'ee3344',lid))
+  for(let i=0;i<4;i++)for(const {shape} of makeRoyal(i,!close).parts){
+    checkSurfaces(shape,'ボス'+i)
+    surfaces++
+  }
+}
+const base=new Shape(.153,18)
+castle(base)
+checkSurfaces(base,'トイベース')
+console.log('SURFACES OK',surfaces+1)
 
 // 肩は胴の内側に固定。左右の手先だけが動くことを、歩行と挨拶の両端で確認する。
 const wing=new Shape()
@@ -69,6 +138,7 @@ for(const k of ['soldier','guard','medic','mouse','dog','mole','bomb','spring'])
   const s=new Shape()
   if(['soldier','guard','medic'].includes(k))soldier(s,k)
   else runner(s,k)
+  checkSurfaces(s,k)
   assert(s.triangles<800,k+' '+s.triangles)
 }
 const draw=showroom(),checked=new Set()
