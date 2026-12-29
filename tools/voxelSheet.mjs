@@ -1,14 +1,17 @@
 // 戦場に使う模型の一覧を透過 PAM で標準出力へ。Node + ImageMagick（ゲーム本体には不要）。
 // node tools/voxelSheet.mjs | convert pam:- -resize 1200x1200 -quality 80 game/art/catalog.webp
 // node tools/voxelSheet.mjs --shop | convert pam:- -resize 2048x1024 -quality 94 game/art/shop.webp
+// node tools/voxelSheet.mjs --menu | convert pam:- -resize 1024x512 -quality 90 game/art/menu.webp（ホームと部屋のメニュー絵・4列×2行）
 import {showroom} from '../game/figure/showcase.js'
 import {entries} from '../game/data/collection.js'
 import {T} from '../engine/core.js'
 import {offers} from '../game/profile.js'
 import {shopModel} from './shopModels.mjs'
 
-const shop=process.argv.includes('--shop'),size=shop?1024:320
-const cols=shop?4:10,wide=size*cols,height=shop?2*size:wide
+const shop=process.argv.includes('--shop'),menu=process.argv.includes('--menu'),size=shop?1024:menu?512:320
+const cols=shop||menu?4:10,wide=size*cols,height=shop||menu?2*size:wide
+// メニュー絵の並び（toyRoom.css の .a0〜.a7）：編成・ショップ・コレクション・部屋を作る・コードで参加・パイロット・オペレーター・キングトイ
+const MENU=['place1','part3','pet0','place0','place3','hero0','s11','king0']
 const draw=showroom(),image=Buffer.alloc(wide*height*4),depth=new Float32Array(size*size)
 const {min,max,ceil,floor,hypot}=Math
 const color=v=>min(255,Math.round(255*max(0,v)**.4545))
@@ -55,8 +58,9 @@ function shadeJoints(offset,pixelsPerDepth){
   }
 }
 function icon(entry,index){
+  if(menu&&!entry)throw Error('メニュー絵の模型がありません '+MENU[index])
   const yaw=['gun','tower'].includes(entry.group)?.73:.25
-  const {scene,cam}=shop?shopModel(entry[0],draw):draw({w:size,h:size,t:2.1,entry,view:'sheet',yaw,skin:0})
+  const {scene,cam}=shop?shopModel(entry[0],draw):entry.shop?shopModel(entry.shop,draw):draw({w:size,h:size,t:2.1,entry,view:'sheet',yaw,skin:0})
   cam.updateMatrixWorld(true)
   scene.updateMatrixWorld(true)
   const projection=cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse)
@@ -92,9 +96,9 @@ function icon(entry,index){
     }
     for(let i=0;i<idx.length;i+=3)face(points[idx[i]],points[idx[i+1]],points[idx[i+2]],offset)
   }
-  if(shop)shadeJoints(offset,scale*(cam.far-cam.near)/(cam.right-cam.left))
+  if(shop||menu)shadeJoints(offset,scale*(cam.far-cam.near)/(cam.right-cam.left))
 }
-const items=shop?offers:entries
+const items=shop?offers:menu?MENU.map(k=>entries.find(e=>e.key===k)||(offers.some(o=>o[0]===k)?{shop:k,key:k}:null)):entries
 items.forEach(icon)
 process.stdout.write('P7\nWIDTH '+wide+'\nHEIGHT '+height+'\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n')
 process.stdout.write(image)

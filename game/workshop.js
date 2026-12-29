@@ -7,7 +7,7 @@ import { toyOf } from './data/captains.js';
 import { t } from './data/text.js';
 import { paintIcons,modelArt } from './icons.js';
 import { TUNE } from './data/tune.js';
-import { GUN,TRAP,GRACE,GEAR,SIGNAL,PERK,CARDS,defaultBuild } from './data/builds.js';
+import { GUN,TRAP,GRACE,GEAR,PERK,CARDS,defaultBuild } from './data/builds.js';
 
 import {profile,validSide} from './profile.js';
 import {screws,gears,priceText} from './materials.js';
@@ -71,11 +71,6 @@ function kit(sim) {
     title('罠を選ぶ ・ 右のボタンで道や巣に設置')+row(r.traps.map((id,i)=>btn('data-trap="'+i+'"',TRAP[id][0],r.trapCd[i]?Math.ceil(r.trapCd[i])+'秒':TRAP[id][1],TRAP[id][2],r.trapSlot===i)))+
     note('資源を自分で運ぶときは、産地の中央で拾ってトイベースへ。');
 }
-// 戦場の吹き出しからは定型の合図だけ。送るのは従来通り番号と位置。
-function signals(){
-  const art=['flag','fire','base','alert','shield','drill','heart','bolt'];
-  return row([4,7,0,1,2,3,5,6].map(i=>btn('data-ask="'+i+'"',SIGNAL[i],'',art[i])));
-}
 function blessings(sim) {
   const {run:r}=sim.s;
   return purse(sim.s)+title('ひらめき '+(r.draw>=6?'達成':r.faith+' / '+sim.economy.threshold()))+
@@ -114,27 +109,26 @@ export function mountWorkshop(S,getSim,act,reset,toast){
     if(!dialog.open&&!force)return;
     const sim=getSim(),s=sim.s,a=s.trip,r=s.run,prep=editing;
     if(s.phase&&!prep){dialog.close();return;}
-    if((prep||tab==='signal')&&!force)return;
+    if(prep&&!force)return;
     const sig=[s.wave,s.cores,s.res,r.coins,r.perks,r.faith,r.choice,r.bless,Math.ceil(r.lock),Math.ceil(r.shield),r.draw,
       Math.ceil(r.ask),r.trapSlot,r.trapCd.map(Math.ceil),a.route,a.ranks,r.branch,r.stock,r.freight,r.stations.map(f=>[f.x,f.y,f.level,f.mod]),s.turrets.length,a.rigs.map(f=>f.level),r.belts,sim.economy.home(),a.hand].join();
     if(!force&&sig===last)return;
     last=sig;
-    const sending=tab==='signal',screen=prep?loadout.view(tab):null,picking=prep&&loadout.picking();
+    const screen=prep?loadout.view(tab):null,picking=prep&&loadout.picking();
     const labels=prep?['パイロット','オペレーター']:kami()?['サポート','設備','作戦']:['ワークベンチ',t('kit'),'作戦'];
-    $('workTitle').textContent=sending?t('signal'):prep?screen.title:kami()?'オペレーターの支援':'パイロットの作戦';
+    $('workTitle').textContent=prep?screen.title:kami()?'オペレーターの支援':'パイロットの作戦';
     $('workDone').textContent=prep?screen.done:'戻る';
     dialog.classList.toggle('prepare',prep);
     dialog.dataset.tab=tab;
     document.body.classList.toggle('dressing',prep);
     dialog.classList.toggle('picking',picking);
     $('openSets').hidden=!prep||picking;
-    dialog.classList.toggle('signals',sending);
-    tabs.hidden=sending||picking;
-    tabs.innerHTML=sending?'':labels.map((label,i)=>btn('data-tab="'+i+'"',label,'','',i===tab)).join('');
+    tabs.hidden=picking;
+    tabs.innerHTML=labels.map((label,i)=>btn('data-tab="'+i+'"',label,'','',i===tab)).join('');
     const y=dialog.scrollTop;
-    body.innerHTML=prep?screen.html:sending?signals():tab===2?strategy(sim,kami()):
+    body.innerHTML=prep?screen.html:tab===2?strategy(sim,kami()):
       kami()?(tab?facilities(sim):blessings(sim)):(tab?kit(sim):shop(sim));
-    if(!sending&&!prep&&!paused()&&(!kami()||tab!==0))body.innerHTML=note(t('active'))+body.innerHTML;
+    if(!prep&&!paused()&&(!kami()||tab!==0))body.innerHTML=note(t('active'))+body.innerHTML;
     paintIcons(body);dialog.scrollTop=y;
   }
   tabs.onclick=e=>{
@@ -165,9 +159,6 @@ export function mountWorkshop(S,getSim,act,reset,toast){
     else if(d.recall!==undefined)sim.arsenal.recall(false);
     else if(d.switch!==undefined)r.active=+d.switch;
     else if(d.trap!==undefined)r.trapSlot=+d.trap;
-    else if(d.ask!==undefined){
-      S.ask=+d.ask;dialog.close();toast(t('sendSignal'));return;
-    }
     render(true);
   };
   function show(i=0,prep=false,done){
@@ -181,7 +172,7 @@ export function mountWorkshop(S,getSim,act,reset,toast){
   $('grace').onclick=()=>show();
   $('ask').onclick=()=>{
     if(S.ask!=null){S.ask=null;toast(t('cancel'));}
-    else if(!getSim().s.run.ask) show('signal');
+    else if(!getSim().s.run.ask){S.ask=0;toast(t('sendSignal'));}
   };
   function back(){
     if(editing&&loadout.picking()){loadout.back();render(true);turnKit(-1);}

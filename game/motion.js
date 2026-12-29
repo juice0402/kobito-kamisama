@@ -89,7 +89,7 @@ const field=id=>id==='map'||id==='pilot';
 function scene(){
   if($('workshop').open){
     const types=$('workshop').classList;
-    return types.contains('prepare')?'prep':types.contains('signals')?'signals':'tools';
+    return types.contains('prepare')?'prep':'tools';
   }
   if($('leaveAsk')&&!$('leaveAsk').hidden)return 'leave';
   if($('meeting')&&!$('meeting').hidden)return 'meeting';
@@ -104,8 +104,8 @@ function scene(){
 function arrive(id,previous){
   if(field(id)){
     if(field(previous))focus(id==='map');
-    else if(previous==='tools'||previous==='signals'||previous==='leave'){
-      const button=previous==='leave'?'homeBtn':previous==='signals'?'ask':id==='map'?'grace':'wallet';
+    else if(previous==='tools'||previous==='leave'){
+      const button=previous==='leave'?'homeBtn':id==='map'?'grace':'wallet';
       pop($(button).querySelector('i'));
       fade($('statusBar'),.62);
     }
@@ -131,7 +131,7 @@ function arrive(id,previous){
     if(id==='shop'){
       turnShop(1);enter(document.querySelector('#shop footer'),0,17);
     }else enter($('entry'),0,24);
-  }else if(id==='prep'||id==='tools'||id==='signals'){
+  }else if(id==='prep'||id==='tools'){
     fade($('workshop'),.32,180);
     enter($('workTitle'),0,-9);
     turnKit(1);

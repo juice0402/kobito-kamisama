@@ -44,7 +44,7 @@ function scenario(mode,play){
         const close=s.enemies.filter(e=>e!==b&&gap(e,b)<T.specialRadius);
         stats.follow=close.filter(e=>!e.child).length;
         const hp=close.reduce((n,e)=>n+e.hp,0);
-        assert(sim.economy.ask(7,b.x,b.y));
+        assert(sim.economy.ask(b.x,b.y));
         assert(C.tap(b.x,b.y,b.id));
         stats.blast=hp-close.reduce((n,e)=>n+e.hp,0);
         handoff=true;
@@ -64,7 +64,7 @@ function scenario(mode,play){
       assert.equal(copy.s.hp,s.hp);
       assert.equal(copy.s.run.coins,s.run.coins);
       assert.equal(copy.s.relay.serial,s.relay.serial);
-      assert.equal(copy.s.run.request?.id,s.run.request?.id);
+      assert.equal(!!copy.s.run.request,!!s.run.request);assert.equal(copy.s.run.request?.id,undefined);
       stats.links+=copy.s.ev.filter(v=>v.k==='link').length;
       copy.s.ev.length=0;
     }
