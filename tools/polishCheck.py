@@ -1,9 +1,51 @@
 """戦場で指を押した時・離した時の見え方と、ホームで反応する範囲。"""
+async def check_effects(pg,ok):
+    await pg.evaluate("""()=>{
+      const s=__k.sim.s
+      s.left=150
+      Object.assign(s.run,{bless:0,wind:8.7,lock:25})
+    }""")
+    await pg.wait_for_function('effects.firstElementChild.querySelector("b").textContent.endsWith("秒")')
+    visible=pg.locator('#effects button:not([hidden])')
+    ok(await visible.count()==1 and await visible.evaluate("""e=>{
+      const rect=e.getBoundingClientRect()
+      return e.querySelector('i').dataset.art==='wind' &&
+        parseInt(e.querySelector('b').textContent)===Math.ceil(__k.sim.s.run.wind) &&
+        rect.top>=baseHp.getBoundingClientRect().bottom && rect.height>=44 && rect.width>=44
+    }"""),'常時サポートと時間制の追い風を耐久値の下に1つだけ表示。秒数は効果時間')
+    await visible.click()
+    ok(await pg.evaluate('toast.textContent.includes("移動") && toast.textContent.includes("運搬")'),'印を押すと効果が分かる')
+    await pg.evaluate("""()=>{
+      const s=__k.sim.s
+      Object.assign(s.run,{bless:1,wind:6})
+      s.farm.until.fill(s.t+30)
+      s.farm.power=1
+    }""")
+    await pg.wait_for_function('effects.querySelectorAll("button:not([hidden])").length===9')
+    ok(await visible.evaluate_all("""all=>{
+      const edge=ask.getBoundingClientRect().left
+      return all.filter(b=>b.querySelector('i').dataset.art==='wind').length===1 &&
+        all.filter(b=>b.textContent.endsWith('秒')).length===7 &&
+        all.every(b=>b.getBoundingClientRect().right<edge &&
+          document.getElementById(b.querySelector('use').getAttribute('href').slice(1)))
+    }"""),'効果が全部重なっても合図と重ならず、時間制の7つにだけ秒数')
+    await pg.evaluate("""()=>{
+      const s=__k.sim.s
+      Object.assign(s.run,{bless:0,wind:.15,lock:0})
+      s.farm.until.fill(0)
+      s.farm.power=0
+    }""")
+    await pg.wait_for_function('__k.sim.s.run.wind===0 && !effects.firstElementChild.textContent')
+    ok(await visible.count()==1 and await visible.get_attribute('aria-label')=='追い風　移動が速くなる（常時）',
+       '追い風が切れたら常時アイコンだけに戻る')
+
+
 async def check_polish(pg,base,ok):
     await pg.set_viewport_size(dict(width=390,height=844))
     await pg.goto(base+'?scene=solo&seed=7&dev=1')
     await pg.wait_for_function('window.__boot && window.__k && __k.S.playing')
     await pg.wait_for_function('trap.classList.contains("poor") && !trap.classList.contains("cooling")')
+    await check_effects(pg,ok)
     await pg.evaluate("""()=>{
       const k=__k,[x,y]=k.S.map.roads[k.sim.enemyRoad].pts[14]
       Object.assign(k.kobito,{x,y})

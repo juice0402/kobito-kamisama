@@ -149,7 +149,7 @@ export function makeWildView(root,at) {
 // 画面に枠を増やさず、手掛かりは地面に付ける。上端には取得済みの効果だけ。
 export function fieldHints(g,screen,ring,S) {
   const tau=2*Math.PI;
-  let current,coins=[],burst=[],wallet,priceY=0,bosses=[];
+  let current,coins=[],wallet,bosses=[];
   const text=(x,y,msg,ink,size=12)=>{
     g.font='900 '+size+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
     g.lineWidth=3.5;g.lineJoin='round';g.strokeStyle='#202534';g.fillStyle=ink;
@@ -165,7 +165,7 @@ export function fieldHints(g,screen,ring,S) {
   };
   return (sim,dt)=>{
     const {s,home}=sim,{farm:f,run:r,t}=s,sky=S.view==='kami', W=g.canvas.width,H=g.canvas.height;
-    if(current!==sim){current=sim;coins=[];burst=[];priceY=0;bosses=S.map.nodes.filter(n=>n.kind==='boss');}
+    if(current!==sim){current=sim;coins=[];bosses=S.map.nodes.filter(n=>n.kind==='boss');}
     g.save();
     const close=(p,radius)=>Math.abs(p.x-r.heroX)<radius&&Math.abs(p.y-r.heroY)<radius;
     const onScreen=(x,y)=>x>-25&&x<W+25&&y>42&&y<H;
@@ -309,24 +309,6 @@ export function fieldHints(g,screen,ring,S) {
         });
       }
     } else coins=[];
-    for(const e of s.ev)if(e.k==='buff'&&!sky)burst.push({id:e.id,left:1.1});
-    const show=f.until.some(u=>u>t)||f.power||burst.length;
-    if(show){
-      if(!priceY||priceY.w!==W||priceY.h!==H)priceY={w:W,h:H,y:document.getElementById('statusBar').getBoundingClientRect().bottom+15};
-      let left=12;
-      for(let i=0;i<=6;i++) {
-        const n=i===6?f.power:Math.ceil(f.until[i]-t);
-        if(n<=0)continue;
-        const def=WILD[i+6], ink=def[4],x=left+16;
-        dot(x,priceY.y,20,11,'#23212ddb');text(x,priceY.y+1,def[3]+(i===6?'+':n),ink,12);
-        left+=Math.min(43,(W-17)/7);
-      }
-      burst=burst.filter(b=>{
-        const def=WILD[b.id];
-        text(W/2,priceY.y+32,def[3]+' '+def[2]+' UP',def[4],15);
-        return (b.left-=dt)>0;
-      });
-    }
     g.restore();
   };
 }

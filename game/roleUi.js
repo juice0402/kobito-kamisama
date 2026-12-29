@@ -1,3 +1,4 @@
+import {statusEffects} from './statusEffects.js';
 import {mountArc} from './skillArc.js';
 import {paintIcons,modelArt} from './icons.js';
 import {turnHand} from './motion.js';
@@ -45,6 +46,7 @@ function feedback(){
 export function mountRoles(S,getSim,ui,reset) {
   let lastCoins=0, battle;
   mountArc($('acts'));
+  const effects=statusEffects($('effects'),ui.toast);
   const keys=feedback(), funded=new Map();
   const guns=[$('place'),$('place2')],traps=[$('trap'),$('trap2')],dial=[-1,-1];
   const load=(button,data,id)=>{
@@ -63,6 +65,7 @@ export function mountRoles(S,getSim,ui,reset) {
   const request=$('request');
   // 残り秒数の丸めとは別に、進行中の枠だけをゲーム内時間で刻む。
   function pin(sim,views){
+    effects(sim.s,S.view==='kami');
     if(S.view==='kobito'){
       const r=sim.s.run,delay=sim.arsenal.trapDelay();
       for(let i=0;i<2;i++){

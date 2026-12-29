@@ -39,8 +39,10 @@
 #acts .act.poor{
  --shine:#7193a8;--depth:#112844;
  background:#16293e;
- box-shadow:inset 0 0 0 1px #172940,inset 0 0 0 3px #9babbd,0 3px #0b1b30,0 4px 5px #0b1b3066
+ box-shadow:inset 0 0 0 1px #172940,inset 0 0 0 3px var(--ring),0 3px #0b1b30,0 4px 5px #0b1b3066
 }
+#acts .gun.poor{--ring:#d2bb85}
+#acts .snare.poor{--ring:#89bfb7}
 #acts .act.poor:after{
  background:repeating-linear-gradient(135deg,#ffffff12 0 4px,transparent 4px 8px),linear-gradient(#41627d,#1f3754);
  box-shadow:0 2px #0b1b30,inset 0 2px 4px #0c233a96
@@ -79,9 +81,6 @@
 #ask i{width:23px}
 #ask:active{transform:translateY(2px)}
 #ask:disabled{color:#ffe8aa}
-#app.v-kobito #mining:not([hidden]){
- left:calc(var(--sl) + var(--pad));top:calc(var(--st) + 64px);bottom:auto;transform:none;font-size:12px
-}
 @media(max-height:539px){
  #acts .act b{display:none}
  #acts .act i{margin:0;width:68%}
