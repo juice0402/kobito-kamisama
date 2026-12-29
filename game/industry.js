@@ -11,6 +11,7 @@ export function industry(sim,map,T) {
   const origin=i=>resNodes[i];
   const nearest=(list,p,limit)=>list.reduce((best,q)=>distance(q,p)<(best?distance(best,p):limit)?q:best,null);
   const depositAt=p=>resNodes.indexOf(nearest(nodes,p,T.rigRange));
+  I.depositAt=depositAt;
   I.radius=t=>(t.id===4?T.lampRange:T.auraRadius)*(1+(r.god===8?.2:0)+.16*r.perks[0]+.14*(t.level-1)+(t.mod===2?.45:0));
   I.aura=(id,p)=>{
     let best=0;

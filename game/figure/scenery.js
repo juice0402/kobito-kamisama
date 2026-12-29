@@ -1,6 +1,6 @@
 // 旅の目印は地図を読み取って配置。通行・抽選・資源位置には書き込まない。
 import {ground} from './voxel.js'
-import {hash} from '../mapgen.js'
+import {hash,TILE} from '../mapgen.js'
 import {navy,ink,red,mint,ivory,lemon,oak,gold,both} from './shape.js'
 
 // 足元の高さで積む。動くカメラは南・東からなので、背面は不要。

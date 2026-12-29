@@ -51,17 +51,34 @@ export function blocks(root){
   return g;
 }
 const colors=['#9aefff','#ffc746','#75b6ff','#b1ff91','#ffacd0'];
+// 共有済みの区間だけを塗る。砂煙は道の折れ線に沿って進み、個体位置や数を表さない。
+const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+export function column(g,sim,screen,S){
+  const {run:r,t}=sim.s;
+  const lane=sim.trip.lane(),end=S.map.roads[lane].pts.length-1;
+  const a=Math.min(end-1,[0,3.1,10,20][r.sector]),z=Math.min(end,[0,10,20,end][r.sector]);
+  if(!(z>a))return;
+  const urgent=r.alert===2,at=p=>screen(...sim.at(lane,p));
+  g.save();
+  g.beginPath();g.moveTo(...at(a));
+  for(let j=Math.ceil(a);j<z;j++)g.lineTo(...at(j));
+  g.lineTo(...at(z));g.lineCap='round';g.lineJoin='round';
+  g.lineWidth=urgent?12:9;g.strokeStyle=urgent?'#e33b3263':'#f199294f';g.stroke();
+  g.lineWidth=urgent?3.5:2.5;g.strokeStyle=urgent?'#b934359e':'#b9672091';
+  g.setLineDash([4,5]);g.lineDashOffset=reduced?.matches?0:t*15;g.stroke();
+  if(!reduced?.matches)for(let i=0;i<11;i++){
+    const u=(t*(urgent?.39:.28)+i/11)%1;
+    const [x,y]=at(z-u*(z-a)),size=3+3*(i%3===0)+3*u;
+    g.globalAlpha=Math.sin(u*Math.PI)*.79;
+    g.fillStyle=i%3?'#ffedc1':urgent?'#ee6647':'#cd783d';
+    g.fillRect(x+Math.sin(i*4+u*6)*5-size/2,y-6*u-size*.5,size,size);
+  }
+  g.restore();
+}
 export function terrainFx(g,sim,screen,ring,S){
   const {s}=sim,r=s.run, sky=S.view==='kami';
   // 道の広い区間を表す砂ぼこり。個々の敵を追跡しない。
-  if(sky && r.sector){
-    const [x,y]=screen(...sim.at(sim.trip.lane(),[0,6,15,23][r.sector]));
-    g.fillStyle=r.alert===2?'#e74b397d':'#fad8779c';
-    for(let j=0;j<5;j++){
-      const a=s.t*2+j*1.257;
-      g.fillRect(x+Math.sin(a)*10-5,y+Math.cos(a)*9-4,9,8);
-    }
-  }
+  if(sky&&r.sector)column(g,sim,screen,S);
   for(const i of r.belts) {
     const road=S.map.roads.find(o=>o.to===sim.resNodes[i].id);
     const p=road.pts;

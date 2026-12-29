@@ -1,4 +1,5 @@
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
+import {blueprint} from './blueprint.js'
 import {landmark} from './scenery.js'
 import {T} from '../../engine/core.js'
 import {TUNE} from '../data/tune.js'
@@ -13,6 +14,7 @@ import {hero,pal} from './cast.js'
 import {boot,mitten,soldier,runner,key,leader,dress,wild} from './toys.js'
 import {castle,hands,flag,chest,gunBase,turret,trap,facility} from './workshop.js'
 
+const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
 const {min,max,hypot,sin,cos,abs,atan2,PI}=Math
 const approach=(a,b,r)=>a+atan2(sin(b-a),cos(b-a))*min(1,r)
 const cog=s=>gear(s,0,0,0,.34)
@@ -29,6 +31,7 @@ const plank=s=>{
 }
 export function figureView(stage,S,k){
   const p=paint(stage),kings=[],cache=new Map(),guns=new Map()
+  const draft=blueprint(stage.scene)
   const parts=[],rays=[],free=[],lids=[0,0,0,0]
   let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,seen=0,animals=0,stress=0
   const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
@@ -54,6 +57,7 @@ export function figureView(stage,S,k){
     cx=S.map.cx;cy=S.map.cy
     cache.clear();guns.clear();lids.fill(0);parts.length=rays.length=0
     seen=animals=0;castleScale=1
+    draft(null);S.blueprint=null
   }
   function puff(x,z,c,n=6,kind='spark'){
     if(!local(x,z))return
@@ -272,7 +276,7 @@ export function figureView(stage,S,k){
 
   function machines(sim){
     const s=sim.s
-    const show=(id,o,level)=>{
+    const show=(id,o,level,working=true)=>{
       const x=o.x-cx,z=o.y-cy
       if(!local(x,z))return
       p.shade(x,z,.978)
@@ -280,9 +284,18 @@ export function figureView(stage,S,k){
       p.add('station'+id,b=>facility(b,id))
       if(o.mod)p.add('mod'+o.mod,b=>b.ring(0,0,0,.766,.063,o.mod===1?gold:mint),0,.172,0)
       if(id===7)p.add('clock',hands,0,1.468,.393,0,.853,0,-t*1.3)
-      else if([5,11,12,17,23,26].includes(id))p.add('cog',cog,0,.85,id===5?.304:.572,0,.715,0,t*1.58)
+      else if([5,11,12,17,23,26].includes(id)){
+        const run=working&&!reduced?.matches
+        p.add('cog',cog,0,.85,id===5?.304:.572,0,.715,0,run?t*1.58:0)
+        if(run&&(id===5||id===12)){
+          for(let j=0;j<2;j++){
+            const u=(t*.84+j*.5+x*.37+z*.17+100)%1
+            p.add('steam',b=>b.ball(0,0,0,.45,.38,.45,ivory),.26+.36*u,1.74+u,-.18,0,Math.sin(Math.PI*u)*.83)
+          }
+        }
+      }
     }
-    for(const rig of s.trip.rigs)show(5,sim.resNodes[rig.node],rig.level)
+    for(const rig of s.trip.rigs)show(5,sim.resNodes[rig.node],rig.level,s.run.stock[rig.node]>0||rig.level>=5)
     for(const f of s.run.stations)show(f.id,f,f.level)
     for(const o of s.traps){
       p.at(o.x-cx,.053,o.y-cy);p.add('trap'+o.kind,b=>trap(b,o.kind||0))
@@ -332,6 +345,7 @@ export function figureView(stage,S,k){
       if(q.cap||q.boss)puff(q.x,q.z,gold,q.boss?22:9,q.material==='cloth'?'cotton':'gear')
       cache.delete(id)
     }
+    draft(sky&&!s.phase&&S.blueprint?.selection===S.card?S.blueprint:null)
     machines(sim);fx(s);p.flush()
   }
   return {build,reset,draw,loadTest:n=>{stress=min(64,max(0,n|0))},

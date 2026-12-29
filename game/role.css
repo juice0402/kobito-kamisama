@@ -148,3 +148,11 @@
 @media (prefers-reduced-motion:reduce){
  .figures #acts .act:after,.figures #acts .act :is(b,i),.figures #cards .card{transition:none}
 }
+
+/* 模型を透かして見る照準。成立しないときは従来の赤い×と理由を残す。 */
+#app #aim.model{color:transparent;text-shadow:none;background:transparent;border-color:#a2ffdb;
+ border-style:solid;box-shadow:0 0 0 2px #174552ad,inset 0 0 0 1px #174552aa}
+#aim.model:before,#aim.model:after{content:"";position:absolute;left:50%;translate:-50% 0;
+ width:4px;height:7px;background:#fffce1;border-radius:2px;box-shadow:0 0 0 1px #174552}
+#aim.model:before{top:-6px}
+#aim.model:after{bottom:-6px}
