@@ -55,13 +55,14 @@ export function arsenal(sim,map,T) {
     if(why)return why;
     return I.road(p)||sim.farm.near(p)?'':'bRoad';
   };
+  B.trapDelay=()=>T.trapWait*(a.hero===7?.55:1)/(1+.2*a.ranks[8]);
   B.trap=(slot,x,y)=>{
     const why=B.canTrap(slot,x,y);
     if(why)return why;
     sim.farm.action({x,y});
     s.traps.push({x,y,kind:r.traps[slot]});
     s.ev.push({k:'build',x,y});
-    r.trapCd[slot]=T.trapWait*(a.hero===7?.55:1)/(1+.2*a.ranks[8]);return '';
+    r.trapCd[slot]=B.trapDelay();return '';
   };
   const freeze=(e,n)=>{e.slow=Math.max(e.slow||0,n);};
   B.trigger=(t,e)=>{

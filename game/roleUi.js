@@ -12,6 +12,8 @@ function art(el,id) {
 }
 export function mountRoles(S,getSim,ui,reset) {
   let lastCoins=0;
+  const trapKey=$('trap');
+  let dial=-1;
   const pages=[...document.querySelectorAll('#rail [data-page]')];
   pages.forEach((page,i)=>page.onclick=()=>{
     const dir=Math.sign(i-S.page);
@@ -20,7 +22,15 @@ export function mountRoles(S,getSim,ui,reset) {
     turnHand(dir);
   });
   const request=$('request');
+  // 残り秒数の丸めとは別に、進行中の枠だけをゲーム内時間で刻む。
   function pin(sim,views){
+    if(S.view==='kobito'){
+      const r=sim.s.run, left=r.trapCd[r.trapSlot];
+      const mark=left>0?Math.max(0,Math.floor(120*(1-left/sim.arsenal.trapDelay()))):120;
+      if(mark!==dial){
+        dial=mark;trapKey.style.setProperty('--wound',mark*3+'deg');
+      }
+    }
     const m=sim.s.run.request;
     request.hidden=!S.playing||!m;
     if(!m||!S.playing)return;

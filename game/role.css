@@ -77,3 +77,13 @@
 }
 #baseHp.threat .bar{box-shadow:0 0 7px 2px #ff7233}
 #baseHp.threat small:before{content:'! ';color:#ff9146}
+
+/* 罠のぜんまい。残り秒数と操作面は元の位置に保つ。 */
+#trap.cooling:before{
+ content:"";position:absolute;pointer-events:none;inset:1%;border-radius:50%;
+ background:conic-gradient(#7dffe1 var(--wound,0deg),#182d4c 0);
+ -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),black calc(100% - 4px));
+ mask:radial-gradient(closest-side,transparent calc(100% - 5px),black calc(100% - 4px));
+ box-shadow:inset 0 0 0 1px #132b45;
+}
+#trap.cooling small{background:#182d4c;color:#beffeb;box-shadow:0 0 0 1.5px #72e7cb}
