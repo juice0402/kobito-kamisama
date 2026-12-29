@@ -47,11 +47,13 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     S.blueprint=null;aim.classList.remove("model");
     drag = null; pressing = null; aim.hidden = hint.hidden = true;
   }
-  function bindDrop(button, action) {
+  function bindDrop(id,slot,trap) {
+    const button=$(id);
     const drop = () => {
       if (!S.playing || S.view !== 'kobito' || getSim().s.phase) return;
-      const why = action(getSim(),feet(player));
-      if(why)toast(reason(button===$('trap')&&why==='bRoad'?'farmTrap':why));
+      const B=getSim().arsenal,[x,y]=feet(player);
+      const why=trap?B.trap(slot,x,y):B.drop(x,y,slot);
+      if(why)toast(reason(trap&&why==='bRoad'?'farmTrap':why));
     };
     button.onpointerdown = e => {
       if (e.button !== 0 || pressing !== null || e.clientX < 10 || e.clientX > innerWidth-10) return;
@@ -64,8 +66,8 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     // 読み上げ・キーボードの決定も受ける。指を離した後の click で二重設置しない。
     button.onclick = e => { if (e.detail === 0 && pressing === null) drop(); };
   }
-  bindDrop($('place'),(sim,p)=>sim.arsenal.drop(...p));
-  bindDrop($('trap'),(sim,p)=>sim.arsenal.trap(sim.s.run.trapSlot,...p));
+  bindDrop('place',0,false);bindDrop('place2',1,false);
+  bindDrop('trap',0,true);bindDrop('trap2',1,true);
 
   // 神さまのカードは従来通り、地面で予告して離した場所に確定する。
   function preview(e) {

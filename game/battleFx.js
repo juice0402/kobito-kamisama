@@ -96,7 +96,7 @@ export function battleFx(canvas,S,views) {
     const r=sim.s.run;
     if(!sweeping(sim)&&!a.warning&&!a.opening&&!flashes.length&&!hasCaptain&&!r.belts.length&&!r.stations.length&&!r.alert&&!a.rigs.length){
       const [x,y]=screen(r.heroX,r.heroY);
-      const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),r.bless,cores,a.route,S.card,S.page,sim.s.res,sim.s.first.found,r.pouch,sim.s.bv.st,sim.s.turrets.length,Math.floor(sim.s.t),sim.s.farm.engaged,sim.s.farm.until].join();
+      const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),cores,a.route,S.card,S.page,sim.s.res,sim.s.first.found,r.pouch,sim.s.bv.st,sim.s.turrets.length,Math.floor(sim.s.t),sim.s.farm.engaged,sim.s.farm.until].join();
       if(idle===key)return;
       idle=key;
     }else idle=null;

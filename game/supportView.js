@@ -1,6 +1,5 @@
 import {parcel} from './finishView.js';
 import {T,bx} from '../engine/core.js';
-import {GRACE} from './data/builds.js';
 
 const brass=0xffbd41,blue=0x1f4565,cream=0xffefd7;
 const palette={4:0xdb5b42,5:0xffb329,7:0xe59927,8:0xda5333,9:0x42cfdf,10:0xbd56cd,
@@ -50,7 +49,6 @@ export function blocks(root){
   g.userData={head,crown:new T.Group(),grow:0};
   return g;
 }
-const colors=['#9aefff','#ffc746','#75b6ff','#b1ff91','#ffacd0'];
 // 共有済みの区間だけを塗る。砂煙は道の折れ線に沿って進み、個体位置や数を表さない。
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 export function column(g,sim,screen,S){
@@ -100,15 +98,5 @@ export function terrainFx(g,sim,screen,ring,S){
       g.font='bold 10px sans-serif';g.textAlign='center';g.fillStyle='#ffe294';
       g.fillText('Lv.'+f.level,x,y-15);
     }
-    return;
   }
-  const [x,y]=screen(r.heroX,r.heroY);
-  const top=screen(r.heroX,r.heroY,S.figures?2.12:1.69)[1];
-  const h=top-9;
-  const ink=colors[r.bless];
-  g.beginPath();g.ellipse(x,h,19,6,0,0,Math.PI*2);
-  g.lineWidth=5;g.strokeStyle='#48371b99';g.stroke();g.strokeStyle=ink;g.lineWidth=3;g.stroke();
-  g.textAlign='center';g.font='bold 12px sans-serif';g.strokeStyle='#193453';g.lineWidth=4;g.fillStyle=ink;
-  const label=['➤','✦','◇','❖','♥'][r.bless]+' '+GRACE[r.bless][0];
-  g.strokeText(label,x,h-10);g.fillText(label,x,h-10);
 }

@@ -1,12 +1,12 @@
 /* カード5枚の手前に棚。島は棚の上端までに収める。 */
 :root{--bot-h:172px;--deck:96px}
-#kit,#rail{position:absolute;z-index:4;display:none;left:50%;transform:translateX(-50%);gap:5px}
+#rail{position:absolute;z-index:4;display:none;left:50%;transform:translateX(-50%);gap:5px}
 .v-kami:not(.title) #rail{display:grid;grid-template-columns:1fr 1fr 1fr 1.65fr;
   width:min(94%,558px);bottom:calc(var(--sb) + var(--deck) + 18px)}
-#rail button,#kit button,#ask{position:relative;pointer-events:auto;min-height:44px;border:0;
+#rail button,#ask{position:relative;pointer-events:auto;min-height:44px;border:0;
  color:#fffcf5;background:var(--case) center/100% 100% no-repeat;filter:var(--cast);
  text-shadow:0 1px 1px #150e0d;padding:4px 7px;font-size:13px}
-#kit button:active,#rail button:active,#wallet:active{transform:translateY(2px)}
+#rail button:active,#wallet:active{transform:translateY(2px)}
 #rail button[aria-pressed=true],#ask.on,#rail #grace.ready{
  background-image:var(--press);color:#391b0a;text-shadow:0 1px #ffe5a5}
 #rail #grace{display:flex;align-items:center;justify-content:center;gap:3px;background-image:var(--ribbon);padding-bottom:6px}
@@ -16,16 +16,6 @@
 .card small{font-size:clamp(10px,2.8vw,12px);padding-inline:2px}
 .card.cooling i{filter:saturate(.2);opacity:.64}
 .v-kami #hint:not([hidden]){bottom:calc(var(--sb) + var(--deck) + 67px)}
-.v-kobito:not(.title) #kit{display:flex;justify-content:space-between;width:var(--reach);pointer-events:none;bottom:calc(var(--base) + var(--r)*.7)}
-#kit button{width:clamp(50px,18vw,82px);font-size:12px;line-height:1.18;overflow-wrap:anywhere}
-#switchTrap{white-space:pre-line}
-#ask{position:absolute;z-index:4;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%);
- display:none;align-items:center;justify-content:center;gap:4px;width:82px;font-size:13px}
-.v-kobito:not(.title) #ask{display:flex}
-#ask i{width:25px}
-#ask:active{transform:translate(-50%,2px)}
-#ask:disabled{color:#dccda9}
-#mining:not([hidden]){bottom:calc(var(--sb) + 59px);left:max(4vw,calc(50% - 211px));transform:none;font-size:11px}
 #wallet{pointer-events:auto;flex:none;color:var(--gold);font-size:16px;gap:1px}
 #wallet.atHome{background-image:var(--ribbon);color:#ffd677}
 #wallet i{width:25px}
@@ -51,7 +41,6 @@
 @media(max-width:380px){
  #wallet{padding:0 8px;font-size:14px}
  #wallet.atHome:after{display:none}
- #kit button{font-size:10px;padding:4px 6px}
  #rail button{font-size:12px}
  #grace i{width:21px}
  .card small,.card.poor small{font-size:10px;letter-spacing:-.5px;padding-inline:0}
@@ -63,91 +52,20 @@
 @media(max-height:539px){
  :root{--deck:72px;--bot-h:141px}
  #rail button{min-height:42px}
- .v-kobito:not(.title) #kit{bottom:calc(var(--base) + min(var(--r)*.7, var(--r)*1.55 - 51px))}
  .card svg{max-height:28px}
- #ask{left:auto;right:max(4vw,calc(50% - 211px));bottom:calc(var(--base) + 66px + 1.55 * var(--r));transform:none;width:66px;font-size:12px;gap:1px}
- #ask:active{transform:translateY(2px)}
- #mining:not([hidden]){bottom:calc(var(--base) + 64px + 1.55 * var(--r))}
- .act i{width:21px}
-}
-
-@media(min-height:540px){
- #acts .act{width:min(clamp(60px,22vw,98px),calc(var(--reach)/2 - var(--r) - 1px))}
- #acts .act i{width:45%}
 }
 #baseHp.threat .bar{box-shadow:0 0 7px 2px #ff7233}
 #baseHp.threat small:before{content:'! ';color:#ff9146}
 
-/* 罠のぜんまい。残り秒数と操作面は元の位置に保つ。 */
-#trap.cooling:before{
- content:"";position:absolute;pointer-events:none;inset:1%;border-radius:50%;
- background:conic-gradient(#7dffe1 var(--wound,0deg),#182d4c 0);
- -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),black calc(100% - 4px));
- mask:radial-gradient(closest-side,transparent calc(100% - 5px),black calc(100% - 4px));
- box-shadow:inset 0 0 0 1px #132b45;
-}
-#trap.cooling small{background:#182d4c;color:#beffeb;box-shadow:0 0 0 1.5px #72e7cb}
-
-/* 黄の押し面、斜線のロック、青い蓄勢中。外枠とタップ領域は動かさない。 */
-#app.figures #acts .act{
- --cap:linear-gradient(150deg,#fff4ab 0%,#ffe671 27%,#ffd45a 28%,#ffb72a 94%);
- --edge:#a0521b;--line:#fff7ce;
- isolation:isolate;transform:none;filter:drop-shadow(0 2px #112c47) drop-shadow(0 3px 2px #07224454);
- border-radius:36%;font-weight:900;font-variant-numeric:tabular-nums;
-}
-#app.figures #acts .act.poor{
- --cap:repeating-linear-gradient(132deg,#ffffff0d 0 5px,transparent 5px 10px),linear-gradient(#425974,#1b314a);
- --edge:#0d203a;--line:#a5bfd0;
- color:#fff9ea;text-shadow:0 1px #152441;background-image:var(--socket)
-}
-#app.figures #acts .act.cooling{
- --cap:linear-gradient(150deg,#40637d,#21375c 64%);--edge:#142036;--line:#86dbec
-}
-.figures #acts .act:after{
- content:"";position:absolute;inset:10% 10% 16%;border-radius:32%;z-index:-1;pointer-events:none;
- background:var(--cap);border:1.5px solid var(--line);box-shadow:inset 0 2px #fff6,0 3px var(--edge),0 4px #201323;
- transition:transform .11s ease-out,box-shadow .11s ease-out
-}
-.figures #acts .act:is(:active,.pushed):after{
- transform:translateY(3px);box-shadow:inset 0 2px 3px #0e1d4044,0 1px var(--edge);transition-duration:32ms
-}
-.figures #acts .act :is(b,i){transition:translate .11s ease-out;pointer-events:none}
-.figures #acts .act:is(:active,.pushed) :is(b,i){translate:0 3px;transition-duration:32ms}
-.figures #acts .act i{margin-top:-3px;max-width:43%}
-.figures #acts .act b{font-size:clamp(10px,2.78vw,13px);letter-spacing:-.04em}
-.figures #acts .act small{z-index:1;bottom:2%;padding:2px 5px;line-height:1;font-weight:850;
- font-size:clamp(10px,2.6vw,12px);font-variant-numeric:tabular-nums}
-.figures #acts .act.poor:not(.cooling) small{background:#91384b;box-shadow:0 0 0 1.5px #ffd4ad}
-.figures #acts .act.poor i{filter:saturate(.56)}
-.figures #trap.cooling:before{z-index:0}
-.figures #trap.cooling small{background:#182d4c;color:#ddfff7;box-shadow:0 0 0 1.5px #72e7cb}
-.figures :is(#kit,#acts,#cards,#rail) [data-art] svg{
+.figures :is(#cards,#rail) [data-art] svg{
  filter:drop-shadow(0 1.2px 0 #0c2541) drop-shadow(0 0 1px #fff9dcbb)
 }
-.figures #kit button{
- padding:2px 4px 4px;display:grid;grid-template-columns:1fr;place-items:center;
- grid-template-rows:23px 13px;font-size:clamp(10px,2.68vw,12px);color:#fffce7;
- font-weight:850;white-space:nowrap;letter-spacing:-.04em;transform:none
-}
-.figures #kit .swap{display:flex;align-items:center;justify-content:center;gap:3px;line-height:1}
-.figures #kit .swap span{font-size:12px;color:#8df4e2;letter-spacing:0}
-.figures #kit .swap i{width:22px}
-.figures #kit .swap .wait{font-size:10px;color:#ffe199;font-variant-numeric:tabular-nums}
-.figures #kit button>*{pointer-events:none}
-.figures #kit button.pushed>*{translate:0 2px}
-.figures #kit button.pushed,.figures #rail button.pushed{filter:brightness(1.18) drop-shadow(0 1px #102745)}
+.figures #rail button.pushed{filter:brightness(1.18) drop-shadow(0 1px #102745)}
 .figures #cards .card.pushed i{box-shadow:inset 0 3px 7px #112338aa}
 .figures #cards .card.pushed i svg{translate:0 2px}
 .figures #cards .card.poor:not(.on) i{filter:saturate(.3)}
 .figures #cards .card:not(.poor,.cooling) small{background:#082f43;color:#a5ffdd}
-@media (max-height:539px),(max-width:350px){
- .figures #acts .act b{font-size:9.5px}
- .figures #acts .act small{padding:1px 3px;font-size:10px}
- .figures #kit .swap i{width:18px}
-}
-@media (prefers-reduced-motion:reduce){
- .figures #acts .act:after,.figures #acts .act :is(b,i),.figures #cards .card{transition:none}
-}
+@media (prefers-reduced-motion:reduce){.figures #cards .card{transition:none}}
 
 /* 模型を透かして見る照準。成立しないときは従来の赤い×と理由を残す。 */
 #app #aim.model{color:transparent;text-shadow:none;background:transparent;border-color:#a2ffdb;

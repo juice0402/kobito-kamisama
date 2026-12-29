@@ -2,6 +2,7 @@
 // 手動回収と上限時の入替で、装填・故障・妨害の残り時間は同じ枠に引き継ぐ。
 import {RED,BLUE,BEAR,HELI,UFO} from './data/farm.js';
 import {distance,num} from './economy.js';
+import {GUN,TRAP} from './data/builds.js';
 const mobile=t=>t.type>0;
 const basic=t=>t.type===-1;
 const ready=t=>Math.max(t.cd||0,t.broken||0,t.jam||0);
@@ -40,11 +41,21 @@ export function arsenal(sim,map,T) {
     return true;
   };
   B.canDrop=(x,y)=>s.phase?'bEnd':B.count()>=B.limit()&&!B.next()?'locked':I.spot({x,y});
-  B.drop=(x,y)=>{
+  // 交換できるのは基地の2枠ずつ。設置済みの型、砲の保護と装填、罠の残り時間はそのまま。
+  B.equip=(group,slot,id)=>{
+    const data=group==='guns'?GUN:group==='traps'?TRAP:null;
+    if(!data||!num(slot,2)||!num(id,data.length)||s.phase||!E.home()||r[group].includes(id))return false;
+    if(group==='traps'&&r.trapCd[slot]>0)return false;
+    r[group][slot]=id;
+    return true;
+  };
+  B.drop=(x,y,slot=r.active)=>{
+    if(!num(slot,2))return 'bEnd';
     const why=B.canDrop(x,y);
     if(why)return why;
     sim.farm.action({x,y});
-    B.add({x,y},r.guns[r.active]+1);
+    r.active=slot;
+    B.add({x,y},r.guns[slot]+1);
     s.ev.push({k:'build',x,y}); return '';
   };
   B.canTrap=(slot,x,y)=>{
@@ -60,6 +71,7 @@ export function arsenal(sim,map,T) {
     const why=B.canTrap(slot,x,y);
     if(why)return why;
     sim.farm.action({x,y});
+    r.trapSlot=slot;
     s.traps.push({x,y,kind:r.traps[slot]});
     s.ev.push({k:'build',x,y});
     r.trapCd[slot]=B.trapDelay();return '';

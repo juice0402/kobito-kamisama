@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="game/style.css">
 <link rel="stylesheet" href="game/workshop.css">
 <link rel="stylesheet" href="game/role.css">
+<link rel="stylesheet" href="game/skillArc.css">
 <link rel="stylesheet" href="game/toyRoom.css">
 <link rel="stylesheet" href="game/loadout.css">
 <link rel="stylesheet" href="game/motion.css">
@@ -54,7 +55,6 @@
     <button data-page="0" data-t="battle"></button><button data-page="1" data-t="support"></button><button data-page="2" data-t="basic"></button>
     <button id="grace"><i data-art="wind"></i><b data-t="bless"></b></button>
   </div>
-  <div id="kit"><button id="switchGun"></button><button id="switchTrap"></button></div>
 
   <div id="request" hidden></div>
   <div id="cards">
@@ -66,9 +66,11 @@
   </div>
   <div id="stick"><i></i><span></span></div>
   <button id="ask" type="button"><i data-art="chat"></i><b data-t="signal"></b></button>
-  <div id="acts">
-    <button id="place" class="act" data-t-label="drop" aria-describedby="price"><i data-art="tower"></i><b data-t="card0"></b><small id="price"></small></button>
-    <button id="trap" class="act" aria-describedby="trapStatus"><i data-art="spring"></i><b></b><small id="trapStatus"></small></button>
+  <div id="acts" role="group" aria-label="足元に設置">
+    <button type="button" id="place" class="act gun" aria-describedby="price"><i data-art="gun0"></i><b></b><small id="price"></small></button>
+    <button type="button" id="place2" class="act gun" aria-describedby="price2"><i data-art="gun1"></i><b></b><small id="price2"></small></button>
+    <button type="button" id="trap" class="act snare" aria-describedby="trapStatus"><i data-art="trap0"></i><b></b><small id="trapStatus"></small></button>
+    <button type="button" id="trap2" class="act snare" aria-describedby="trapStatus2"><i data-art="trap1"></i><b></b><small id="trapStatus2"></small></button>
   </div>
   <span id="aim" hidden></span><span id="hint" hidden></span>
   <span id="mining" hidden data-t="mining"></span>

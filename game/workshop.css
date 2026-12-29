@@ -51,7 +51,24 @@
 }
 @media(max-height:660px){#title{gap:8px}#title>i{display:none}#workshop header{padding-block:5px 8px}}
 
-#acts button:disabled{filter:grayscale(.9);opacity:.56}
 #workshop{overflow-y:auto;max-height:calc(95vh - var(--st) - var(--sb) - 8px)}
 #workshop *{touch-action:pan-y}
 #workshop button{touch-action:manipulation}
+
+/* 道具も左からタレット2枠、罠2枠。待ち時間の途中では交換できない。 */
+.fieldKit{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 10px}
+.fieldKit section{--accent:#ffd45a}
+.fieldKit .traps{--accent:#85efd6}
+.fieldKit strong{color:var(--accent);font-size:13px;display:block;text-align:center;margin:0 0 5px}
+.fieldKit section div{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#workshop .fieldKit button{
+ background:linear-gradient(#284764,#15293f);border:2px solid var(--accent);min-height:70px;
+ font-size:clamp(12px,3.2vw,14px);color:#fffaf0;white-space:nowrap
+}
+#workshop .fieldKit button[aria-expanded=true]{
+ background:var(--accent);color:#132743;box-shadow:inset 0 2px #fff9,0 3px #0e172a
+}
+#workshop .fieldKit i{width:clamp(32px,11vw,47px)}
+#workshop .fieldKit button:disabled{opacity:1;color:#dbe4f1;border-color:#708896}
+#workshop .fieldKit button:disabled i{filter:saturate(.6)}
+#workshop [data-replace] small{font-size:12px}

@@ -23,25 +23,6 @@ export function mountUi(h) {
   U.home = () => app.classList.add('title');
   document.querySelectorAll('#cards .card').forEach((c, i) => press(c, () => h.onCard(Number(c.dataset.card ?? i))));
   press($('endRetry'), () => h.onRetry());
-  // 第2の指では click が発生しない。離した場所まで確認して1回だけ切り替える。
-  const release=(el,fn)=>{
-    let pointer = null;
-    el.onpointerdown = e => {
-      if (pointer !== null || e.button !== 0 || e.clientX < 10 || e.clientX > innerWidth-10) return;
-      pointer = e.pointerId; el.setPointerCapture(pointer);
-    };
-    el.onpointerup = e => {
-      if (pointer !== e.pointerId) return;
-      pointer = null;
-      if (el.contains(document.elementFromPoint(e.clientX,e.clientY))) fn();
-    };
-    el.onpointercancel = el.onlostpointercapture = e => {
-      if (pointer === e.pointerId) pointer = null;
-    };
-    el.onclick = e => { if (e.detail === 0) fn(); };
-  };
-  release($('switchTrap'),h.onSwitchTrap);
-  release($('switchGun'),h.onSwitch);
   const cards = [...document.querySelectorAll('#cards .card')];
   let handKey = '';
   U.hand = (hand,S) => {

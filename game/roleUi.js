@@ -1,3 +1,4 @@
+import {mountArc} from './skillArc.js';
 import {paintIcons,modelArt} from './icons.js';
 import {turnHand} from './motion.js';
 import {CARDS,GUN,TRAP,GRACE,miracles,pageCards} from './data/builds.js';
@@ -11,7 +12,7 @@ function art(el,id) {
   el.dataset.art=id;paintIcons(el.parentElement);
 }
 // 背面を残したまま押し面だけが沈む。移動中の2本目の指でも反応させる。
-function switches(){
+function feedback(){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const running=new WeakMap();
   function move(el,frames,duration){
@@ -25,7 +26,7 @@ function switches(){
     held.delete(id);
     if(b&&![...held.values()].includes(b))b.classList.remove('pushed');
   }
-  for(const b of document.querySelectorAll('#acts button,#kit button,#rail button,#cards button')){
+  for(const b of document.querySelectorAll('#acts button,#rail button,#cards button')){
     b.addEventListener('pointerdown',e=>{
       if(e.button||b.disabled)return;
       held.set(e.pointerId,b);b.classList.add('pushed');
@@ -38,30 +39,20 @@ function switches(){
   const cancel=()=>{for(const id of held.keys())up(id)};
   window.addEventListener('blur',cancel);
   document.addEventListener('visibilitychange',cancel);
-  const next=(id,data,index,seconds=0)=>{
-    const b=$(id);
-    if(!b.firstElementChild)b.innerHTML='<span class="swap"><span>⇄</span><i></i></span><b></b>';
-    const label=data[index][0],tag=b.querySelector('span span');
-    b.lastElementChild.textContent=label;
-    tag.textContent=seconds?Math.ceil(seconds)+'秒':'⇄';
-    tag.classList.toggle('wait',!!seconds);
-    b.setAttribute('aria-label',label+'に切り替え'+(seconds?'、あと'+Math.ceil(seconds)+'秒':''));
-    art(b.querySelector('i'),modelArt(data,index));
-  };
-  return {next,move};
+  return {move};
 }
 
 export function mountRoles(S,getSim,ui,reset) {
   let lastCoins=0, battle;
-  const keys=switches(), funded=new Map();
+  mountArc($('acts'));
+  const keys=feedback(), funded=new Map();
+  const guns=[$('place'),$('place2')],traps=[$('trap'),$('trap2')],dial=[-1,-1];
   const load=(button,data,id)=>{
-    const el=$(button).querySelector('i'),previous=el.dataset.art;
+    const el=button.querySelector('i'),previous=el.dataset.art;
     art(el,modelArt(data,id));
     if(previous!==el.dataset.art&&S.view==='kobito'&&battle===getSim())
       keys.move(el,['translateY(5px) rotate(-17deg) scale(.57)','translateY(-3px) rotate(7deg) scale(1.09)','none'],214);
   };
-  const trapKey=$('trap');
-  let dial=-1;
   const pages=[...document.querySelectorAll('#rail [data-page]')];
   pages.forEach((page,i)=>page.onclick=()=>{
     const dir=Math.sign(i-S.page);
@@ -73,10 +64,13 @@ export function mountRoles(S,getSim,ui,reset) {
   // 残り秒数の丸めとは別に、進行中の枠だけをゲーム内時間で刻む。
   function pin(sim,views){
     if(S.view==='kobito'){
-      const r=sim.s.run, left=r.trapCd[r.trapSlot];
-      const mark=left>0?Math.max(0,Math.floor(120*(1-left/sim.arsenal.trapDelay()))):120;
-      if(mark!==dial){
-        dial=mark;trapKey.style.setProperty('--wound',mark*3+'deg');
+      const r=sim.s.run,delay=sim.arsenal.trapDelay();
+      for(let i=0;i<2;i++){
+        const left=r.trapCd[i];
+        const mark=left>0?Math.max(0,Math.floor(120*(1-left/delay))):120;
+        if(mark!==dial[i]){
+          dial[i]=mark;traps[i].style.setProperty('--wound',mark*3+'deg');
+        }
       }
     }
     const m=sim.s.run.request;
@@ -96,7 +90,8 @@ export function mountRoles(S,getSim,ui,reset) {
     pages.forEach((b,i)=>b.setAttribute('aria-pressed',S.page===i));
     const bless=$('grace');
     art(bless.querySelector('i'),GRACE[r.bless][2]);
-    bless.querySelector('b').textContent=(r.choice?'★ ':'')+GRACE[r.bless][0]+(r.lock?' '+Math.ceil(r.lock):'');
+    bless.querySelector('b').textContent=r.choice?'ひらめき':r.lock?Math.ceil(r.lock)+'秒':'サポート';
+    bless.setAttribute('aria-label','サポート '+GRACE[r.bless][0]+(r.choice?' ひらめきあり':''));
     bless.classList.toggle('ready',!!r.choice);
     bless.style.setProperty('--faith',(r.draw===6?100:Math.min(100,r.faith*100/E.threshold()))+'%');
     $('baseHp').classList.toggle('threat',r.sector===1&&r.alert===2);
@@ -107,26 +102,25 @@ export function mountRoles(S,getSim,ui,reset) {
     w.title=E.home()?'ワークベンチで強化':'トイベースに戻って強化';
     if(r.coins>lastCoins){w.classList.remove('delivered');void w.offsetWidth;w.classList.add('delivered');}
     lastCoins=r.coins;
-    keys.next('switchGun',GUN,r.guns[1-r.active]);
     const ask=$('ask'), aiming=S.ask!=null;
     ask.querySelector('b').textContent=aiming?t('cancelSignal'):r.ask?Math.ceil(r.ask)+'秒':t('signal');
     ask.classList.toggle('on',aiming);
     ask.disabled=!aiming && r.ask>0;
     const count=B.count(),limit=B.limit();
-    load('place',GUN,r.guns[r.active]);
-    $('place').querySelector('b').textContent=GUN[r.guns[r.active]][0];
-    $('price').textContent=blocked?'× '+t('drop_'+blocked):count<limit?count+'/'+limit:'↻ 入替';
-    $('place').classList.toggle('poor',!!blocked);
-    const trap=$('trap'),slot=r.trapSlot,other=1-slot;
-    const [name]=TRAP[r.traps[slot]];
-    load('trap',TRAP,r.traps[slot]);
-    trap.querySelector('b').textContent=name+'罠';
-    trap.setAttribute('aria-label',name+'罠を足元に設置');
-    $('trapStatus').textContent=trapBlocked==='wait'?'◷ '+Math.ceil(r.trapCd[slot])+'秒':
-      trapBlocked?'× '+t('drop_'+trapBlocked):'✓ 設置';
-    trap.classList.toggle('poor',!!trapBlocked);
-    trap.classList.toggle('cooling',trapBlocked==='wait');
-    keys.next('switchTrap',TRAP,r.traps[other],r.trapCd[other]);
+    const capacity=count<limit?count+'/'+limit:'古い順に入替';
+    function key(button,data,id,reason,info){
+      load(button,data,id);
+      const name=data[id][0],cd=reason==='wait';
+      button.querySelector('b').textContent=name;
+      button.querySelector('small').textContent=reason&&!cd?'設置不可 '+t('drop_'+reason):info;
+      button.classList.toggle('poor',!!reason);
+      button.classList.toggle('cooling',cd);
+      button.setAttribute('aria-label',name+(data===TRAP?'罠':'')+'を足元に設置');
+    }
+    for(let i=0;i<2;i++){
+      key(guns[i],GUN,r.guns[i],blocked,capacity);
+      key(traps[i],TRAP,r.traps[i],trapBlocked[i],r.trapCd[i]?Math.ceil(r.trapCd[i])+'秒':'設置可');
+    }
     if(battle!==sim){battle=sim;funded.clear()}
     for(const c of document.querySelectorAll('#cards .card')){
       const id=+c.dataset.card,price=sim.industry.cost(id);

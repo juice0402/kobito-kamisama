@@ -121,3 +121,43 @@ assert.notDeepEqual(desk(3),desk(3,.27))
 assert.deepEqual(desk(2,9,true),desk(8,9,true))
 desk(7.5)
 console.log('POLISH OK 24 maps, controls, construction, boss, link, desk')
+
+import {skillArc} from '../game/skillArc.js'
+{
+  for(const width of [320,344,360,375,390,430,568,768,1024,1366]){
+    for(const height of [320,375,390,480,539,540,568,640,844,1024,1366]){
+      const {points,diameter,radius}=skillArc(width,height)
+      const r=height<540?Math.round(height*.15):88,base=height<540?18:88
+      assert(diameter>=44&&radius>r+diameter/2+4)
+      for(const [i,[x,y]] of points.entries()){
+        assert.equal(x<0,i<2)
+        assert(Math.abs(x)+diameter/2<=width/2-8)
+        assert(y+diameter/2<=base+r-4)
+        assert(Math.abs(Math.hypot(x,y)-radius)<.00001)
+        for(const [u,v] of points.slice(i+1))assert(Math.hypot(u-x,v-y)>diameter+3)
+      }
+    }
+  }
+  const spec=defaultBuild(),a=createSim(m,TUNE,spec),b=createSim(m,TUNE,spec)
+  const B=a.arsenal,r=a.s.run,base=JSON.stringify(spec)
+  assert(B.equip('guns',1,3)&&B.equip('traps',0,2))
+  assert(!B.equip('guns',0,3)&&!B.equip('traps',1,2)&&!B.equip('guns',-1,3)&&!B.equip('pets',1,2))
+  assert(!B.drop(...a.at(a.enemyRoad,11),1))
+  assert(!B.drop(...a.at(a.enemyRoad,17),0))
+  assert(!B.trap(0,...a.at(a.enemyRoad,14)))
+  assert(!B.trap(1,...a.at(a.enemyRoad,20)))
+  assert(B.equip('guns',1,4))
+  assert(!B.equip('traps',0,3)&&r.trapCd[0]>0)
+  assert.deepEqual(a.s.turrets.map(t=>t.type),[4,1])
+  assert.deepEqual(a.s.traps.map(t=>t.kind),[2,1])
+  assert.equal(JSON.stringify(spec),base)
+  assert(b.load(a.snap()))
+  assert.deepEqual(b.s.run.guns,r.guns)
+  assert.deepEqual(b.s.run.traps,r.traps)
+  assert.deepEqual(b.s.run.trapCd,r.trapCd)
+  r.heroX+=20
+  assert(!B.equip('guns',1,6))
+  r.heroX-=20;a.s.phase=1
+  assert(!B.equip('guns',1,6))
+  console.log('ARC OK 110 sizes, four skills, workshop, sync')
+}

@@ -159,13 +159,12 @@ async def main():
               const [x,y]=k.S.map.roads[r].pts.find(([x,y])=>!k.sim.arsenal.canTrap(1,Math.round(x*10)/10,Math.round(y*10)/10));
               Object.assign(k.kobito,{x,y});
             }""")
-            await A.click('#switchTrap')
-            await A.click('#trap')
+            await A.click('#trap2')
             await B.wait_for_function('__k.sim.s.run.trapSlot===1 && __k.sim.s.traps.length===1',timeout=8000)
             placed = await A.evaluate('__k.sim.s.traps[0]')
             ok(placed == await B.evaluate('__k.sim.s.traps[0]') and await B.evaluate('__k.sim.s.run.trapCd[1]>0'),
                '罠の位置・種類・待ち時間が一致しない')
-            ok(not await B.is_visible('#trap'), '神さまに足元の設置ボタンが表示された')
+            ok(not await B.is_visible('#acts'), '神さまに足元の設置ボタンが表示された')
             # オペレーターの指示をパイロット端末で確定。同じ搬送路への二重課金はしない。
             await A.evaluate("""() => {
               const {sim}=__k,s=sim.s;
