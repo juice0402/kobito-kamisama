@@ -96,7 +96,7 @@ export function checkEconomy(ok) {
     ok(!A.grow(4)&&!E.evolve(1)&&r.coins===90,'工房の外では買えない');
     E.tick(.05,base);
     ok(A.grow(4)&&A.grow(4)&&E.evolve(2)&&!E.evolve(1)&&r.coins+r.spent===90,'工房の分岐進化と支払');
-    ok(E.ask(5,map.spawn.x,map.spawn.y)&&!E.ask(1,1,1)&&E.bless(3)&&!E.bless(2)&&r.request.done,'お願い・加護の切替待ち');
+    ok(E.ask(map.spawn.x,map.spawn.y)&&!E.ask(map.spawn.x,map.spawn.y)&&E.bless(3)&&!E.bless(2)&&r.request.id===undefined&&!r.request.done,'印の合図・加護の切替待ち');
     E.fulfil();ok(r.faith===2,'二重達成なし');
     E.progress(16);
     ok(new Set(r.choice).size===3,'信仰の3択');
@@ -185,7 +185,7 @@ export function checkEconomy(ok) {
     for(let i=0;i<T.trapMax;i++)s.traps.push({x:15+i,y:29,kind:i%4});
     for(let i=0;i<T.workshopMax;i++)r.stations.push({x:15+i,y:32,id:i%2?11:12,level:3});
     r.belts=[0,1];a.rigs=r.belts.map(node=>({node,level:5,left:1}));
-    E.ask(1,23,42);E.progress(18);
+    E.ask(23,42);E.progress(18);
     const bytes=Buffer.byteLength(JSON.stringify(sim.snap()));
     console.log('混雑時の状態',bytes,'バイト（兵含め24体、固定砲34基、支援12、罠12、採掘機2）');
     ok(bytes<1900&&sim.snap().e.length===28,'送信サイズ・隊長3体とボスだけ');

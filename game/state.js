@@ -1,6 +1,6 @@
-// k13。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
+// k14。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
-import {validPair,validHand,HERO,GOD,GRACE,GEAR,PERK,SIGNAL,equipment} from './data/builds.js';
+import {validPair,validHand,HERO,GOD,GRACE,GEAR,PERK,equipment} from './data/builds.js';
 import {routeAt} from './firstRoute.js';
 import {num} from './economy.js';
 
@@ -29,7 +29,7 @@ export function state(sim,map,T){
         w?[pos(w),ten(w.r),ten(w.left),ten(w.duration),w.form??0]:[],event(a.bolt),a.impact?[...event(a.impact),a.impact.form??0,ten(a.impact.r??T.strikeRadius)]:[]],
       u:[keys.map(k=>r[k]),timers.map(k=>ten(r[k])),[...r.pets],[...r.guns],[...r.traps],
         [...r.perks],[...(r.choice||[])],[...r.pouch],r.trapCd.map(ten),[...r.stock],[...r.belts],
-        r.stations.flatMap(f=>[pos(f),f.id*4+f.level+128*(f.mod||0)]),p?[p.id,pos(p),ten(p.left),+p.done]:[],
+        r.stations.flatMap(f=>[pos(f),f.id*4+f.level+128*(f.mod||0)]),p?[pos(p),ten(p.left),+p.done]:[],
         r.bag.map(ten),r.blocks.map(ten),[ten(r.heroX),ten(r.heroY)]],
       c:C.snap(visible), e:visible.flatMap(e=>[e.id,e.r,ten(e.p),Math.round(e.hp*100),e.max,e.kind,ten(e.freeze)]),
       tw:s.turrets.flatMap(t=>[pos(t),flags(t)]),
@@ -65,7 +65,7 @@ export function state(sim,map,T){
        new Set(belts).size!==belts.length||!num(get('freight'),1<<belts.length)||
        ['cargo0','cargo1'].some((k,i)=>get(k)>(i<belts.length?A[0]+1:0))||
        stations.length%2||stations.length>2*T.workshopMax||!stations.every((n,i)=>i%2?n%4&&equipment.includes((n%128)>>2)&&n%128>=16&&n<384&&(n<128||n%4===3):point(n))||
-       ask.length&&(ask.length!==4||!num(ask[0],SIGNAL.length)||!point(ask[1]))||
+       ask.length&&(ask.length!==3||!point(ask[0])||!num(ask[1],1e4))||
        bag.length>T.mobileMax+4||blocks.length>T.blockMax||where.length!==2)return;
     if(en.length%7||en.length>7*(1+T.capLimit)||tw.length%2||tw.length>2*(T.turretMax+T.mobileMax+4+T.blockMax)||
        tr.length>T.trapMax||!tr.every(n=>point(Math.floor(n/4)))||
@@ -93,7 +93,7 @@ export function state(sim,map,T){
       pouch:[...pouch],trapCd:cd.map(n=>n/10),stock:[...stock],belts:[...belts],
       bag:bag.map(n=>n/10),blocks:blocks.map(n=>n/10),heroX:where[0]/10,heroY:where[1]/10});
     r.stations=Array.from({length:stations.length/2},(_,i)=>({...xy(stations[i*2]),id:(stations[i*2+1]%128)>>2,mod:stations[i*2+1]>>7,level:stations[i*2+1]%4}));
-    r.request=ask.length?{id:ask[0],...xy(ask[1]),left:ask[2]/10,done:!!ask[3]}:null;
+    r.request=ask.length?{...xy(ask[0]),left:ask[1]/10,done:!!ask[2]}:null;
     s.traps=tr.map(v=>({...xy(Math.floor(v/4)),kind:v%4}));
     const old=new Map(s.enemies.map(e=>[e.id,e]));
     s.enemies=[];

@@ -100,9 +100,8 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
       const p=views.ground(e.clientX,e.clientY);
       const mark=S.labels?.find(m=>Math.abs(m.x-e.clientX)<=m.w*.5&&Math.abs(m.y-e.clientY)<=14);
       const sim=getSim(),pos=p&&S.world.toTile(p.x,p.z);
-      const foe=mark?sim.s.enemies.find(o=>o.id===mark.id&&o.cap):
-        pos && [4,7].includes(S.ask) && sim.captains.near(...pos);
-      if(pos && sim.economy.ask(S.ask,...(foe?[foe.x,foe.y]:pos)))S.ask=null;
+      const foe=mark&&sim.s.enemies.find(o=>o.id===mark.id&&o.cap);
+      if(pos && sim.economy.ask(...(foe?[foe.x,foe.y]:pos)))S.ask=null;
       else toast(t('pinSea'));
       return;
     }

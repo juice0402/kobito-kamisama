@@ -22,24 +22,16 @@
  border-radius:12px;letter-spacing:.04em
 }
 #app .toy button[aria-pressed=true],#workshop.prepare button[aria-pressed=true]{border-color:#ffcc3b;box-shadow:0 0 0 2px #ffce3e,0 4px #ae841f;background:var(--night);color:var(--milk)}
-.pic,.mini{display:block;aspect-ratio:1;flex-shrink:0;mix-blend-mode:multiply;background:url(art/tray.webp) no-repeat;background-size:400% 400%;pointer-events:none}
-.mini{mix-blend-mode:normal;background-image:url(art/catalog.webp);background-size:1000% 1000%}
+.pic,.mini{display:block;aspect-ratio:1;flex-shrink:0;background:url(art/menu.webp) no-repeat;background-size:400% 200%;pointer-events:none}
+.mini{background-image:url(art/catalog.webp);background-size:1000% 1000%}
 .a0{background-position:0% 0%}
-.a1{background-position:33.333333333333336% 0%}
-.a2{background-position:66.66666666666667% 0%}
+.a1{background-position:33.333% 0%}
+.a2{background-position:66.667% 0%}
 .a3{background-position:100% 0%}
-.a4{background-position:0% 33.333333333333336%}
-.a5{background-position:33.333333333333336% 33.333333333333336%}
-.a6{background-position:66.66666666666667% 33.333333333333336%}
-.a7{background-position:100% 33.333333333333336%}
-.a8{background-position:0% 66.66666666666667%}
-.a9{background-position:33.333333333333336% 66.66666666666667%}
-.a10{background-position:66.66666666666667% 66.66666666666667%}
-.a11{background-position:100% 66.66666666666667%}
-.a12{background-position:0% 100%}
-.a13{background-position:33.333333333333336% 100%}
-.a14{background-position:66.66666666666667% 100%}
-.a15{background-position:100% 100%}
+.a4{background-position:0% 100%}
+.a5{background-position:33.333% 100%}
+.a6{background-position:66.667% 100%}
+.a7{background-position:100% 100%}
 #app .toy .sq{min-width:44px;padding:0;border-radius:12px;font-size:28px;line-height:1}
 #foyer{position:absolute;inset:0;background:linear-gradient(transparent 63%,#1027402b 71%,#0c2642ed 94%)}
 #foyer aside{position:absolute;top:var(--ceiling);right:max(14px,var(--sr));display:flex;gap:10px;z-index:1}
@@ -208,10 +200,14 @@ summary{padding:10px;cursor:pointer}
 #shelf .mini{width:100%}
 /* 出発準備とごほうび */
 #app .final{background:radial-gradient(ellipse at 50% 42%,#234c69,var(--night) 72%);
- z-index:7;transform:none;border-radius:0;width:100%;height:100%;border:none;text-align:center;
+ z-index:7;inset:0;transform:none;border-radius:0;width:100%;height:100%;border:none;text-align:center;
  padding:var(--ceiling) 15px var(--floor);overflow:auto;justify-content:safe center}
 #app .final>*{flex-shrink:0;width:min(100%,505px)}
-.final .hill{background:var(--night) url(art/stage.webp) center/cover;border:3px solid var(--milk);height:20dvh;max-height:190px;border-radius:18px;
+.final .hill{background:linear-gradient(#fff,#fff) 16% 20%/18% 9% no-repeat,linear-gradient(#fff,#fff) 21% 11%/9% 9% no-repeat,
+  linear-gradient(#fff,#fff) 80% 26%/15% 8% no-repeat,linear-gradient(#fff,#fff) 76% 18%/7% 8% no-repeat,
+  linear-gradient(#3f9f46,#3f9f46) 12% 62%/12% 14% no-repeat,linear-gradient(#52b556,#52b556) 6% 76%/28% 18% no-repeat,
+  linear-gradient(#3f9f46,#3f9f46) 82% 58%/10% 16% no-repeat,linear-gradient(#52b556,#52b556) 92% 76%/26% 20% no-repeat,
+  linear-gradient(#6fcf5a,#6fcf5a) 0 100%/100% 26% no-repeat,linear-gradient(#4fa9ee,#a9ddff);border:3px solid var(--milk);height:20dvh;max-height:190px;border-radius:18px;
  display:flex;align-items:flex-start;overflow:hidden;padding:9px}
 .hill>span{background:var(--milk);color:var(--night);padding:6px 12px;border-radius:14px;font-size:18px}
 .team,.final>div:not(.hill){display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -223,7 +219,7 @@ summary{padding:10px;cursor:pointer}
 .team small{font-size:14px;background:var(--milk);color:#09423a}
 .team .pic{width:min(95%,19dvh)}
 #app #endBox h2{font-size:min(13vw,7dvh);color:var(--milk);-webkit-text-stroke:.045em;transform:rotate(-3deg);letter-spacing:.06em;margin:0;text-shadow:0 5px #041831}
-#app #endBox .hill{height:33dvh;max-height:350px;background-size:cover;align-items:flex-end;justify-content:center;gap:12px;border:none}
+#app #endBox .hill{height:33dvh;max-height:350px;align-items:flex-end;justify-content:center;gap:12px;border:none}
 #endBox .hill em{width:min(39%,18dvh);border-radius:50%;mix-blend-mode:normal;background-color:var(--milk);border:4px solid var(--milk);box-shadow:0 4px 7px #54351d52}
 #app #endBox.success:before{content:"";position:absolute;inset:0 0 70%;pointer-events:none;background:
  radial-gradient(circle at 8% 49%,#fec938 5px,transparent 6px),radial-gradient(circle at 91% 38%,#f3826c 5px,transparent 6px),

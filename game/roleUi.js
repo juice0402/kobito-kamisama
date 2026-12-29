@@ -1,6 +1,6 @@
 import {paintIcons,modelArt} from './icons.js';
 import {turnHand} from './motion.js';
-import {CARDS,GUN,TRAP,GRACE,SIGNAL,miracles,pageCards} from './data/builds.js';
+import {CARDS,GUN,TRAP,GRACE,miracles,pageCards} from './data/builds.js';
 import {t} from './data/text.js';
 const $=id=>document.getElementById(id);
 import {shortage,priceText} from './materials.js';
@@ -25,7 +25,7 @@ export function mountRoles(S,getSim,ui,reset) {
     request.hidden=!S.playing||!m;
     if(!m||!S.playing)return;
     const [x,z]=S.world.toWorld(m.x,m.y),[u,v]=views.C.project({x,y:0,z});
-    const label=(m.done?'✓ ':'! ')+SIGNAL[m.id];
+    const label=m.done?'✓':'!';
     if(request.textContent!==label)request.textContent=label;
     const bottom=S.view==='kami'?innerHeight-$('rail').offsetHeight-$('cards').offsetHeight-28:innerHeight*.6;
     request.style.left=Math.max(48,Math.min(innerWidth-48,u))+'px';

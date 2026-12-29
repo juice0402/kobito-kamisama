@@ -1,7 +1,7 @@
 // こびと端末が報酬・納品・買物を確定する。鏡側は常に絶対値を上書きする。
 import {CAT} from './data/farm.js';
 import {rnd32,walkable} from './mapgen.js';
-import {validPair,PERK,GEAR,SIGNAL,GRACE,GOD} from './data/builds.js';
+import {validPair,PERK,GEAR,GRACE,GOD} from './data/builds.js';
 export const num=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
@@ -49,16 +49,16 @@ export function economy(sim,map,T,setup) {
   E.bless=i=>{
     if(s.phase||r.lock>0||i===r.bless||!num(i,GRACE.length)) return false;
     r.lock=T.blessingWait;r.bless=i;
-    if(r.request && [0,1,2,3,4].includes(i) && [1,1,1,2,2,3,2,1][r.request.id]===i) E.fulfil();
     return true;
   };
   E.fulfil=()=>{
     if(!r.request || r.request.done) return;
     E.progress(2);r.request.done=true;
   };
-  E.ask=(id,x,y)=>{
-    if(s.phase||r.ask||!num(id,SIGNAL.length)||![x,y].every(Number.isFinite)||!walkable(map,Math.round(x),Math.round(y))) return false;
-    r.request={id,x,y,left:T.signalTime,done:false};r.ask=T.signalWait;return true;
+  // 合図は字のない印1種。届くのは場所の数字だけ（連絡 B7）。
+  E.ask=(x,y)=>{
+    if(s.phase||r.ask||![x,y].every(Number.isFinite)||!walkable(map,Math.round(x),Math.round(y))) return false;
+    r.request={x,y,left:T.signalTime,done:false};r.ask=T.signalWait;return true;
   };
   E.price=i=>T.rankPrices[a.ranks[i]];
   const pay=cost=>{

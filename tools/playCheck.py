@@ -267,16 +267,13 @@ async def main():
         ok(await pg.evaluate('__k.sim.s.run.trapSlot===1 && !__k.sim.s.traps.length'),'道具欄では罠を選ぶだけ')
         await pg.click('#workDone')
         await pg.click('#ask')
-        ok(await pg.evaluate('''workTabs.hidden && !workTabs.children.length && workBody.querySelectorAll('[data-ask]').length===8
-            && !workBody.querySelector('button:not([data-ask])') && !/砲台|攻略順|タレット|作戦/.test(workshop.innerText)'''),'合図に装備や作戦が混ざっている')
-        await pg.click('[data-ask="3"]')
+        ok(await pg.evaluate('__k.S.ask===0 && !workshop.open'),'合図は字をえらばず、すぐ場所えらびになる')
         await pg.click('#ask')
         ok(await pg.evaluate('__k.S.ask==null && !__k.sim.s.run.request'),'合図の取り消し')
         await pg.click('#ask')
-        await pg.click('[data-ask="2"]')
         await pg.mouse.click(196,320)
         await pg.wait_for_selector('#request',state='visible',timeout=8000)
-        ok(await pg.evaluate('__k.sim.s.run.request?.id===2') and '建てて' in await pg.inner_text('#request'),'お願いの吹き出しが見えない')
+        ok(await pg.evaluate('!!__k.sim.s.run.request') and (await pg.inner_text('#request')).strip() in ('!','✓'),'印の吹き出しが見えない・字が入っている')
         # 神さまの 画面：陸を タップ → ピン・海を タップ → 出ない
         await pg.goto(base + '?scene=kami&seed=7&dev=1'); await pg.wait_for_function('window.__boot')
         await pg.mouse.click(195, 380); await pg.wait_for_timeout(200)

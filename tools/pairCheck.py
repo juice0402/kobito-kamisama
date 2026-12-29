@@ -220,10 +220,10 @@ async def main():
               const {sim}=__k, b=sim.s.enemies[0];
               b.freeze=15;b.hp=7;
             }""")
-            await A.click('#ask'); await A.click('[data-ask="7"]')
+            await A.click('#ask')
             await A.wait_for_function('__k.S.labels?.length')
             await A.mouse.click(*await A.evaluate('[__k.S.labels[0].x,__k.S.labels[0].y]'))
-            await B.wait_for_function('__k.sim.s.run.request?.id===7')
+            await B.wait_for_function('__k.sim.s.run.request && __k.sim.s.run.request.id===undefined')
             await B.click('#cards .card:first-child')
             await B.wait_for_function('__k.S.labels?.length')
             pt=await B.evaluate('[__k.S.labels[0].x,__k.S.labels[0].y]')
