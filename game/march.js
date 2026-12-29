@@ -12,13 +12,16 @@ export function march(sim,map,T) {
       e.kind===3?(k<2?'bomb':'guard'):area&&k===1?'medic':'soldier';
     // 後半の先頭に時々1体。攻略中の道は変えず、外側だけの防衛をすり抜ける。
     if(area>0&&!index&&k<2)e.style='mole';
-    e.side=e.file*.68;
+    e.side=0; // 箱の出口から少しずつ3列に開く。
   }
   function step(e,speed,dt,{kx,ky}){
     if(!e.style){e.p-=speed*dt;[e.x,e.y]=sim.at(e.r,e.p);return;}
     const [x,y]=sim.at(e.r,e.p),[u,v]=sim.at(e.r,e.p-1);
-    const d=Math.hypot(u-x,v-y)||1, nx=-(v-y)/d, ny=(u-x)/d;
-    let offset=e.file*.68, gap=5, friend;
+    // 角を挟んだ前後の接線で列を回す。進み具合 p は全員同じ物差し。
+    const [ax,ay]=sim.at(e.r,e.p+.75);
+    const d=Math.hypot(u-ax,v-ay)||1, nx=-(v-ay)/d, ny=(u-ax)/d;
+    // 3列を保ちながら、一体ずつ少しだけ草側や道の中央に寄る。
+    let offset=e.file*.68+.145*Math.sin(e.id*2.4+e.p*.56),gap=5,friend;
     for(const o of s.enemies){
       if(o===e||o.r!==e.r||o.hp<=0)continue;
       if(o.file===e.file&&o.p>0&&o.p<e.p)gap=Math.min(gap,e.p-o.p);
@@ -30,7 +33,8 @@ export function march(sim,map,T) {
     if(e.style==='mouse'){
       // カーブの内側の草を通る。道が直線でも狙いは防衛線の外側。
       const [a,b]=sim.at(e.r,e.p-4);
-      offset=((a-x)*nx+(b-y)*ny>0?1:-1)*1.48;
+      const turn=(a-x)*nx+(b-y)*ny;
+      offset=(Math.abs(turn)<.001?(e.file||-1):Math.sign(turn))*1.48;
     }
     if(e.style==='mole'&&!e.used&&e.p<=T.moleStart){
       // 足音、地面の罠、支援設備の振動で掘り出せる。潜るのは一度だけ。
@@ -68,11 +72,11 @@ export function march(sim,map,T) {
       }
     }
     e.p-=speed*dt;
-    e.side+=Math.min(1,dt*5)*(offset-e.side);
+    e.side+=Math.max(-2*dt,Math.min(2*dt,Math.min(1,dt*5)*(offset-e.side)));
     const [a,b]=sim.at(e.r,e.p), X=a+nx*e.side,Y=b+ny*e.side;
     if(walkable(map,Math.round(X),Math.round(Y))){e.x=X;e.y=Y;}
     else {e.x=a;e.y=b;}
-    e.face=Math.atan2(u-x,v-y);
+    e.face=Math.atan2(ny,-nx);
   }
   return {assign,step};
 }

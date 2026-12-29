@@ -1,5 +1,7 @@
 // 点検（node だけで 動く）：地図の 計算・ファイルの 行数・文法
 // 使い方：node tools/check.mjs   → さいごに「点検 OK」か、落ちた 行
+import './trailsCheck.mjs';
+import { TUNE } from '../game/data/tune.js';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +18,7 @@ ok(sum(makeMap(7)) === sum(makeMap(7)), '同じ タネで 地図が そろわな
 ok(sum(makeMap(7)) !== sum(makeMap(8)), 'タネを 変えても 地図が 同じ');
 
 // 2. 形：道は 8本（四隅＝ボス・左右＝一般・上下＝貴重）。ホームから 歩いて 全部に 行ける
-for (const [W, H] of [[48, 80], [36, 56], [64, 110]]) for (let seed = 1; seed <= 40; seed++) {
+for (const [W, H] of [[TUNE.mapW, TUNE.mapH], [48, 80], [36, 56], [64, 110]]) for (let seed = 1; seed <= 40; seed++) {
   const m = makeMap(seed, { W, H }), tag = `タネ${seed} ${W}x${H}：`, by = k => m.nodes.filter(x => x.kind === k);
   ok(m.roads.length === 8 && m.nodes.length === 9, tag + '道が 8本で ない');
   ok(by('boss').map(x => x.biome).sort().join() === BOSS_BIOMES.slice().sort().join(), tag + '四隅の 地域が そろって いない');
