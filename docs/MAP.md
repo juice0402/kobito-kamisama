@@ -6,12 +6,12 @@
 - ゲームの正式な呼び名と決定は docs/PLAN.md。以下の作業メモには旧称と通信の識別子も残る。kobito はパイロット、kami はオペレーター。
 - game/toyRoom.js と game/toyRoom.css がホーム、あそぶ、ショップ、設定と結果。game/workshop.js は編成とワークベンチの入口。game/loadout.js と game/loadout.css は出発前の2役の編成。?scene=prep で直接開き、枠ごとに候補を6件ずつ表示。game/rendezvous.js が既存の部屋の中で準備と再戦の合意を扱う。
 - 絵はぜんぶコードから作る（AI の絵・外の素材は置かない＝しょーくん 12/29）。おもちゃ部屋の背景は game/figure/roomArt.js（窓、机、棚を立体で組んだ縦横の静止画）、結果の画面の空と丘は game/toyRoom.css の .final .hill、メニュー絵は game/art/menu.webp（4列×2行・tools/voxelSheet.mjs --menu で模型から焼く・並びは同ファイルの MENU と .a0〜.a7）。game/figure/showcase.js は戦場と同じ造形の展示。game/figurines.js が回転、拡大と図録の操作。game/data/collection.js の並びに合わせたサムネイルが game/art/catalog.webp（10列）。項目追加時は模型と一覧の順をそろえる。
-- game/profile.js が端末のメダル、解放、発見とマイセットを toybox.room.1 に保存。従来の編成保存は別途維持。game/materials.js が産地別の4枠をネジ、歯車として合算。game/data/net.js は k14。準備、役割交代、初期サポート、ヘルメットの番号も両端末で同じ版を使う。
+- game/profile.js が端末のメダル、解放、発見とマイセットを toybox.room.1 に保存。従来の編成保存は別途維持。game/materials.js が産地別の4枠をネジ、歯車として合算。game/data/net.js は k15（便りの形は k14 と同じ）。準備、役割交代、初期サポート、ヘルメットの番号も両端末で同じ版を使う。
 - tools/toyCheck.mjs は simCheck.mjs から、tools/roomCheck.py は playCheck.py から動く。ふたりの準備・再戦・役割交代は tools/pairCheck.py。
 
 ## 最初の遠征から防衛まで（Toybox-First-Route）
 
-- 通常の48×80で有効。例は ?scene=solo&seed=7&corner=3 。corner は0北西、1北東、2南西、3南東。ソロでのみ初回の方面を指定でき、保存済みの編成は書き換えない。タネ30の90秒試遊とは別。
+- 通常の56×92で有効（48×80 より小さい調整用の地図は通常の抽選）。例は ?scene=solo&seed=7&corner=3 。corner は0北西、1北東、2南西、3南東。ソロでのみ初回の方面を指定でき、保存済みの編成は書き換えない。タネ30の90秒試遊とは別。
 - game/mapgen.js → game/routePlan.js でトイベースの南口から四方向それぞれの近い産地、巣、合流点を選ぶ。最初のタレットは草地と道路で設置可能。道の到着前の区間へ届く位置を優先。通路に木・岩を置かない。描画用の飾りを減らしても巣と試遊の乱数列をずらさない。
 - game/firstRoute.js が既存の通常6枠を再配置。強化6枠と大型の候補は両側の導線を避けて先に確定。初回だけ群れの先頭と貯金箱を手前に出す。ゲーム中に進路を変えても巣はそのまま。通過・撃破の強制なし。game/arsenal.js は入替用に最後の1枠を自動保護から外す。自分で全基を保護することはできる。
 - game/routeView.js と game/figure/stage.js で足跡、採取、運搬、初回の工作、トイボックスの予告。オペレーター側の工場は荷物を含めず実費と納品後の共用ネジで判定。ゲーム中の画面に手順や秒数は表示しない。
@@ -33,6 +33,8 @@
 - game/figure/stage.js が地図と sim の状態を読む。敵の姿勢、砲身、ふた、破片や光は表示専用。攻撃予告と着弾は sim に合わせる。俯瞰では通常兵と小さな野良を描かない。
 - game/figure/king.js は王冠、ひげ、歯車の盾、ハンマーとゼンマイを備えたブリキ王の関節と動き。regents.js で別の3体と王を選択し、戦場・全体図・コレクションで同じ関節を動かす。cast.js と blocks.js はパイロットとバディ、toys.js は兵・中隊長・ワイルドトイ。
 - game/figure/field.js は地形・道・木・資源。workshop.js は城とおもちゃ箱・砲台・罠・設備。voxel.js は積み木の露出面を長方形にまとめ、同じ段数の型を再利用。shape.js は面・法線・頂点色、batch.js は静物の区画分け、可動部品の InstancedMesh と接地影。
+- game/figure/verge.js は道ばたの土・草・段差（絵だけ・判定には書かない）。**地面の物は、映らない面を作らない**：戦場のカメラは南の上（縦）か東の上（横長の全体図）から見るだけなので、底・北・西の面は置かない（voxel.js の ground()・field.js の岸と草花も同じ）。同じ色が続く1/4マスは長方形にまとめ、12マスの区画はまたがない。カメラの向きを足すときは ground() と verge.js・field.js の岸を直す。
+- 重さ（12/30・タネ7・390×844）：地形の三角形 73,332 → 47,718（−35%・うち道ばた 46,762 → 25,402）。1こまに描く三角形は 地上 68,278 → 50,266・全体図 114,446 → 88,832（島を広げる前の main は 51,724・89,394）。見た目は3つのタネ×縦・横・iPad の126枚で1ピクセルも変わらない。node tools/check.mjs が道ばたの上限（30,000）と面の向きを見る。
 - ?scene=solo&seed=7&perf=1 で地上、?scene=map&seed=7&perf=1 で俯瞰。game/figure/meter.js が毎秒の描画枚数、直近の描画回数と三角形数を出す。旧模型を比べるときは &art=classic を足す。
 - ホームは game/figure/showcase.js の台座・主役・バディを毎回描き、部屋は画面比に合う静止画1枚を使う。tools/room/blocks.py は積み木と塗装、toys.py は小物、build.py は部屋・カメラ・光。背景を直したらリポジトリの根で Blender 4.3 の `blender --factory-startup -b -t 8 --python-exit-code 1 -P tools/room/build.py -- tall` と末尾を `wide` にしたものを実行する。game/art/atelier.webp と atelierWide.webp を更新。外部素材は不要。試しに見る場合は末尾に `--preview` を足すと tools/out/ に小さい PNG を出す。
 - node tools/figureCheck.mjs で読み込み順と画角、tools/figureCheck.py（playCheck から実行）で WebGL の縦横切り替えとテクスチャ数を点検。WebGL 非対応の展示用描画はひとり試遊版だけ。
@@ -72,11 +74,11 @@
 - game/pair.js：部屋の画面（作る・コードで入る・QR・役・はじめる・出る前の確かめ）と、ゲームの間のつなぎ（start・stop・mate・resync）。招待は「この住所＋?room=コード」
 - game/data/net.js：通信の数字（NET）。**送る中身を変えたら NET.ver を上げる**（ちがう版どうしは同じ部屋に入れない）
 - game/qr.js：QR を作る計算だけ（world-reroll から写した）
-- 世界の知らせ（link.world、2000字まで）は下の k14 を参照。送信間隔は NET.stHz、静かなときは NET.stIdle 秒。
+- 世界の知らせ（link.world、2000字まで）は下の k14 の節を参照（k15 も同じ形）。送信間隔は NET.stHz、静かなときは NET.stIdle 秒。
 - server/（kobito-api＝Cloudflare Workers＋Durable Objects）：src/logic.js＝部屋のきまり（計算だけ・席2つ・合鍵で同じ席にもどる・役はいつもちがう・はじめるのはホスト・30分だれもいなければ消す・部屋を作る回数の上限）／src/room.js＝部屋1つ（つなぎは休める形・ping は部屋を起こさずに答える・位置と知らせは読まずに保存せずに通すだけ）／src/index.js＝入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかは試しのページ）／test/＝きまりのテスト
 - 2台でためすページ：https://kobito-api.juice-juice-0402.workers.dev （main に入ると .github/workflows/server.yml が出す。リポジトリの Secrets＝CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID が要る）
 
-## 出発と戦闘（k14）
+## 出発と戦闘（便りの形は k14・いまの NET.ver は k15）
 - game/data/builds.js はこびと・神さま・装備・カードの台帳。ID は配列順。game/workshop.js、workshop.css が出発準備と旅の中のメニュー。編成は kobito.workshop.build.1 に保存。旧編成とマイセットの order は互換用に残し、出発時に適用しない。ソロの作戦中は停止、加護・信仰の選択中は進行。ふたりのときは常に進む。
 - game/roleUi.js と role.css は役別の表示と手札の棚。手札は設備6＋奇跡2。5枚ずつ戦闘・支援・基本の3段。つみき砲・採掘機・ベルト・強化・移設・ばね罠は全員共通。強化は対象を指で押したときに費用を表示。game/supportView.js は設備の模型、加護の輪、砂ぼこり、ベルト。
 - game/adventure.js は trip（地域・巨人戦・妨害）。地域は地図の並びで自動進行。編成と作戦に順番の指定はなく、全体図のピンで合図できる。巨人は半分で加速し攻撃範囲が広がる。予告範囲に残ると短い減速と採取中断。灯台で解除、守護とバリアで防御。巨人の工房到達で即敗北。
@@ -95,7 +97,7 @@
 - 第2地域以降、先頭の通常兵がときどきモグラに変わる。潜っている間は直接狙えない。こびとの足音、罠、支援設備への接近で一度だけ掘り出せる。見送ると工房前で浮上。神さまには既存の u の alert と sector で工房側の危険だけを知らせ、個別の位置や数は送らない。
 - tools/farmCheck.mjs は simCheck から実行。node tools/farmBalance.mjs 60 は序盤2分の方針比較と敵24体を補充する3分相当の負荷試験。移動速度は実装と同じで、障害物を避けるマス経路の概算。指の操作や実機の描画は測らない。
 
-## ふたりの同期（NET.ver k14）
+## ふたりの同期（便りの形は k14・いまの NET.ver は k15＝地図が変わったので部屋を分けただけ）
 - 計算を確定するのはこびと役。神さまから pin（座標）、hand（地図のタネと手札8枚、神さまの番号。初回のみ）、cmd（seed、seq、op）。同じ出発で受理済みの番号は再実行しない。失敗は denied。op は [0,カード,x,y]（移設は元の座標2つも追加）、[1,加護]、[2,信仰の選択,抽選番号]、[3] つみき砲回収、[4,隊長ID,x,y]、[5,建設順,分岐1か2]、[6,ベルトの建設順]。地域選択はこびと役が行う。
 - game/state.js が st の snap / load。seed を照合し、a は時刻・勝敗・工房・波・資源・進捗・納品累計、b はビーバー、p は産地の山。座標対は x と y を各10倍して丸め x×2048＋y にまとめる。tw は砲台の位置と種類・強化・発射・故障・向き、tr は罠の座標×4＋種類。u に選択中の罠の枠と両枠の再使用時間を含める。
 - e はボスと中隊長だけ、7数ずつ（id・道・進み×10・体力×100・最大体力・種類・停止秒×10）。c は隊長と設備への妨害。通常兵と分裂した子の座標、待機列、個数、弾道、粒子を送らない。神さま側の情報は危険度、道の区間、砲身の向き、発射の印など。

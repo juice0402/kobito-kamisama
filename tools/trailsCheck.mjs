@@ -43,7 +43,10 @@ const m=makeMap(7),s=new Shape();
 const before=structuredClone(m);
 trailsOnField(m,()=>s);
 assert.deepEqual(m,before,'草の描画で通行や建築、巣を変更しない');
-assert(s.pos.every(Number.isFinite)&&s.triangles>0&&s.triangles<50000);
+// 道ばたの飾りは、見えない面を作らず・同じ色をまとめて 約25,000（まとめる前は 約46,800）。ふえたら軽さを見直す。
+assert(s.pos.every(Number.isFinite)&&s.triangles>0&&s.triangles<30000);
+// 底・北・西の面はどのカメラにも映らないので、置かない（game/views.js は南の上か東の上から見る）。
+for(let i=0;i<s.norm.length;i+=3)assert(s.norm[i]!==-1&&s.norm[i+1]!==-1&&s.norm[i+2]!==-1,'映らない向きの面');
 // 位置と向きが決まっている木の箱と岸に、前から1本の線を通す。
 // 同じ線に交わる手前の2面が、奥行きの粗い端末でも別々の段にあるか。
 function layers(pos,norm,axis,point){
