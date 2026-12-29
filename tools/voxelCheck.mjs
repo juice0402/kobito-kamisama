@@ -37,7 +37,22 @@ for(const close of [false,true]){
   }
   const p={at(){},shade(){},add}
   for(const {group,id} of entries){
-    if(group==='hero')hero(p,{moving:1,face:0},0,0,.2,false,id,id%3)
+    if(group==='hero'){
+      // 頭と装備は同じ支点なので、一緒に検査してから個々の型も調べる。
+      const pair={pos:[],norm:[],col:[]},poses=[]
+      hero({...p,add(key,build,...pose){
+        add(key,build)
+        if(!key.startsWith('head')&&!key.startsWith('visor'))return
+        const s=close?new Shape(.071,16):new Shape()
+        build(s)
+        for(const k of Object.keys(pair))pair[k].push(...s[k])
+        poses.push(pose)
+      }},{moving:1,face:0},0,0,.2,false,id,id%3)
+      assert.equal(poses.length,2)
+      assert.deepEqual(poses[0],poses[1],'帽子の装備が頭と同じ支点で動く')
+      checkSurfaces(pair,'頭と装備'+id)
+      surfaces++
+    }
     if(group==='pet')pal(p,{id,face:0},0,0,.2,1,0,0)
     if(group==='cap'){
       add('隊長'+id,s=>leader(s,id))
