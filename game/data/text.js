@@ -13,7 +13,6 @@ export const TEXT = {
     chooseDeck:'オペレーターのツールボックス', swapHint:'設備6枚とスペシャル2枚。基本の道具は全員が使えるよ。', reserveCard:'控え',
     art0:'敵を自動で狙う',art1:'砲台を選んで火力と射程アップ',art2:'道で敵を押し戻す',art3:'範囲攻撃と3秒停止',art4:'近くの減速を解除',art5:'ネジの産地で自動採掘',
     planHelp:'ソロは両方、ふたりではパイロット役が人選、オペレーター役がツールボックスを担当。',
-    routeOrder:'攻略順', chooseNext:'行きたい地域を押すと未開戦の先頭に移動', now:'交戦中', conquered:'攻略済み',
     ice:'氷雪', lava:'溶岩', jungle:'密林', ruins:'遺跡', base:'トイベース', baseLife:'トイベースの耐久値', chill:'減速',
     rank:'パイロットの強化', rank0:'妨害を短縮', rank1:'移動', rank2:'運搬', rankHelp:'撃破で得たコインでワークベンチで装備を強化。',
     growth:'強化できます', star:'星', gold:'歯車', crystal:'歯車', up:'強化', card5:'ネジ工場',

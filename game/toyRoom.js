@@ -88,7 +88,9 @@ export function mountRoom({renderer,S,setup,work,ui}){
       const r=el(view==='album'?'spin':'preview');
       const px=Math.min(w*.197,h*.118);
       const fit=Math.max(.1,Math.min(r.height/3.74,r.width/4.58))/px;
-      geometry={focus:(r.top+r.height*.831)/h,fit};
+      // 横画面の編成では模型の台座を装備欄の左に寄せる。
+      const foot=view==='album'?.831:view==='pilot'?.74:.71;
+      geometry={focus:(r.top+r.height*foot)/h,fit,centerX:(r.left+r.width/2)/w};
     }else if(view==='play'){
       const y=$('pair')&&!$('pair').hidden?document.querySelector('.pbox').getBoundingClientRect().top:el(page).top;
       geometry={focus:Math.min(.39,y/h-.036),fit:Math.min(1,Math.max(.41,(y/h-.04)/.335))};
@@ -107,6 +109,7 @@ export function mountRoom({renderer,S,setup,work,ui}){
     const prep=work.preview(),w=innerWidth,h=innerHeight;
     let view=page==='album'?'album':page==='foyer'?'home':'play',state={};
     if(prep!==null){
+      if(!$('preview'))return;
       view=prep===0?'pilot':'operator';
       state={entry:entries.find(e=>e.key===(prep===0?'hero'+setup.hero:'tower'+setup.hand[0]))||entries[0],yaw:.24*Math.sin(t)};
     }else if(S.waiting||page==='shop')return;

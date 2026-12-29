@@ -1,10 +1,11 @@
 """実際のボタン・模型・端末保存の導線。"""
+SIZES=[(320,480),(320,568),(360,640),(390,744),(390,844,47,34,0),
+       (480,320),(568,320),(844,390,0,21,47),(768,1024),(1024,768)]
+
 async def check_shop_layout(pg,ok):
     await pg.evaluate("""async()=>{await Promise.all(shop.getAnimations().map(a=>a.finished))}""")
-    sizes=[(320,480),(320,568),(360,640),(390,744),(390,844,47,34,0),
-           (480,320),(568,320),(844,390,0,21,47),(768,1024),(1024,768)]
     viewport=pg.viewport_size
-    for w,h,*safe in sizes:
+    for w,h,*safe in SIZES:
         await pg.set_viewport_size(dict(width=w,height=h))
         error=await pg.evaluate("""async ([top=0,bottom=0,side=0])=>{
             const {profile,offers}=await import('./game/profile.js');
@@ -47,6 +48,83 @@ async def check_shop_layout(pg,ok):
         }""",safe)
         ok(not error,f'{w}×{h} ショップを1画面に収める {error}')
     await pg.set_viewport_size(viewport)
+
+async def check_loadout(pg,ok):
+    viewport=pg.viewport_size
+    await pg.click('#btnPrep')
+    # 以前の順序指定を持つセットも、装備だけはそのまま使える。
+    await pg.evaluate("""async()=>{
+        const {setup}=await import('./game/workshop.js');
+        setup.order=[...__k.sim.regions].reverse();
+    }""")
+    await pg.click('[data-open="hero"]')
+    await pg.click('[data-hero="1"]')
+    await pg.click('[data-slot="guns-1"]')
+    await pg.click('[data-change="2"]')
+    await pg.click('#openSets')
+    await pg.click('[data-store="0"]')
+    await pg.click('[data-store="0"]')
+    await pg.click('[data-abort]')
+    await pg.click('#workDone')
+    await pg.click('[data-open="hero"]')
+    await pg.click('[data-hero="5"]')
+    ok(await pg.is_visible('[data-slot="pets-2"]'),'調教師の3枠目')
+    for w,h,*safe in SIZES:
+        await pg.set_viewport_size(dict(width=w,height=h))
+        error=await pg.evaluate("""([top=0,bottom=0,side=0])=>{
+            const q=sel=>workshop.querySelector(sel), rect=e=>e.getBoundingClientRect();
+            function test(){
+                if(workshop.scrollHeight>innerHeight+1||workBody.scrollHeight>workBody.clientHeight+1)
+                    return 'スクロール '+workTitle.innerText;
+                const nodes=[...workshop.querySelectorAll('button')].filter(e=>e.offsetWidth);
+                const boxes=nodes.map(rect);
+                for(const [i,b] of boxes.entries()){
+                    const e=nodes[i];
+                    if(b.width<44||b.height<44||b.top<top-1||b.bottom>innerHeight-bottom+1||
+                       b.left<side-1||b.right>innerWidth-side+1||e.scrollWidth>e.clientWidth+1||
+                       e.scrollHeight>e.clientHeight+1)return 'はみ出し '+e.innerText+' '+b.width+'×'+b.height;
+                    const j=boxes.findIndex(a=>a!==b&&a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1);
+                    if(j>=0)return '重なり '+e.innerText+' / '+nodes[j].innerText;
+                }
+            }
+            const insets={st:top,sb:bottom,sl:side,sr:side};
+            for(const [k,v] of Object.entries(insets))workshop.style.setProperty('--'+k,v+'px');
+            try{
+                if(workTabs.children.length!==2||q('[data-region]')||workshop.innerText.includes('攻略順'))return '出発前のタブ';
+                for(const tab of [0,1]){
+                    workTabs.children[tab].click();
+                    if(!q('#preview')?.offsetHeight)return '模型の場所';
+                    let error=test();if(error)return error;
+                    const slots=tab?['god','equip-0','pray-0','initial']:['hero','guns-0','traps-0','pets-2'];
+                    for(const key of [...slots,'skin','sets']){
+                        const button=key==='sets'?openSets:q('[data-open="'+key+'"],[data-slot="'+key+'"]');
+                        button.click();
+                        if(!workshop.classList.contains('picking'))return '開けない '+key;
+                        const pages=key==='equip-0'?3:q('[data-turn]')?2:1;
+                        for(let i=0;i<pages;i++){
+                            error=test();if(error)return key+' '+i+' '+error;
+                            if(i+1<pages)q('[data-turn="1"]').click();
+                        }
+                        workDone.click();
+                    }
+                }
+            }finally{
+                for(const k of Object.keys(insets))workshop.style.removeProperty('--'+k);
+                if(workshop.classList.contains('picking'))workDone.click();
+                workTabs.children[0].click();
+            }
+        }""",safe)
+        ok(not error,f'{w}×{h} 編成を1画面に収める {error}')
+    await pg.set_viewport_size(viewport)
+    await pg.click('#openSets')
+    await pg.click('[data-load="0"]')
+    ok(await pg.is_hidden('[data-slot="pets-2"]') and '配達員' in await pg.inner_text('[data-open="hero"]'),'マイセットの呼び出し')
+    await pg.click('[data-tab="1"]')
+    await pg.click('[data-open="god"]')
+    await pg.click('[data-god="3"]')
+    await pg.click('[data-slot="equip-3"]')
+    await pg.click('[data-change="10"]')
+    await pg.click('#workDone')
 
 async def check_room(pg,ok):
     for w,h in [(320,568),(768,1024),(1024,768),(390,844)]:

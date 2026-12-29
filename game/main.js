@@ -64,6 +64,8 @@ function newWorld(seed,run) {
   S.world = figures?simView.build(S.map):buildWorld(stage.scene, S.map);
   gems = figures?[]:S.map.props.filter(p => p.k === 'core').map(p => makeCoreGem(stage.scene, ...S.world.toWorld(p.x, p.y)));
   const build=S.solo || !host() ? {...setup,bless:profile.bless,drill:S.drill} : {...setup,god:0,hand:DEFAULT_HAND,drill:S.drill};
+  // 旧セーブとマイセットの順番は今回の地図に持ち込まない。
+  build.order=null;
   if(S.solo&&!S.drill&&/^[0-3]$/.test(q.get('corner'))){
     const order=S.map.nodes.slice(1,5).map(n=>n.biome);
     order.unshift(...order.splice(+q.get('corner'),1));build.order=order;
@@ -209,11 +211,7 @@ const stick = mountStick($('stick'), () => S.playing && !sim.s.phase && S.view =
 const cancelPlacement = mountPlacement(S, views, kobito, () => sim, tryBuild, ui.toast, reason);
 
 function command(kind,value) {
-  if(kind==='pin'){
-    const p=S.map.nodes.filter(n=>n.kind==='boss')[value];placePin(p.x,p.y);
-  }else if(kind==='route'){
-    if(host() && sim.trip.choose(value) && !S.solo)sendState(true);
-  }else if(kind==='god'){
+  if(kind==='god'){
     const m={k:'cmd',run:S.coopRun,seed:S.seed,op:value,seq:++seq};
     if(host())acceptOrder(sim,m);
     else pair.sendWorld(m);
@@ -302,6 +300,7 @@ if(sceneName==='coop'){
   practice();
 }else if (sceneName === 'solo' || sceneName === 'map') { ui.start('solo'); if (sceneName === 'map') setView('kami'); }
 else if (sceneName === 'kami') ui.start('peek');
+else if (sceneName === 'prep') work.prepare(0);
 if (isDev) window.__k = { stage, renderer:stage.renderer, get drawn(){return drawn;}, get sim() { return sim; }, simView, S, kobito, views, stick, pin, pair, newWorld, setView, placePin, step: (n, dt = .05) => { for (let i = 0; i < n; i++) { const v = stick.vec(); kobito.step(dt, v.x, v.y, TUNE.speed); } views.follow(kobito.model.position, 1); } };
 requestAnimationFrame(frame);
 window.__boot = performance.now();

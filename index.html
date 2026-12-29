@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="game/workshop.css">
 <link rel="stylesheet" href="game/role.css">
 <link rel="stylesheet" href="game/toyRoom.css">
+<link rel="stylesheet" href="game/loadout.css">
 </head>
 <body>
 <div id="app" class="title v-kobito">
@@ -18,7 +19,7 @@
   <canvas id="battleFx" hidden aria-hidden="true"></canvas>
   <span id="fall" hidden></span>
   <dialog id="workshop" aria-labelledby="workTitle">
-    <header><h2 id="workTitle"></h2><button type="button" id="workDone"></button></header>
+    <header><h2 id="workTitle"></h2><button type="button" id="openSets" hidden>マイセット</button><button type="button" id="workDone"></button></header>
     <nav id="workTabs"></nav>
     <div id="workBody"></div>
   </dialog>

@@ -232,33 +232,6 @@ summary{padding:10px;cursor:pointer}
 #app #endBox p{margin:0;font-size:clamp(12px,3.5vw,18px)}
 #app #earned{font-size:clamp(19px,5.7vw,26px)}
 #app #endHome{color:var(--milk);text-decoration:underline;background:none;box-shadow:none;border:0}
-/* 編成は背後の模型とタブを残し、下の道具だけをスクロール。 */
-.dressing #app>:not(#stage,#workshop,#toast){visibility:hidden}
-#workshop.prepare[open]{position:fixed;display:flex;flex-direction:column;gap:10px;background:none;
- margin:auto;inset:0;height:100%;max-height:none;max-width:none;width:min(100%,540px);border:none;box-shadow:none;border-radius:0;
- padding:var(--ceiling) 10px calc(var(--floor) + clamp(68px,11dvh,113px));overflow:hidden;--paper:var(--night)}
-#workshop.prepare::backdrop{background:none}
-.strategy #workshop.prepare::backdrop{background:var(--night)}
-#workshop.prepare header{position:static;display:grid;justify-items:center;justify-content:center;background:var(--night);padding:8px 0;border:0;box-shadow:0 -45px 0 40px var(--night);z-index:auto}
-#workshop.prepare h2{color:var(--milk);font-size:21px;text-shadow:none}
-#workshop.prepare #workDone{position:fixed;bottom:var(--floor);width:min(92vw,504px);left:50%;transform:translateX(-50%);z-index:10}
-#workshop.prepare #workTabs{display:grid;grid-template-columns:1fr 1fr .7fr;padding:3px;gap:3px;background:var(--milk);
- position:static;border-radius:14px;box-shadow:var(--lip);margin:0;flex-shrink:0}
-#workshop.prepare #workTabs button{font-size:clamp(12px,3.6vw,18px);box-shadow:none;border:none}
-#workshop.prepare #workBody{display:block;overflow:auto;overscroll-behavior:contain;scroll-padding-block:12px;
- background:var(--milk);padding:10px 9px 15px;border-radius:16px;color:var(--night);box-shadow:var(--lip);min-height:0}
-#workshop.prepare #preview{position:absolute;top:calc(var(--ceiling) + 118px);bottom:calc(var(--floor) + 11dvh + 31dvh);left:7%;width:86%;
- pointer-events:none;display:flex;align-items:end}
-#workshop.prepare #preview b{background:var(--night);padding:5px 12px;border-radius:12px;color:white}
-#workshop.prepare:not([data-tab="2"]) #workBody{margin-top:auto;flex:0 0 clamp(182px,31dvh,355px)}
-#workshop.prepare #workBody :is(h3,p,small){color:inherit}
-#workshop.prepare #workBody button{font-size:clamp(12px,3.48vw,16px);padding:5px 2px}
-#workshop.prepare .tools,.preset{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-#workshop.prepare .tools em{height:clamp(39px,min(16vw,8.3dvh),92px)}
-.preset{margin-top:11px}
-.preset>div{display:grid;gap:5px}
-#workshop.prepare #workBody [data-load]{font-size:12px}
-#workshop.prepare #workBody [data-store]{background:#d3ecde}
 #app[data-panel="1"].v-kami{--ribbon:linear-gradient(#459bc4,#234d78)}
 #app[data-panel="2"].v-kami{--ribbon:linear-gradient(#885ba3,#432b69)}
 #app[data-panel="1"].v-kami .card{background-color:#185b92}
@@ -268,8 +241,6 @@ summary{padding:10px;cursor:pointer}
  #camera{grid-template-columns:44px 44px}
  #app #brand{top:calc(var(--ceiling) + 37px);width:min(69vw,32dvh)}
  #app #entry p{font-size:13px;min-height:3em;line-height:1.38;max-height:4.14em}
- #workshop.prepare:not([data-tab="2"]) #workBody{flex-basis:166px}
- #workshop.prepare #preview{bottom:calc(var(--floor) + 235px)}
  #app .final{gap:8px}
 }
 @media(max-height:490px){
@@ -280,8 +251,6 @@ summary{padding:10px;cursor:pointer}
  #app #mainNav{grid-template-columns:repeat(3,1fr);width:min(95%,480px);gap:8px}
  #app #mainNav .yes{grid-column:auto;width:135px;position:absolute;right:0;bottom:91px;min-height:48px;font-size:21px}
  #app #mainNav .pic{height:32px}
- #workshop.prepare:not([data-tab="2"]) #workBody{flex:1}
- #workshop.prepare #preview{display:none}
 }
 @media(prefers-reduced-motion:reduce){.drawer,.page,.final{animation:none}}
 

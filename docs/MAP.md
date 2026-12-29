@@ -4,7 +4,7 @@
 
 ## トイボックス大作戦の入口
 - ゲームの正式な呼び名と決定は docs/PLAN.md。以下の作業メモには旧称と通信の識別子も残る。kobito はパイロット、kami はオペレーター。
-- game/toyRoom.js と game/toyRoom.css がホーム、あそぶ、ショップ、設定と結果。game/workshop.js は出発前の編成とワークベンチ。game/rendezvous.js が既存の部屋の中で準備と再戦の合意を扱う。
+- game/toyRoom.js と game/toyRoom.css がホーム、あそぶ、ショップ、設定と結果。game/workshop.js は編成とワークベンチの入口。game/loadout.js と game/loadout.css は出発前の2役の編成。?scene=prep で直接開き、枠ごとに候補を6件ずつ表示。game/rendezvous.js が既存の部屋の中で準備と再戦の合意を扱う。
 - game/art/room.webp は背景、stage.webp は出発・結果、tray.webp は4列のメニュー絵。game/figure/showcase.js は戦場と同じ造形の展示。game/figurines.js が回転、拡大と図録の操作。game/data/collection.js の並びに合わせたサムネイルが game/art/catalog.webp（10列）。項目追加時は模型と一覧の順をそろえる。
 - game/profile.js が端末のメダル、解放、発見とマイセットを toybox.room.1 に保存。従来の編成保存は別途維持。game/materials.js が産地別の4枠をネジ、歯車として合算。game/data/net.js は k13。準備、役割交代、初期サポート、ヘルメットの番号も両端末で同じ版を使う。
 - tools/toyCheck.mjs は simCheck.mjs から、tools/roomCheck.py は playCheck.py から動く。ふたりの準備・再戦・役割交代は tools/pairCheck.py。
@@ -74,9 +74,9 @@
 - 2台でためすページ：https://kobito-api.juice-juice-0402.workers.dev （main に入ると .github/workflows/server.yml が出す。リポジトリの Secrets＝CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID が要る）
 
 ## 出発と戦闘（k13）
-- game/data/builds.js はこびと・神さま・装備・カードの台帳。ID は配列順。game/workshop.js、workshop.css が出発準備と旅の中のメニュー。端末ごとの編成と攻略順だけ kobito.workshop.build.1 に保存。既存の保存領域には触れない。ソロの作戦中は停止、加護・信仰の選択中は進行。ふたりのときは常に進む。
+- game/data/builds.js はこびと・神さま・装備・カードの台帳。ID は配列順。game/workshop.js、workshop.css が出発準備と旅の中のメニュー。編成は kobito.workshop.build.1 に保存。旧編成とマイセットの order は互換用に残し、出発時に適用しない。ソロの作戦中は停止、加護・信仰の選択中は進行。ふたりのときは常に進む。
 - game/roleUi.js と role.css は役別の表示と手札の棚。手札は設備6＋奇跡2。5枚ずつ戦闘・支援・基本の3段。つみき砲・採掘機・ベルト・強化・移設・ばね罠は全員共通。強化は対象を指で押したときに費用を表示。game/supportView.js は設備の模型、加護の輪、砂ぼこり、ベルト。
-- game/adventure.js は trip（地域・巨人戦・妨害）。こびとが未開戦の地域の攻略順を決め、神さまはピンで提案。巨人は半分で加速し攻撃範囲が広がる。予告範囲に残ると短い減速と採取中断。灯台で解除、守護とバリアで防御。巨人の工房到達で即敗北。
+- game/adventure.js は trip（地域・巨人戦・妨害）。地域は地図の並びで自動進行。編成と作戦に順番の指定はなく、全体図のピンで合図できる。巨人は半分で加速し攻撃範囲が広がる。予告範囲に残ると短い減速と採取中断。灯台で解除、守護とバリアで防御。巨人の工房到達で即敗北。
 - game/arsenal.js は足元に無料投下、罠、仲間、つみき砲と攻撃塔。こびとに直接の通常攻撃はない。左は砲台、右は敵の道や野良の巣で使える罠。どちらも押した瞬間に足元へ置き、直下のボタンで装備を切り替える。仲間は全自動で追従・戦闘・運搬。戦場に仲間の状態欄は出さない。タレットとつみき砲は各3基から。工房付近は投下時に自動保護。コイン→道具で保護を個別に切替。未保護の古い順に回収。全基保護なら投下しない。回収と上限時の入替は装填・故障・妨害の待ち時間を引き継ぐ。ベルトには乗らない。
 - game/economy.js はお金・信仰・加護・合図・指示の検証。誰が倒してもこびとの財布に一度だけ加算。工房付近でコイン強化、レンチ Lv.2 から連射か貫通に進化。個別の旅の状態は持ち越さない。
 - game/industry.js は建築と生産。基本資源は木と鉄。金鉱石と水晶は上位建築・強化用で、採掘機やベルトの対象外。ビーバーなしでも産地から自分で運べる。採掘機は Lv.4 自動転送、Lv.5 枯渇後の低速生産。手で端材も拾える。産地から工房までのベルトは固定で木・鉄だけ搬送。支援は同じ種類を重ねても最大値だけ。

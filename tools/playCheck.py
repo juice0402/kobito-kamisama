@@ -4,7 +4,7 @@
 いる物:  Python の playwright（chromium）"""
 import asyncio, functools, http.server, pathlib, sys, threading
 from playwright.async_api import async_playwright
-from roomCheck import check_room
+from roomCheck import check_room, check_loadout
 from finishCheck import check_finish
 from routeCheck import check_route
 from figureCheck import check_figures
@@ -214,29 +214,19 @@ async def main():
         await pg.goto(base + '?seed=7&dev=1'); await pg.wait_for_function('window.__boot')
         ok(await pg.is_visible('#title'), 'タイトルが 出ない')
         await check_room(pg,ok)
-        await pg.click('#btnPrep')
-        await pg.click('[data-hero="1"]')
-        await pg.click('[data-slot="guns-1"]')
-        await pg.click('[data-change="2"]')
-        await pg.click('[data-tab="1"]')
-        await pg.click('[data-god="3"]')
-        await pg.click('[data-slot="equip-3"]')
-        await pg.click('[data-change="10"]')
-        await pg.click('[data-tab="2"]')
-        await pg.click('[data-region="lava"]')
-        await pg.click('#workDone')
+        await check_loadout(pg,ok)
         await pg.click('#playMenu')
         await pg.click('#btnSolo')
         ok(await pg.evaluate('''() => { const {s,regions}=__k.sim, a=s.trip;
-          return a.hero===1 && s.run.guns[1]===2 && a.hand[3]===10 && s.run.god===3 && regions[a.route[0]]==='lava'; }'''), '出発時の人選・手札・行き先')
+          return a.hero===1 && s.run.guns[1]===2 && a.hand[3]===10 && s.run.god===3 && a.route.join()==='0,1,2,3'; }'''), '出発時の人選・手札・旧設定より地図の順番を優先')
         await pg.evaluate('__k.sim.s.run.coins=7')
         await pg.click('#wallet')
         stopped=await pg.evaluate('__k.sim.s.t')
         await pg.click('[data-rank="0"]')
         await pg.click('[data-tab="2"]')
-        await pg.click('[data-region="ice"]')
+        ok(not await pg.locator('#workBody [data-region]').count() and '攻略順' not in await pg.inner_text('#workBody'),'作戦に順番の指定なし')
         ok(await pg.evaluate('''() => { const {s,regions}=__k.sim;
-          return s.trip.ranks[0]===1 && regions[s.trip.route[0]]==='ice' && s.run.coins===0; }''') and stopped==await pg.evaluate('__k.sim.s.t'), '作戦中の停止・強化・行き先')
+          return s.trip.ranks[0]===1 && s.trip.route.join()==='0,1,2,3' && s.run.coins===0; }''') and stopped==await pg.evaluate('__k.sim.s.t'), '作戦中の停止・強化・地域の維持')
         await pg.click('#workDone')
         ok(await pg.is_visible('#stick') and await pg.is_visible('#acts') and not await pg.is_visible('#cards'), 'こびとの 画面の わくが 出ない')
         await gestures(pg,ok)

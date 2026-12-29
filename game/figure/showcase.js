@@ -118,13 +118,13 @@ export function showroom(){
     else p.add('medal'+(g==='award'?5:i),s=>badge(s,g==='award'?5:i),0,.042+.057*w,0);
   }
   const chosen={face:0,moving:0,wave:true};
-  function draw({w,h,t,entry,setup,skin,view,yaw,zoom=1,focus,fit=1}){
+  function draw({w,h,t,entry,setup,skin,view,yaw,zoom=1,focus,fit=1,centerX=.5}){
     const album=!!entry||view==='album',short=view==='play';
     scene.background=album?(view==='pilot'?soft:view==='operator'?peach:blue):background(w,h,short);
     const px=album?Math.min(w*.197,h*.118)*zoom*fit:Math.min(w*.153,h*(short?.075:.103))*fit;
     const anchor=focus??(album?.445:short?.397:.638);
     const height=h/px,width=w/px;
-    Object.assign(cam,{left:-width/2,right:width/2,top:height*anchor,bottom:height*(anchor-1)});
+    Object.assign(cam,{left:-width*centerX,right:width*(1-centerX),top:height*anchor,bottom:height*(anchor-1)});
     cam.position.set(0,album?11:8.6,40);cam.lookAt(0,0,0);cam.updateProjectionMatrix();
     if(album&&entry){
       if(view!=='sheet'){p.at(0,0,0);p.add('stand',stand);p.shade(0,0,1.24);}
@@ -132,7 +132,7 @@ export function showroom(){
         arm.position.set(0,.105,0);arm.scale.setScalar(scale[entry.group]);arm.updateMatrix();
         p.offset(arm.matrix);
       }
-      model(entry,t,skin,yaw);
+      model(entry,t,skin,yaw,0,view==='operator'&&entry.id===0?1.28:1);
       p.offset(null);
     }else if(!album){
       p.shade(0,0,2.91);p.at(0,0,0);p.add('desk',desk);
