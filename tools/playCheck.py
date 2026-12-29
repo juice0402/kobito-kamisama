@@ -4,7 +4,7 @@
 いる物:  Python の playwright（chromium）"""
 import asyncio, functools, http.server, pathlib, sys, threading
 from playwright.async_api import async_playwright
-from roomCheck import check_room, check_loadout
+from roomCheck import check_room, check_loadout, check_result_layout
 from finishCheck import check_finish
 from routeCheck import check_route
 from figureCheck import check_figures
@@ -320,12 +320,7 @@ async def main():
         try: await pg.wait_for_selector('#endBox', state='visible', timeout=8000)
         except Exception: pass
         ok(await pg.is_visible('#endBox') and await pg.is_visible('#endRetry'), 'おわりの 画面が 出ない')
-        # 表示中でも左上が画面の中央にずれると、再戦ボタンを押せない（#5）。
-        ok(await pg.evaluate("""() => {
-            const r = document.getElementById('endBox').getBoundingClientRect();
-            return Math.abs(r.left)<1 && Math.abs(r.top)<1 &&
-                Math.abs(r.right-innerWidth)<1 && Math.abs(r.bottom-innerHeight)<1;
-        }"""), '戦績が画面全体を覆っていない')
+        await check_result_layout(pg,ok)
         await pg.evaluate('(() => { const b = document.querySelector("#endRetry"); for (let i = 0; i < 6; i++) b.click(); })()')
         try: await pg.wait_for_selector('#endBox', state='hidden', timeout=8000)
         except Exception: pass
