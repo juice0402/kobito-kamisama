@@ -1,4 +1,5 @@
 import {statusEffects} from './statusEffects.js';
+import {silhouettes,signalAt} from './fieldMarks.js';
 import {mountArc} from './skillArc.js';
 import {paintIcons,modelArt} from './icons.js';
 import {turnHand} from './motion.js';
@@ -79,13 +80,26 @@ export function mountRoles(S,getSim,ui,reset) {
     const m=sim.s.run.request;
     request.hidden=!S.playing||!m;
     if(!m||!S.playing)return;
-    const [x,z]=S.world.toWorld(m.x,m.y),[u,v]=views.C.project({x,y:0,z});
+    const sky=S.view==='kami';
+    const screen=(a,b,y=.06)=>{
+      const [x,z]=S.world.toWorld(a,b);
+      return views.C.project({x,y,z});
+    };
+    const [u,v]=screen(m.x,m.y);
     const label=m.done?'✓':'!';
     if(request.textContent!==label)request.textContent=label;
-    const bottom=S.view==='kami'?innerHeight-$('rail').offsetHeight-$('cards').offsetHeight-28:innerHeight*.6;
-    request.style.left=Math.max(48,Math.min(innerWidth-48,u))+'px';
-    const blocked=S.labels?.some(l=>Math.abs(l.x-u)<l.w/2+49&&Math.abs(l.y-v+38)<30);
-    request.style.top=Math.max(128,Math.min(bottom,blocked?v+28:v-38))+'px';
+    const bottom=(sky?$('rail'):$('stick')).getBoundingClientRect().top-28;
+    const bar=$('statusBar').getBoundingClientRect();
+    const boxes=S.markBoxes?.slice()??silhouettes(sim.s,screen,sky);
+    for(const id of ['effects','ask','mining']){
+      const rect=$(id).getBoundingClientRect();
+      if(rect.height)boxes.push({l:rect.left,t:rect.top,r:rect.right,b:rect.bottom,ui:true});
+    }
+    const [x,y]=signalAt(u,v,boxes,S.labels,{left:bar.left+21,right:bar.right-21,
+      top:Math.min(bottom,bar.bottom+24),bottom});
+    request.style.left=Math.round(x)+'px';
+    request.style.top=Math.round(y)+'px';
+    request.style.setProperty('--point',Math.atan2(x-u,v-y)+'rad');
     request.classList.toggle('done',m.done);
   }
   function update(sim,blocked,vein,trapBlocked) {

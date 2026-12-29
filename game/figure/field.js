@@ -256,7 +256,7 @@ export function buildField(scene,m,paint){
     const type=p.res||p.k
     props.push({x,z,type,scale:.78+p.v*.43,angle:p.v*TAU,res:p.res})
   }
-  for(const s of [...chunks.values(),roads])group.add(new T.Mesh(geometry(s),paint.matte))
+  for(const s of [...chunks.values(),roads])group.add(new T.Mesh(geometry(s),paint.scenery))
   scene.add(group)
   return {
     group,props,toWorld:(x,y)=>[x-cx,y-cy],toTile:(x,z)=>[x+cx,z+cy],

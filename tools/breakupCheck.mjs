@@ -31,9 +31,11 @@ const soldier=(kind,x=0)=>{
 const e=soldier(0),captain=soldier(4,2)
 const packed=JSON.stringify(sim.snap())
 assert.equal(draw(),0)
-assert(rims('enemy')>1&&rims('wild')>0)
+assert(rims('enemy')>1&&rims('wild')>0&&rims('captain')>0)
+assert.equal(S.world.group.children[0].material.userData.focus.value,1)
 assert.equal(draw(true),0)
-assert.equal(rims('enemy')+rims('wild'),0)
+assert.equal(rims('enemy')+rims('captain')+rims('wild'),0)
+assert.equal(S.world.group.children[0].material.userData.focus.value,0)
 assert(rims('map')>0&&view.count().enemies===1)
 assert.equal(draw(),0)
 assert.equal(JSON.stringify(sim.snap()),packed)
@@ -70,7 +72,8 @@ draw()
 for(const e of s.enemies)e.hp=0
 sim.step(.05,ctx)
 const count=draw()
-assert(count>0&&count<=64)
+assert.equal(count,24,'大群では1体につき胴体1個。途中で部品枠を使い切らない')
+assert.equal(view.count().parts,0,'同時撃破の金の火花は省く')
 for(let i=0;i<17;i++){
   draw()
   stage.scene.traverseVisible(o=>{

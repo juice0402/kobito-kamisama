@@ -5,6 +5,7 @@ import {breakup,turretKey} from './breakup.js'
 import {landmark} from './scenery.js'
 import {T} from '../../engine/core.js'
 import {TUNE} from '../data/tune.js'
+import {inCombat} from '../battleFocus.js'
 import {WILD} from '../data/farm.js'
 import {toyOf} from '../data/captains.js'
 import {paint} from './batch.js'
@@ -72,19 +73,20 @@ export function figureView(stage,S,k){
     }
   }
   function fx(s){
+    const quiet=pieces.crowded()
     for(const e of s.ev){
       const x=e.x-cx,z=e.y-cy
       if(e.k==='build')puff(x,z,mint,9)
       if(e.k==='hurt')puff(x,z,red,13)
       if(e.k==='dep'&&(!sky||!e.wild)||!sky&&['pop','hit','pulse','fix'].includes(e.k))puff(x,z,lemon,4)
-      if(!sky&&e.k==='wild')puff(x,z,WILD[e.id][1],3,e.id===10?'cotton':'nut')
-      if(!sky&&e.k==='die'&&!toyOf[e.kind]&&e.kind!==2)puff(x,z,gold,3)
+      if(!sky&&!quiet&&e.k==='wild')puff(x,z,WILD[e.id][1],3,e.id===10?'cotton':'nut')
+      if(!sky&&!quiet&&e.k==='die'&&!toyOf[e.kind]&&e.kind!==2)puff(x,z,gold,3)
     }
     if(!sky)for(const h of s.shots){
       const x=h.x-cx,z=h.y-cy,u=h.ex-cx,v=h.ey-cy
       if(rays.length>=TUNE.shotMax)break
       if(!local(x,z)&&!local(u,v))continue
-      puff(u,v,lemon,2)
+      if(!quiet&&parts.length<20)puff(u,v,lemon,2)
       rays.push({x:(x+u)/2,z:(z+v)/2,yaw:atan2(u-x,v-z),len:hypot(x-u,v-z),life:.102})
     }
     for(let i=rays.length-1;i>=0;i--){
@@ -244,7 +246,7 @@ export function figureView(stage,S,k){
     }else{
       const style=e.style||(e.kind===3?'guard':e.kind===1?'spring':'soldier')
       const soldierLike=['soldier','medic','guard'].includes(style)
-      pieces.track(e.id,sky?'map':'enemy',x,z)
+      pieces.track(e.id,sky?'map':cap?'captain':'enemy',x,z)
       if(cap){
         p.add('officer'+e.kind,b=>leader(b,e.kind))
         dress(p,e,t)
@@ -353,6 +355,7 @@ export function figureView(stage,S,k){
   function draw(sim,delta,beaver,overview){
     const s=sim.s
     dt=delta;t=S.time;sky=overview
+    p.scenery.userData.focus.value=sky?0:S.battleFocus??Number(inCombat(s,k.x,k.y))
     nearX=k.x-cx;nearZ=k.y-cy
     if(lastSky!==sky){parts.length=rays.length=0;cache.clear();lastSky=sky}
     windowOnField(stage.cam)

@@ -1,4 +1,6 @@
 import {targetRings,groundSlam,counter} from './finishView.js';
+import {combatFocus} from './battleFocus.js';
+import {signalRing,silhouettes} from './fieldMarks.js';
 import {trail,ratchet} from './routeView.js';
 // 拠点の目印、攻撃予告と着弾。両視点とも地面の座標から毎フレーム投影する。
 import {cue,stars,ping} from './coopView.js';
@@ -53,6 +55,7 @@ export function battleFx(canvas,S,views) {
     g.lineWidth=2.5; g.strokeStyle=color; g.stroke();
   };
   const route=trail(g,screen,ring,S);
+  const focus=combatFocus();
   const hints=fieldHints(g,screen,ring,S);
   function light(x,y,f) {
     const [u,v]=screen(x,y);
@@ -92,15 +95,17 @@ export function battleFx(canvas,S,views) {
     if(canvas.width!==innerWidth || canvas.height!==innerHeight) {
       canvas.width=innerWidth; canvas.height=innerHeight;
     }
+    S.battleFocus=focus(sim.s,dt,S.view==='kami');
     // 静止時に加護を毎コマ描き直さない。地上は追従カメラが止まったときだけ再利用。
     const r=sim.s.run;
-    if(!sweeping(sim)&&!a.warning&&!a.opening&&!flashes.length&&!hasCaptain&&!r.belts.length&&!r.stations.length&&!r.alert&&!a.rigs.length){
+    if(!sweeping(sim)&&!r.request&&!a.warning&&!a.opening&&!flashes.length&&!hasCaptain&&!r.belts.length&&!r.stations.length&&!r.alert&&!a.rigs.length){
       const [x,y]=screen(r.heroX,r.heroY);
       const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),cores,a.route,S.card,S.page,sim.s.res,sim.s.first.found,r.pouch,sim.s.bv.st,sim.s.turrets.length,Math.floor(sim.s.t),sim.s.farm.engaged,sim.s.farm.until].join();
       if(idle===key)return;
       idle=key;
     }else idle=null;
     g.clearRect(0,0,canvas.width,canvas.height);
+    S.markBoxes=silhouettes(sim.s,screen,S.view==='kami');
     drawSites(sim);
     terrainFx(g,sim,screen,ring,S);
     route(sim);
@@ -108,7 +113,6 @@ export function battleFx(canvas,S,views) {
     cue(g,sim,screen,ring,S);
     if(hasCaptain) S.labels=captainSignals(g,sim,screen,ring,S.view==='kami',S.card);
     const w=a.warning;
-    if(w)targetRings(g,w,screen,ring);
     const exposed=a.opening&&sim.s.enemies.find(e=>e.kind===2);
     if(exposed)counter(g,exposed,a.opening,screen,ring,S.view==='kami');
     for(const f of flashes) {
@@ -129,6 +133,9 @@ export function battleFx(canvas,S,views) {
     }
     g.globalAlpha=1;
     if(flashes.length) flashes=flashes.filter(f=>f.t>0);
+    if(r.request)signalRing(g,screen,r.request,S.view==='kami',S.markBoxes);
+    // 反撃、落雷、合図、連携の上に危険範囲と着弾までの目盛りを置く。
+    if(w)targetRings(g,w,screen,ring);
   };
 }
 

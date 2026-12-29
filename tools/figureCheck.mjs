@@ -2,6 +2,7 @@
 import './voxelCheck.mjs'
 import './polishCheck.mjs'
 import './breakupCheck.mjs'
+import './focusCheck.mjs'
 import assert from 'node:assert/strict'
 import {T} from '../engine/core.js'
 import {Shape} from '../game/figure/shape.js'

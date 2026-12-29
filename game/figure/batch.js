@@ -2,6 +2,7 @@
 import {T} from '../../engine/core.js'
 import {Shape,TAU} from './shape.js'
 import {outline} from './outline.js'
+import {sceneryMaterial} from '../battleFocus.js'
 
 export function geometry(s){
   // 同梱の縮小版 Three で公開されている PlaneGeometry とその属性型を使う。
@@ -41,6 +42,7 @@ export function paint(stage,show=false){
     if(l.isAmbientLight)l.intensity=1.28
   }
   const matte=new T.MeshLambertMaterial({vertexColors:true})
+  const scenery=show?matte:sceneryMaterial(matte)
   const shadow=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false})
   const glow=new T.MeshBasicMaterial({vertexColors:true})
   const entries=new Map(), root=new T.Group(), base=new T.Group(), part=new T.Group()
@@ -67,7 +69,8 @@ export function paint(stage,show=false){
       const s=key==='castle'?new Shape(.153,18):show?new Shape(.071,16):new Shape()
       if(!show&&/^(army|officer|wild|gun|base)/.test(key))s.bricks=[]
       build(s)
-      entry={geo:geometry(s),mat:s.alpha?shadow:s.lit?glow:matte,count:0,bricks:s.bricks}
+      const land=/^(prop|landmark|fence|nest)/.test(key)
+      entry={geo:geometry(s),mat:s.alpha?shadow:s.lit?glow:land?scenery:matte,count:0,bricks:s.bricks}
       entries.set(key,entry)
     }
     return entry
@@ -136,6 +139,7 @@ export function paint(stage,show=false){
   }
   function flush(){
     for(const e of entries.values()){
+      if(!e.mesh)continue // 混戦で省いた部品は、初めて必要になるまで生成しない。
       e.mesh.visible=e.count>0
       e.mesh.count=e.count
       if(e.count)e.mesh.instanceMatrix.needsUpdate=true
@@ -166,5 +170,5 @@ export function paint(stage,show=false){
       return {key:id,center:low.lerp(high,.5)}
     })
   }
-  return {at,add,shade,rig,flush,matte,rimPlane,watch,pieces,loose:(id,m)=>instance(entries.get(id),m),offset:m=>{parent=m}}
+  return {at,add,shade,rig,flush,matte,scenery,rimPlane,watch,pieces,loose:(id,m)=>instance(entries.get(id),m),offset:m=>{parent=m}}
 }

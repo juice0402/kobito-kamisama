@@ -96,9 +96,29 @@ async def check_figures(page, base, ok):
           return names
         }""")
         if mode == 'battle':
-            ok('outline/enemy' in rims and 'outline/boss' in rims,'地上の敵とボスに縁取り')
+            ok(all('outline/'+role in rims for role in ['enemy','captain','boss']),'通常兵・中隊長・ボスの縁を分ける')
+            await page.evaluate("""()=>{
+                const s=__k.sim.s,boss=s.enemies.find(e=>e.kind===2)
+                s.run.request={x:boss.x,y:boss.y,left:6,done:false}
+            }""")
+            await page.wait_for_selector('#request',state='visible')
+            placement=await page.evaluate("""()=>{
+                const {S,renderer:r}=__k,gl=r.getContext()
+                const el=document.getElementById('request'), rect=el.getBoundingClientRect()
+                const boss=S.markBoxes[0]
+                const clear=rect.bottom<=boss.t||rect.right<=boss.l||rect.left>=boss.r||rect.top>=boss.b
+                const focus=r.info.programs.some(p=>{
+                  const loc=gl.getUniformLocation(p.program,'uBattleFocus')
+                  return loc!==null&&gl.getUniform(p.program,loc)>.9
+                })
+                return {clear,focus,stamp:el.textContent}
+            }""")
+            ok(placement['clear'] and placement['stamp']=='!', '同じ合図がボスの体を避ける')
+            ok(placement['focus'],'地形専用シェーダーで交戦時の彩度を調整')
+            print("FOCUS WebGL",placement,flush=True)
         if mode == 'map':
             ok('outline/enemy' not in rims and 'outline/map' in rims,'全体図には小型敵の縁を残さない')
+            ok(await page.evaluate('__k.S.battleFocus===0'),'全体図は元の地形色')
     await page.goto(base+'?scene=solo&seed=7&dev=1')
     await page.wait_for_function('window.__boot && window.__k && __k.S.playing')
     for motion in ('no-preference','reduce'):

@@ -8,7 +8,7 @@ export const turretKey=o=>o.x+','+o.y+','+o.type
 export function breakup(p){
   const live=new Map(),pool=[],bits=[],spare=[]
   const pivot=new T.Group(),at=new T.Vector3(),matrix=new T.Matrix4()
-  let sky,frame=0
+  let sky,frame=0,compact=0
   function reset(){
     live.clear();bits.length=0;p.watch()
   }
@@ -19,7 +19,7 @@ export function breakup(p){
       q=pool.pop()||{parts:[]}
       live.set(id,q)
     }
-    q.x=x;q.z=z;q.frame=frame
+    q.x=x;q.z=z;q.frame=frame;q.style=style
     p.watch(style,q)
   }
   function split(id){
@@ -27,21 +27,25 @@ export function breakup(p){
     if(!q)return
     live.delete(id);pool.push(q)
     const gun=typeof id==='string'
-    // 同時撃破で増えすぎないよう、飛ぶ部品は画面全体で最大64個。
-    if(bits.length+q.count*2>64)return
+    // 混戦では大きな胴体・頭だけ残す。砲台と中隊長の分を空けておく。
+    const important=gun||q.style==='captain'||q.style==='map'
+    const limit=important?40:30
+    const light=!important&&(compact||bits.length>=20)
+    const take=light?(compact>10?1:2):Infinity
     let j=0
-    for(let i=0;i<q.count;i++){
+    for(let i=0;i<q.count&&j<take&&bits.length<limit;i++){
       const part=q.parts[i]
       for(const o of p.pieces(part.key)){
+        if(j>=take||bits.length>=limit)break
         const d=spare.pop()||{base:new T.Matrix4()}
         at.copy(o.center).applyMatrix4(part.matrix)
         const dx=at.x-q.x,dz=at.z-q.z,ang=2.4*j+q.x*.7+q.z*.33
         const high=at.y>.57,scale=sky?1.55:1
-        const speed=scale*(gun?1.12:1.57)*(1+.16*(j%4))
+        const speed=scale*(gun?1.12:light?.79:1.57)*(1+.16*(j%4))
         d.x=at.x;d.y=at.y;d.z=at.z
         d.vx=dx*1.8+sin(ang)*speed;d.vz=dz*1.8+cos(ang)*speed
         d.vy=(high?2.9:1.35)+.44*(j%3);d.life=0
-        d.end=(gun?.59:.49)+.033*(j%4)
+        d.end=(gun?.59:light?.34:.49)+.033*(j%4)
         d.spin=(j%2?1:-1)*(5+j%5)
         d.key=o.key
         // 原点を部品の中心へ移し、各パーツを別々に回転。
@@ -55,6 +59,10 @@ export function breakup(p){
   function start(s,overview){
     if(sky!==overview||reduced?.matches){reset();sky=overview}
     frame++
+    let kills=0
+    for(const e of s.ev)if(e.k==='die'&&live.has(e.id))kills++
+    for(const id of live.keys())if(typeof id==='object'&&id.hp<=0)kills++
+    compact=kills>=4||s.trip.warning||bits.length>=16?kills||1:0
     for(const e of s.ev){
       if(e.k==='retire')split(turretKey(e))
       if(e.k==='die')split(e.id)
@@ -81,5 +89,5 @@ export function breakup(p){
       b.life+=dt
     }
   }
-  return {track,start,finish,reset,count:()=>bits.length}
+  return {track,start,finish,reset,count:()=>bits.length,crowded:()=>!!compact}
 }
