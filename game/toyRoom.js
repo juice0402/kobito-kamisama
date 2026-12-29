@@ -36,9 +36,9 @@ export function mountRoom({renderer,S,setup,work,ui}){
     // シートは offers の順。タブで絞った後も元の位置を使う。
     $('products').innerHTML=offers.map(([id,n,name],i)=>id.startsWith('s')!==skins?'':
       '<button data-offer="'+i+'" aria-pressed="'+(i===index)+'">'+
-        '<em class="stock" aria-hidden="true" style="background-position:'+100*(i%4)/3+'% '+100*Math.floor(i/4)+'%"></em>'+
-        '<small>'+name+'</small>'+
-      (profile.bought.has(id)?'入手済み':'<span class="medal">'+n+'</span>')+'</button>').join('');
+        '<span class="productArt" aria-hidden="true"><em class="stock" style="background-position:'+100*(i%4)/3+'% '+100*Math.floor(i/4)+'%"></em></span>'+
+        '<span class="priceLine"><small>'+name+'</small>'+
+        (profile.bought.has(id)?'<span class="owned">入手済</span>':'<span class="medal">'+n+'</span>')+'</span></button>').join('');
     const [id,n,name,note]=offers[index],owned=profile.bought.has(id),buy=$('buy');
     $('product').textContent=name;$('productNote').textContent=note;
     buy.disabled=owned||n>profile.medals;
@@ -117,6 +117,7 @@ export function mountRoom({renderer,S,setup,work,ui}){
     const {scene,cam}=draw({w,h,t,view,skin:profile.skin[0],setup,...state,...arrange(view,w,h)});
     renderer.render(scene,cam);
   }
-  go(new URLSearchParams(location.search).get('scene')==='collection'?'album':'foyer');
+  const scene=new URLSearchParams(location.search).get('scene');
+  go(scene==='collection'?'album':scene==='shop'?'shop':'foyer');
   return {home:()=>go(),paint,reset,score,stats:()=>stats};
 }

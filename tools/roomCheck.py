@@ -1,4 +1,53 @@
 """実際のボタン・模型・端末保存の導線。"""
+async def check_shop_layout(pg,ok):
+    await pg.evaluate("""async()=>{await Promise.all(shop.getAnimations().map(a=>a.finished))}""")
+    sizes=[(320,480),(320,568),(360,640),(390,744),(390,844,47,34,0),
+           (480,320),(568,320),(844,390,0,21,47),(768,1024),(1024,768)]
+    viewport=pg.viewport_size
+    for w,h,*safe in sizes:
+        await pg.set_viewport_size(dict(width=w,height=h))
+        error=await pg.evaluate("""async ([top=0,bottom=0,side=0])=>{
+            const {profile,offers}=await import('./game/profile.js');
+            const rect=e=>e.getBoundingClientRect(), cards=()=>[...products.children];
+            const fits=e=>{
+                const b=rect(e);
+                return b.top>=top-1&&b.left>=side-1&&b.right<=innerWidth-side+1&&b.bottom<=innerHeight-bottom+1
+                    &&b.height>0&&e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1;
+            };
+            const insets={st:top,sb:bottom,sl:side,sr:side};
+            for(const [k,v] of Object.entries(insets))shop.style.setProperty('--'+k,v+'px');
+            const funds=profile.medals,owned=[...profile.bought];
+            try{
+                for(const tab of [toysTab,skinTab]){
+                    tab.click();
+                    const ids=cards().map(c=>c.dataset.offer);
+                    if(ids.length!==4)return '商品数';
+                    for(const id of ids){
+                        products.querySelector('[data-offer="'+id+'"]').click();
+                        const icons=[...products.querySelectorAll('.stock')].map(rect);
+                        if(icons.some(b=>b.width<52||Math.abs(b.width-b.height)>1||Math.abs(b.width-icons[0].width)>1))return '画像サイズ '+id;
+                        const nodes=shop.querySelectorAll('button,.priceLine,.stock,small,strong,.medal,.owned');
+                        const bad=[...nodes].find(e=>!fits(e)||e.matches('button')&&rect(e).height<44);
+                        if(bad)return id+' はみ出し '+bad.outerHTML.slice(0,90);
+                        if(shop.scrollHeight>innerHeight+1||rect(products).bottom>rect(buy.parentNode).top)return 'スクロール '+id;
+                    }
+                    // テスト用の所持状態だけを変え、購入は確定しない。
+                    profile.medals=10;tab.click();buy.click();
+                    if(!fits(buy)||!buy.textContent.includes('枚で購入'))return '購入確認';
+                    for(const i of ids)profile.bought.add(offers[i][0]);
+                    tab.click();
+                    if(!buy.disabled||!fits(buy)||cards().some(c=>!fits(c.querySelector('.priceLine'))))return '入手済み';
+                    profile.medals=funds;
+                }
+            }finally{
+                for(const k of Object.keys(insets))shop.style.removeProperty('--'+k);
+                profile.medals=funds;profile.bought.clear();owned.forEach(i=>profile.bought.add(i));
+                toysTab.click();
+            }
+        }""",safe)
+        ok(not error,f'{w}×{h} ショップを1画面に収める {error}')
+    await pg.set_viewport_size(viewport)
+
 async def check_room(pg,ok):
     for w,h in [(320,568),(768,1024),(1024,768),(390,844)]:
         await pg.set_viewport_size(dict(width=w,height=h))
@@ -15,6 +64,7 @@ async def check_room(pg,ok):
     await pg.click('#settings [data-home]')
     await pg.click('#shopBtn')
     ok(await pg.is_disabled('#buy'),'メダル不足で買える')
+    await check_shop_layout(pg,ok)
     async def product_icons():
         return await pg.evaluate('''async () => {
             const icons=[...document.querySelectorAll('#products .stock')];
