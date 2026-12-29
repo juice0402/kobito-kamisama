@@ -243,7 +243,7 @@ export function figureView(stage,S,k){
       if(e.scout===false&&!e.fleeing&&e.hp===e.max){
         p.at(x,.035,z,0,1,0,.15*sin(3*t))
         p.add('leaves',b=>{
-          for(let i=-1;i<=1;i++)b.ball(i*.16,.19,0,.21,.57,.22,i?'65a944':'b7d954',[0,0,-i*.53],5)
+          for(let i=-1;i<=1;i++)b.ball(i*.16,.19,i*.024,.21,.57,.22,i?'65a944':'b7d954',[0,0,-i*.53],5)
         })
         continue
       }

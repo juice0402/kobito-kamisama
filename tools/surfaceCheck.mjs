@@ -11,7 +11,7 @@ function separated(a,b,n){
   return Math.min(Math.max(...u),Math.max(...v))-Math.max(Math.min(...u),Math.min(...v))<1e-6
 }
 
-export function checkSurfaces({pos,norm,col},name,gap=.00005){
+export function checkSurfaces({pos,norm,col},name,gap=.001){
   const groups=new Map()
   for(let i=0;i<pos.length;i+=12){
     const n=Array.from(norm.slice(i,i+3)),key=n.map(v=>Math.round(v*1e5)).join()

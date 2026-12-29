@@ -82,9 +82,9 @@ export function companion(s,id){
   if(!id)return beaver(s)
   if(id===1)return turtle(s)
   s.ball(0,.456,-.037,.827,.773,.887,c,null,9)
-  s.ball(0,.417,.107,.696,.67,.788,'ffe0a4')
-  s.ball(0,.753,.184,.859,.72,.737,c,null,10)
-  s.ball(0,.651,.443,.57,.352,.334,ivory)
+  s.ball(0,.422,.115,.678,.67,.788,'ffe0a4')
+  s.ball(0,.753,.192,.859,.72,.737,c,null,10)
+  s.ball(0,.651,.443,.58,.352,.334,ivory)
   eyes(s,.184,.792,.511,.076)
   for(const i of both){
     const h=[.22,.25,.481,.559,.219,.694,.194,.376][id]
@@ -103,7 +103,7 @@ export function companion(s,id){
   if(id===4)for(const i of both){
     s.box(i*.136,1.119,.221,.043,.231,.041,ink)
     s.box(i*.136,1.231,.221,.099,.099,.101,navy)
-    s.box(i*.349,.535,0,.134,.141,.56,navy)
+    s.box(i*.349,.545,0,.134,.141,.56,navy)
   }
   if(id===5)s.ball(0,.52,.623,.163,.49,.184,c,[-.364,0,0])
   else s.ball(0,.697,.601,.188,.121,.108,ink)
