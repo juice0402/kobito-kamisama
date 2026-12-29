@@ -68,18 +68,47 @@ export function pass(g,e,x,y,sky){
   g.fillStyle=col;g.font='900 12px sans-serif';g.textAlign='center';
   g.fillText(ready?(sky?'O':'P'):'➜',0,4);g.restore();
 }
-export function stars(g,x,y,f){
-  g.save();g.translate(x,y-14);
-  for(let i=0;i<7;i++){
-    g.rotate(Math.PI*2/7);
-    g.save();g.translate(0,-12-(1-f)*43);g.rotate(1.7*f);
-    g.fillStyle=i%2?cream:gold;g.lineWidth=1.3;g.strokeStyle='#813e20';
-    g.beginPath();
-    for(let j=0;j<10;j++){
-      const d=(j%2?3:7)*Math.sqrt(f);
-      g.lineTo(d*Math.sin(j*Math.PI/5),-d*Math.cos(j*Math.PI/5));
+const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+export function stars(g,x,y,f,sky){
+  // 両役の色が交差した後だけ星と装甲が飛ぶ。危険範囲と隊長の名前を隠さない。
+  const quiet=reduced?.matches,age=1-f,beat=quiet?.33:Math.max(0,(age-.21)/.79);
+  g.save();g.translate(x,y-(sky?8:17));g.scale(sky?.76:1,sky?.76:1);
+  g.globalAlpha=Math.min(1,f*2);
+  if(quiet||age<.39){
+    const d=quiet?7:Math.max(0,1-age/.26)*44;
+    for(const dir of [-1,1]){
+      g.save();g.scale(dir,1);g.rotate(-.31);
+      g.fillStyle=dir<0?mint:orange;
+      g.strokeStyle=navy;g.lineWidth=1.6;
+      g.beginPath();g.moveTo(d,-5);g.lineTo(d+13,-5);g.lineTo(d+19,0);g.lineTo(d+13,5);g.lineTo(d,5);g.closePath();
+      g.fill();g.stroke();g.fillStyle=cream;g.fillRect(d+3,-3,9,2);
+      if(!quiet)g.fillRect(d+23,-1,10,3);
+      g.restore();
     }
-    g.closePath();g.fill();g.stroke();g.restore();
+  }
+  if(beat>0){
+    const rad=Math.sqrt(beat);
+    for(let i=0;i<8;i++){
+      g.rotate(Math.PI/4);
+      g.save();g.translate(0,-7-(i%2?29:45)*rad);g.rotate(beat*3.1);
+      if(i%2){
+        g.fillStyle=navy;g.fillRect(-5,-4,12,8);
+        g.fillStyle=i%4===1?mint:orange;g.fillRect(-4,-4,9,6);
+        g.fillStyle=cream;g.fillRect(-3,-4,7,2);
+      }else{
+        g.fillStyle=gold;g.lineWidth=1.5;g.strokeStyle='#813e20';g.beginPath();
+        for(let j=0;j<10;j++){
+          const d=(j%2?4:9)*(1-.42*beat);
+          g.lineTo(d*Math.sin(j*Math.PI/5),-d*Math.cos(j*Math.PI/5));
+        }
+        g.closePath();g.fill();g.stroke();
+      }
+      g.restore();
+    }
+    if(!quiet&&beat<.32){
+      g.fillStyle=cream;
+      g.fillRect(-12,-2,24,4);g.fillRect(-2,-12,4,24);
+    }
   }
   g.restore();
 }

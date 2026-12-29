@@ -113,7 +113,7 @@ export function battleFx(canvas,S,views) {
     if(exposed)counter(g,exposed,a.opening,screen,ring,S.view==='kami');
     for(const f of flashes) {
       g.globalAlpha=f.t;
-      if(f.k==='link')stars(g,...screen(f.x,f.y),f.t);
+      if(f.k==='link')stars(g,...screen(f.x,f.y),f.t,S.view==='kami');
       else if(f.form!==undefined)groundSlam(g,f,screen,ring);
       else if(f.bolt) light(f.x,f.y,f.t);
       else {
@@ -125,7 +125,7 @@ export function battleFx(canvas,S,views) {
           g.fillRect(u+Math.cos(k)*d-2,v+Math.sin(k)*d-2,5,5);
         }
       }
-      f.t-=dt*(f.core?1.1:2.4);
+      f.t-=dt*(f.core?1.1:f.k==='link'?1.73:2.4);
     }
     g.globalAlpha=1;
     if(flashes.length) flashes=flashes.filter(f=>f.t>0);

@@ -12,6 +12,42 @@ import {gear,navy,ink,ivory,gold,lemon,red,mint,aqua,front,both,TAU} from './sha
 import {marchStyles} from '../data/collection.js';
 
 const {sin,cos,PI}=Math;
+// 窓のそばの光と、机の奥を走る小さな木のアヒル。ホームにいる間だけ。
+function duck(s){
+  s.box(0,.213,0,.781,.133,.472,'be532b');
+  s.box(0,.404,0,.663,.249,.414,lemon);
+  s.box(-.342,.52,0,.159,.14,.271,gold);
+  s.box(.254,.674,0,.37,.313,.373,lemon);
+  s.box(.487,.63,0,.143,.079,.293,'ff703a');
+  for(const i of both){
+    s.box(.303,.717,.193*i,.059,.078,.041,ink);
+    s.box(-.057,.467,.222*i,.307,.142,.091,ivory);
+    s.cyl(i*.247,.131,.24,.262,.123,navy,front);
+    s.cyl(i*.247,.131,.31,.119,.051,red,front);
+  }
+}
+function sunbeam(p,t,width,px,h){
+  const edge=width*.5+1;
+  const u=((t+10)%15)/5.2;
+  const z=-Math.min(4.1,.414*h/px);
+  if(u<1){
+    const x=(2*u-1)*edge;
+    for(let j=0;j<2;j++){
+      const a=x-j*1.016,scale=j?.66:1;
+      p.shade(a,z,.598*scale,.71);
+      p.at(a,0,z,0,scale,0,.062*sin(13*t-j));
+      p.add('sunDuck',duck);
+    }
+  }
+  for(let i=0;i<13;i++){
+    const f=(.128*t+i*.3819)%1,a=sin(PI*f);
+    const x=-width*(.03+(i*.193%1)*.43)+.153*sin(t*.72+i);
+    p.at(x,1.52+f*2.09+i%3*.43,-2.87,t*.32,a*(i%3?.65:1));
+    p.add('sunDot',s=>{s.lit=true;s.box(0,0,0,.041,.044,.044,ivory)});
+  }
+}
+const pulse=(t,d)=>t>0&&t<d?sin(PI*t/d)**2:0;
+
 // 机上の小さな草原。足の接地面、色の帯、飾りが重ならない段に積む。
 function desk(s){
   const rim=[9,13,16,18,20,22,23,24,25,26,26,27,27,27,27,27,27,27,27];
@@ -107,7 +143,7 @@ export function showroom(){
     else p.add('medal'+(g==='award'?5:i),s=>badge(s,g==='award'?5:i),0,.042+.057*w,0);
   }
   const chosen={face:0,moving:0,wave:true};
-  function draw({w,h,t,entry,setup,skin,view,yaw,zoom=1,focus,fit=1,centerX=.5}){
+  function draw({w,h,t,entry,setup,skin,view,yaw,zoom=1,focus,fit=1,centerX=.5,react=9,friend=-1,quiet=false}){
     const album=!!entry||view==='album',short=view==='play';
     const px=album?Math.min(w*.197,h*.118)*zoom*fit:Math.min(w*.153,h*(short?.075:.103))*fit;
     const anchor=focus??(album?.445:short?.397:.638);
@@ -125,13 +161,26 @@ export function showroom(){
       p.offset(null);
     }else if(!album){
       p.shade(.12,.63,3.62,.75);p.at(0,0,0);p.add('desk',desk);
-      chosen.face=.167*sin(t*.84)-.066;
+      const lively=!album&&!short&&!quiet,clock=lively?t%13:-1;
+      if(lively)sunbeam(p,t,width,px,h);
+      const tap=short?0:quiet?Number(react<.65):pulse(react,1.02);
+      const look=tap||pulse(clock-5.5,2.7)||pulse(clock-10,1.86);
+      const to=friend>=0&&tap?friend:clock>=9?1:0;
+      chosen.face=(quiet?0:.126*sin(t*.84))-.036+(to===0?-1:1)*look*.84;
+      chosen.tidy=pulse(clock-2.6,1.16);
+      const hello=clock<0?0:clock<2.16?Math.min(1,(2.16-clock)*4):Math.max(0,(clock-12.7)/.3);
+      chosen.wave=Math.max(hello,tap);
+      chosen.hop=quiet?0:pulse(react,.52)*.181;
+      chosen.cheer=tap;
+      if(quiet&&view==='home')t=0;
       arm.position.set(0,.586,.04);arm.scale.setScalar(1.54);arm.updateMatrix();p.offset(arm.matrix);
       hero(p,chosen,0,0,t,false,setup.hero,skin);p.offset(null);
       for(let i=0;i<setup.pets.length;i++){
         const x=[-1.80,1.76,.903][i],z=i===2?1.536:.305;
         arm.position.set(x,.597,z);arm.scale.setScalar(i===2?.93:1.27);arm.updateMatrix();p.offset(arm.matrix);
-        pal(p,{id:setup.pets[i],face:-.213*x+.101*sin(t+i)},0,0,t,.19,0,0);p.offset(null);
+        const hop=quiet||short?0:pulse(react-.11-i*.097,.59)*.284;
+        const face=-.213*x+.101*sin(t+i)+(i===to?-Math.sign(x)*.72*look:0);
+        pal(p,{id:setup.pets[i],face,hop},0,0,t,.19,0,0);p.offset(null);
       }
     }
     p.flush();return {scene,cam};

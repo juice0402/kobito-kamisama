@@ -58,10 +58,10 @@ function badge(s,id){
 export function hero(p,k,x,z,time,sky,id,skin=0){
   const w=sin(time*12)*k.moving, scale=sky?1.45:1.02
   p.shade(x,z,.852*scale)
-  p.at(x,.094+abs(w)*.091,z,k.face,scale,0,w*.056)
+  p.at(x,.094+abs(w)*.091+(k.hop||0),z,k.face,scale,0,w*.056)
   p.add('coat',coat)
-  const rise=.012*sin(3*time)
-  const tilt=-.042+.029*sin(time*3),roll=-.027*w
+  const tidy=k.tidy||0,rise=.012*sin(3*time)-.031*tidy
+  const tilt=-.042+.029*sin(time*3)+.076*tidy,roll=-.027*w-.123*tidy
   p.add('head'+skin,s=>head(s,skin),0,rise,0,0,1,tilt,roll)
   // 装備の高さは原型に焼き、首と同じ支点で回す。歩くたびに帽子を突き抜けない。
   p.add('visor'+id,s=>{
@@ -77,9 +77,9 @@ export function hero(p,k,x,z,time,sky,id,skin=0){
   },0,2.035+rise,0,time*1.7)
   for(const i of both){
     // 肩はつなぎの上、紺色の胴の内側。手を振るときも歩くときも支点は動かさない。
-    const wave=k.wave&&i<0
-    const lift=wave ? 2.305+.198*sin(time*4) : .375
-    p.add('flipper',flipper,i*.384,.745,.031,0,1,wave ? .187 : .585*i*w,i*lift)
+    const wave=i<0?Number(k.wave||0):0
+    const lift=.375+(i>0?2.454*tidy+(k.cheer||0)*1.23:wave*(1.93+.198*sin(time*7)))
+    p.add('flipper',flipper,i*.384,.745,.031,0,1,.187*wave+.585*i*w-(i>0?.49*tidy:0),i*lift)
     p.add('foot',foot,.22*i,.068+max(0,i*w)*.127,.093+i*w*.203,0,1,-.26*w*i)
   }
 }
@@ -122,7 +122,7 @@ export function companion(s,id){
 export function pal(p,m,x,z,t,walking,cargo,res){
   const id=m.id,w=sin(t*11+id)*walking
   p.shade(x,z,.747)
-  p.at(x,.073+abs(w)*.076+(id===4?.66+.117*sin(t*7):0),z,m.face,1,0,w*.069)
+  p.at(x,.073+(m.hop||0)+abs(w)*.076+(id===4?.66+.117*sin(t*7):0),z,m.face,1,0,w*.069)
   p.add('buddy'+id,s=>companion(s,id))
   for(const i of both){
     for(const j of both)p.add('paw'+id,s=>s.ball(0,0,0,.205,.195,.273,fur[id],null,6),

@@ -1,5 +1,6 @@
 // 同梱の Three.js で型と行列を検査。WebGL コンテキスト不要。
 import './voxelCheck.mjs'
+import './polishCheck.mjs'
 import assert from 'node:assert/strict'
 import {T} from '../engine/core.js'
 import {Shape} from '../game/figure/shape.js'

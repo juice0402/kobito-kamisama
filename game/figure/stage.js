@@ -1,4 +1,5 @@
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
+import {celebration,entrance} from './celebration.js'
 import {blueprint} from './blueprint.js'
 import {landmark} from './scenery.js'
 import {T} from '../../engine/core.js'
@@ -31,11 +32,11 @@ const plank=s=>{
 }
 export function figureView(stage,S,k){
   const p=paint(stage),kings=[],cache=new Map(),guns=new Map()
-  const draft=blueprint(stage.scene)
+  const draft=blueprint(stage.scene),showtime=celebration(p)
   const parts=[],rays=[],free=[],lids=[0,0,0,0]
   let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,seen=0,animals=0,stress=0
   const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
-  let midX=0,midZ=0,castleScale=1
+  let midX=0,midZ=0,castleScale=1,wave=-1,waveStart=0
   const local=(x,z)=>sky||abs(x-midX)<rangeX&&abs(z-midZ)<rangeZ
   // 画面の対角を地面に戻す。海岸で追従が止まっても、見える方の木を消さない。
   function windowOnField(cam){
@@ -57,7 +58,7 @@ export function figureView(stage,S,k){
     cx=S.map.cx;cy=S.map.cy
     cache.clear();guns.clear();lids.fill(0);parts.length=rays.length=0
     seen=animals=0;castleScale=1
-    draft(null);S.blueprint=null
+    wave=-1;draft(null);S.blueprint=null;showtime.reset()
   }
   function puff(x,z,c,n=6,kind='spark'){
     if(!local(x,z))return
@@ -104,7 +105,10 @@ export function figureView(stage,S,k){
   }
 
   function grounds(sim){
-    const s=sim.s,m=S.map
+    const s=sim.s,m=S.map,lane=sim.trip.lane()
+    if(wave!==s.wave){wave=s.wave;waveStart=s.t}
+    const wind=entrance(sim,s.t-waveStart)
+    const nest=m.nodes[lane+1],rattle=wind&&!reduced?.matches ? .086*sin(t*35) : 0
     if(local(0,-1.3)){
       const tucked=cover(0,-1.3,2.58)
       castleScale+=(1-castleScale-(tucked?.62:0))*min(1,dt*14)
@@ -139,22 +143,26 @@ export function figureView(stage,S,k){
       if(!sky||o.res)p.shade(o.x,o.z,.812*scale)
       const dig=rare&&!sky&&hypot(o.x-nearX,o.z-nearZ)<TUNE.mineReach
       const twist=dig?max(0,s.mineCd/TUNE.mineCd):0
-      p.at(o.x,.014+twist*.23,o.z,rare?.29+twist*1.38:o.angle,scale)
+      const tremble=rattle&&hypot(o.x+cx-nest.x,o.z+cy-nest.y)<6?rattle:0
+      p.at(o.x,.014+twist*.23+abs(tremble),o.z,rare?.29+twist*1.38:o.angle,scale,0,tremble)
       if(rare)p.add('res'+type,b=>resource(b,type))
       else p.add('prop'+type,b=>grove(b,type))
     }
     for(let i=0;i<4;i++){
       const n=m.nodes[i+1],x=n.x-cx,z=n.y-cy
-      const open=s.wave&&sim.trip.lane()===i&&(s.queue>0||s.left===-1&&s.enemies.some(e=>e.kind===2&&e.p>m.roads[i].pts.length-4))
+      const launch=lane===i&&s.left<0&&s.enemies.some(e=>e.kind===2&&e.p>m.roads[i].pts.length-3)
+      const open=launch||s.wave&&lane===i&&s.queue>0
       const winding=sim.first&&!s.wave&&s.left<5&&sim.trip.lane()===i
-      lids[i]+=((open?1:winding?.17+.12*sin(t*14):0)-lids[i])*min(1,dt*8)
+      const spring=wind&&lane===i
+      const target=spring?.224+rattle:open?1:winding?.17+.12*sin(t*14):0
+      lids[i]+=(target-lids[i])*min(1,dt*(launch?22:8))
       if(!local(x,z))continue
       const done=sim.trip.cleared(i),color=done?mint:region[['','lava','ice','jungle','ruins'].indexOf(n.biome)]
       p.shade(x,z,1.97)
-      p.at(x,.018,z,atan2(-x,-z),cover(x,z,1.4)?.55:sky?1.29:1)
+      p.at(x,.018,z,atan2(-x,-z),cover(x,z,1.4)?.55:sky?1.29:1,0,spring?rattle*.61:0)
       p.add('box'+color,b=>chest(b,color,false))
       p.add('lid'+color,b=>chest(b,color,true),0,1.128,-.878,0,1,-lids[i]*1.823)
-      if(open&&s.left===-1)p.add('halo',halo,0,1.317,0,0,1.93+.17*sin(9*t))
+      if((open||spring)&&s.left===-1)p.add('halo',halo,0,1.317,0,0,1.93+.17*sin(9*t))
       if(!done&&(!sky||open))for(let j=0;j<4;j++){
         const a=PI*j*.5+t*.57,u=(j*.238+t*.35)%1
         p.add('mote'+color,b=>b.cone(0,-.143,0,.227,.042,.286,color,5),
@@ -172,7 +180,6 @@ export function figureView(stage,S,k){
         for(let i=0;i<8;i++)b.ball(1.526*sin(i*PI/4),.051,1.51*cos(i*PI/4),.42,.147,.32,i%2?'ddd093':'eebb77',null,5)
       })
     }
-    const lane=sim.trip.lane()
     if(!s.phase)for(let i=0;i<10;i++){
       const r=6+i*3-(t*2)%3
       if(r>m.roads[lane].pts.length-1)break
@@ -213,9 +220,9 @@ export function figureView(stage,S,k){
     const swing=sin(q.phase),hop=e.leap>0?.87*sin(e.leap/.94*PI):.073*abs(swing)
     const lift=e.kind===5&&!cap?.broken?.62+.122*sin(4*t):0
     const push=Number.isFinite(e.push)?e.push:q.angle+PI
-    const y=.066+(boss?0:hop+lift)
+    const y=.066+(boss?showtime.lift(e):hop+lift),snap=showtime.hit(e)
     p.at(x+sin(push)*q.hit,y,z+cos(push)*q.hit,q.angle,sz,e.tell?-.32:0,
-      q.hit*1.03+(cap?.weak?.11*sin(t*17):0),1+q.hit,1-q.hit,1+q.hit)
+      q.hit*1.03+(cap?.weak?.11*sin(t*17):0),1+q.hit+snap,1-q.hit-snap,1+q.hit+snap)
     if(boss){
       const id=royalId(sim.regions[e.r-sim.enemyRoad]),slot=id*2+Number(sky)
       const model=kings[slot]??=makeRoyal(id,sky)
@@ -226,6 +233,7 @@ export function figureView(stage,S,k){
       model.pose(t,q.phase,e.freeze?0:1,action||0,0)
       if(q.slam>0&&(q.slam+=dt)>1.21)q.slam=0
       p.rig('royal'+slot,model)
+      showtime.armor(e,q,slot,model,sz,dt)
       if(a.opening)p.add('weakSpot',b=>gear(b,0,0,0,.53,mint),0,3.494,.948,0,1.06+.13*sin(t*9),-.7,t*2)
       if(e.hp<=e.max*TUNE.bossRage)p.add('halo',halo,0,.073,0,0,2.64+.21*sin(10*t))
     }else{
@@ -329,6 +337,7 @@ export function figureView(stage,S,k){
     if(lastSky!==sky){parts.length=rays.length=0;cache.clear();lastSky=sky}
     windowOnField(stage.cam)
     seen=animals=0
+    showtime.start(sim,dt,sky,S.map)
     grounds(sim)
     hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)
@@ -342,10 +351,13 @@ export function figureView(stage,S,k){
         x:cx+nearX+(i%8-3.5)*1.06,y:cy+z,hp:1,max:1})
     }
     for(const [id,q] of cache)if(!q.shown){
-      if(q.cap||q.boss)puff(q.x,q.z,gold,q.boss?22:9,q.material==='cloth'?'cotton':'gear')
+      if(q.boss&&sim.trip.cleared(q.road-sim.enemyRoad)&&local(q.x,q.z)){
+        showtime.dismantle(q);puff(q.x,q.z,gold,8,'gear')
+      }else if(q.cap)puff(q.x,q.z,gold,9,q.material==='cloth'?'cotton':'gear')
       cache.delete(id)
     }
     draft(sky&&!s.phase&&S.blueprint?.selection===S.card?S.blueprint:null)
+    showtime.finish(dt,sky)
     machines(sim);fx(s);p.flush()
   }
   return {build,reset,draw,loadTest:n=>{stress=min(64,max(0,n|0))},

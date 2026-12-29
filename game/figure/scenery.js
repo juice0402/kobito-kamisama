@@ -202,7 +202,7 @@ export function details(m){
     for(const o of candidates){
       const r=Math.hypot(o.x-x,o.y-y)
       if(r>=d||selected.has(o)||special.some(p=>Math.hypot(p.x-o.x,p.y-o.y)<4))continue
-      if(m.blocks.some(p=>p.x!==o.x&&Math.hypot(o.x-p.x,o.y-p.y)<(kind==='lava'?1.99:1.42)))continue
+      if(m.blocks.some(p=>(p.x!==o.x||p.y!==o.y)&&Math.hypot(o.x-p.x,o.y-p.y)<(kind==='lava'?1.99:1.42)))continue
       pick=o;d=r
     }
     if(pick){selected.set(pick,{kind,scale});special.push(pick)}
@@ -250,11 +250,15 @@ export function heather(m,chunk,pond){
     const s=chunk(x,z),a=x-cx,d=z-cy,palette=meadow[biome[i]]
     // 先の細い葉をずらし、ひとまとまりごとに花を添える。
     const fleck=(x,z,w,l,y,c)=>s.quad([x,y,z],[x,y,z+l],[x+w,y,z+l],[x+w,y,z],c)
-    for(let k=0;k<5;k++){
-      const u=a-.83+k*.374,t=d+Math.sin(v*11+k*1.33)*.51
+    for(let k=0;k<4;k++){
+      const u=a-1.13+v*.48+k*.442,t=d+Math.sin(v*11+k*1.33)*.57
       fleck(u,t,.353,.212,-.005,palette[k%2])
-      fleck(u+.073,t-.122,.148,.122,-.005,palette[2])
-      if(k===1&&v<.33)clump(s,u+.036,t+.04,v)
+      if(k%2)fleck(u+.073,t-.122,.148,.122,-.005,palette[2])
+      // 広い草地の小花は天面だけ。道沿いの花には field.js で茎と芯を付ける。
+      if(v<.33&&k!==2){
+        fleck(u+.08,t+.031,.218,.173,.017,k?palette[3]:ivory)
+        fleck(u+.159,t+.064,.095,.094,.027,k?ivory:gold)
+      }
     }
   }
 }

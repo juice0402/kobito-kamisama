@@ -8,6 +8,7 @@ from roomCheck import check_room, check_loadout, check_result_layout
 from finishCheck import check_finish
 from routeCheck import check_route
 from figureCheck import check_figures
+from polishCheck import check_polish
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -377,6 +378,7 @@ async def main():
         await check_figures(pg,base,ok)
         await check_route(pg,base,ok)
         await check_finish(pg,base,ok)
+        await check_polish(pg,base,ok)
         await pg.close(); await b.close()
     srv.shutdown()
     for e in errs[:8]: bad.append('ページの エラー：' + e)

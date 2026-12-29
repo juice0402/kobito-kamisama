@@ -31,6 +31,9 @@
 ## ボクセルのおもちゃ（標準の描画）
 - 造形の基準は比較動画 TinKing-3D.mp4 の左側。黄・紺・アイボリーの積み木に段差と面ごとの陰影を付け、関節は連続的に動かす。動画ファイルはゲームに含めない。
 - game/figure/stage.js が地図と sim の状態を読む。敵の姿勢、砲身、ふた、破片や光は表示専用。攻撃予告と着弾は sim に合わせる。俯瞰では通常兵と小さな野良を描かない。
+- game/figure/scenery.js は既存の木・岩を四地域の目印に置き換え、道の直線に浅い池と木橋を描く。地図・当たり判定はそのまま。草地の小花は天面だけ、近くの花は立体。
+- game/roleUi.js と role.css は押し面・控えの模型・罠の残り時間（arsenal.trapDelay と trapCd）。合図は従来の印ひとつ。supportView.js は進軍区間の砂ぼこり、controls.js と figure/blueprint.js は有効な建築候補の模型を指を離すまで表示。
+- game/figure/celebration.js は連携の反動とボス登場・変形・分解、coopView.js はふたりの光。ホームの机は toyRoom.js がタップを受けて showcase.js と cast.js で反応する。tools/polishCheck.mjs と polishCheck.py で模型・操作を点検。
 - game/figure/king.js は王冠、ひげ、歯車の盾、ハンマーとゼンマイを備えたブリキ王の関節と動き。regents.js で別の3体と王を選択し、戦場・全体図・コレクションで同じ関節を動かす。cast.js と blocks.js はパイロットとバディ、toys.js は兵・中隊長・ワイルドトイ。
 - game/figure/field.js は地形・道・木・資源。workshop.js は城とおもちゃ箱・砲台・罠・設備。voxel.js は積み木の露出面を長方形にまとめ、同じ段数の型を再利用。shape.js は面・法線・頂点色、batch.js は静物の区画分け、可動部品の InstancedMesh と接地影。
 - game/figure/verge.js は道ばたの土・草・段差（絵だけ・判定には書かない）。**地面の物は、映らない面を作らない**：戦場のカメラは南の上（縦）か東の上（横長の全体図）から見るだけなので、底・北・西の面は置かない（voxel.js の ground()・field.js の岸と草花も同じ）。同じ色が続く1/4マスは長方形にまとめ、12マスの区画はまたがない。カメラの向きを足すときは ground() と verge.js・field.js の岸を直す。
