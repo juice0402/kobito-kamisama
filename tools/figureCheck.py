@@ -3,8 +3,39 @@ import subprocess
 from pathlib import Path
 
 
+async def check_workshop_background(page, base, ok):
+    """実際に描画した縦と横のテクスチャを調べる。検査中だけ renderer を観察。"""
+    await page.set_viewport_size(dict(width=390, height=844))
+    await page.goto(base + '?dev=1')
+    await page.wait_for_function('window.__boot && window.__k')
+    await page.evaluate("""()=>{
+        const r=__k.renderer, render=r.render;
+        r.render=function(scene,camera){
+            const result=render.call(this,scene,camera), bg=scene.background;
+            if(bg?.isTexture){
+                const img=bg.image;
+                window.roomFrame={file:img.src.split('/').pop(),w:img.naturalWidth,h:img.naturalHeight,
+                    ratio:bg.repeat.x*img.naturalWidth/(bg.repeat.y*img.naturalHeight),
+                    calls:this.info.render.calls, textures:this.info.memory.textures};
+            }
+            return result;
+        };
+    }""")
+    frames=[]
+    for w,h,name in [(390,844,'atelier.webp'),(1024,768,'atelierWide.webp'),(768,1024,'atelier.webp')]:
+        await page.set_viewport_size(dict(width=w,height=h))
+        await page.wait_for_function("""([filename,ratio])=>window.roomFrame?.file===filename&&
+            Math.abs(roomFrame.ratio-ratio)<.0001""", arg=[name,w/h], timeout=10000)
+        frame=await page.evaluate('roomFrame')
+        ok(frame['w']>=w and frame['h']>=h and frame['calls']>0, f'{w}×{h} ホームの背景が未描画')
+        frames.append(frame)
+    ok(frames[-1]['textures']<=frames[0]['textures'], '回転で背景が残り続ける')
+    print('ATELIER WebGL OK',frames,flush=True)
+
+
 async def check_figures(page, base, ok):
     subprocess.run(['node', 'tools/figureCheck.mjs'], cwd=Path(__file__).resolve().parent.parent, check=True)
+    await check_workshop_background(page,base,ok)
     await page.set_viewport_size(dict(width=390, height=844))
     await page.goto(base + '?scene=solo&seed=7&dev=1&perf=1')
     await page.wait_for_function('window.__boot && __k.renderer.info.render.calls')

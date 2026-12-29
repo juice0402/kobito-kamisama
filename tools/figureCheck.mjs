@@ -120,3 +120,55 @@ import {entries} from '../game/data/collection.js'
   }
   console.log('ROOM OK',entries.length)
 }
+
+// 背景を読む順序と画面回転の競合。実画像と WebGL は figureCheck.py で確認。
+import {roomArt} from '../game/figure/roomArt.js'
+{
+  const images=[],original=globalThis.Image
+  globalThis.Image=class {
+    constructor(){ images.push(this) }
+    finish(){
+      const wide=this.src.endsWith('atelierWide.webp')
+      this.width=wide?2016:1296
+      this.height=wide?1152:1728
+      this.onload()
+    }
+  }
+  try{
+    const draw=roomArt(),portrait=()=>draw(390,844,.64,false,60),landscape=()=>draw(1024,768,.63,false,78)
+    portrait();landscape();portrait()
+    images[2].finish()
+    const first=portrait()
+    images[1].finish();images[0].finish()
+    assert.equal(portrait(),first,'古い読み込みで背景が入れ替わる')
+    assert(first.image.src.endsWith('/art/atelier.webp'))
+    let released=0
+    first.addEventListener('dispose',()=>released++)
+    assert.equal(landscape(),first,'横の背景を待つ間に机が消える')
+    images.at(-1).finish()
+    const next=landscape()
+    assert.equal(released,1)
+    assert(next.image.src.endsWith('/art/atelierWide.webp'))
+    for(const [w,h] of [[320,480],[390,844],[768,1024],[1024,768],[844,390]]){
+      for(const short of [true,false]){
+        const start=images.length, show=()=>draw(w,h,short ? .32 : .63,short,55)
+        show()
+        if(images.length>start)images.at(-1).finish()
+        const texture=show(), {repeat:r,offset:o,image:im}=texture
+        assert.equal(show(),texture,'静止画を描画ごとに作り直す')
+        assert(o.x>=0&&o.y>=0&&o.x+r.x<=1.00001&&o.y+r.y<=1.00001)
+        assert(Math.abs(r.x*im.width/(r.y*im.height)-w/h)<1e-6,'机が伸びる')
+        assert((o.y+r.y-.5)/r.y<texture.userData.foot,'模型が机より上に浮く')
+      }
+    }
+    const fallback=roomArt()
+    fallback(390,844,.64,false,60)
+    images.at(-1).onerror()
+    images.at(-1).finish()
+    assert(fallback(390,844,.64,false,60).image.src.endsWith('atelierWide.webp'))
+    console.log('ATELIER OK')
+  }finally{
+    if(original===undefined)delete globalThis.Image
+    else globalThis.Image=original
+  }
+}

@@ -5,7 +5,7 @@
 ## トイボックス大作戦の入口
 - ゲームの正式な呼び名と決定は docs/PLAN.md。以下の作業メモには旧称と通信の識別子も残る。kobito はパイロット、kami はオペレーター。
 - game/toyRoom.js と game/toyRoom.css がホーム、あそぶ、ショップ、設定と結果。game/workshop.js は編成とワークベンチの入口。game/loadout.js と game/loadout.css は出発前の2役の編成。?scene=prep で直接開き、枠ごとに候補を6件ずつ表示。game/rendezvous.js が既存の部屋の中で準備と再戦の合意を扱う。
-- 絵はぜんぶコードから作る（AI の絵・外の素材は置かない＝しょーくん 12/29）。おもちゃ部屋の背景は game/figure/showcase.js の roomArt()（積み木のマスで描く）、結果の画面の空と丘は game/toyRoom.css の .final .hill、メニュー絵は game/art/menu.webp（4列×2行・tools/voxelSheet.mjs --menu で模型から焼く・並びは同ファイルの MENU と .a0〜.a7）。game/figure/showcase.js は戦場と同じ造形の展示。game/figurines.js が回転、拡大と図録の操作。game/data/collection.js の並びに合わせたサムネイルが game/art/catalog.webp（10列）。項目追加時は模型と一覧の順をそろえる。
+- 絵はぜんぶコードから作る（AI の絵・外の素材は置かない＝しょーくん 12/29）。おもちゃ部屋の背景は game/figure/roomArt.js（窓、机、棚を立体で組んだ縦横の静止画）、結果の画面の空と丘は game/toyRoom.css の .final .hill、メニュー絵は game/art/menu.webp（4列×2行・tools/voxelSheet.mjs --menu で模型から焼く・並びは同ファイルの MENU と .a0〜.a7）。game/figure/showcase.js は戦場と同じ造形の展示。game/figurines.js が回転、拡大と図録の操作。game/data/collection.js の並びに合わせたサムネイルが game/art/catalog.webp（10列）。項目追加時は模型と一覧の順をそろえる。
 - game/profile.js が端末のメダル、解放、発見とマイセットを toybox.room.1 に保存。従来の編成保存は別途維持。game/materials.js が産地別の4枠をネジ、歯車として合算。game/data/net.js は k14。準備、役割交代、初期サポート、ヘルメットの番号も両端末で同じ版を使う。
 - tools/toyCheck.mjs は simCheck.mjs から、tools/roomCheck.py は playCheck.py から動く。ふたりの準備・再戦・役割交代は tools/pairCheck.py。
 
@@ -34,6 +34,8 @@
 - game/figure/king.js は王冠、ひげ、歯車の盾、ハンマーとゼンマイを備えたブリキ王の関節と動き。regents.js で別の3体と王を選択し、戦場・全体図・コレクションで同じ関節を動かす。cast.js と blocks.js はパイロットとバディ、toys.js は兵・中隊長・ワイルドトイ。
 - game/figure/field.js は地形・道・木・資源。workshop.js は城とおもちゃ箱・砲台・罠・設備。voxel.js は積み木の露出面を長方形にまとめ、同じ段数の型を再利用。shape.js は面・法線・頂点色、batch.js は静物の区画分け、可動部品の InstancedMesh と接地影。
 - ?scene=solo&seed=7&perf=1 で地上、?scene=map&seed=7&perf=1 で俯瞰。game/figure/meter.js が毎秒の描画枚数、直近の描画回数と三角形数を出す。旧模型を比べるときは &art=classic を足す。
+- ホームは game/figure/showcase.js の台座・主役・バディを毎回描き、部屋は画面比に合う静止画1枚を使う。tools/room/blocks.py は積み木と塗装、toys.py は小物、build.py は部屋・カメラ・光。背景を直したらリポジトリの根で Blender 4.3 の `blender --factory-startup -b -t 8 --python-exit-code 1 -P tools/room/build.py -- tall` と末尾を `wide` にしたものを実行する。game/art/atelier.webp と atelierWide.webp を更新。外部素材は不要。試しに見る場合は末尾に `--preview` を足すと tools/out/ に小さい PNG を出す。
+- node tools/figureCheck.mjs で読み込み順と画角、tools/figureCheck.py（playCheck から実行）で WebGL の縦横切り替えとテクスチャ数を点検。WebGL 非対応の展示用描画はひとり試遊版だけ。
 - 机上、編成、コレクションは showcase.js。型を変更したらリポジトリの根で `node tools/voxelSheet.mjs | convert pam:- -resize 1200x1200 -quality 80 game/art/catalog.webp` を実行。透過画像を10列に詰めて手札と一覧で共用する。資源と設備はゲーム上の種類に対応させる。
 - ショップの大きな絵は game/art/shop.webp。商品や模型の変更時は `node tools/voxelSheet.mjs --shop | convert pam:- -resize 2048x1024 -quality 94 game/art/shop.webp` も実行。tools/shopModels.mjs と模型を元に offers 順の4列×2行で1点512px。戦場で使う小さい一覧画像と分けてある。
 - node tools/voxelCheck.mjs は面の向き、段の先端、部品再利用、職業別の見分けを点検。node tools/figureCheck.mjs は模型の予算と描画前後の便りの一致を点検。tools/figureCheck.py は playCheck から実行。戦闘24体に描画だけの48体を足して比較する。仮想 Chromium の値と実機の速度・発熱の記録は分ける。
