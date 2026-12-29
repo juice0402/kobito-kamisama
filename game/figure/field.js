@@ -16,13 +16,19 @@ const {sin,cos,abs,hypot}=Math
 // 表面は遊べる高さのまま。外周に芝、土、焦げ茶の木口を出す。
 function mat(s,x,z,w,d,b,v,coast,shade){
   const colors=turf[b],c=colors[Math.floor(shade*colors.length)]
-  // 海と接する所だけ積層した木口を作り、内陸では地中の面を省く。
-  if(coast){
-    s.box(x,-.545,z,w,.64,d,b===2?'8cbec9':'976348')
-    s.box(x,-.315,z,w,.195,d,b===2?'aedbe8':'c78951')
-    s.box(x,-.134,z,w,.219,d,edge[b])
-  }
   const y=-.022,l=x-w/2,r=x+w/2,t=z-d/2,u=z+d/2
+  // 岸の側面は高さを分けた帯だけにする。芝の裏にもう1枚の天面を置かない。
+  if(coast){
+    const band=(lo,hi,color)=>{
+      s.quad([l,lo,u],[r,lo,u],[r,hi,u],[l,hi,u],color,[0,0,1])
+      s.quad([r,lo,t],[l,lo,t],[l,hi,t],[r,hi,t],color,[0,0,-1])
+      s.quad([l,lo,t],[l,lo,u],[l,hi,u],[l,hi,t],color,[-1,0,0])
+      s.quad([r,lo,u],[r,lo,t],[r,hi,t],[r,hi,u],color,[1,0,0])
+    }
+    band(-.865,-.4125,b===2?'8cbec9':'976348')
+    band(-.4125,-.2435,b===2?'aedbe8':'c78951')
+    band(-.2435,y,edge[b])
+  }
   s.quad([l,y,t],[l,y,u],[r,y,u],[r,y,t],c,[0,1,0],1.065)
   // 同じ調子で小さな斑をつくる。道より低いので土の上には出ない。
   const spots=Math.ceil(w*d*.83)
@@ -30,7 +36,7 @@ function mat(s,x,z,w,d,b,v,coast,shade){
     const l=x+Math.floor(((i*.27+v)%1-.5)*(w-.47)*6)/6
     const t=z+Math.floor(((i*.63+v*.53)%1-.5)*(d-.39)*6)/6
     const u=l+(i%3?.145:.29),f=t+.145
-    s.quad([l,y+.002,t],[l,y+.002,f],[u,y+.002,f],[u,y+.002,t],c,[0,1,0],i%2?.85:1.159)
+    s.quad([l,y+.009,t],[l,y+.009,f],[u,y+.009,f],[u,y+.009,t],c,[0,1,0],i%2?.85:1.159)
   }
 }
 
@@ -63,8 +69,8 @@ export function grove(s,k){
       s.box(0,2.004,0,.288,.274,.294,'ffffff')
     }else if(tree){
       const dark=k==='restree'
-      s.box(0,1.126,0,1.129,.579,1.16,dark?'167758':'448d39')
-      s.box(.025,1.461,0,1.234,.422,1.167,dark?'299761':'6cb135')
+      s.box(0,1.126,0,1.129,.579,1.084,dark?'167758':'448d39')
+      s.box(.025,1.461,0,1.234,.422,1.166,dark?'299761':'6cb135')
       s.box(-.166,1.816,-.079,.794,.419,.843,dark?'39aa71':'94c93a')
       s.box(.349,1.723,.226,.379,.352,.532,dark?'5cc06b':'aeda45')
       s.box(-.073,2.064,.013,.476,.169,.492,dark?'89cd5a':'bbe648')
@@ -72,10 +78,14 @@ export function grove(s,k){
         s.box(a*.548,1.371,a*.411,.298,.56,.403,dark?'3cb170':'8bc736')
         s.box(a*.28,1.013,.554,.208,.246,.171,dark?'ffbc35':'6bab46')
       }
-    }else for(let j=0;j<4;j++){
-      const a=j*TAU/4
-      s.box(sin(a)*.335,1.383,cos(a)*.335,.482,.245,.819,j%2?'69cb51':'239655',0,[0,a,0])
-      s.box(sin(a)*.804,1.161,cos(a)*.804,.381,.288,.42,'3fad62',0,[0,a,0])
+    }else{
+      // ヤシの芯は十字の2段。4方向の根元が同じ高さで重ならないようにする。
+      s.box(0,1.364,0,.482,.245,1.489,'239655')
+      s.box(0,1.402,0,1.489,.245,.482,'69cb51')
+      for(let j=0;j<4;j++){
+        const a=j*TAU/4
+        s.box(sin(a)*.804,1.161,cos(a)*.804,.381,.288,.42,'3fad62',0,[0,a,0])
+      }
     }
   }else if(k==='pillar'||k==='lamp'){
     s.cyl(0,.45,0,.5,.94,'a66f60',null,.06,7)
@@ -112,19 +122,19 @@ function plaza(s){
     for(const end of both){
       for(let j=0;j<6;j++){
         const a=side*(1.024+j*.082)
-        const x=3.36*sin(a),z=3.36*cos(a)*end
-        s.cyl(x,.154,z,.341,.238,j%2?'db8353':'f8b46e',null,.027,7)
-        s.ball(x,.297,z,.422,.311,.425,j%2?'52a758':'7bbe3c',null,6)
+        const x=3.36*sin(a),z=3.36*cos(a)*end,rise=j%2*.032
+        s.cyl(x,.154+rise,z,.341,.238,j%2?'db8353':'f8b46e',null,.027,7)
+        s.ball(x,.297+rise,z,.422,.311,.425,j%2?'52a758':'7bbe3c',null,6)
         if(j%2){
           const c=j===3?red:ivory
-          for(let i=0;i<5;i++)s.ball(x+.102*sin(i*TAU/5),.442,z+.101*cos(i*TAU/5),.163,.149,.177,c,null,5)
-          s.cyl(x,.501,z,.113,.062,lemon,null,0,6)
+          for(let i=0;i<5;i++)s.ball(x+.102*sin(i*TAU/5),.442+rise,z+.101*cos(i*TAU/5),.163,.149,.177,c,null,5)
+          s.cyl(x,.501+rise,z,.101,.062,lemon,null,0,6)
         }
       }
       const x=2.511*side,z=2.321*end
-      s.cyl(x,.304,z,.185,.55,navy,null,.024,8)
+      s.cyl(x,.304,z,.185,.50,navy,null,.024,8)
       s.cyl(x,.534,z,.253,.093,gold,null,0,8)
-      s.ball(x,.713,z,.334,.416,.329,'fff4b2')
+      s.ball(x,.718,z,.334,.429,.329,'fff4b2')
       s.cone(x,.825,z,.47,.072,.193,red,8)
       s.ball(x,1.047,z,.111,.128,.11,gold,null,5)
     }
@@ -136,8 +146,8 @@ function plaza(s){
     s.box(x,.324,-.231,1.03,.487,.733,'c2703b',.06)
     s.box(x,.568,-.231,1.092,.114,.796,'ffcb78',.035)
     for(const i of both){
-      s.box(x+i*.318,.362,-.231,.106,.555,.799,navy,.027)
-      s.cyl(x+i*.318,.382,.178,.076,.051,gold,front,0,7)
+      s.box(x+i*.318,.362,-.231,.106,.555,.834,navy,.027)
+      s.cyl(x+i*.318,.382,.197,.076,.051,gold,front,0,7)
     }
     s.cyl(x,.655,-.21,.435,.082,'415466',null,.015,8)
     s.ring(x,.712,-.21,.156,.065,lemon,null,9)
@@ -158,7 +168,7 @@ function backdrop(s,x,z,b,angle){
     }else if(b===2){
       for(let j=-1;j<=1;j++){
         const k=j*.39
-        s.cone(u+k,.048,v,.657,.202,j===0?1.938:1.229,j===0?ivory:'9ce3ff',6,[0,0,-k*.512])
+        s.cone(u+k,.048,v+j*.068,.657,.202,j===0?1.938:1.229,j===0?ivory:'9ce3ff',6,[0,0,-k*.512])
       }
     }else if(b===3){
       s.box(u,.624,v,1.165,1.209,.992,navy,.162,[0,angle,0])

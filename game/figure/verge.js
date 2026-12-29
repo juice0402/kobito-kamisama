@@ -22,7 +22,7 @@ function sprout(s,x,z,b,v){
   const scale=.78+.41*v
   for(let j=-1;j<=1;j++){
     const height=(j?.143:.26)*scale
-    s.box(x+j*.095,.045+height/2,z+(j===1?.05:0),.09,height,.107,j<0?base:tip)
+    s.box(x+j*.079,.045+height/2,z+(j===1?.05:0),.075,height,.107,j<0?base:tip)
   }
   if(v>.72&&b!==1&&b!==2){
     const h=.31*scale
@@ -71,7 +71,7 @@ export function trailsOnField(m,chunk){
             // 小石と砂粒を平たい面にまとめ、敵の足跡は見失わないようにする。
             if(r<.038&&away>19){
               patch(s,a-.08,b-.04,.12+.11*q,.111,.015,q<.4?'c78950':'ffe2ab')
-              if(q>.68)patch(s,a+.18,b+.062,.09,.073,.014,'ffdda0')
+              if(q>.68)patch(s,a+.18,b+.062,.09,.073,.023,'ffdda0')
             }
           }else if(away>4.42**2&&d<.44&&q<.87-d){
             const biome=m.biome[cell], [,tip,shadow]=banks[biome]
@@ -100,7 +100,7 @@ export function trailsOnField(m,chunk){
     for(const [u,v] of sides){
       const other=rise[i+u+v*width]||0
       if(other>=rise[i])continue
-      const l=other?other*.043:-.023
+      const l=other?other*.043:-.022
       const p=a+(u-v)*step/2,q=b+(v+u)*step/2
       const r=a+(u+v)*step/2,t=b+(v-u)*step/2
       s.quad([p,l,q],[r,l,t],[r,h,t],[p,h,q],color,[u,0,v],.82)

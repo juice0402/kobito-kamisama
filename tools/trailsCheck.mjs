@@ -4,6 +4,7 @@ import {makeMap,TILE} from '../game/mapgen.js';
 import {createSim} from '../game/sim.js';
 import {TUNE} from '../game/data/tune.js';
 import {march} from '../game/march.js';
+import {grove,buildField} from '../game/figure/field.js';
 import {trailsOnField} from '../game/figure/verge.js';
 import {Shape} from '../game/figure/shape.js';
 
@@ -43,6 +44,34 @@ const before=structuredClone(m);
 trailsOnField(m,()=>s);
 assert.deepEqual(m,before,'草の描画で通行や建築、巣を変更しない');
 assert(s.pos.every(Number.isFinite)&&s.triangles>0&&s.triangles<50000);
+// 位置と向きが決まっている木の箱と岸に、前から1本の線を通す。
+// 同じ線に交わる手前の2面が、奥行きの粗い端末でも別々の段にあるか。
+function layers(pos,norm,axis,point){
+  const levels=[];
+  for(let i=0;i<pos.length;i+=12){
+    if(norm[i+axis]!==1)continue;
+    const inside=point.every((p,k)=>{
+      if(k===axis)return true;
+      const a=pos[i+k],b=pos[i+k+6];
+      return Math.min(a,b)<p&&p<Math.max(a,b);
+    });
+    if(inside)levels.push(pos[i+axis]);
+  }
+  return levels.sort((a,b)=>b-a);
+}
+for(const kind of ['tree','restree','palm']){
+  const shape=new Shape();
+  grove(shape,kind);
+  const [a,b]=kind==='palm'?layers(shape.pos,shape.norm,1,[.03,0,.05]):
+    layers(shape.pos,shape.norm,2,[.01,1.33,0]);
+  assert(a-b>.02,kind+' 葉の段が近すぎる');
+}
+// 1マスの切り出しで岸の木口を点検。広場が重ならない位置にずらす。
+const edge=buildField({add(){}},{W:1,H:1,cx:9,cy:9,tile:[1],biome:[0],seed:7,roads:[],props:[],nodes:[]},{});
+const {position,normal}=edge.group.children[0].geometry.attributes;
+for(const y of [-.65,-.34,-.231]){
+  assert.equal(layers(position.array,normal.array,2,[-9,y,0]).length,1,'岸の同じ位置に色板は1枚');
+}
 const sim=createSim(m,TUNE),copy=createSim(makeMap(7),TUNE);
 const formation=march(sim,m,TUNE);
 for(let r=0;r<4;r++){
