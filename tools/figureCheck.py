@@ -1,0 +1,64 @@
+"""仮想 Chromium。通信・敵の上限を変えずに本番描画と追加48体を比較する。"""
+import subprocess
+from pathlib import Path
+
+
+async def check_figures(page, base, ok):
+    subprocess.run(['node', 'tools/figureCheck.mjs'], cwd=Path(__file__).resolve().parent.parent, check=True)
+    await page.set_viewport_size(dict(width=390, height=844))
+    await page.goto(base + '?scene=solo&seed=7&dev=1&perf=1')
+    await page.wait_for_function('window.__boot && __k.renderer.info.render.calls')
+    await page.evaluate('__k.sim.s.left=180')
+    for mode in ['home', 'battle', 'stress', 'map']:
+        if mode == 'battle':
+            await page.evaluate("""() => {
+                const {sim,kobito}=__k,s=sim.s;
+                const [x,y]=sim.at(0,9);
+                Object.assign(kobito,{x,y});
+                for(let i=0;i<24;i++){
+                    const kind=i===0?2:i===1?4:i%3===0?3:i%2;
+                    const p=9.3+(i%8)*.57;
+                    const [ex,ey]=sim.at(0,p);
+                    const e={id:s.id++,kind,r:0,p,hp:120,max:120,x:ex,y:ey,freeze:0};
+                    sim.captains.attach(e);s.enemies.push(e);
+                }
+                sim.arsenal.add({x:x+1,y},1);
+                sim.arsenal.add({x:x-1,y},2);
+                s.run.stations.push({x:x-2.3,y,id:7,level:1});
+                s.trip.rigs.push({node:0,level:5,left:1});
+                s.run.belts.push(0);
+            }""")
+        elif mode == 'stress':
+            await page.evaluate('__k.simView.loadTest(48)')
+        elif mode == 'map':
+            await page.evaluate('__k.setView("kami")')
+        data = await page.evaluate("""async () => {
+            const {renderer:r,simView:v,sim}=__k, info=r.info.render;
+            function rendered(){
+                const frame=__k.drawn;
+                return new Promise(resolve=>{
+                    function after(t){
+                        if(frame!==__k.drawn)resolve(t);
+                        else requestAnimationFrame(after);
+                    }
+                    requestAnimationFrame(after);
+                });
+            }
+            for(let i=0;i<4;i++)await rendered();
+            const start=await rendered();
+            let calls=0,tri=0,end;
+            for(let i=0;i<18;i++){
+                end=await rendered();calls+=info.calls;tri+=info.triangles;
+            }
+            return {...v.count(),simCount:sim.s.enemies.length,fps:+(18000/(end-start)).toFixed(1),
+              draws:Math.round(calls/18),tri:Math.round(tri/18),pixels:[r.domElement.width,r.domElement.height]};
+        }""")
+        print("FIGURE SwiftShader", mode, data, flush=True)
+        ok(0 < data['draws'] < 190 and 0 < data['tri'] < 260000 and data['fps'] > 0, '描画負荷 '+mode)
+        if mode == 'map':
+            ok(data['enemies'] == 2 and not data['wild'], '俯瞰で王様・隊長のみ')
+        if mode == 'stress':
+            ok(data['enemies'] == data['simCount'] + 48 and data['simCount'] == 24, '負荷用の兵を同期しない')
+    await page.goto(base + '?scene=solo&seed=7&dev=1&art=classic')
+    await page.wait_for_function('window.__boot && __k.renderer.info.render.calls')
+    ok(await page.is_visible('#stick'), '旧版に戻せない')

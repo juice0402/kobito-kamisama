@@ -1,18 +1,27 @@
 // 数字の表（調整はここだけ直す。?dev=1 の調整パネルでためせる）
 export const TUNE = {
+  // 野良おもちゃ。通常6、加護6、大型は同時1。時間は秒。
+  wildHp:[3,10,10,9,7,8,16,15,12,15,15,14,64,15,43],
+  wildCoins:[3,10,2,2,5,6,3,3,3,3,3,3,24,6,17],
+  wildReturn:38, buffReturn:88, buffTime:50, wildReach:5.3, wildLeash:2.45,
+  eventFirst:85, eventGap:104, eventLife:64, wildTell:1.15, wildLock:1.35,
+  farmRate:.5, farmPower:.18, flankBonus:.45, guardRadius:8, jamGrace:3.2,
+  // 第2地域から一部の先頭兵が潜る。数字は進路の点と地上で足止めできる距離。
+  moleStart:26, moleEnd:6.6, molePace:2, digReach:2.1, digRest:.65,
   // 地図
   mapW: 48,          // 横のマス
   mapH: 80,          // 縦のマス
   roadWidth: 1.25,   // 道の太さ（半径・マス）
   roadBend: 5,       // 道の曲がり（マス）
   density: .085,     // 木や岩の多さ
-  // こびと
+  // パイロット
   speed: 3,          // 歩く速さ（マス／秒）
-  kobitoEl: 50,      // こびとのカメラの高さの角度（度）
-  kobitoAcross: 9.5,  // こびとの画面に横に何マス映すか
+  kobitoEl: 38,      // パイロットのカメラの高さの角度（度）
+  kobitoAcross: 10.5, // 小さい画面の短辺に映すマス数
+  tilePx: 48,         // iPadでは1マスをこの大きさに抑えて広く見せる
   followK: 9,        // カメラがついていく速さ
-  // 神さま
-  kamiEl: 70,        // 神さまのカメラの高さの角度（度）
+  // オペレーター
+  kamiEl: 78,        // オペレーターの最大俯角（画面の形に合わせて調整）
   mapSlow: .25,      // ソロで全体図を開いている間の時間の速さ
   // 掘る・運ぶ（game/sim.js）
   mineReach: 1.6,    // 掘れる近さ（マス）
@@ -21,44 +30,84 @@ export const TUNE = {
   pileMax: 9,        // 資源の山にためられる数
   carry: 3,          // ビーバーが1回に運ぶ数
   beaverSpeed: 3.8,  // ビーバーが運ぶ速さ（マス／秒）
+  // k6。上限は機能ごとに独立。連射砲〜狙撃砲の [威力、間隔、射程]。
+  mobileMax:3, blockMax:3, blockDamage:.48, blockInterval:1.65, blockRange:3.9,
+  gunStats:[[.72,.39,4.9],[2.4,1.55,4.6],[1.25,1.05,4.6],[1,.72,5],[.48,.34,3.7],[2.2,1.5,7],[1.1,1.32,5.1],[3,1.86,8]],
+  dropDelay:.45, breakTime:8, trapWait:13, trapDmg:5, petRange:4.8, petAtk:1.1,
+  homeShop:6, rankPrices:[7,29,79], evolvePrice:32, rewards:[2,6,18],
+  stash:999, workshopMax:12, auraRadius:5.8, blessingWait:5, barrierWait:14, faithStep:18, faithAdd:17,
+  giftTime:21, signalWait:4, signalTime:6, moveWait:4, transferTime:2.8,
+  rigIntervals:[5,3.5,2.5,2,1.5], rigPrices:[2,3,4,6], rigFuel:40, rigBackup:5, scrapHits:3,
+  miracleWait:12, miracleTime:6, auraMax:1.6, shotMax:28,
+  // [木材、鉄、金鉱石、水晶] の順。未指定は0。
+  prices:{7:[3],8:[0,3],9:[3,1],10:[4],11:[2,3],12:[4,2],13:[3,1],14:[4,0,0,1],15:[3,3,1],16:[2,2],
+    17:[3,4,0,1],21:[0,4],22:[2,4,1],23:[4,3,1],26:[3,2]},
   // 砲台
-  turretCost: 2,     // 砲台の値段（鉄）
+  turretCost: 2,     // 砲台の値段（ネジ）
   turretRange: 4.6,  // 届く遠さ（マス）
   turretCd: .8,      // 撃つ間（秒）
   turretDmg: 1,      // 1発の強さ
   turretGap: 1.6,    // 砲台どうしの間（マス）
   turretMax: 24,     // 置ける数
+  trapCost: 2, trapMax: 12, trapPush: 4, trapRadius: 1.6,
+  boltCost: 3, boltRadius: 3, stun: 3, boltDmg: 4,
+  runnerSpeed: 1.45, bossSpeed: .75, bossHp: 30, bossGrowth: 6,
+  turtleCd: 1.2,
+  // 出発準備・旅の中だけの成長
+  runnerBoost: .24, minerBoost: .7, strideBonus: .12,
+  buddyCarry: 1,
+  upgradeCost: 2, upgradeRadius: 1.9, upgradeDamage: 1, upgradeRange: .85,
+  lampCost: 4, lampMax: 3, lampRange: 4.5,
+  rigCost: 2, rigRange: 3.6, rigTime: 5,
+  // 巨人の予告から着弾まで。氷雪＝減速、溶岩＝長めの妨害、密林＝広域、遺跡＝短い予告
+  openingTime:2.6, openingBonus:1.32,
+  strikeReach: 7, strikeRadius: 1.7, strikeWait: 1.6, strikeGap: 4.4,
+  jungleRadius: 2.6, ruinsWait: 1.1, iceTime: 2.4, iceFactor: .62,
+  lavaDelay: 1.9, invincible: 3.2,
+  // おもちゃ中隊長 [基礎体力、移動倍率、能力の間隔(秒)]
+  leaders:{
+    tin:[7,.86,6],bear:[6,.91,8],magnet:[7,.87,6],drum:[6,.93,5],train:[8,.86,7],
+    yo:[7,.88,6],box:[6,.82,8],doll:[7,.86,5],ink:[6,.95,6],nest:[6,.92,6]
+  },
+  capLimit:3, capReach:1.6, pinRadius:2.25, disarmTime:1.8, comboTime:2.6,
+  specialRadius:3.8, telegraph:1.25, effectTime:1.6, towerGrace:2.5, burstDamage:3,
+  boostSpeed:1.34, inkSpeed:.62, windup:3.6, trainSpeed:2.2, maxCalls:2,
+  bossRage:.5, rageSpeed:1.08, rageReach:.55,
   // 敵の波とホーム
   homeHp: 10,        // ホームの体力
   firstWave: 35,     // 最初の波までの秒
-  waveGap: 32,       // 波と波の間（秒）
-  waves: 5,          // 波の数（全部しのいだら「ためしクリア」）
-  waveBase: 4,       // 最初の波の敵の数
-  waveAdd: 1,        // 波ごとにふえる数
-  spawnGap: 1.3,     // 敵が出る間（秒）
+  // 地域ごとの中隊数を抽選。後半は頭数を増やし、隊内の間隔と撃破後の猶予を短くする
+  squadsMin: 4, squadsMax: 7,    // 最後の1隊は巨人を護衛
+  waveBase: 4, waveAdd: 1,       // 基本人数・地域ごとの増員
+  spawnGap: 1.55, gapDrop: .23,  // 隊内の間隔・地域ごとの短縮（秒）
+  waveGap: 47, waveDrop: 6,      // 次の隊までの上限・地域ごとの短縮（秒）
+  restBonus: 4, regroup: 10, regroupDrop: 2,   // 早く倒したときの次の隊までの秒数
+  areaBreak: 16,                 // 巨人の隊を倒して次の地域に移る猶予
+  reserveGap: 5,                 // 増援の後続が来るまで（秒）
+  armorSpeed: .78, armorHp: 2,   // 重装兵の移動・体力倍率
   enemyHp: 3,        // 敵の体力
-  enemyHpAdd: 1,     // 波ごとにふえる体力
+  enemyHpAdd: 0,     // 波ごとにふえる体力
   enemySpeed: .9,    // 敵の速さ（マス／秒）
-  enemyMax: 30,      // 同時にいる敵の上限
+  enemyMax: 24,      // 同時にいる敵の上限
 };
 
 // 調整パネルの行：[名前, ラベル, 最小, 最大, きざみ]
 export const TUNE_ROWS = [
   ['speed', '歩く速さ', 1.5, 6, .1],
-  ['kobitoEl', 'こびとカメラの角度', 30, 75, 1],
-  ['kobitoAcross', 'こびと画面の横マス', 7, 18, .5],
-  ['kamiEl', '神さまカメラの角度', 40, 85, 1],
+  ['kobitoEl', 'パイロットカメラの角度', 30, 75, 1],
+  ['kobitoAcross', 'パイロット画面の短辺マス', 7, 18, .5],
+  ['kamiEl', 'オペレーターカメラの最大俯角', 40, 85, 1],
   ['mapW', '地図の横マス', 36, 64, 2],
   ['mapH', '地図の縦マス', 56, 110, 2],
   ['roadBend', '道の曲がり', 0, 9, .5],
   ['density', '木や岩の多さ', 0, .2, .005],
   ['mapSlow', '全体図の間の速さ', 0, 1, .05],
   ['mineHits', '掘る回数（1こ）', 1, 10, 1],
-  ['turretCost', '砲台の値段（鉄）', 0, 10, 1],
+  ['turretCost', '砲台の値段（ネジ）', 0, 10, 1],
   ['turretRange', '砲台の届く遠さ', 2, 9, .2],
   ['turretCd', '砲台の撃つ間', .2, 2, .05],
   ['firstWave', '最初の波まで（秒）', 5, 90, 5],
-  ['waveGap', '波の間（秒）', 10, 90, 2],
+  ['waveGap', '波の間の上限（秒）', 30, 90, 1],
   ['enemyHp', '敵の体力', 1, 20, 1],
   ['enemySpeed', '敵の速さ', .3, 3, .1],
 ];
@@ -66,5 +115,5 @@ export const TUNE_ROWS = [
 // 画面の言葉でない決まりの数字
 export const RULE = {
   cores: 4,          // 四隅のコアの数
-  cards: 5,          // 神さまのカードのわく
+  cards: 5,          // オペレーターのカードのわく
 };

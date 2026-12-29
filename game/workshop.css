@@ -1,0 +1,62 @@
+/* ふたを開けた道具箱。小さい画面でも閉じるボタンを固定する。 */
+#workshop{box-sizing:border-box;width:min(94vw,472px);max-height:calc(96dvh - var(--st) - var(--sb));padding:0;
+ background:linear-gradient(155deg,#373945,#1d202a 60%) padding-box,var(--steel) border-box;border:4px solid transparent;color:var(--paper);
+ border-radius:19px;box-shadow:0 2px 0 #3d3b43,0 5px 0 #1b1518,0 10px 24px #13101a9c,inset 0 0 0 2px #0f0d19;
+ overscroll-behavior:contain;touch-action:pan-y}
+#workshop::backdrop{background:#06172caa}
+#workshop header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;
+ background:repeating-linear-gradient(125deg,#1e1e26 0 9px,#ff9921 9px 18px) left bottom/100% 6px no-repeat,
+    linear-gradient(#534f50,#282630 68%);
+ border-bottom:2px solid #100f16;z-index:2;padding:7px 14px 10px}
+#workshop h2{font-size:20px;text-shadow:0 2px #422218;margin:0;letter-spacing:.06em}
+#workshop h3{font-size:14px;color:#ffe196;margin:13px 0 6px;display:flex;align-items:center;gap:7px}
+#workshop h3:before{content:"";width:7px;height:7px;background:#ffad21;transform:rotate(45deg);box-shadow:0 0 0 2px #adffff44}
+#workshop h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#edce8e75,transparent)}
+#workBody{padding:0 14px 10px}
+#workBody p{margin:7px 0;font-size:12px;color:#c5ddf2;font-weight:600}
+#workshop button,#btnPrep{min-height:44px;background:var(--plate) padding-box,var(--steel) border-box;border:2px solid transparent;border-radius:12px;
+ display:grid;align-items:center;justify-items:center;gap:2px;box-shadow:0 3px #14131b,inset 0 2px #ffffff12;
+ font-size:13px;padding:4px 2px;line-height:1.3}
+#workshop #workDone,#btnPrep{background:var(--amber);color:#321906;padding:4px 14px;border-color:#ffe8a5;box-shadow:var(--key)}
+#btnPrep{background:var(--plate);border-color:#cdc8c6;color:#ffebae}
+#workshop button:active:not(:disabled){transform:translateY(2px)}
+#workshop button[aria-pressed=true]{border-color:#ffe485;box-shadow:0 0 0 1px #df8621,0 3px #804117,inset 0 1px #fff4bf66;background:linear-gradient(#97510d,#62310b)}
+#workshop small{font-size:11px;color:#bddcf1}
+#workshop button[aria-pressed=true] small{color:#fff2b7}
+#workshop .pick{display:grid;gap:7px;grid-template-columns:repeat(3,1fr)}
+#workshop .pick i{width:38px}
+#workshop .buddies{grid-template-columns:repeat(2,1fr)}
+#workshop .buddies button{grid-template-columns:36px 1fr;column-gap:0}
+#workshop .buddies i{grid-row:1/3;width:30px}
+.spare,.legend div{display:flex;align-items:center;gap:6px;font-size:12px}
+.spare{margin-top:9px;padding:3px 6px;background:#09192d;border-radius:10px}
+.spare b,.legend b{color:#ffe09a;white-space:nowrap}
+.spare span{font-weight:600}
+.purse{font-variant-numeric:tabular-nums;font-size:14px;color:#ffdd7e;margin:6px 0}
+#workshop .legend i{width:24px}
+.legend div{min-height:29px;border-bottom:1px solid #ffffff16}
+#battleFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#workshop.signals{width:min(92vw,366px)}
+#workshop.signals .wide{margin:12px 0 6px;gap:9px}
+#workshop.signals [data-ask]{grid-template-columns:30px 1fr;min-height:52px;font-size:clamp(13px,3.8vw,15px);padding:5px 7px}
+#workshop.signals [data-ask] i{grid-row:auto;width:28px}
+#workshop.signals [data-ask]:active{background:var(--amber);color:#24180f}
+#fall{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--st) + 96px);padding:5px 9px;
+ z-index:4;background:#152640ed;color:#fff2a4;border-radius:12px;font-size:12px;pointer-events:none}
+.title #fall,.v-kami #fall{display:none}
+#cards [data-card="1"]{--hi:#fff2a6;--mid:#d58033;--lo:#8a4121}
+#cards [data-card="4"]{--hi:#bcff97;--mid:#39a778;--lo:#1a6f56}
+#cards [data-card="5"]{--hi:#b4edff;--mid:#517699;--lo:#284266}
+#title{gap:12px}
+@media(max-width:380px){
+ #workBody{padding:0 9px 8px}
+ #workshop .pick{gap:4px}
+ #workshop .buddies button{grid-template-columns:1fr}
+ #workshop .buddies i{grid-row:auto}
+}
+@media(max-height:660px){#title{gap:8px}#title>i{display:none}#workshop header{padding-block:5px 8px}}
+
+#acts button:disabled{filter:grayscale(.9);opacity:.56}
+#workshop{overflow-y:auto;max-height:calc(95vh - var(--st) - var(--sb) - 8px)}
+#workshop *{touch-action:pan-y}
+#workshop button{touch-action:manipulation}
