@@ -68,7 +68,10 @@ export function hero(p,k,x,z,time,sky,id,skin=0){
     s.cyl(0,-.124,0,.07,.21,gold)
   },0,2.035+rise,0,time*1.7)
   for(const i of both){
-    p.add('flipper',flipper,i*(k.wave&&i<0?.641:.467),k.wave&&i<0?.763:.571,0,0,1,.624*i*w,i*(k.wave&&i<0?2.19+.247*sin(time*4):.349))
+    // 肩はつなぎの上、紺色の胴の内側。手を振るときも歩くときも支点は動かさない。
+    const wave=k.wave&&i<0
+    const lift=wave ? 2.305+.198*sin(time*4) : .375
+    p.add('flipper',flipper,i*.384,.745,.031,0,1,wave ? .187 : .585*i*w,i*lift)
     p.add('foot',foot,.22*i,.068+max(0,i*w)*.127,.093+i*w*.203,0,1,-.26*w*i)
   }
 }

@@ -52,11 +52,11 @@ export function coat(s){
   s.box(0,.586,-.773,.123,.113,.075,brass)
 }
 export function head(s,skin=0){
-  const [c,trim,tint]=[[gold,lemon,'ffbf25'],[mint,'93f9d1','52d8bb'],['ff637b','ffbeae','ff8089']][skin]||[gold,lemon,'ffbf25']
   layer(s,16,2,[4,6,8,8,8,8,8,8,8,8,8,8,6,4],ink)
   layer(s,18,10,[5,7,9,9,10,10,10,10,10,10,10,10,10,10,9,9,7,5],ink)
   layer(s,16,2,[5,6,6,6,6,5],snow,6)
-  layer(s,18,7,[8,8,9,9,9,9,9,8,7],snow,5.55)
+  // 頬の横は紺の頭よりわずかに張り出し、回転時に同じ面を取り合わない。
+  s.plate(0,21.5*u,5.5*u,[8,8,9,9,9,9,9,8,7],7*u,u+.001,snow)
   layer(s,25,1,[6,8,8,8,7,6],snow,7)
   for(const i of both){
     pupil(s,i*.202,1.121,.506,.103)
@@ -69,6 +69,10 @@ export function head(s,skin=0){
   s.box(0,.933,.642,.112,.051,.023,'ff7860')
   s.box(0,1.045,.601,.261,.078,.163,'ffae12')
   s.box(0,1.082,.59,.185,.032,.119,lemon)
+  helmet(s,skin)
+}
+export function helmet(s,skin=0){
+  const [c,trim,tint]=[[gold,lemon,'ffbf25'],[mint,'93f9d1','52d8bb'],['ff637b','ffbeae','ff8089']][skin]||[gold,lemon,'ffbf25']
   layer(s,27,2,cap,trim,1)
   layer(s,29,1,cap.map(n=>n-1),brass)
   layer(s,30,3,[5,7,9,10,11,11,11,11,11,11,11,11,11,11,11,11,10,9,7,5],c)
@@ -86,9 +90,12 @@ export function foot(s){
   s.plate(0,.039,0,[2,3,3,4,4,4,4,4,3,3],.112,u,'ffac19')
 }
 export function flipper(s){
-  s.box(0,.044,0,.211,.529,.267,ink)
-  s.box(0,-.229,.008,.155,.183,.214,ink)
-  s.box(-.034,.131,.122,.098,.21,.034,navy)
+  // 原点を肩の中に置き、そこから先端に向かって一段ずつ細くする。
+  s.box(0,0,0,.165,.158,.218,ink)
+  s.box(0,-.178,0,.209,.395,.264,ink)
+  s.box(0,-.421,0,.17,.147,.218,ink)
+  s.box(0,-.518,0,.128,.079,.157,ink)
+  s.box(0,-.16,.133,.092,.193,.017,navy)
 }
 
 export function turtle(s){

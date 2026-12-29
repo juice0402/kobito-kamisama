@@ -15,8 +15,26 @@ async def check_room(pg,ok):
     await pg.click('#settings [data-home]')
     await pg.click('#shopBtn')
     ok(await pg.is_disabled('#buy'),'メダル不足で買える')
+    async def product_icons():
+        return await pg.evaluate('''async () => {
+            const icons=[...document.querySelectorAll('#products .stock')];
+            if(icons.length!==4)return false;
+            const sheet=new Image();
+            sheet.src='game/art/shop.webp';
+            await sheet.decode();
+            return sheet.naturalWidth===2048&&sheet.naturalHeight===1024&&icons.every(el=>{
+                const i=Number(el.closest('button').dataset.offer), s=getComputedStyle(el);
+                return s.backgroundImage.includes(sheet.src)&&s.backgroundSize==='400% 200%'&&
+                    Math.abs(parseFloat(s.backgroundPositionX)-100*(i%4)/3)<.01&&
+                    parseFloat(s.backgroundPositionY)===100*Math.floor(i/4)&&
+                    el.clientWidth>0&&Math.abs(el.clientHeight-el.clientWidth)<=1;
+            });
+        }''')
+    ok(await product_icons(),'おもちゃ全4点に専用の512px画像')
+    await pg.click('[data-offer="6"]')
+    ok(await pg.inner_text('#product')=='仕掛け師' and await pg.is_disabled('#buy'),'仕掛け師の選択と価格')
     await pg.click('#skinTab')
-    ok(await pg.locator('[data-offer]').count()==4,'スキン')
+    ok(await product_icons(),'スキン全4点に専用の512px画像')
     await pg.click('#shop [data-home]')
     await pg.click('#collectionBtn')
     await pg.click('#hintTab')

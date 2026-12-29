@@ -6,6 +6,33 @@ import {entries} from '../game/data/collection.js'
 import {defaultBuild} from '../game/data/builds.js'
 import {grove} from '../game/figure/field.js'
 import {soldier,runner} from '../game/figure/toys.js'
+import {hero} from '../game/figure/cast.js'
+import {flipper} from '../game/figure/blocks.js'
+
+// 肩は胴の内側に固定。左右の手先だけが動くことを、歩行と挨拶の両端で確認する。
+const wing=new Shape()
+flipper(wing)
+const ys=wing.pos.filter((_,i)=>i%3===1)
+assert(Math.max(...ys)<.11&&Math.min(...ys)<-.5,'手の中心ではなく付け根が原点')
+const shoulders=[],poses=[]
+for(const [moving,wave] of [[0,false],[1,false],[0,true]]){
+  for(let i=0;i<48;i++){
+    const arms=[]
+    hero({at(){},shade(){},add(key,build,x,y,z,yaw,size,rx,rz){
+      if(key==='flipper')arms.push({x,y,z,rx,rz})
+    }},{face:0,moving,wave},0,0,i*Math.PI/96,false,0)
+    assert.equal(arms.length,2)
+    arms.forEach(({x,y,z,rx,rz},j)=>{
+      const side=j===0?-1:1
+      assert(x*side>.34&&x*side<.4&&y>.68&&y<.81&&Math.abs(z)<.1)
+      shoulders[j]??=[x,y,z]
+      assert.deepEqual([x,y,z],shoulders[j])
+      if(wave&&j===0)assert(y-.51*Math.cos(rz)*Math.cos(rx)>.97,'挨拶の手が下がりすぎる')
+    })
+    if(moving)poses.push(arms[0].rx-arms[1].rx)
+  }
+}
+assert(Math.min(...poses)<-1&&Math.max(...poses)>1,'歩行で左右交互に振る')
 
 function checkFaces(pos,norm,ind,name){
   assert(ind.length>0,name)

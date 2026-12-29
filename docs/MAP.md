@@ -35,6 +35,7 @@
 - game/figure/field.js は地形・道・木・資源。workshop.js は城とおもちゃ箱・砲台・罠・設備。voxel.js は積み木の露出面を長方形にまとめ、同じ段数の型を再利用。shape.js は面・法線・頂点色、batch.js は静物の区画分け、可動部品の InstancedMesh と接地影。
 - ?scene=solo&seed=7&perf=1 で地上、?scene=map&seed=7&perf=1 で俯瞰。game/figure/meter.js が毎秒の描画枚数、直近の描画回数と三角形数を出す。旧模型を比べるときは &art=classic を足す。
 - 机上、編成、コレクションは showcase.js。型を変更したらリポジトリの根で `node tools/voxelSheet.mjs | convert pam:- -resize 1200x1200 -quality 80 game/art/catalog.webp` を実行。透過画像を10列に詰めて手札と一覧で共用する。資源と設備はゲーム上の種類に対応させる。
+- ショップの大きな絵は game/art/shop.webp。商品や模型の変更時は `node tools/voxelSheet.mjs --shop | convert pam:- -resize 2048x1024 -quality 94 game/art/shop.webp` も実行。tools/shopModels.mjs と模型を元に offers 順の4列×2行で1点512px。戦場で使う小さい一覧画像と分けてある。
 - node tools/voxelCheck.mjs は面の向き、段の先端、部品再利用、職業別の見分けを点検。node tools/figureCheck.mjs は模型の予算と描画前後の便りの一致を点検。tools/figureCheck.py は playCheck から実行。戦闘24体に描画だけの48体を足して比較する。仮想 Chromium の値と実機の速度・発熱の記録は分ける。
 
 ## いまある物（土台①：世界・2つのカメラ・ソロの画面／土台②：ふたりの部屋）

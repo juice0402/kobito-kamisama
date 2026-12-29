@@ -140,7 +140,7 @@ export function showroom(){
       arm.position.set(0,.586,.04);arm.scale.setScalar(1.54);arm.updateMatrix();p.offset(arm.matrix);
       hero(p,chosen,0,0,t,false,setup.hero,skin);p.offset(null);
       for(let i=0;i<setup.pets.length;i++){
-        const x=[-1.65,1.65,.903][i],z=i===2?1.536:.305;
+        const x=[-1.80,1.76,.903][i],z=i===2?1.536:.305;
         arm.position.set(x,.597,z);arm.scale.setScalar(i===2?.93:1.27);arm.updateMatrix();p.offset(arm.matrix);
         pal(p,{id:setup.pets[i],face:-.213*x+.101*sin(t+i)},0,0,t,.19,0,0);p.offset(null);
       }
