@@ -1,3 +1,5 @@
+import {TUNE} from './data/tune.js';
+import {trail} from './trails.js';
 import {firstPaths,reserved} from './routePlan.js';
 // 地図を作る計算だけ（three を使わない・同じタネからは必ず同じ地図＝2人の画面でそろう）
 // 形：まん中にホーム。道は8本＝四隅（ボス）・左右（一般資源）・上下（貴重資源）
@@ -26,7 +28,8 @@ export function noise(s, x, y) {
 
 // o：{ W, H, roadWidth, roadBend, density }
 export function makeMap(seed, o = {}) {
-  const W = (o.W || 48) | 0, H = (o.H || 80) | 0, rw = o.roadWidth ?? 1.25, bend = o.roadBend ?? 5, dens = o.density ?? .085;
+  const W = (o.W || TUNE.mapW) | 0, H = (o.H || TUNE.mapH) | 0;
+  const rw = o.roadWidth ?? TUNE.roadWidth, bend = o.roadBend ?? TUNE.roadBend, dens = o.density ?? TUNE.density;
   const cx = (W - 1) / 2, cy = (H - 1) / 2, r = rnd32(seed), N = W * H;
   const tile = new Uint8Array(N), biome = new Uint8Array(N), idx = (x, y) => y * W + x;
   const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
@@ -48,6 +51,12 @@ export function makeMap(seed, o = {}) {
   [-1, 1].forEach((sx, i) => nodes.push({ id: 'common' + i, kind: 'common', res: cm[i], dir: [sx, 0], rad: 3.4, x: cx + sx * W / 2 * .74 + jit(.8), y: cy + jit(H * .06) }));
   [-1, 1].forEach((sy, i) => nodes.push({ id: 'rare' + i, kind: 'rare', res: ra[i], dir: [0, sy], rad: 3.4, x: cx + jit(W * .07), y: cy + sy * H / 2 * .82 + jit(1) }));
 
+  // マスの中心を基準に終点をそろえる。海岸からの距離は保つ。
+  for(const n of nodes.slice(1)){
+    n.x=cx+Math.round(n.x-cx);
+    n.y=cy+Math.round(n.y-cy);
+  }
+
   // 陸（角の丸い四角・ふちは でこぼこ）
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const dx = (x - cx) / (W / 2), dy = (y - cy) / (H / 2), e = .93 + (noise(seed, x * .16, y * .16) - .5) * .14;
@@ -56,30 +65,19 @@ export function makeMap(seed, o = {}) {
   const land = i => { if (!tile[i]) tile[i] = TILE.land; };
   for (const n of nodes) disk(n.x, n.y, n.rad + 1.6, land);
 
-  // 道（ホームから ゆるく 曲がって のびる）
-  const roads = [];
-  for (const n of nodes) {
-    if (n === home) continue;
-    const dx = n.x - home.x, dy = n.y - home.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, k = bend * Math.min(1, L / 30);
-    const o1 = jit(k), o2 = jit(k), pts = [];
-    const c1 = [home.x + dx * .33 + nx * o1, home.y + dy * .33 + ny * o1], c2 = [home.x + dx * .67 + nx * o2, home.y + dy * .67 + ny * o2];
-    const steps = Math.ceil(L * 2.5); let lx = 1e9, ly = 1e9;
-    for (let s = 0; s <= steps; s++) {
-      const t = s / steps, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, c = 3 * (1 - t) * t * t, d = t ** 3;
-      let px = a * home.x + b * c1[0] + c * c2[0] + d * n.x, py = a * home.y + b * c1[1] + c * c2[1] + d * n.y;
-      // 北側の入口だけ、広場の手前で外周のカーブを通す。以降は地図本来の線形。
-      if(W===48&&H===80&&n.kind==='boss'&&dy<0&&t<.38){
-        const q=Math.min(1,Math.max(0,(t-.13)/.25));
-        const mix=1-q*q*(3-2*q);
-        const dx0=(4.11+.033*o1)*Math.min(1.34,t/.126);
-        px+=(cx+Math.sign(dx)*dx0-px)*mix;
-        py+=(cy-2.36*t/.126-py)*mix;
+  // 敵・運搬・設置・描画で同じ中心線を使う。直線の間も塗り、斜めに穴を空けない。
+  const roads = nodes.slice(1).map(n => {
+    const pts=trail(home,n,bend,r);
+    for(let i=1;i<pts.length;i++){
+      const [x,y]=pts[i-1],[u,v]=pts[i];
+      for(let j=0;j<=4;j++){
+        const px=x+(u-x)*j/4,py=y+(v-y)*j/4;
+        disk(px,py,rw+1.3,land);
+        disk(px,py,rw,k=>{tile[k]=TILE.road;});
       }
-      disk(px, py, rw + 1.3, land); disk(px, py, rw, i => { tile[i] = TILE.road; });
-      if (Math.hypot(px - lx, py - ly) >= 1 || s === steps) { pts.push([Math.round(px * 100) / 100, Math.round(py * 100) / 100]); lx = px; ly = py; }
     }
-    roads.push({ to: n.id, pts });
-  }
+    return {to:n.id,pts};
+  });
   disk(home.x, home.y, home.rad, i => { tile[i] = TILE.plaza; });
   for (const n of nodes) if (n !== home) disk(n.x, n.y, n.rad, i => { tile[i] = TILE.site; });
 

@@ -1,6 +1,7 @@
-// マスの輪郭・曲線・衝突半径は必ず同じ地図から。高さは装飾だけ。
+// マスの輪郭・道・衝突半径は必ず同じ地図から。高さは装飾だけ。
 import {T} from '../../engine/core.js'
-import {hash} from '../mapgen.js'
+import {hash,noise} from '../mapgen.js'
+import {trailsOnField} from './verge.js'
 import {geometry} from './batch.js'
 import {Shape,gear,TAU,front,both,ink,navy,brass,oak,lemon,ivory,mint,aqua,gold,red} from './shape.js'
 
@@ -13,61 +14,23 @@ export const region=['','ed4934','66ccee','16a987','976ac3']
 const {sin,cos,abs,hypot}=Math
 
 // 表面は遊べる高さのまま。外周に芝、土、焦げ茶の木口を出す。
-function mat(s,x,z,w,d,b,v){
-  const colors=turf[b],c=colors[Math.floor(v*colors.length)]
-  const y=-.033+v*.013
-  s.box(x,-.545,z,w,.64,d,b===2?'8cbec9':'976348')
-  s.box(x,-.315,z,w+.001,.195,d+.001,b===2?'aedbe8':'c78951')
-  s.box(x,-.182,z,w-.009,.135,d-.009,edge[b])
-  s.box(x,y-.06,z,w-.019,.12,d-.019,c)
-  // 同じ調子で小さな斑をつくる。道より低いので踏み板の上には出ない。
+function mat(s,x,z,w,d,b,v,coast,shade){
+  const colors=turf[b],c=colors[Math.floor(shade*colors.length)]
+  // 海と接する所だけ積層した木口を作り、内陸では地中の面を省く。
+  if(coast){
+    s.box(x,-.545,z,w,.64,d,b===2?'8cbec9':'976348')
+    s.box(x,-.315,z,w,.195,d,b===2?'aedbe8':'c78951')
+    s.box(x,-.134,z,w,.219,d,edge[b])
+  }
+  const y=-.022,l=x-w/2,r=x+w/2,t=z-d/2,u=z+d/2
+  s.quad([l,y,t],[l,y,u],[r,y,u],[r,y,t],c,[0,1,0],1.065)
+  // 同じ調子で小さな斑をつくる。道より低いので土の上には出ない。
   const spots=Math.ceil(w*d*.83)
   for(let i=0;i<spots;i++){
     const l=x+Math.floor(((i*.27+v)%1-.5)*(w-.47)*6)/6
     const t=z+Math.floor(((i*.63+v*.53)%1-.5)*(d-.39)*6)/6
     const u=l+(i%3?.145:.29),f=t+.145
     s.quad([l,y+.002,t],[l,y+.002,f],[u,y+.002,f],[u,y+.002,t],c,[0,1,0],i%2?.85:1.159)
-  }
-}
-
-// 進軍の4本は象牙の縁と真鍮の留め釘、資源の4本は細い板道。
-function way(s,road,m,wide){
-  const a=road.pts
-  const width=wide?1.17:.72
-  const path=a.map(([x,z],i)=>{
-    const [u,v]=a[Math.max(0,i-1)],[p,q]=a[Math.min(i+1,a.length-1)]
-    const l=hypot(q-v,p-u)||1,dx=(q-v)/l,dz=(u-p)/l
-    return (r,h)=>[x-m.cx+r*dx*width,h,z-m.cy+r*dz*width]
-  })
-  for(let i=1;i<a.length;i++){
-    const p=path[i-1],q=path[i]
-    const band=(l,r,h,k,c)=>s.quad(p(l,h),q(l,h),q(r,k),p(r,k),c)
-    const h=(wide?.013:.004)+i*.00001
-    band(-1.03,-.94,-.034,h,'ba703f')
-    band(-.94,-.82,h,h,wide?'ffedb7':'e9ad6b')
-    band(-.82,.82,h,h,wide?['f3c384','f8cc90','f7c88c'][i%3]:i%2?'df965e':'e6a467')
-    band(.82,.94,h,h,wide?'ffedb7':'e9ad6b')
-    band(.94,1.03,h,-.034,'ba703f')
-    if(i<3)continue
-    for(const v of both){
-      const [x,y,z]=p(.88*v,h+.005)
-      if(wide&&i%2===0)s.cyl(x,y,z,.094,.018,'bf7636',null,0,6)
-    }
-    // 線路の脇のタンポポと、たまに埋め込まれた真鍮の道標。
-    if(wide&&i>4&&i<a.length-3){
-      const sign=i%2?1:-1, [x,y,z]=p(sign*(1.24+.08*cos(i)),.008)
-      if(i%4===2)garden(s,{k:'flower',v:i},x,z)
-      if(i%3===1)garden(s,{k:'tuft',v:i*.22},x,z)
-      if(i%6===0){
-        const [l,h,b]=p(.69,.023)
-        s.cyl(l,h,b,.178,.015,'c07839',null,0,8)
-        s.cyl(l,h+.009,b,.113,.019,'ffde82',null,0,6)
-      }
-    }
-    if(!wide||!(i%3)){
-      const blend=r=>p(r,h+.0015).map((v,j)=>v*.975+q(r,h+.0015)[j]*.025)
-      s.quad(p(-.82,h+.0015),blend(-.82),blend(.82),p(.82,h+.0015),'ce8a50')
-    }
   }
 }
 
@@ -227,10 +190,15 @@ export function buildField(scene,m,paint){
       d++
     }
     for(let j=0;j<d;j++)done.fill(1,i+j*W,i+j*W+w)
-    mat(chunk(x,z),x-cx+(w-1)/2,z-cy+(d-1)/2,w,d,biome[i],hash(m.seed,x,z))
+    let coast=x===0||z===0||x+w===W||z+d===H
+    for(let j=0;!coast&&j<d;j++)coast=!tile[i+j*W-1]||!tile[i+j*W+w]
+    for(let j=0;!coast&&j<w;j++)coast=!tile[i-W+j]||!tile[i+d*W+j]
+    const v=hash(m.seed,x,z)
+    mat(chunk(x,z),x-cx+(w-1)/2,z-cy+(d-1)/2,w,d,biome[i],v,coast,
+      .74*noise(m.seed+17,x*.14,z*.14)+.26*v)
   }
   const roads=new Shape(.144,24)
-  m.roads.forEach((road,i)=>way(roads,road,m,i<4))
+  trailsOnField(m,chunk)
   // 中央は手入れした芝生と、玄関を囲む回転盤。
   roads.cyl(0,-.045,0,8.48,.142,'bd7738')
   roads.cyl(0,.029,0,8.26,.021,'b0d969')
