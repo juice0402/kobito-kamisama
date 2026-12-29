@@ -28,13 +28,14 @@
 - k13。パイロットだけが判定。st.z は処理済み中隊、初回クマIDと登場時刻、最新の連携成立番号・対象ID・地点・時刻、踏切の道番号＋1、準備終了時刻。時刻は0.1秒。c の破損欄は下位1ビットが破損、上位が発動回数。初回、復帰、重複、古い演出は鳴らさない。ready に練習番号、固定地図での st・hand・cmd に出発番号を付ける。
 - node tools/coopCheck.mjs（simCheckにも組み込み）、node tools/runBalance.mjs 50 1（末尾を2、3に変更して比較）、python3 tools/pairCheck.py で点検。人同士では同じ編成で先に止める場合と踏切まで待つ場合を交代し、合図だけでも遊ぶ。5秒以上手が止まった理由と、どこで相棒に助けられたかをそれぞれ聞く。
 
-## フィギュアの試作（標準の描画）
-- 造形の基準は比較動画 TinKing-3D.mp4 の右側。黄・紺・アイボリーのつや消し、丸い面、動く小物を使う。動画ファイルはゲームに含めない。
+## ボクセルのおもちゃ（標準の描画）
+- 造形の基準は比較動画 TinKing-3D.mp4 の左側。黄・紺・アイボリーの積み木に段差と面ごとの陰影を付け、関節は連続的に動かす。動画ファイルはゲームに含めない。
 - game/figure/stage.js が地図と sim の状態を読む。敵の姿勢、砲身、ふた、破片や光は表示専用。攻撃予告と着弾は sim に合わせる。俯瞰では通常兵と小さな野良を描かない。
-- game/figure/king.js は王冠、ひげ、歯車の盾、ハンマーとゼンマイを備えたブリキ王の関節と動き。regents.js で別の3体と王を選択し、戦場・全体図・コレクションで同じ関節を動かす。cast.js はこびとと仲間、toys.js は兵・中隊長・野良。
-- game/figure/field.js は地形・道・木・資源。workshop.js は城とおもちゃ箱・砲台・罠・設備。shape.js は面・法線・頂点色、batch.js は静物の区画分け、可動部品の InstancedMesh と接地影。
+- game/figure/king.js は王冠、ひげ、歯車の盾、ハンマーとゼンマイを備えたブリキ王の関節と動き。regents.js で別の3体と王を選択し、戦場・全体図・コレクションで同じ関節を動かす。cast.js と blocks.js はパイロットとバディ、toys.js は兵・中隊長・ワイルドトイ。
+- game/figure/field.js は地形・道・木・資源。workshop.js は城とおもちゃ箱・砲台・罠・設備。voxel.js は積み木の露出面を長方形にまとめ、同じ段数の型を再利用。shape.js は面・法線・頂点色、batch.js は静物の区画分け、可動部品の InstancedMesh と接地影。
 - ?scene=solo&seed=7&perf=1 で地上、?scene=map&seed=7&perf=1 で俯瞰。game/figure/meter.js が毎秒の描画枚数、直近の描画回数と三角形数を出す。旧模型を比べるときは &art=classic を足す。
-- node tools/figureCheck.mjs は模型の予算と描画前後の便りの一致を点検。tools/figureCheck.py は playCheck から実行。戦闘24体に描画だけの48体を足して比較する。仮想 Chromium の値と実機の速度・発熱の記録は分ける。
+- 机上、編成、コレクションは showcase.js。型を変更したらリポジトリの根で `node tools/voxelSheet.mjs | convert pam:- -resize 1200x1200 -quality 80 game/art/catalog.webp` を実行。透過画像を10列に詰めて手札と一覧で共用する。資源と設備はゲーム上の種類に対応させる。
+- node tools/voxelCheck.mjs は面の向き、段の先端、部品再利用、職業別の見分けを点検。node tools/figureCheck.mjs は模型の予算と描画前後の便りの一致を点検。tools/figureCheck.py は playCheck から実行。戦闘24体に描画だけの48体を足して比較する。仮想 Chromium の値と実機の速度・発熱の記録は分ける。
 
 ## いまある物（土台①：世界・2つのカメラ・ソロの画面／土台②：ふたりの部屋）
 - index.html：画面のわく（タイトル・上の数・神さまのカード5わく・こびとのスティックとボタン）。字は data-t で game/data/text.js から入る

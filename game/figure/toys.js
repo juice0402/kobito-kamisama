@@ -36,6 +36,15 @@ export function soldier(s,style){
 export function runner(s,k){
   const c={mouse:'b19274',mole:'754c42',spring:ivory,bomb:ink,dog:'cf743c'}[k]||red
   s.ball(0,.54,0,.752,.711,.79,c)
+  if(k==='mouse'){
+    for(const a of both){
+      s.box(a*.292,.807,.059,.211,.216,.148,'f68d8d')
+      s.box(a*.296,.793,.087,.127,.126,.159,'ffbcaa')
+      s.box(a*.207,.277,.053,.142,.141,.314,'794145')
+    }
+    s.box(0,.291,-.35,.078,.074,.319,'ff9680')
+    s.box(.086,.295,-.502,.243,.071,.077,'ff9680')
+  }
   if(k==='bomb'){
     s.cyl(0,.936,0,.247,.27,navy,null,0,7)
     s.ball(.051,1.116,0,.231,.248,.201,red,null,6)
@@ -215,7 +224,14 @@ export function wild(s,k,slot=0){
     }else{
       for(const i of both)s.ball(.331*i,.929,0,.27,k===11?.879:.331,.239,c,[0,0,-i*.292])
       s.ball(0,.427,.479,.391,.262,.174,k===1?'ed687b':ivory)
-      if(k===1)s.box(0,.939,0,.356,.04,.085,ink,0)
+      if(k===1){
+        s.box(0,.939,0,.356,.04,.085,ink,0)
+        for(const a of both){
+          s.box(a*.083,.427,.572,.055,.085,.044,'932a48')
+          s.box(a*.311,.971,.112,.127,.143,.05,'ee6b80')
+        }
+        s.ring(0,.534,-.544,.127,.029,'de5264',front)
+      }
       if(k===8||k===11)s.cyl(0,.234,.474,.282,.144,gold,front)
     }
     if(k!==12)eyes(s,.184,.621,k===4?.591:.47)

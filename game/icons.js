@@ -1,3 +1,6 @@
+import {entries} from './data/collection.js';
+import {HERO,PET,GUN,TRAP,CARDS} from './data/builds.js';
+
 // 小さな箱を上面・側面・正面で描く。カードとボタンは同じ絵を使う。
 const path = (d, c) => '<path fill="#'+c+'" d="'+d+'"/>';
 function box(x,y,w,h,c,top,side) {
@@ -67,19 +70,19 @@ const bolt=(x,y,r)=>`<g transform="translate(${x} ${y}) scale(${r/3})">`+
   line('M-1.6 1.1L1.6 -1.1','#47434a',1.25)+line('M-1 1.4L1.7 -.5','#fffaf1',.45)+'</g>';
 const screws=(w,h,x,y,r)=>bolt(x,y,r)+bolt(w-x,y,r)+bolt(x,h-y,r)+bolt(w-x,h-y,r);
 function hex(panel,trim) {
-  const hexagon='M29 2H71Q84 2 89 16L97 36Q102 49 97 62L89 82Q83 95 71 95H29Q16 95 11 82L3 62Q-2 49 3 36L11 16Q16 2 29 2Z';
+  const hexagon='M19 2H81V8H91V17H96V28H99V69H96V80H91V89H81V95H19V89H9V80H4V69H1V28H4V17H9V8H19Z';
   const inset=(k,c,edge,n)=>`<g transform="translate(50 48.5) scale(${k}) translate(-50 -48.5)">${outline(hexagon,c,edge,n)}</g>`;
   return '<g transform="translate(0 3)">'+outline(hexagon,'blackout','#150f11',2)+'</g>'+
     outline(hexagon,'alloy','#28242a',1.9)+inset(.957,'chrome','#ffffff',.85)+
     inset(.898,'charcoal','#49434a',1.2)+inset(.85,trim,'#160f19',1.4)+inset(.77,panel,'#ffeea0',1.35)+
-    line('M25 4H75M5 37L13 17M87 17L95 37','#fffdef',1.2)+
+    line('M25 4H75M3 38V29H6V18H11M89 18H94V29H97V38','#fffdef',1.2)+
     line('M22 91H78','#aaa2a0',1.4)+screws(100,97,25,8,3.1);
 }
 // 3本の板。角の溝と留め金は外周に置き、文字の下には重ねない。
 function plaque(w,h,face,accent=false) {
   const cut=(i,c,edge,s)=>{
     const x=w-i,y=h-i,a=Math.min(9,h*.22)-i*.48;
-    return outline(`M${i+a} ${i}H${x-a}L${x} ${i+a}V${y-a}L${x-a} ${y}H${i+a}L${i} ${y-a}V${i+a}Z`,c,edge,s);
+    return outline(`M${i+a} ${i}H${x-a}v${a/2}h${a/2}v${a/2}H${x}V${y-a}h-${a/2}v${a/2}h-${a/2}V${y}H${i+a}v-${a/2}h-${a/2}v-${a/2}H${i}V${i+a}h${a/2}v-${a/2}h${a/2}Z`,c,edge,s);
   };
   return cut(1,'alloy','#1b151e',1.6)+cut(2.6,'chrome','#fffae8',.6)+cut(4.4,face,'#0c0c12',1.8)+
     (accent?line(`M22 2.7H11L3 10V14M${w-22} ${h-2.7}H${w-11}L${w-3} ${h-10}V${h-14}`,'brass',4):'')+
@@ -91,7 +94,7 @@ function thumb() {
     screws(100,96,20,19,3.15)+circle(50,48,33,'#84320a','#170f0e',2)+
     circle(50,43,33,'button','#61230c',1.2)+circle(50,42,31,'button','#ffc25d',1.2)+
     line('M21 34A30 30 0 0 1 62 16','#ffe38a',2.4)+
-    '<ellipse fill="#fff9df" cx="43" cy="20" rx="8" ry="4" transform="rotate(-15 43 20)"/>'+
+    path('M30 22h6v-4h12v6h-9v4h-9Z','fff9df')+path('M57 55h8v-6h5v9h-6v4h-7Z','ffb12d')+
     line('M32 66Q53 81 73 59','#ff9745',1.4);
 }
 function dial() {
@@ -129,69 +132,16 @@ detailed('flag',outline('M16 11Q28 4 41 16Q49 22 61 20L56 27L61 35Q50 42 35 33Q2
   line('M13 10V55','#432320',8)+line('M13 10V55','star',4)+circle(13,8,6,'star','#703318',1.5)+circle(13,55,5,'brass'));
 detailed('heart',outline('M32 57L8 35C-9 14 16 -4 32 14C48 -4 73 14 56 35Z','cherry','#551322',3)+
   line('M10 23Q12 10 24 14M37 15Q44 9 53 16','#fff4d8',4)+path('M25 46L32 51L51 35L32 55Z','b11925'));
-detailed('worker',
-  outline('M8 55V37Q8 14 33 13Q54 13 57 37L58 55Q34 66 8 55Z','blackout','#23191c',2)+
-  outline('M14 57V45Q15 29 32 35Q52 28 53 46V57Q35 64 14 57Z','snow','#482c1c',1)+
-  circle(23,44,3.1,'#25171b')+circle(43,44,3.1,'#25171b')+circle(24,43,1,'#fff')+circle(44,43,1,'#fff')+
-  '<ellipse cx="18" cy="51" rx="4" ry="2.6" fill="#ffa491"/><ellipse cx="48" cy="51" rx="4" ry="2.6" fill="#ffa491"/>'+
-  outline('M26 50L33 46L40 50L33 55Z','brass','#a04e13',1.3)+
-  outline('M7 29Q8 8 32 8Q55 8 57 29Z','sun','#582b12',2)+
-  outline('M24 19L27 8L36 7L41 19Z','star','#aa5a0a',1)+
-  line('M13 24Q16 16 21 15','#fff7b2',2.4)+line('M8 25Q31 18 56 25','#372830',7)+
-  outline('M4 32Q11 22 34 23Q59 23 61 31L57 35Q35 28 8 36Z','star','#713612',2.3)+
-  circle(34,22,9.7,'chrome','#432f2a',2.4)+circle(34,22,6.6,'lens','#313541',1.8)+circle(32,20,2.8,'#fff')+
-  '<ellipse cx="32" cy="6.5" rx="16.5" ry="4.2" fill="none" stroke="#feab14" stroke-width="4"/><ellipse cx="32" cy="6" rx="16.5" ry="4" fill="none" stroke="#fffac2" stroke-width="2.1"/>');
-detailed('wood','<g transform="rotate(36 32 32)">'+outline('M22 19H42V49L32 60L22 49Z','chrome','#1b3650',3)+
-  line('M20 35L44 29M20 43L44 37M21 51L43 46','#365069',4)+outline('M11 8L21 4H43L53 8V23L44 28H20L11 23Z','alloy','#172b4b',3)+
-  outline('M11 9L21 4H43L53 9L43 20H21Z','chrome','#456085',1.6)+line('M21 12H43M32 7V17','#273750',4)+'</g>');
-detailed('iron',Array.from({length:10},(_,i)=>'<g transform="rotate('+i*36+' 32 32)">'+outline('M26 4H38V21H26Z','star','#7c3906',2)+'</g>').join('')+
-  circle(32,32,22,'brass','#793d0d',2)+circle(32,32,18,'sun')+circle(32,32,11,'blackout','#fff29b',2)+circle(32,32,6,'star'));
 const turretBase=outline('M5 51L13 41H48L59 48V56L49 61H12L5 58Z','alloy','#231d23',2.4)+
   outline('M7 48L15 41H46L55 47L45 53H13Z','blackout','#292530',1.5)+
   outline('M14 47L18 35L43 34L48 46Q33 54 14 47Z','sun','#44261c',2)+
   line('M24 43L20 48M33 43L29 49M42 42L38 48','#2c2532',4)+bolt(11,55,2.4)+bolt(49,55,2.4);
-function turret(casing,wide=false){
-  return turretBase+outline('M21 39V26H39V39Q31 44 21 39Z','chrome','#211d24',2)+
-    outline('M8 23C8 2 42 -1 45 18V25Q45 37 28 37Q8 37 8 23Z',casing,'#26202a',2.5)+
-    path('M9 15L17 8H37L29 15Z','fff99f')+
-    path('M10 18L29 18V32H19L10 26Z',casing==='lens'?'168fa1':'e8970a')+
-    line('M11 16H29L36 10','#ffffdd',2)+bolt(18,24,4.7)+
-    outline(wide?'M29 17L52 7L62 29L38 37L32 33Z':'M30 18L54 11L58 25L35 32Z','alloy','#29232b',2.2)+
-    line('M34 20L49 15','#fffefa',2.2)+line('M36 18L40 30','#48435a',3)+
-    `<g transform="rotate(-18 53 19)"><ellipse cx="53" cy="19" rx="${wide?10:7}" ry="${wide?13:9}" fill="url(#chrome)" stroke="#2f2527" stroke-width="2.4"/>
-      <ellipse cx="54" cy="19" rx="${wide?6.4:4.3}" ry="${wide?9:6}" fill="#1e1d22"/></g>`;
-}
-detailed('tower',turret('lens'));
-detailed('gun',turret('star')+line('M13 12H31','#ffe676',3));
-detailed('cannon',turret('cherry',true));
 detailed('upgrade',turretBase+outline('M31 3L60 30H43V43H20V30H4Z','star','#663315',3)+
   line('M11 27L31 8L50 26','#fff7b5',3));
-detailed('spring',outline('M5 49L13 41H49L58 49V56L48 61H14L5 56Z','alloy','#211a24',2.7)+
-  line('M21 51L46 43L19 41L45 33L18 31L39 21','#231e28',10)+
-  line('M21 51L46 43L19 41L45 33L18 31L39 21','chrome',6)+
-  outline('M5 13L17 4H51L60 11V21L47 28H10L5 23Z','brass','#302029',2.3)+
-  path('M6 14L18 6H51L59 11L45 19H12Z','ffe152')+
-  line('M20 15L32 8L43 13','#fff9d5',3.6)+bolt(13,22,2.2)+bolt(47,22,2.2));
 detailed('bolt',outline('M36 2L7 35H26L17 62L58 22H37L49 2Z','lens','#262243',3)+
   path('M34 8L16 32H32L26 48L49 25H32L43 8Z','fffbea')+line('M7 16H17M12 11V21M45 47H57M51 41V53','#fff3c5',3));
-detailed('lamp',turretBase+outline('M19 40V18H45V40Z','star','#422521',2.5)+
-  line('M20 37H44M24 23V38M40 23V38','#6c3620',3)+
-  outline('M7 22L26 7H39L56 21Z','cherry','#4d1e24',2.5)+circle(32,7,4.5,'star','#8d4a13')+circle(31,29,5,'#fffcea'));
 art.power=art.factory+'<g transform="translate(16 13) scale(.61)">'+art.bolt+'</g>';
 
-// 罠は共通のばねに、盤上と同じ色と突起の天板を取り付ける。
-function trap(top,side,detail){
-  return outline('M4 48L14 40H47L60 47V55L48 61H13L4 56Z','alloy','#25202a',2.6)+
-    line('M20 50L44 43L20 41L44 33','#272433',11)+line('M20 50L44 43L20 41L44 33','chrome',6)+
-    outline('M5 24L17 15H50L59 22V31L47 38H12L5 34Z',side,'#251c2b',2.6)+
-    outline('M6 24L18 16H50L58 22L45 29H12Z',top,'#fff9ce',1.3)+bolt(14,32,2)+bolt(46,32,2)+detail;
-}
-detailed('flashTrap',trap('#ff8b50','cherry',outline('M25 21V13H39V21L32 26Z','star','#71351e',2)+
-  line('M32 10V3M43 12L49 6M21 11L15 5','#fff3ac',4)));
-detailed('iceTrap',trap('#8efaff','lens',outline('M32 1L46 14L32 28L17 14Z','snow','#185388',2)+
-  path('M32 2L45 14H32L19 14L32 27Z','44c1ff')+line('M32 24L43 14','#cff',1.8)));
-detailed('baitTrap',trap('#ffa6ec','#ce4bd5',outline('M12 20V5H22L25 21L18 24Z','snow','#59323a',2)+
-  outline('M38 20L41 5H51V20L44 24Z','snow','#59323a',2)));
 detailed('alert',outline('M28 8Q32 2 36 8L61 53Q64 59 57 59H7Q0 59 4 53Z','star','#40231b',3)+
   path('M28 20H36L35 40H29Z','342636')+circle(32,48,4,'#342636'));
 detailed('chat',outline('M8 13Q13 6 31 6Q58 6 59 27Q60 48 31 48L13 59L17 47Q4 43 4 27Z','snow','#281f27',3.2)+
@@ -201,31 +151,29 @@ detailed('home',outline('M11 27H53V56H11Z','pine','#411c19',2.2)+
   outline('M39 20V7H49V24Z','chrome','#4b221d',2)+outline('M3 25L31 5L61 25V32L31 15L3 32Z','cherry','#532011',2.5)+
   line('M7 24L31 8L54 23','#ffd17d',2.3)+path('M24 56V41Q32 32 40 41V56Z','342432')+
   path('M14 34H21V44H14ZM43 34H50V44H43Z','ffec86')+circle(32,28,5,'star','#602f18',2));
-// 針と左右の尖塔を残して、見下ろした城と同じ形で拠点耐久を表す。
-detailed('base',
-  outline('M13 56V21H51V56Z','snow','#173652',3)+
-  outline('M8 23L31 3L56 23Z','cherry','#442133',2.5)+
-  [2,43].map(x=>`<g transform="translate(${x} 10)">`+
-    outline('M2 16H17V47H2Z','snow','#153151',2)+
-    outline('M0 18L9 2L19 18Z','lens','#183854',2)+circle(9,3,3,'star')+
-    line('M9 25V32','#1d4367',4)+'</g>').join('')+
-  outline('M24 56V46Q32 34 40 46V56Z','blackout','#895022',2)+
-  circle(32,29,11,'star','#173652',2.4)+circle(32,29,8,'snow')+
-  line('M32 23V30L37 31','#133054',2.7));
 detailed('exit',outline('M8 6H40V58H8Z','pine','#241823',3)+
   outline('M13 10L35 15V59L13 54Z','sun','#593022',2)+circle(28,36,3,'snow')+
   outline('M34 25H46V14L62 32L46 49V39H34Z','snow','#29202a',2.5));
 detailed('map',outline('M4 11L22 5L41 13L60 6V53L42 59L22 52L4 57Z','star','#6b3319',2.2)+
   path('M20 6L42 14V57L20 51Z','de863c')+path('M6 20L20 13L42 22L58 15V43L42 51L20 42L6 49Z','9bd13c')+
   line('M8 42L21 28L31 36L43 26','#fff4c6',5)+outline('M42 37C38 31 29 23 29 14A13 13 0 0 1 55 14C55 24 47 31 42 37','cherry','#762217',2.2)+circle(42,14,5,'#fffad6'));
-const eyes=c=>circle(21,30,4,c)+circle(44,30,4,c)+circle(22,29,1.6,'#fff')+circle(45,29,1.6,'#fff');
-detailed('beaver',circle(13,15,10,'pine','#5a3217',2)+circle(51,15,10,'pine','#5a3217',2)+
-  outline('M6 31Q5 10 31 10Q59 10 58 31L60 43Q59 57 32 57Q6 57 4 43Z','pine','#593218',2.4)+
-  outline('M14 43Q15 34 32 35Q55 34 50 48H15Z','star','#5e371c',1.8)+eyes('#211519')+
-  outline('M23 44H41L39 58H25Z','snow','#502c1f',2)+line('M32 44V57','#97684d',2)+circle(32,40,6,'blackout'));
-detailed('turtle',outline('M4 39V25Q3 7 32 7Q61 7 60 25V39Q61 56 32 57Q3 56 4 39Z','shell','#264628',3)+
-  outline('M9 42Q35 33 55 42Q52 55 32 55Q13 55 9 42Z','star','#50752c',1.7)+eyes('#171c21')+
-  line('M23 44Q32 50 41 44','#412d1e',2.5)+line('M16 16Q30 10 42 14','#edffa0',3));
+// 編成と手札は実物の同じ向きの写真。落雷など位置を知らせる記号は線画を使う。
+const family=new Map([[HERO,'hero'],[PET,'pet'],[GUN,'gun'],[TRAP,'trap'],[CARDS,'tower']]);
+const sheet=new URL('./art/catalog.webp',import.meta.url).href;
+for(const [i,e] of entries.entries()){
+  const x=i%10*40,y=Math.floor(i/10)*40;
+  art[e.key]='<svg width="40" height="40" overflow="hidden" viewBox="'+x+' '+y+' 40 40">'+
+    '<image href="'+sheet+'" width="400" height="400"/></svg>';
+}
+export function modelArt(data,i,fallback){
+  const key=family.has(data)?family.get(data)+i:'';
+  return art[key]?key:data[i][2]||fallback;
+}
+Object.assign(art,{
+  base:art.place0,wood:art.part0,iron:art.part1,worker:art.hero0,beaver:art.pet0,turtle:art.pet1,
+  gun:art.gun0,cannon:art.gun1,spring:art.trap0,flashTrap:art.trap1,iceTrap:art.trap2,baitTrap:art.trap3,
+  tower:art.tower0,lamp:art.tower4
+});
 
 // 枠と絵は最初の1回だけ。手札更新・編成のスクロールでは小さな参照だけを差し替える。
 const catalogue=Object.entries(art).map(([id,d])=>`<g id="piece-${id}">${d}</g>`).join('');

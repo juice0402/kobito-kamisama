@@ -5,30 +5,28 @@ import {geometry} from './batch.js'
 import {Shape,gear,TAU,front,both,ink,navy,brass,oak,lemon,ivory,mint,aqua,gold,red} from './shape.js'
 
 const turf=[
- ['94ca71','85c474','87c871','8cc968','92cd77'],
+ ['92c459','8cc15a','8cc25d','94ca5e','9bcc65'],
  ['ba6e64','d78465','c97860'],['abdfe8','b2e3ee','c4ebef'],
  ['4dae85','66bf83','59b688'],['c59996','d6b394','d7af8d']]
 const edge=['398353','984753','85bcd0','247d61','9b716f']
 export const region=['','ed4934','66ccee','16a987','976ac3']
 const {sin,cos,abs,hypot}=Math
 
-// 同じ色の隣接マスを成形マットにまとめ、くぼんだ継ぎ目と木の側面を付ける。
+// 表面は遊べる高さのまま。外周に芝、土、焦げ茶の木口を出す。
 function mat(s,x,z,w,d,b,v){
   const colors=turf[b],c=colors[Math.floor(v*colors.length)]
-  const ring=(r,h)=>{
-    const l=x-w/2+r,t=z-d/2+r,u=x+w/2-r,f=z+d/2-r,k=.095
-    return [[l+k,h,t],[l,h,t+k],[l,h,f-k],[l+k,h,f],[u-k,h,f],[u,h,f-k],[u,h,t+k],[u-k,h,t]]
-  }
-  const top=ring(.026,-.027),lip=ring(.002,-.082),base=ring(0,-.52),side=ring(.02,-.79)
-  s.quad(top[0],top[3],top[4],top[7],c)
-  for(const i of [0,4])s.quad(top[i],top[i+1],top[i+2],top[i+3],c)
-  for(let i=0;i<8;i++){
-    const n=(i+1)%8
-    const p=top[i],q=top[n],dx=q[2]-p[2],dz=p[0]-q[0],l=hypot(dx,dz)
-    const normal=[-dx/l,0,-dz/l]
-    s.quad(p,lip[i],lip[n],q,c,[normal[0]*.6,.8,normal[2]*.6],.91)
-    s.quad(lip[i],base[i],base[n],lip[n],edge[b],normal)
-    s.quad(base[i],side[i],side[n],base[n],'c08858',normal)
+  const y=-.033+v*.013
+  s.box(x,-.545,z,w,.64,d,b===2?'8cbec9':'976348')
+  s.box(x,-.315,z,w+.001,.195,d+.001,b===2?'aedbe8':'c78951')
+  s.box(x,-.182,z,w-.009,.135,d-.009,edge[b])
+  s.box(x,y-.06,z,w-.019,.12,d-.019,c)
+  // 同じ調子で小さな斑をつくる。道より低いので踏み板の上には出ない。
+  const spots=Math.ceil(w*d*.83)
+  for(let i=0;i<spots;i++){
+    const l=x+Math.floor(((i*.27+v)%1-.5)*(w-.47)*6)/6
+    const t=z+Math.floor(((i*.63+v*.53)%1-.5)*(d-.39)*6)/6
+    const u=l+(i%3?.145:.29),f=t+.145
+    s.quad([l,y+.002,t],[l,y+.002,f],[u,y+.002,f],[u,y+.002,t],c,[0,1,0],i%2?.85:1.159)
   }
 }
 
@@ -76,30 +74,45 @@ function way(s,road,m,wide){
 function garden(s,p,x,z){
   const a=p.v*TAU
   if(p.k==='flower'){
-    for(let j=0;j<5;j++){
-      const u=j*TAU/5+a
-      s.ball(x+.108*sin(u),.095,z+.108*cos(u),.16,.078,.17,p.b===3?'ffbd9a':'fff9da',null,5)
-    }
-    s.cyl(x,.139,z,.119,.074,gold,null,0,6)
-  }else for(let i=-1;i<2;i++)s.cone(x+i*.092,.003,z,.133,.027,.23-.06*abs(i),'61a849',4,[0,a,-i*.56])
+    const c=p.b===3?'ffbd9a':'fff9da'
+    s.box(x,.091,z,.341,.079,.119,c)
+    s.box(x,.095,z,.117,.077,.333,c)
+    s.box(x,.149,z,.131,.084,.13,gold)
+    s.box(x-.124,.034,z+.071,.171,.078,.119,'4a973b')
+  }else for(let i=-1;i<2;i++){
+    const h=.207-.091*abs(i)
+    s.box(x+i*.087,h*.5,z+sin(a+i)*.073,.085,h,.094,i?'5b9e39':'7cb937')
+  }
 }
 
 export function grove(s,k){
   const tree=k==='tree'||k==='restree',pine=k==='pine'
   if(tree||pine||k==='palm'){
-    s.cone(0,0,0,.36,.29,1.12,oak,7)
+    s.box(0,.542,0,.342,1.129,.339,oak)
+    s.box(0,.182,0,.465,.371,.441,'864321')
     if(pine){
-      for(let i=0;i<2;i++){
-        s.cone(0,.58+i*.51,0,1.34-i*.27,.1,.94,'3b989a',8)
-        s.cone(0,.75+i*.51,0,1.19-i*.23,.04,.87,'edfafa',8)
+      for(let i=0;i<3;i++){
+        const side=1.36-.34*i,y=.76+i*.442
+        s.box(0,y,0,side,.292,side,'2d8984')
+        s.box(0,y+.207,0,side-.1,.195,side-.1,'d7f6ff')
+        s.box(-.07,y+.311,.16,side*.47,.091,side*.45,'f4ffff')
       }
+      s.box(0,2.004,0,.288,.274,.294,'ffffff')
     }else if(tree){
-      s.ball(0,1.25,0,1.21,1.27,1.23,k==='restree'?'238657':'45a956',null,9)
-      s.ball(-.17,1.64,-.03,1.04,1.02,.99,'80c748',null,8)
-      s.ball(.38,1.29,.25,.71,.8,.72,'a2d445',null,6)
-    }else for(let j=0;j<5;j++){
-      const a=j*TAU/5
-      s.ball(sin(a)*.46,1.06,cos(a)*.46,.56,.36,1.15,j%2?'77cf76':'379f58',[.46,a,0],6)
+      const dark=k==='restree'
+      s.box(0,1.126,0,1.129,.579,1.16,dark?'167758':'448d39')
+      s.box(.025,1.461,0,1.234,.422,1.167,dark?'299761':'6cb135')
+      s.box(-.166,1.816,-.079,.794,.419,.843,dark?'39aa71':'94c93a')
+      s.box(.349,1.723,.226,.379,.352,.532,dark?'5cc06b':'aeda45')
+      s.box(-.073,2.064,.013,.476,.169,.492,dark?'89cd5a':'bbe648')
+      for(const a of both){
+        s.box(a*.548,1.371,a*.411,.298,.56,.403,dark?'3cb170':'8bc736')
+        s.box(a*.28,1.013,.554,.208,.246,.171,dark?'ffbc35':'6bab46')
+      }
+    }else for(let j=0;j<4;j++){
+      const a=j*TAU/4
+      s.box(sin(a)*.335,1.383,cos(a)*.335,.482,.245,.819,j%2?'69cb51':'239655',0,[0,a,0])
+      s.box(sin(a)*.804,1.161,cos(a)*.804,.381,.288,.42,'3fad62',0,[0,a,0])
     }
   }else if(k==='pillar'||k==='lamp'){
     s.cyl(0,.45,0,.5,.94,'a66f60',null,.06,7)
@@ -109,8 +122,10 @@ export function grove(s,k){
     for(const i of both)s.cone(i*.16,0,0,.59,.07,i>0?1.4:1,k==='spire'?'95424e':aqua,6,[0,0,-i*.17])
   }else{
     const c=k==='bush'?mint:k==='snowrock'?'edf8ff':k==='ember'?'ec6044':k==='rubble'?'bb8266':'9299a0'
-    s.ball(-.08,.29,0,.92,.8,.85,c,null,7)
-    s.ball(.31,.13,.15,.45,.46,.51,c,null,6)
+    s.box(-.08,.214,0,.784,.46,.709,c)
+    s.box(-.104,.481,-.071,.513,.17,.486,c)
+    s.box(.312,.146,.221,.381,.309,.392,k==='bush'?'6cc84e':c)
+    s.box(-.247,.57,.035,.172,.061,.172,k==='bush'?'94d13c':'c6d4dc')
   }
 }
 
@@ -214,12 +229,12 @@ export function buildField(scene,m,paint){
     for(let j=0;j<d;j++)done.fill(1,i+j*W,i+j*W+w)
     mat(chunk(x,z),x-cx+(w-1)/2,z-cy+(d-1)/2,w,d,biome[i],hash(m.seed,x,z))
   }
-  const roads=new Shape()
+  const roads=new Shape(.144,24)
   m.roads.forEach((road,i)=>way(roads,road,m,i<4))
   // 中央は手入れした芝生と、玄関を囲む回転盤。
-  roads.cyl(0,-.045,0,8.48,.142,'d6984a',null,.06,48)
-  roads.cyl(0,.029,0,8.26,.021,'a5d777',null,0,48)
-  roads.cyl(0,.037,-1.21,4.97,.021,'f6d496',null,0,40)
+  roads.cyl(0,-.045,0,8.48,.142,'bd7738')
+  roads.cyl(0,.029,0,8.26,.021,'b0d969')
+  roads.cyl(0,.037,-1.21,4.97,.021,'f6d496')
   for(let i=0;i<48;i++){
     const a=TAU*(i+.5)/48
     roads.box(sin(a)*3.95,.042,cos(a)*3.95,.32,.012,.058,'ecf6ac',0,[0,a,0])

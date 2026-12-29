@@ -1,4 +1,4 @@
-import {paintIcons} from './icons.js';
+import {paintIcons,modelArt} from './icons.js';
 import {CARDS,GUN,TRAP,GRACE,SIGNAL,miracles,pageCards} from './data/builds.js';
 import {t} from './data/text.js';
 const $=id=>document.getElementById(id);
@@ -52,7 +52,7 @@ export function mountRoles(S,getSim,ui,reset) {
     ask.classList.toggle('on',aiming);
     ask.disabled=!aiming && r.ask>0;
     const count=B.count(),limit=B.limit();
-    art($('place').querySelector('i'),GUN[r.guns[r.active]][2]);
+    art($('place').querySelector('i'),modelArt(GUN,r.guns[r.active]));
     $('place').querySelector('b').textContent=GUN[r.guns[r.active]][0];
     $('price').textContent=blocked?'× '+t('drop_'+blocked):count<limit?count+'/'+limit:'↻ 入替';
     $('place').classList.toggle('poor',!!blocked);

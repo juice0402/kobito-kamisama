@@ -1,6 +1,6 @@
-// しょーくんの「ブリキ王の立体工房」フィギュア版の成形面。+Zが正面。
-// 描画・当たり判定から切り離し、可動部ごとに色と微小な陰影を頂点へ焼く。
-const {sin,cos,PI,max,min,hypot,abs}=Math
+// TinKing-3D のボクセル版と同じく、関節ごとに独立した積み木を成形する。+Z が正面。
+import {brick,cut,stepped} from './voxel.js'
+const {sin,cos,PI}=Math
 export const TAU=PI*2, front=[PI/2,0,0], side=[0,0,PI/2], both=[-1,1]
 export const gold='ffb420', lemon='ffd45a', ink='162b49', navy='264870', ivory='fff2ce',
  red='e93842', mint='3bcba5', aqua='50d9ef', brass='b75f22', oak='a95830'
@@ -8,7 +8,6 @@ function turn(x,y,z){
  const a=cos(x),b=sin(x),c=cos(y),d=sin(y),e=cos(z),f=sin(z)
  return [c*e+d*b*f,a*f,c*b*f-d*e,0,d*b*e-c*f,a*e,d*f+c*b*e,0,d*a,-b,c*a]
 }
-const clamp=(x,r)=>max(-r,min(r,x))
 const colors=new Map()
 const lin=x=>x<=10?x/3294.6:((x/255+.055)/1.055)**2.4
 function pigment(c){
@@ -19,7 +18,7 @@ function pigment(c){
  return colors.get(c)
 }
 export class Shape {
- constructor(){this.pos=[];this.norm=[];this.col=[];this.ind=[]}
+ constructor(pitch=.092,limit=12){this.pitch=pitch;this.limit=limit;this.pos=[];this.norm=[];this.col=[];this.ind=[]}
  get triangles(){return this.ind.length/3}
  at(x,y,z,c,rot){
   this.color=pigment(c);this.off=[x,y,z];this.rot=rot?turn(...rot):null
@@ -33,68 +32,32 @@ export class Shape {
   this.col.push(d.r*ao,d.g*ao,d.b*ao)
  }
  q(i,j,k,l){this.ind.push(i,j,k,i,k,l)}
- box(x,y,z,w,h,d,c,rad=.035,rot){
+ // 第8引数はもとの模型の面取り指定。角材の寸法はそのまま使う。
+ box(x,y,z,w,h,d,c,r,rot){
   this.at(x,y,z,c,rot)
-  const half=[w/2,h/2,d/2],r=min(rad,...half.map(t=>t*.98))
-  const coords=half.map(t=>r?[-t,-t+r,t-r,t]:[-t,t])
-  for(let a=0;a<3;a++)for(let dir of [-1,1]){
-   const b=(a+1)%3,k=(a+2)%3,U=coords[b],V=coords[k]
-   for(let v=0;v<V.length;v++)for(let u=0;u<U.length;u++){
-    let p=[0,0,0];p[a]=half[a]*dir;p[b]=U[u]*dir;p[k]=V[v]
-    let n=[0,0,0];n[a]=dir
-    if(r){
-     let mid=p.map((f,i)=>clamp(f,half[i]-r))
-     n=p.map((f,i)=>f-mid[i]);let len=hypot(...n)
-     n=n.map(f=>f/len);p=n.map((q,i)=>mid[i]+q*r)
-    }
-    const i=this.pos.length/3
-    this.point(...p,...n,.96+.04*p[1]/half[1])
-    if(u&&v)this.q(i-U.length-1,i-U.length,i,i-1)
-   }
-  }
+  brick(this,w,h,d)
  }
- sweep(seq,n){
-  for(let [rx,ry,rz,nx,ny,nz,ao] of seq){
-   for(let j=0;j<n;j++){
-    let u=TAU*j/n,a=sin(u),b=cos(u),l=hypot(nx*a,ny,nz*b)||1,i=this.pos.length/3
-    this.point(rx*a,ry,rz*b,nx*a/l,ny/l,nz*b/l,ao)
-    if(i>=this.base+n){let next=j===n-1?1-n:1;if(!this.tip)this.ind.push(i-n,i-n+next,i+next)
-     if(rx>1e-8)this.ind.push(i-n,i+next,i)}
-   }
-   this.tip=rx<1e-8
-  }
+ plate(x,y,z,widths,h,unit,c){
+  this.at(x,y,z,c)
+  cut(this,widths,h,unit)
  }
- ball(x,y,z,w,h,d,c,rot,n=8){
+ ball(x,y,z,w,h,d,c,rot){
   this.at(x,y,z,c,rot)
-  let f=[],v=Math.ceil(n/2)
-  for(let j=0;j<=v;j++){
-   let a=(j/v-.5)*PI,r=cos(a),b=sin(a)
-   f.push([w*r/2,h*b/2,d*r/2,r/w,b/h,r/d,.94+.06*b])
-  }
-  this.base=this.pos.length/3;this.sweep(f,n)
+  stepped(this,w,h,d,'ball')
  }
- cyl(x,y,z,w,h,c,rot,r=.035,n=10){
+ cyl(x,y,z,w,h,c,rot){
   this.at(x,y,z,c,rot)
-  r=min(r,w*.205,h*.42)
-  let R=w/2,H=h/2
-  // 小さな留め具は面取りを省く。
-  let f=!r?[[0,-H,0,-1],[R,-H,1,-.22],[R,H,1,.22],[0,H,0,1]]:[[0,-H,0,-1],[R-r,-H,0,-1],[R,-H+r,1,0],[R,H-r,1,0],[R-r,H,0,1],[0,H,0,1]]
-  this.base=this.pos.length/3;this.sweep(f.map(([x,y,n,v])=>[x,y,x,n,v,n,.95+.05*y/H]),n)
+  stepped(this,w,h,w,'drum')
  }
- ring(x,y,z,r,t,c,rot,n=10){
+ ring(x,y,z,r,t,c,rot){
   this.at(x,y,z,c,rot)
-  const m=4,seq=[]
-  for(let i=0;i<=m;i++){
-   let a=TAU*i/m,p=r+t*cos(a);seq.push([p,t*sin(a),p,cos(a),sin(a),cos(a),1])
-  }
-  this.base=this.pos.length/3;this.sweep(seq,n)
+  stepped(this,2*(r+t),2*t,2*(r+t),'loop',(r-t)/(r+t))
  }
- // 円錐台。屋根、もみの木、リベットの傾斜。
- cone(x,y,z,w,top,h,c,n=10,rot){
-  this.at(x,y,z,c,rot)
-  const a=w/2,b=top/2,v=(a-b)/h
-  this.base=this.pos.length/3
-  this.sweep([[0,0,0,0,-1,0,.7],[a,0,a,1,v,1,.78],[b,h,b,1,v,1,1],[0,h,0,0,1,0,1]],n)
+ cone(x,y,z,w,top,h,c,n,rot){
+  this.at(x,y+h*.5,z,c,rot)
+  if(this.rot)this.off=[x+this.rot[4]*h*.5,y+this.rot[5]*h*.5,z+this.rot[6]*h*.5]
+  const span=Math.max(top,w)
+  stepped(this,span,h,span,'roof',(top-w)/span)
  }
  // 三角形の頂点は表から反時計回り。盤面の曲線や布旗に使う。
  quad(a,b,c,d,color,n=[0,1,0],shade=1){

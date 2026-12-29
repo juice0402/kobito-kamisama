@@ -1,4 +1,4 @@
-// TinKing-3D.mp4 右側。元試作の骨格・比率を保ち、画面上の大きさ別に分割数を落とす。
+// 比較動画左のブリキ王。冠・髭・戦槌を独立した積み木で再現。
 import { T } from '../../engine/core.js'
 import {Shape,TAU} from './shape.js'
 const {PI,sin,cos,abs,max,min}=Math
@@ -73,23 +73,10 @@ function armor(b){
  b.cyl(0,.061,-1.265,.37,.249,N,front)
  b.cyl(0,.061,-1.49,.216,.436,G,front)
 }
-class Mold extends Shape {
- constructor(far){super();this.far=far}
- ball(x,y,z,w,h,d,c,rot){
-  super.ball(x,y,z,w,h,d,c,rot,this.far?5:w<.32?5:w<.8?7:10)
- }
- cyl(x,y,z,w,h,c,rot,r=.035,n=16){
-  super.cyl(x,y,z,w,h,c,rot,this.far||w<.79||h<.22?0:r,Math.min(n,this.far?7:w<.42?6:w<1?9:16))
- }
- box(x,y,z,w,h,d,c,r,rot){
-  super.box(x,y,z,w,h,d,c,this.far||Math.min(w,h,d)<.19?0:r,rot)
- }
- ring(x,y,z,r,t,c,rot){super.ring(x,y,z,r,t,c,rot,this.far?6:10)}
-}
 function model(far){
  let bones=[]
  function bone(parent,x,y,z){
-  let o=new T.Group;parent.add(o);o.position.set(x,y,z);o.g=new Mold(far);bones.push(o);return o
+  let o=new T.Group;parent.add(o);o.position.set(x,y,z);o.g=new Shape(far?.234:.113,far?8:20);o.g.far=far;bones.push(o);return o
  }
  const root=new T.Group,body=bone(root,0,1.45,0),head=bone(body,0,1.109,0)
  face(head.g);armor(body.g)

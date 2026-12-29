@@ -106,7 +106,8 @@ function engine(b,h,wheel,base,far){
 export function makeRoyal(id,far=false){
   if(!id)return makeKing(far)
   const root=new T.Group(),parts=[]
-  function joint(parent,x,y,z,g=new Shape()){
+  const block=()=>new Shape(far?.25:.141,far?6:14)
+  function joint(parent,x,y,z,g=block()){
     const o=new T.Group()
     parent.add(o);o.position.set(x,y,z);o.g=g
     parts.push({shape:g,matrix:o.matrixWorld})
@@ -114,7 +115,7 @@ export function makeRoyal(id,far=false){
   }
   const train=id===3
   const body=joint(root,0,1.463,0),head=joint(body,0,train?.307:1.184,train?1.421:.054)
-  const hand=new Shape(),foot=new Shape()
+  const hand=block(),foot=block()
   const sculpt=[teddy,dinosaur,engine][id-1]
   sculpt(body.g,head.g,hand,foot,far)
   const arms=both.map(i=>joint(body,i*(train?1.255:1.272),train?-.719:.178,train?.617:.211,hand))

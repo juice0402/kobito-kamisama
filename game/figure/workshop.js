@@ -16,6 +16,12 @@ export function castle(s){
   s.cyl(0,3.11,-.25,2.55,.14,gold,null,.03,22)
   s.cone(0,3.16,-.25,2.65,.57,1.09,tile,22)
   s.cone(0,3.52,-.25,2.09,.32,.91,red,22)
+  // 棟瓦と軒の金具。城門の真上に段状に積む。
+  for(const i of both)for(let j=0;j<5;j++){
+    const u=1.201-.185*j
+    s.box(i*u,3.262+j*.218,u-.25,.154,.172,.15,j%2?'f77545':gold)
+    s.box(i*.912,.828,1.359,.094,.132,.082,lemon)
+  }
   // 屋根の塗り分けとリブ。遠くても針、歯車、旗の順で動きが読める。
   for(let j=0;j<12;j++){
     const a=j*TAU/12
@@ -130,7 +136,10 @@ export function turret(s,type){
     for(const i of both)s.box(i*.17,.084,.12,.052,.072,.629,lemon,0,[0,i*.6,0])
     return
   }
-  s.ball(0,0,-.085,.829,.765,.863,c,null,10)
+  s.plate(0,0,-.087,[3,4,5,5,5,5,5,5,4,3],.532,.082,c)
+  s.plate(0,.294,-.102,[2,3,4,4,4,4,3,2],.106,.081,c)
+  for(const i of both)s.box(i*.182,.319,-.113,.086,.101,.377,type?gold:navy)
+  s.box(0,-.264,-.143,.593,.149,.417,navy)
   s.cyl(0,0,0,.51,.842,navy,side,.043,12)
   for(const i of both){
     s.cyl(.43*i,0,0,.312,.09,lemon,side,.026,8)
@@ -143,16 +152,36 @@ export function turret(s,type){
     s.cyl(x,.025,z,d*1.2,.244,c,front,.026,10)
     s.cyl(x,.025,z+.119,d*.813,.048,ink,front,0,10)
   }
-  if(type===3||type===4)s.ball(0,.286,0,.36,.399,.36,aqua)
+  if(type===3){
+    for(let j=0;j<3;j++)s.cyl(0,.344+j*.104,0,.374-j*.048,.082,j===1?navy:aqua)
+    s.box(0,.609,0,.132,.12,.132,lemon)
+  }
+  if(type===4)for(const i of both){
+    s.box(i*.224,.34,.03,.094,.304,.099,ivory)
+    s.box(i*.224,.392,.03,.231,.08,.086,'9efaff')
+  }
+  if(type===5)for(const i of both){
+    s.cyl(i*.332,.161,-.202,.248,.637,red)
+    s.cyl(i*.332,.512,-.202,.123,.12,lemon)
+  }
+  if(type===7)s.box(0,.363,.372,.131,.086,.557,mint)
   if(type===6||type===7)for(const i of both)s.box(i*.35,0,.34,.73,.136,.137,oak,.031,[0,i*.49,0])
   if(type===8)s.cyl(0,.368,-.03,.213,.55,ink,front)
 }
 export function trap(s,i){
-  s.cyl(0,.125,0,.89,.167,ink,null,.04,12)
-  s.cyl(0,.226,0,.76,.125,[gold,red,aqua,mint][i])
-  if(i===2)s.cone(0,.281,0,.464,0,.546,'dfffff',6)
-  else if(i===1)s.ball(0,.342,0,.553,.532,.55,red)
-  else for(let j=0;j<8;j++)s.cone(.343*sin(j*PI/4),.24,.343*cos(j*PI/4),.17,0,.244,ivory,5)
+  s.box(0,.104,0,.813,.164,.812,ink)
+  for(const a of both)s.box(a*.221,.182,0,.103,.095,.814,lemon)
+  for(let j=0;j<3;j++)s.box(0,.221+j*.088,0,.451,.081,.121,'b3dcf7',0,[0,0,j%2?-.293:.293])
+  const color=[gold,red,aqua,'ee77d1'][i]
+  s.plate(0,.427,0,[3,4,4,4,4,4,4,3],.158,.114,color)
+  s.box(0,.502,0,.629,.074,.612,ivory)
+  if(i===2)s.cone(0,.54,0,.464,0,.546,'66d7ff')
+  else if(i===1){
+    s.cyl(0,.613,0,.32,.284,red)
+    s.cone(0,.733,0,.431,0,.263,lemon)
+  }else if(i===3){
+    for(const a of both)s.box(a*.137,.717,0,.141,.417,.135,color,0,[0,0,-a*.175])
+  }else for(const a of both)s.box(a*.127,.557,0,.329,.077,.119,gold,0,[0,-a*.524,0])
 }
 const paints={4:lemon,5:'f38f39',7:blue,8:red,9:aqua,10:'c17ed6',11:lemon,12:oak,14:mint,15:'f9ac48',
   16:'50ce8c',17:'ae79ee',21:red,22:blue,23:'ec858c',26:mint}
@@ -176,6 +205,13 @@ export function facility(s,id){
       s.cyl(i*.262,1.537,-.241,.273,.129,color)
       s.box(i*.21,.784,.459,.321,.344,.092,id===26?red:blue,.037)
     }
+    if(id===23)s.box(0,1.441,.024,.433,.431,.433,lemon)
+    if(id===26){
+      s.box(0,1.419,.066,.341,.115,.114,red)
+      s.box(0,1.419,.066,.114,.341,.115,red)
+    }
+    if(id===12)for(let j=0;j<3;j++)s.box(0,1.18+j*.097,.141,.827,.071,.513,j%2?brass:oak)
+    if(id===17)for(const a of both)s.box(a*.186,1.357,.124,.25,.302,.251,'cb91ed')
     if(id===11)s.ring(0,1.493,.19,.29,.069,lemon,front)
   }else if(id===5){
     for(const i of both)s.box(i*.426,.92,0,.153,1.24,.33,navy,.054)
@@ -184,7 +220,12 @@ export function facility(s,id){
   }else{
     s.cone(0,.362,0,.82,.472,.79,ivory,10)
     s.cyl(0,1.106,0,.826,.196,navy)
-    if(id===7){
+    if(id===4){
+      s.cyl(0,1.453,0,.643,.635,'ffe173')
+      for(const a of both)for(const d of both)s.box(.26*a,1.46,.26*d,.061,.672,.06,brass)
+      s.cone(0,1.76,0,1.119,.16,.45,red)
+      s.box(0,2.245,0,.131,.149,.139,gold)
+    }else if(id===7){
       s.cyl(0,1.468,0,1.037,.515,color,front,.069,16)
       s.cyl(0,1.468,.278,.899,.099,lemon,front,.027,16)
       s.cyl(0,1.468,.351,.772,.061,ivory,front,.022,16)
@@ -192,6 +233,9 @@ export function facility(s,id){
       for(const i of both)s.box(i*.317,1.493,0,.279,.83,.351,color,.057,[0,0,i*.21])
       s.cyl(0,1.198,0,.9,.238,gold)
       if(id!==21)s.ball(0,1.505,.173,.418,.404,.412,color)
+      if(id===21)for(const a of both)s.box(a*.399,1.888,0,.288,.152,.372,'c9e5f6')
+      if(id===10)s.box(0,1.64,.32,.529,.063,.498,lemon)
+      if(id===8)for(const a of both)s.box(a*.136,1.526,.362,.122,.084,.074,ink)
     }else if(id===16){
       s.cyl(0,1.523,0,.713,.836,mint)
       s.cyl(0,1.974,0,.377,.145,ink)

@@ -1,6 +1,7 @@
 // 戦場、机、コレクションで描画器を共有。背景は一枚の静止画。
 import {T} from '../../engine/core.js';
 import {paint} from './batch.js';
+import {star} from './blocks.js';
 import {hero,pal} from './cast.js';
 import {makeRoyal} from './regents.js';
 import {soldier,runner,boot,mitten,key,leader,dress,wild} from './toys.js';
@@ -10,22 +11,31 @@ import {gear,navy,ink,ivory,gold,lemon,red,mint,aqua,front,both,TAU} from './sha
 import {marchStyles} from '../data/collection.js';
 
 const {sin,cos,PI}=Math;
+// 机上の小さな草原。足の接地面、色の帯、飾りが重ならない段に積む。
 function desk(s){
-  s.cyl(0,.073,0,5.39,.17,'104754',null,.05,64);
-  s.cyl(0,.206,0,5.37,.18,'277e78',null,.056,64);
-  s.cyl(0,.385,0,5.36,.268,'c48c50',null,.04,64);
-  s.cyl(0,.506,0,5.34,.126,'eeb978',null,.049,64);
-  s.cyl(0,.571,0,5.15,.02,'ffdc9c',null,0,64);
-  for(let i=0;i<38;i++){
-    const a=i*TAU/38;
-    s.box(sin(a)*2.486,.584,cos(a)*2.486,.018,.007,i%2?.051:.102,'b67741',0,[0,a,0]);
+  const rim=[9,13,16,18,20,22,23,24,25,26,26,27,27,27,27,27,27,27,27];
+  const cut=rim.concat([...rim].reverse());
+  s.plate(0,.092,0,cut,.184,.101,ink);
+  s.plate(0,.211,0,cut,.084,.102,gold);
+  s.plate(0,.341,0,cut,.178,.101,'a75a29');
+  s.plate(0,.446,0,cut,.087,.102,'deb06a');
+  s.plate(0,.511,0,cut,.073,.103,'288675');
+  s.plate(0,.562,0,cut,.046,.103,'a8d965');
+  for(const i of both){
+    for(let j=0;j<3;j++){
+      const x=(2.164+.16*j)*i,z=-.704+.38*j;
+      s.box(x,.687,z,.214,.194+.142*(1-j),.207,j===1?'60ab4c':'84bf46');
+    }
+    for(const [u,z] of [[2.187,.784],[1.663,1.21]]){
+      s.box(u*i,.613,z,.238,.045,.081,ivory);
+      s.box(u*i,.619,z,.081,.048,.24,ivory);
+      s.box(u*i,.659,z,.083,.055,.083,gold);
+    }
+    s.box(1.602*i,.284,1.816,.083,.093,.08,gold);
   }
-  s.cyl(0,.301,2.674,.462,.083,ink,front,.023,18);
-  s.ball(0,.296,2.725,.172,.18,.068,lemon);
-  for(let i=0;i<5;i++){
-    const a=i*TAU/5;
-    s.box(.082*sin(a),.301+.082*cos(a),2.733,.082,.155,.042,lemon,.014,[0,0,-a]);
-  }
+  s.box(0,.312,1.949,.637,.405,.114,ink);
+  s.box(0,.312,1.961,.461,.559,.128,ink);
+  star(s,0,.322,2.042,.057,lemon);
 }
 const stand=s=>{
   s.cyl(0,-.16,0,4.19,.34,ink,null,.072,48);
@@ -43,7 +53,7 @@ export function showroom(){
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,130);
   const sun=new T.DirectionalLight(0xfff5e6,2.22),hemi=new T.HemisphereLight(0xfff7eb,0xffdddb,1.58);
   sun.position.set(-5,8,6);scene.add(hemi,sun);
-  const p=paint({scene,sun}),arm=new T.Group();
+  const p=paint({scene,sun},true),arm=new T.Group();
   // 机と台座は固定し、模型だけを回す。
   const kings=[];
   let photo;
@@ -56,8 +66,8 @@ export function showroom(){
       im.src=new URL('../art/room.webp',import.meta.url).href;
     }
     if(!photo?.image.naturalWidth)return soft;
-    const height=Math.min(short?.66:.99,.72*h/w),width=Math.min(1,height*1.5*w/h);
-    photo.repeat.set(width,height);photo.offset.set((1-width)/2,.46-height*(short?.745:.49));
+    const height=Math.min(short?.55:.89,.68*h/w),width=Math.min(1,height*1.5*w/h);
+    photo.repeat.set(width,height);photo.offset.set((1-width)/2,Math.max(0,.407-height*(short?.806:.51)));
     return photo;
   }
   function model({group:g,id:i},time,skin,yaw,z=0,size=1){
@@ -117,7 +127,7 @@ export function showroom(){
     Object.assign(cam,{left:-width/2,right:width/2,top:height*anchor,bottom:height*(anchor-1)});
     cam.position.set(0,album?11:8.6,40);cam.lookAt(0,0,0);cam.updateProjectionMatrix();
     if(album&&entry){
-      p.at(0,0,0);p.add('stand',stand);p.shade(0,0,1.24);
+      if(view!=='sheet'){p.at(0,0,0);p.add('stand',stand);p.shade(0,0,1.24);}
       if(entry.group==='hero'||entry.group==='pet'){
         arm.position.set(0,.105,0);arm.scale.setScalar(scale[entry.group]);arm.updateMatrix();
         p.offset(arm.matrix);
@@ -127,7 +137,7 @@ export function showroom(){
     }else if(!album){
       p.shade(0,0,2.91);p.at(0,0,0);p.add('desk',desk);
       chosen.face=.167*sin(t*.84)-.066;
-      arm.position.set(0,.586,.04);arm.scale.setScalar(1.57);arm.updateMatrix();p.offset(arm.matrix);
+      arm.position.set(0,.586,.04);arm.scale.setScalar(1.54);arm.updateMatrix();p.offset(arm.matrix);
       hero(p,chosen,0,0,t,false,setup.hero,skin);p.offset(null);
       for(let i=0;i<setup.pets.length;i++){
         const x=[-1.65,1.65,.903][i],z=i===2?1.536:.305;

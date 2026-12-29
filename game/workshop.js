@@ -4,7 +4,7 @@ import {variants,express,specs} from './mods.js';
 import {thumbnail} from './figurines.js';
 import { toyOf } from './data/captains.js';
 import { t } from './data/text.js';
-import { paintIcons } from './icons.js';
+import { paintIcons,modelArt } from './icons.js';
 import { TUNE } from './data/tune.js';
 import { HERO,GOD,PET,GUN,TRAP,GRACE,GEAR,SIGNAL,PERK,CARDS,equipment,miracles,defaultBuild } from './data/builds.js';
 
@@ -27,13 +27,13 @@ const row=items=>'<div class="pick wide">'+items.join('')+'</div>';
 const btn=(attr,name,sub='',art='',on=false,disabled=false)=>`<button ${attr} aria-pressed="${on}" ${disabled?'disabled':''}>
   ${art?icon(art):''}<b>${name}</b>${sub?'<small>'+sub+'</small>':''}</button>`;
 const items=(name,arr,sel,options=arr.map((_,i)=>i),art)=>row(options.map(i=>{
-  const [label,hint,pic]=arr[i];
-  return btn('data-'+name+'="'+i+'"',label,hint,pic||art,sel===i);
+  const [label,hint]=arr[i];
+  return btn('data-'+name+'="'+i+'"',label,hint,modelArt(arr,i,art),sel===i);
 }));
 const handBlock=(group,label,ids,pool,data,pick)=>{
   const chosen=pick?.group===group;
   return title(label)+'<div class="pocket slots">'+ids.map((i,k)=>btn('data-slot="'+group+'-'+k+'"',data[i][0],
-    group==='guns'?(k?'サブ':'メイン'):'',data[i][2],chosen&&pick.slot===k)).join('')+'</div>'+
+    group==='guns'?(k?'サブ':'メイン'):'',modelArt(data,i),chosen&&pick.slot===k)).join('')+'</div>'+
     (chosen?items('change',data,ids[pick.slot],pool??data.map((_,i)=>i)):'');
 };
 function presets(tab){
@@ -105,10 +105,10 @@ function shop(sim){
 function kit(sim) {
   const {s,arsenal:B}=sim,r=s.run;
   return title('足元のタレット ・ 無料 '+B.count()+'/'+B.limit())+
-    row(r.guns.map((id,i)=>btn('data-switch="'+i+'"',GUN[id][0],GUN[id][1],GUN[id][2],r.active===i)))+
+    row(r.guns.map((id,i)=>btn('data-switch="'+i+'"',GUN[id][0],GUN[id][1],modelArt(GUN,id),r.active===i)))+
     title('タレットの保護')+note('トイベースから'+TUNE.guardRadius+'マス以内は自動で保護。上限では保護していない古い砲台から入替。')+
     row(B.units().map((t,i)=>btn('data-keep="'+i+'"',GUN[t.type-1][0]+' '+(i+1),
-      t.keep?'保護中 ・ 外す':B.next()===t?'次の回収 ・ 保護':'保護する',t.keep?'shield':GUN[t.type-1][2],t.keep)))+
+      t.keep?'保護中 ・ 外す':B.next()===t?'次の回収 ・ 保護':'保護する',t.keep?'shield':modelArt(GUN,t.type-1),t.keep)))+
     btn('data-recall','保護していない砲台を回収','古い順','return',false,!B.next())+
     title('罠を選ぶ ・ 右のボタンで道や巣に設置')+row(r.traps.map((id,i)=>btn('data-trap="'+i+'"',TRAP[id][0],r.trapCd[i]?Math.ceil(r.trapCd[i])+'秒':TRAP[id][1],TRAP[id][2],r.trapSlot===i)))+
     note('資源を自分で運ぶときは、産地の中央で拾ってトイベースへ。');
@@ -144,7 +144,7 @@ function facilities(sim){
     (lines.length?row(lines)+note('速達は搬送枠が倍に。産地のネジ工場が加速し、発電所と組むとさらに増産。'):'')+
     (high?title('Lv.3 の分岐 ・ 各設備で一度だけ')+high:note('Lv.3 の支援設備で応援か広域を選べます。'))+
     note('支援設備は同種の一番強い効果を適用。強化は対象を選択、移設は対象→移設先。')+
-    title('ツールボックスと基本の道具')+'<div class="legend">'+[...s.trip.hand,1,2,5,6,13,27].map(i=>'<div>'+icon(CARDS[i][2])+'<b>'+CARDS[i][0]+'</b>'+CARDS[i][1]+'</div>').join('')+'</div>';
+    title('ツールボックスと基本の道具')+'<div class="legend">'+[...s.trip.hand,1,2,5,6,13,27].map(i=>'<div>'+icon(modelArt(CARDS,i))+'<b>'+CARDS[i][0]+'</b>'+CARDS[i][1]+'</div>').join('')+'</div>';
 }
 export function mountWorkshop(S,getSim,act,reset,toast){
   const dialog=$('workshop'),body=$('workBody'),tabs=$('workTabs');

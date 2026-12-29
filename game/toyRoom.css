@@ -10,7 +10,7 @@
 .title #tuneBtn,.title #vig,.title #fall,.title #battleFx,.title #playerMark,.title #request{display:none}
 .toy,#workshop.prepare{color:var(--milk);font-weight:900;letter-spacing:.01em}
 #app .toy button,#workshop.prepare button,.toy .medal,.toy #toyName{
- border:1px solid #fff9ec;background:var(--porcelain);color:var(--night);border-radius:14px;
+ border:1px solid #fff9ec;background:var(--porcelain);color:var(--night);border-radius:10px;
  min-height:44px;box-shadow:var(--lip);padding:6px 10px;text-shadow:none;line-height:1.2;font-size:clamp(15px,4.5vw,21px);
  -webkit-text-stroke:.022em;transition:filter .14s,transform .14s
 }
@@ -19,11 +19,11 @@
 #app .toy .yes,#workshop.prepare #workDone{
  min-height:clamp(52px,9dvh,92px);width:100%;font-size:clamp(20px,min(6.4vw,4dvh),32px);border:2px solid #ffe070;
  background:var(--go);box-shadow:inset 0 2px #fff19b,0 5px #cf8f07,0 7px 0 #594019ad,0 10px 10px #0a1c3938;
- border-radius:18px;letter-spacing:.04em
+ border-radius:12px;letter-spacing:.04em
 }
 #app .toy button[aria-pressed=true],#workshop.prepare button[aria-pressed=true]{border-color:#ffcc3b;box-shadow:0 0 0 2px #ffce3e,0 4px #ae841f;background:var(--night);color:var(--milk)}
 .pic,.mini{display:block;aspect-ratio:1;flex-shrink:0;mix-blend-mode:multiply;background:url(art/tray.webp) no-repeat;background-size:400% 400%;pointer-events:none}
-.mini{background-image:url(art/catalog.webp);background-size:1000% 1000%}
+.mini{mix-blend-mode:normal;background-image:url(art/catalog.webp);background-size:1000% 1000%}
 .a0{background-position:0% 0%}
 .a1{background-position:33.333333333333336% 0%}
 .a2{background-position:66.66666666666667% 0%}
@@ -47,15 +47,19 @@
 .medal:before{content:'★';width:1.41em;height:1.41em;display:grid;place-items:center;color:#ffe67b;font-weight:900;
  border-radius:50%;background:linear-gradient(150deg,#ffc73a,#e18c08);text-shadow:0 1px 2px #924c00;box-shadow:inset 0 0 0 2px #ffea85,0 2px 0 #965619,0 3px 3px #61370a61}
 #app #brand{position:absolute;top:calc(var(--ceiling) + 2.9dvh);left:50%;width:min(76vw,36dvh,432px);
- padding:0;transform:translateX(-50%) rotate(-2deg);background:none;filter:drop-shadow(0 5px 1px #061f35aa);line-height:0}
+ padding:0;transform:translateX(-50%) rotate(-1deg);background:none;filter:drop-shadow(0 5px 1px #061f35aa);line-height:0}
 #brand svg{width:100%;overflow:visible}
-#brand text{font:1000 51px "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif;text-anchor:middle;stroke:currentColor;stroke-width:2px;stroke-linejoin:round}
+#brand text{font:1000 51px "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif;text-anchor:middle;stroke:currentColor;stroke-width:1.6px;stroke-linejoin:round;paint-order:stroke fill}
 #brand text:first-of-type{color:#fffaea;letter-spacing:-.07em}
 #brand text:last-child{font-size:56px;color:var(--night)}
 #mainNav{position:absolute;left:50%;bottom:var(--floor);transform:translateX(-50%);width:min(92vw,508px);
  display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(7px,2vw,14px);row-gap:clamp(14px,2.15dvh,22px)}
-#app #mainNav button{display:grid;justify-items:center;align-content:center;padding:3px 0 5px;gap:0;font-size:clamp(13px,3.7vw,20px);box-shadow:0 5px #4aaf96,0 7px #102136cc}
+#app #mainNav button{position:relative;display:grid;justify-items:center;align-content:center;padding:3px 0 5px;gap:0;font-size:clamp(13px,3.7vw,20px);box-shadow:0 5px #4aaf96,0 7px #102136cc}
 #app #mainNav .yes{grid-column:1/-1;min-height:clamp(55px,10.8dvh,105px);font-size:clamp(24px,min(8.2vw,4.9dvh),42px);box-shadow:inset 0 2px #ffefaa,0 6px #d09417,0 10px #06142966}
+#app #mainNav .yes:before,#app #mainNav .yes:after{content:"";position:absolute;width:8px;height:8px;background:#eda51e;
+ box-shadow:8px 0 #fff2a2,0 8px #fff2a2,8px 8px #eda51e;left:6%;top:calc(50% - 8px)}
+#app #mainNav .yes:after{left:auto;right:calc(6% + 8px)}
+#app #mainNav button:active{box-shadow:inset 0 3px 2px #643b194d,0 2px #23435b}
 #mainNav .pic{height:clamp(38px,min(15vw,8dvh),90px)}
 @keyframes rise{from{opacity:.5;transform:translateY(26px)}}
 .drawer{position:absolute;bottom:0;left:0;right:0;margin:auto;width:min(100%,520px);border:3px solid #fff6df;border-bottom:0;

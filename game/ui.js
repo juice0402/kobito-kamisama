@@ -1,4 +1,4 @@
-import { paintIcons } from './icons.js';
+import { paintIcons,modelArt } from './icons.js';
 import { applyText, t } from './data/text.js';
 import {screws,gears} from './materials.js';
 import {CARDS} from './data/builds.js';
@@ -50,7 +50,7 @@ export function mountUi(h) {
     handKey=key;
     cards.forEach((c,i)=>{
       c.dataset.card=hand[i];
-      c.querySelector('i').dataset.art=CARDS[hand[i]][2];
+      c.querySelector('i').dataset.art=modelArt(CARDS,hand[i]);
       c.querySelector('span').textContent=CARDS[hand[i]][0];
       c.title=CARDS[hand[i]][1];
     });

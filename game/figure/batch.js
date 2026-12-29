@@ -26,7 +26,7 @@ function contact(s){
   }
 }
 
-export function paint(stage){
+export function paint(stage,show=false){
   const {scene,renderer,sun}=stage
   if(renderer)renderer.shadowMap.enabled=false
   sun.castShadow=false
@@ -48,7 +48,8 @@ export function paint(stage){
   const cache=(key,build)=>{
     let entry=entries.get(key)
     if(!entry){
-      const s=new Shape()
+      // 共用の試合用原型と、台座で拡大して見るときの分割数。
+      const s=key==='castle'?new Shape(.153,18):show?new Shape(.071,16):new Shape()
       build(s)
       entry={geo:geometry(s),mat:s.alpha?shadow:s.lit?glow:matte,count:0}
       entries.set(key,entry)
