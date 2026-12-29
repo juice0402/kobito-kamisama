@@ -2,15 +2,20 @@
 from motionCheck import check_motion
 SIZES=[(320,480),(320,568),(360,640),(390,744),(390,844,47,34,0),
        (480,320),(568,320),(844,390,0,21,47),(768,1024),(1024,768)]
+DISPLAY_SIZES=SIZES+[(320,480,20,12,0),(568,320,0,21,44),(601,325,0,21,44),(812,320,0,21,44)]
 
 async def check_shop_layout(pg,ok):
     await pg.evaluate("""async()=>{await Promise.all(shop.getAnimations().map(a=>a.finished))}""")
     viewport=pg.viewport_size
-    for w,h,*safe in SIZES:
+    for w,h,*safe in DISPLAY_SIZES:
         await pg.set_viewport_size(dict(width=w,height=h))
         error=await pg.evaluate("""async ([top=0,bottom=0,side=0])=>{
             const {profile,offers}=await import('./game/profile.js');
             const rect=e=>e.getBoundingClientRect(), cards=()=>[...products.children];
+            const overlap=card=>{
+                const [name,badge]=[...card.querySelector('.priceLine').children].map(rect);
+                return name.right>badge.left+1&&name.bottom>badge.top+1;
+            };
             const fits=e=>{
                 const b=rect(e);
                 return b.top>=top-1&&b.left>=side-1&&b.right<=innerWidth-side+1&&b.bottom<=innerHeight-bottom+1
@@ -32,6 +37,7 @@ async def check_shop_layout(pg,ok):
                         const nodes=shop.querySelectorAll('button,.priceLine,.stock,small,strong,.medal,.owned');
                         const bad=[...nodes].find(e=>!fits(e)||e.matches('button')&&rect(e).height<44);
                         if(bad)return id+' はみ出し '+bad.outerHTML.slice(0,90);
+                        if(cards().some(overlap))return '商品名と価格の重なり '+id;
                         if(shop.scrollHeight>innerHeight+1||rect(products).bottom>rect(buy.parentNode).top)return 'スクロール '+id;
                     }
                     // テスト用の所持状態だけを変え、購入は確定しない。
@@ -39,7 +45,8 @@ async def check_shop_layout(pg,ok):
                     if(!fits(buy)||!buy.textContent.includes('枚で購入'))return '購入確認';
                     for(const i of ids)profile.bought.add(offers[i][0]);
                     tab.click();
-                    if(!buy.disabled||!fits(buy)||cards().some(c=>!fits(c.querySelector('.priceLine'))))return '入手済み';
+                    const labels=products.querySelectorAll('.priceLine,.priceLine>*');
+                    if(!buy.disabled||!fits(buy)||[...labels].some(e=>!fits(e))||cards().some(overlap))return '入手済み';
                     profile.medals=funds;
                 }
             }finally{
@@ -48,8 +55,39 @@ async def check_shop_layout(pg,ok):
                 toysTab.click();
             }
         }""",safe)
-        ok(not error,f'{w}×{h} ショップを1画面に収める {error}')
+        ok(not error,f'{w}×{h} 安全域{safe} ショップを1画面に収める {error}')
     await pg.set_viewport_size(viewport)
+
+async def check_result_layout(pg,ok):
+    # 実際に負けた直後。右下にずれたままでも is_visible は通る（#5）。
+    viewport=pg.viewport_size
+    try:
+        for w,h,*safe in DISPLAY_SIZES:
+            await pg.set_viewport_size(dict(width=w,height=h))
+            error=await pg.evaluate("""([top=0,bottom=0,side=0])=>{
+                const box=document.getElementById('endBox'), style=document.documentElement.style;
+                const insets={st:top,sb:bottom,sl:side,sr:side};
+                for(const [k,v] of Object.entries(insets))style.setProperty('--'+k,v+'px');
+                try{
+                    for(const a of box.getAnimations({subtree:true}))if(a.id==='toy-motion')a.finish();
+                    const r=box.getBoundingClientRect();
+                    if(Math.abs(r.left)>1||Math.abs(r.top)>1||
+                       Math.abs(r.right-innerWidth)>1||Math.abs(r.bottom-innerHeight)>1)return '四辺のずれ';
+                    if(box.scrollHeight>box.clientHeight+1||box.scrollWidth>box.clientWidth+1)return 'スクロール';
+                    for(const el of box.querySelectorAll('button:not([hidden])')){
+                        const b=el.getBoundingClientRect();
+                        if(b.height<44||b.width<44||b.top<top-1||b.bottom>innerHeight-bottom+1||
+                           b.left<side-1||b.right>innerWidth-side+1)return 'はみ出し '+el.id;
+                        if(!el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)))
+                            return '押せない '+el.id;
+                    }
+                }finally{
+                    for(const k of Object.keys(insets))style.removeProperty('--'+k);
+                }
+            }""",safe)
+            ok(not error,f'{w}×{h} 安全域{safe} 戦績を1画面に収める {error}')
+    finally:
+        await pg.set_viewport_size(viewport)
 
 async def check_loadout(pg,ok):
     viewport=pg.viewport_size
