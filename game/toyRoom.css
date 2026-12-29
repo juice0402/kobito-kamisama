@@ -51,7 +51,7 @@
 #brand svg{width:100%;overflow:visible}
 #brand text{font:1000 51px "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif;text-anchor:middle;stroke:currentColor;stroke-width:1.6px;stroke-linejoin:round;paint-order:stroke fill}
 #brand text:first-of-type{color:#fffaea;letter-spacing:-.07em}
-#brand text:last-child{font-size:56px;color:var(--night)}
+#brand text:last-child{font-size:50px;font-weight:700;stroke:none;fill:var(--night)}
 #mainNav{position:absolute;left:50%;bottom:var(--floor);transform:translateX(-50%);width:min(92vw,508px);
  display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(7px,2vw,14px);row-gap:clamp(14px,2.15dvh,22px)}
 #app #mainNav button{position:relative;display:grid;justify-items:center;align-content:center;padding:3px 0 5px;gap:0;font-size:clamp(13px,3.7vw,20px);box-shadow:0 5px #4aaf96,0 7px #102136cc}
