@@ -97,7 +97,6 @@ export function industry(sim,map,T) {
     } else {
       const why=I.spot(p);
       if(why)return why;
-      if(card===2 && !I.road(p))return 'bRoad';
       if(card===2 && s.traps.length>=T.trapMax)return 'bTrapMax';
       if(card===0 && paid().length>=T.turretMax)return 'bMax';
       if(equipment.includes(card)&&card && r.stations.length>=T.workshopMax)return 'bMax';
@@ -121,8 +120,7 @@ export function industry(sim,map,T) {
       }
       if(id===19)e.freeze=Math.max(e.freeze,T.stun*boost);
       if(id===24&&e.kind!==2) {
-        e.p=Math.min(map.roads[e.r].pts.length-1,e.p+T.trapPush*boost);
-        [e.x,e.y]=sim.at(e.r,e.p);
+        sim.roam.push(e,T.trapPush*boost);
       }
     }
     if(id===3||id===19)sim.trip.lightning(p.x,p.y);

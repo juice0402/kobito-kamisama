@@ -3,6 +3,7 @@
 // 光る物（敵のふち・自分の輪・弾）は暗くならないので、夜ほど敵が浮いて見える。通信には何も足さない。
 import {T} from '../../engine/core.js'
 import {pressure} from '../raids.js'
+import {specials,DARK} from '../data/surprises.js'
 import {TUNE} from '../data/tune.js'
 
 // [海, 空からの光, 地面の照り返し, 太陽の色, 太陽の強さ, 空の光の強さ]（強さは昼を 1 として）
@@ -17,7 +18,7 @@ const hours=[
 export function daylight(stage){
   const {scene,sun,hemi,seaMesh}=stage
   const parts=[scene.background,hemi.color,hemi.groundColor,sun.color,seaMesh.material.color]
-  let noon,level=0,current,shown=-1
+  let noon,level=0,current,shown=-1,blend=0,tint=0
   const a=new T.Color(),b=new T.Color()
   const at=i=>hours[i]||noon
   return (sim,dt)=>{
@@ -26,15 +27,22 @@ export function daylight(stage){
     const goal=!sim||sim.coop.drill?0:Math.min(5,pressure(TUNE,sim.s.t))
     // 新しい出撃は昼から。段階が上がるときは 12秒かけて移る。
     level=current!==sim?goal:level+Math.max(-dt/12,Math.min(dt/12,goal-level))
+    if(current!==sim){blend=0;tint=0;shown=-1}
     current=sim
-    if(level===shown)return
+    // 空の色は予告から2秒かけて変わり、次の隊に引き継がない。
+    const event=sim?.s.show?.id||0
+    if(level===shown&&!event&&!blend)return
+    if(event)tint=event
+    blend=Math.max(0,Math.min(1,blend+(event?1:-1)*dt*.5))
     shown=level
+    const dark=tint===DARK
     const i=Math.min(4,Math.floor(level)),f=level-i,from=at(i),to=at(i+1)
     for(const [k,color] of parts.entries()){
       const j=k===4?0:k
       color.copy(a.setHex(from[j])).lerp(b.setHex(to[j]),f)
+      if(blend)color.lerp(b.setHex(parseInt(specials[tint][2],16)),blend*(k===0||k===4?.58:dark?.46:.22))
     }
     const scale=k=>(hours[i]?from[k]:1)+((to[k])-(hours[i]?from[k]:1))*f
-    sun.intensity=noon[4]*scale(4);hemi.intensity=noon[5]*scale(5)
+    sun.intensity=noon[4]*scale(4)*(dark?1-.54*blend:1);hemi.intensity=noon[5]*scale(5)*(dark?1-.38*blend:1)
   }
 }

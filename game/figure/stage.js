@@ -14,11 +14,11 @@ import {TAU,both,gear,ink,red,gold,ivory,aqua,mint,lemon} from './shape.js'
 import {makeRoyal} from './regents.js'
 import {royalId} from '../royals.js'
 import {buildField,grove,resource,region} from './field.js'
+import {festival,outfit} from './festival.js'
 import {baseSigns} from './base.js'
 import {hero,pal,footRing} from './cast.js'
 import {boot,mitten,soldier,runner,key,leader,dress,wild} from './toys.js'
 import {castle,hands,flag,chest,gunBase,turret,trap,facility} from './workshop.js'
-
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
 const {min,max,hypot,sin,cos,abs,atan2,PI}=Math
 const approach=(a,b,r)=>a+atan2(sin(b-a),cos(b-a))*min(1,r)
@@ -110,7 +110,6 @@ export function figureView(stage,S,k){
     }
     s.ev.length=0
   }
-
   function grounds(sim){
     const s=sim.s,m=S.map,lane=sim.trip.lane()
     const paths=sim.raids.trails(),warn=sim.raids.warning()
@@ -206,7 +205,6 @@ export function figureView(stage,S,k){
       for(let j=0;j<s.piles[i];j++)p.add('res'+n.res,b=>resource(b,n.res),j%3*.503-.503,.245*Math.floor(j/3),0,0,.487)
     })
   }
-
   function army(sim,e){
     const x=e.x-cx,z=e.y-cy,cap=e.cap,boss=e.kind===2
     if(sky&&!cap&&!boss)return
@@ -229,7 +227,7 @@ export function figureView(stage,S,k){
     p.shade(x,z,(boss?2.014:.724)*sz)
     if(e.dig){p.at(x,.045,z,q.angle);p.add('dig',ridge);return}
     const swing=sin(q.phase),hop=e.leap>0?.87*sin(e.leap/.94*PI):.073*abs(swing)
-    const lift=e.kind===5&&!cap?.broken?.62+.122*sin(4*t):0
+    const lift=e.air>0?2.9*e.air/sim.events.drop:e.kind===5&&!cap?.broken?.62+.122*sin(4*t):0
     const push=Number.isFinite(e.push)?e.push:q.angle+PI
     const y=.066+(boss?showtime.lift(e):hop+lift),snap=showtime.hit(e)
     p.at(x+sin(push)*q.hit,y,z+cos(push)*q.hit,q.angle,sz,e.tell?-.32:0,
@@ -257,6 +255,7 @@ export function figureView(stage,S,k){
         p.add('officer'+e.kind,b=>leader(b,e.kind))
         dress(p,e,t)
       }else p.add('army'+style,b=>soldierLike?soldier(b,style):runner(b,style))
+      if(e.event||e.air||e.sack)outfit(p,sim,e,reduced?.matches?0:t)
       if(e.kind!==8)for(const i of both){
         p.add('boot',boot,i*.145,.135+max(0,i*cos(q.phase))*.081,.045+i*swing*.117)
         if(cap||soldierLike)p.add('mitten',mitten,i*(cap?.388:.33),.509,0,0,1,i*swing*.634)
@@ -270,7 +269,6 @@ export function figureView(stage,S,k){
       p.add('hp',bar,0,0,0,0,1,0,0,max(.01,e.hp/e.max),1,1)
     }
   }
-
   function wildlife(c){
     for(const e of c.toys){
       const x=e.x-cx,z=e.y-cy,id=c.kind
@@ -298,7 +296,6 @@ export function figureView(stage,S,k){
       }
     }
   }
-
   function machines(sim){
     const s=sim.s
     const show=(id,o,level,working=true)=>{
@@ -373,6 +370,7 @@ export function figureView(stage,S,k){
     pieces.start(s,sky)
     showtime.start(sim,dt,sky,S.map)
     grounds(sim)
+    festival(p,sim,cx,cy,local,reduced?.matches?0:t)
     footRing(p,nearX,nearZ,t,sky);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)
     if(!sky)for(const c of s.farm.camps)wildlife(c)

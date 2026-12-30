@@ -56,6 +56,11 @@ for(let seed=1;seed<=seeds;seed++){
         if(rich&&random()<.2){host.s.run.coins+=30;host.s.run.earned+=30;}
         if(host.trip.grow(Math.floor(random()*8)))tally.upgrades++;
       }else if(act<.105)host.economy.ask(x,y);
+      // オペレーターに実際に届いた位置でタップ。追跡・突進中や遅れて届いた時も試す。
+      else if(act<.117){
+        const captain=guest.s.enemies.find(e=>e.cap);
+        if(captain)host.captains.tap(captain.x,captain.y,captain.id);
+      }
       const boss=host.s.enemies.some(e=>e.kind===2);
       if(boss&&!fighting)tally.fights++;
       if(!boss&&fighting&&host.s.trip.wounds.some(Boolean))tally.retreats++;
@@ -78,6 +83,7 @@ for(let seed=1;seed<=seeds;seed++){
     // 傷の回復は時計を 0.1秒に丸めて送るので、その間に回復する分（1秒に最大 27）はずれてよい。
     for(let j=0;j<4;j++)if(Math.abs(host.posts.damage(j)-guest.posts.damage(j))>3)
       note('箱の傷がちがう',[seed,i,j,host.posts.damage(j),guest.posts.damage(j)]);
+    if(String(guest.snap().q)!==String(host.snap().q))note('特殊襲撃と隊長の位置がちがう',[seed,i]);
     if(host.s.cores!==guest.s.cores||host.s.phase!==guest.s.phase||host.s.hp!==guest.s.hp)note('進みぐあいがちがう',[seed,i]);
     if(String(host.s.trip.ranks)!==String(guest.s.trip.ranks))note('強化がちがう',[seed,i,host.s.trip.ranks,guest.s.trip.ranks]);
     if(host.s.turrets.length!==guest.s.turrets.length||host.s.traps.length!==guest.s.traps.length)note('砲台か罠の数がちがう',[seed,i]);

@@ -131,7 +131,8 @@ export function economy(sim,map,T,setup) {
       if(Math.hypot(e.x-r.heroX,e.y-r.heroY)<5)near++;
       // 潜った時点で内側の土煙と帰還の合図を出す。神さまに個体情報は渡さない。
       const p=e.dig?7:e.p, part=p<10?1:p<20?2:3;
-      const lane=e.r-sim.enemyRoad, shift=lane*2, prev=sim.raids.sector(lane);
+      // 出発時は予告した箱、離れた後は最寄りの防衛線を区間で伝える。
+      const lane=!s.queue&&e.field?e.front:e.r-sim.enemyRoad, shift=lane*2, prev=sim.raids.sector(lane);
       if(!prev||part<prev)r.fronts=(r.fronts&~(3<<shift))|(part<<shift);
       front=Math.min(front,p);
     }

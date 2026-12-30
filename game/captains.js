@@ -40,6 +40,7 @@ export function captains(sim,map,T) {
     if(combo){
       c.who=0;
       const z=s.relay;
+      sim.events.link(e);
       z.serial++;z.target=e.id;z.x=e.x;z.y=e.y;z.time=s.t;
       s.ev.push({k:'link',x:e.x,y:e.y});
     }else if(first&&who)s.ev.push({k:'open',x:e.x,y:e.y});
@@ -66,17 +67,18 @@ export function captains(sim,map,T) {
     const c=e.cap,id=spec(e).id;
     if (c.weak || e.freeze || (c.active && ['box','yo'].includes(id))) return dmg+2;
     if(id==='tin') {
-      const [x,y]=sim.at(e.r,e.p-1);
+      const [x,y]=e.field?[e.x+Math.sin(e.face),e.y+Math.cos(e.face)]:sim.at(e.r,e.p-1);
       const facing=(x-e.x)*(t.x-e.x)+(y-e.y)*(t.y-e.y);
       return facing>0 && !c.broken ? dmg*.5 : dmg+2;
     }
     return dmg;
   };
-  // 呼び出しと分裂は道の上のみ。子どもは能力のない通常兵で再帰を止める。
+  // 呼び出しと分裂は親の近くで。子どもは能力のない通常兵で再帰を止める。
   function spawn(e,kind,offset) {
     if(s.enemies.length>=T.enemyMax) return;
     const p=Math.min(map.roads[e.r].pts.length-1,e.p+offset), [x,y]=sim.at(e.r,p);
-    s.enemies.push({kind,x,y,id:s.id++,r:e.r,p,hp:2,max:2,freeze:0,child:true});
+    const o={kind,x,y,id:s.id++,r:e.r,p,hp:2,max:2,freeze:0,child:true};
+    sim.roam.child(o,e);s.enemies.push(o);
   }
   function jam(t,e,time) {
     if (t.grace>0) return;
@@ -89,7 +91,8 @@ export function captains(sim,map,T) {
       for(const t of s.turrets) if(distance(t,e)<radius) jam(t,e,T.effectTime);
       for(const o of close(e)) if(o.kind===3 || spec(o)?.material==='tin') {
         // ほかの道の点番号は使えない。画面を共有する中隊長は一瞬の吸引を0.7マス以内に収める。
-        if(o.r===e.r){
+        if(e.field||o.field)sim.roam.pull(o,e,.65);
+        else if(o.r===e.r){
           const pull=(e.p-o.p)*.45;
           let p=o.p+pull,[x,y]=sim.at(o.r,p);
           if(o.cap){
@@ -136,14 +139,14 @@ export function captains(sim,map,T) {
       if(ctx.moving!==false && gap<=T.capReach && !c.contact) {
         c.contact=true; release(e,1); continue;
       }
-      if(e.freeze || c.broken || c.weak || id==='nest') {c.active=0;continue;}
+      if(e.air>0 || e.freeze || c.broken || c.weak || id==='nest') {c.active=0;continue;}
       c.active=Math.max(0,c.active-dt);
       if((id==='box'||id==='bear'||id==='doll')&&c.calls>=T.maxCalls&&!c.active)continue;
       if ((c.time-=dt)<=0) {
         c.time=stats(e)[2]; c.active=T.effectTime; act[id](e);
       }
       if (!c.active) continue;
-      if(id==='train') collision(e);
+      if(id==='train'&&!e.charge) collision(e);
       if(id==='yo'){
         // 回転の輪が往復する時だけ砲台に触れる。糸を先に切れば巻き戻しも消える。
         const wave=radius*Math.sin(Math.PI*c.active/T.effectTime);

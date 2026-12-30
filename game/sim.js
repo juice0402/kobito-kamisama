@@ -1,12 +1,14 @@
 // 世界の しくみ（計算だけ・three なし）：掘る・ビーバーが 運ぶ・砲台・敵の 波・ホームの 体力
 // 動かすのは こびと役の 端末（sim.step）。神さま役は 写し（sim.load で 受けて sim.mirror で なめらかに）
 // 位置は「マスの 数字」。相手に 送るのは 数字だけ（sim.snap）
-import { raids,pressure,interval } from './raids.js';
+import { raids,pressure } from './raids.js';
 import {strongholds} from './stronghold.js';
 import { cooperation } from './coop.js';
-import { rnd32 } from './mapgen.js';
+import {roaming} from './roam.js';
+import {encounters} from './encounters.js';
+import {rollWaves} from './waves.js';
 
-import { deal,toyOf } from './data/captains.js';
+import { toyOf } from './data/captains.js';
 import { captains } from './captains.js';
 import { economy } from './economy.js';
 import { industry } from './industry.js';
@@ -23,43 +25,6 @@ export const PHASE = ['play', 'lose', 'win'];
 
 // 地形の抽選とは独立。地図のタネが同じなら、途中から写す端末も同じ隊列を再現できる。
 const NORMAL = 0, RUNNER = 1, BOSS = 2, ARMOR = 3;
-const teams = ['swarm', 'rush', 'armor', 'reserve'];
-
-function rollWaves(seed,T) {
-  const random = rnd32(seed ^ 0x51acc0de);
-  const pick = n => Math.floor(random() * n);
-  const waves = [];
-  let last = -1;
-  // 最後の32隊は繰り返せる。出撃回数ではクリアしない。
-  let at=T.firstWave;
-  for (let i=0;i<72;i++) {
-    const area=Math.min(3,pressure(T,at));
-    // 同じ中隊が続かないよう、前の種類を除いて引く
-    const index = last < 0 ? pick(teams.length) : (last + 1 + pick(teams.length - 1)) % teams.length;
-    last = index;
-    const team = teams[index];
-    const n = T.waveBase + T.waveAdd * area + pick(2);
-    const units = [], gap = Math.max(.4, T.spawnGap - T.gapDrop * area);
-    let split = 0;
-    if (team === 'swarm') {
-      // 数で押す。後半は列の途中に俊足も混じる
-      for (let j = 0; j < n + 2; j++) units.push(j > 0 && j <= area ? RUNNER : NORMAL);
-    } else if (team === 'rush') {
-      for (let j = 0; j < n; j++) units.push(j % 3 === 2 ? NORMAL : RUNNER);
-    } else if (team === 'armor') {
-      for (let j = 0; j < n - 1; j++) units.push(j % 3 === 0 ? ARMOR : NORMAL);
-    } else {
-      // 先発の後に間を空け、俊足が追いついてくる
-      split = Math.ceil(n / 2);
-      for (let j = 0; j < n + 1; j++) units.push(j < split ? NORMAL : RUNNER);
-    }
-    waves.push({ area, team, units, split, gap, at });
-    at+=interval(T,at);
-  }
-  deal(waves,rnd32(seed ^ 0x63ea51c));
-  return waves;
-}
-
 export function createSim(map, T, setup={}) {
   const home = map.nodes.find(n => n.kind === 'home');
   const resNodes = map.nodes.filter(n => n.res);                       // 資源の 場所（山の 番号は この 順）
@@ -97,6 +62,8 @@ export function createSim(map, T, setup={}) {
   const co=cooperation(sim,map,T,setup,stops);
   raids(sim,T);
   strongholds(sim,map,T);
+  const field=roaming(sim,map,T,stops);
+  encounters(sim,map,T);
   const epos = e => { [e.x, e.y] = sim.at(e.r, e.p); };
 
   // ── 掘る ──
@@ -169,7 +136,7 @@ export function createSim(map, T, setup={}) {
         const w=waves[s.wave++];
         s.queue=w.units.length;s.gap=0;
         sim.raids.begin(w);
-        co.begin(w);
+        co.begin(w);sim.events.begin(w);
         s.ev.push({k:'wave',n:s.wave});
       }
     }
@@ -189,7 +156,7 @@ export function createSim(map, T, setup={}) {
     const hp=toyOf[kind]?T.leaders[toyOf[kind].stats][0]+extra:kind===ARMOR?base*T.armorHp:base;
     const e = { id: s.id++, r, kind, freeze: 0, p: map.roads[r].pts.length - 1, hp, max: hp, x: 0, y: 0 };
     if(co.drill && s.wave===1)e.p=Math.min(e.p,co.start);
-    C.attach(e);co.intro(e); formation.assign(e,index,w.area); epos(e); s.enemies.push(e);
+    C.attach(e);co.intro(e); formation.assign(e,index,w.area); epos(e); field.assign(e,w,index); s.enemies.push(e);
   }
 
   // ── 毎こま（こびと役の 端末） ──
@@ -200,13 +167,19 @@ export function createSim(map, T, setup={}) {
     sim.arsenal.expire();
     E.tick(dt,ctx); sim.industry.tick(dt);
     sim.posts.approach(ctx.kx,ctx.ky);
-    advanceWave(dt); C.tick(dt,ctx); co.delayDen?.(); sim.farm.tick(dt);
-    // 敵：道を ホームへ
+    sim.events.prepare();advanceWave(dt); C.tick(dt,ctx); co.delayDen?.(); sim.farm.tick(dt);
+    const pilot={x:ctx.kx,y:ctx.ky};
+    sim.events.tick(dt,pilot);
     for (const e of s.enemies) {
       if (e.hp <= 0) continue;
       if(e.slow>0)e.slow=Math.max(0,e.slow-dt);
       if (e.freeze > 0) { e.freeze = Math.max(0,e.freeze-dt); continue; }
-      if(e.kind!==BOSS)formation.step(e,speed(e),dt,ctx);
+      if(e.kind!==BOSS){
+        const v=speed(e)*sim.events.pace(e);
+        if(e.field)field.step(e,Math.min(3.3,v*1.17),dt,pilot);
+        else formation.step(e,v,dt,ctx);
+      }
+      if(e.air>0)continue;
       const j = e.leap>0?-1:s.traps.findIndex(t => Math.hypot(t.x-e.x,t.y-e.y) < T.trapRadius);
       if (j >= 0) {
         sim.arsenal.trigger(s.traps.splice(j,1)[0],e);
@@ -221,7 +194,7 @@ export function createSim(map, T, setup={}) {
     // 罠・落雷・巻き込みでも同じ瞬間に一度だけ。拠点への到着は撃破に含めない。
     for(const e of s.enemies)if(e.hp<=0){
       if(!e.arrived)s.ev.push({k:'die',id:e.id,x:e.x,y:e.y,kind:e.kind});
-      E.loot(e);
+      sim.events.finish(e);E.loot(e);
     }
     s.enemies = s.enemies.filter(e => e.hp > 0);
     E.danger();
@@ -252,7 +225,15 @@ export function createSim(map, T, setup={}) {
       }
       // 道に沿う通常移動はそのまま進める。補間するのは受信時のずれだけ。
       // 常に先頭を追いかける方式だと、磁石で機関車を引いた瞬間に遅れが重なる。
-      const travel=e.freeze>0?0:speed(e)*dt;
+      if(e.field){
+        if(e.air>0)e.air=Math.max(0,e.air-dt);
+        // 曲がり角や突進の終端を越えないよう、受信した向きに短い距離だけ補間。
+        const move=Math.min(e.predict||0,dt)*e.v;
+        e.predict=Math.max(0,(e.predict||0)-dt);
+        if(move){e.x+=Math.sin(e.face)*move;e.y+=Math.cos(e.face)*move;}
+        continue;
+      }
+      const travel=e.freeze>0?0:speed(e)*dt*sim.events.pace(e);
       e.p+=(e.tp-e.p)*Math.min(1,dt*6)-travel;
       e.tp-=travel;
       epos(e);

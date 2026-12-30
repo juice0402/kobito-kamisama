@@ -86,6 +86,8 @@ export const TUNE = {
   firstWave: 35,     // 最初の波までの秒
   // トイベースへの襲撃は討伐数と切り離す。10分以降も防衛を続ければ延長できる。
   pressureAt:[140,285,435,570,675],
+  raidBudget:[16,20,24,27], // 通常2・俊足3・重装4・中隊長6
+  showTime:23, huntTime:8, dropTime:2.4, prizeTime:13,
   waveBase: 4, waveAdd: 1,       // 基本人数・時間帯ごとの増員
   spawnGap: 1.55, gapDrop: .23,  // 隊内の間隔・時間帯ごとの短縮（秒）
   waveGap: 47, waveDrop: 7,      // 次の隊までの上限・時間帯ごとの短縮（秒）

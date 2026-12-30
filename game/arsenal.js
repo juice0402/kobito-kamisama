@@ -69,9 +69,7 @@ export function arsenal(sim,map,T) {
     if(!num(slot,2)||s.phase)return 'bEnd';
     if(r.trapCd[slot]>0)return 'wait';
     if(s.traps.length>=T.trapMax)return 'bTrapMax';
-    const p={x,y},why=I.spot(p);
-    if(why)return why;
-    return I.road(p)||sim.farm.near(p)?'':'bRoad';
+    return I.spot({x,y});
   };
   B.trapDelay=(slot=0)=>T.trapWait*(a.hero===7?.55:1)/(1+.2*a.ranks[TRAP_SLOT+slot]);
   B.trap=(slot,x,y)=>{
@@ -97,8 +95,7 @@ export function arsenal(sim,map,T) {
       // ボスを延々と足止めできないよう、制御時間と押し戻しには上限を持たせる。
       const control=o.kind===2?Math.min(1.1,scale):scale;
       if(!t.kind&&o.kind!==2){
-        o.p=Math.min(map.roads[o.r].pts.length-1,o.p+T.trapPush*control);
-        [o.x,o.y]=sim.at(o.r,o.p);
+        sim.roam.push(o,T.trapPush*control);
       }else if(t.kind===2)o.freeze=Math.max(o.freeze,T.stun*control);
       else if(t.kind===3)freeze(o,5*control);
     }
@@ -132,12 +129,12 @@ export function arsenal(sim,map,T) {
       t.broken=Math.max(0,t.broken-dt*speed);return;
     }
     if(t.jam>0)return;
-    t.cd=Math.max(0,t.cd-dt*(t.ink?.5:1));
+    t.cd=Math.max(0,t.cd-dt*(t.ink?.5:1)*sim.events.reload(t));
     const personal=mobile(t), index=t.type-1;
     const [dmg,cd,reach]=personal?T.gunStats[index]:basic(t)?[T.blockDamage,T.blockInterval,T.blockRange]:
       [T.turretDmg+(t.up?T.upgradeDamage:0),T.turretCd,T.turretRange+(t.up?T.upgradeRange:0)];
     const rank=personal?gunRank(s,index):0,custom=rank>=T.customAt;
-    const range=reach+(custom?(index===5?2:index===4?.8:0):0)+(personal?I.aura(9,t)*2+(a.hero===9&&distance(t,sim.home)<=T.guardRadius?2:0):0);
+    const range=sim.events.range(t,reach+(custom?(index===5?2:index===4?.8:0):0)+(personal?I.aura(9,t)*2+(a.hero===9&&distance(t,sim.home)<=T.guardRadius?2:0):0));
     const e=target(t,range,index===7?o=>o.cap?.weak:null);
     if(!e)return;
     t.a=Math.atan2(e.x-t.x,e.y-t.y);
@@ -179,7 +176,7 @@ export function arsenal(sim,map,T) {
   };
   // 戦闘オトモは追従中の実際の位置から、それぞれ自動で戦う。
   const petCd=[0,0,0];
-  const roads={position:(r,p)=>sim.at(r,p),end:i=>map.roads[i].pts.length-1};
+  const roads={push:(e,d)=>sim.roam.push(e,d),position:(r,p)=>sim.at(r,p),end:i=>map.roads[i].pts.length-1};
   function companions(dt,ctx){
     r.pets.forEach((pet,i)=>{
       if(!pet || (petCd[i]-=dt)>0)return;

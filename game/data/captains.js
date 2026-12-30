@@ -1,3 +1,4 @@
+import {specials} from './surprises.js';
 // kind 0〜3 は従来の兵・巨人。以後の番号は通信のため追加しても並べ替えない。
 // 地域番号は0から。効果の数字は tune.js、固有の動きは ability で参照。
 function toy(kind,id,name,icon,color,material,area,attack,weak,interaction,terrain,pattern) {
@@ -23,12 +24,15 @@ export function deal(waves,random) {
   let last=[];
   waves.forEach((w,index)=>{
     const count=!index ? 0 : w.area>=2 || (w.area===1 && index%2) ? 2:1;
-    const take=[];
+    // 通常隊で次の主役を先取りしない。初回の特殊枠は全て地域0の隊長。
+    const reserve=specials[waves[index+1]?.special]?.[1][0];
+    const take=w.special?[specials[w.special][1][0]]:[];
     while (take.length<count) {
-      const pool=toys.filter(t=>t.area<=w.area && !last.includes(t.kind) && !take.includes(t.kind) &&
+      const pool=toys.filter(t=>t.area<=w.area && t.kind!==reserve && !last.includes(t.kind) && !take.includes(t.kind) &&
         !(take.some(k=>['bear','box','nest'].includes(toyOf[k].id)) && ['bear','box','nest'].includes(t.id)));
       if (!pool.length) break;
-      take.push(pool[Math.floor(random()*pool.length)].kind);
+      const partner=specials[w.special]?.[1][1];
+      take.push(pool.find(t=>t.kind===partner)?.kind??pool[Math.floor(random()*pool.length)].kind);
     }
     // 召喚組は増やし過ぎない。前後に分けて通常兵と同じ道から来る。
     take.forEach((kind,i)=>{w.units[1+2*i]=kind;});
