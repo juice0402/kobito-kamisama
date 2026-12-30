@@ -187,6 +187,18 @@ function backdrop(s,x,z,b,angle){
     }
   }
 }
+// 動かない地形のしあげ：底・北・西をまっすぐ向いた面は、どのカメラにも映らないので描く順番から外す
+// （戦場のカメラは南の上か東の上から見るだけ＝game/views.js）。回した積み木や斜めの面はそのまま残る。
+// ここで一度に落とすので、地形に物を足すときに面の向きを気にしなくてよい。
+function seen(s){
+  const {norm,ind}=s,keep=[]
+  for(let i=0;i<ind.length;i+=3){
+    const n=ind[i]*3
+    if(norm[n]!==-1&&norm[n+1]!==-1&&norm[n+2]!==-1)keep.push(ind[i],ind[i+1],ind[i+2])
+  }
+  s.ind=keep
+  return s
+}
 export function buildField(scene,m,paint){
   const group=new T.Group(),chunks=new Map(),props=[],{W,H,cx,cy,tile,biome}=m
   const chunk=(x,z)=>{
@@ -256,7 +268,7 @@ export function buildField(scene,m,paint){
     const type=p.res||p.k
     props.push({x,z,type,scale:.78+p.v*.43,angle:p.v*TAU,res:p.res})
   }
-  for(const s of [...chunks.values(),roads])group.add(new T.Mesh(geometry(s),paint.scenery))
+  for(const s of [...chunks.values(),roads])group.add(new T.Mesh(geometry(seen(s)),paint.scenery))
   scene.add(group)
   return {
     group,props,toWorld:(x,y)=>[x-cx,y-cy],toTile:(x,z)=>[x+cx,z+cy],
