@@ -1,3 +1,4 @@
+import {bossOrder} from './raids.js';
 import {royalId,zones} from './royals.js';
 // 1回の攻略で共有する選択、成長、建物、巨人戦。判定はこびと側だけが進める。
 import {RABBIT} from './data/farm.js';
@@ -11,9 +12,7 @@ const dist = (obj,x,y) => Math.hypot(obj.x-x,obj.y-y);
 export function adventure(sim, map, T, setup) {
   const {s,regions} = sim;
   const hero = setup.hero ?? 0;
-  // 地域名で選んだ順序を、今回の地図上の番号に変換する。
-  const route = regions.map((_,i)=>i);
-  if (setup.order) route.sort((i,j)=>setup.order.indexOf(regions[i])-setup.order.indexOf(regions[j]));
+  const route=bossOrder(map.seed,regions,setup);
   const a = s.trip = {
     hero, hand:[...(validHand(setup.hand)?setup.hand:DEFAULT_HAND)], route, ranks:GEAR.map(()=>0),
     grace:0, ice:0, opening:0,

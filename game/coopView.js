@@ -19,7 +19,7 @@ export function cue(g,sim,screen,ring,S){
     }
     g.restore();
   }
-  if(r.request||r.alert===2||S.ask!=null||s.enemies.some(e=>e.kind===2))return;
+  if(sim.raids.warning()||r.request||r.alert===2||S.ask!=null||s.enemies.some(e=>e.kind===2))return;
   const den=coop.drill && s.t>=35&&s.t<43 && s.farm.camps.find(c=>c.kind===6&&!c.back);
   if(!den && (s.relay.rest<=s.t||r.alert||s.farm.engaged))return;
   const dist=p=>Math.hypot(r.heroX-p.x,r.heroY-p.y);
@@ -34,8 +34,10 @@ export function cue(g,sim,screen,ring,S){
       for(const c of s.farm.camps)if(!c.back)consider(c,c.kind>=6?.7:1.2,'✦');
       for(const v of sim.veins)if(v.res>1||r.stock[v.node])consider(v,r.stock[v.node]&&s.res[0]+s.res[1]<4?.58:1.3,'⬡');
     }
-    const [x,y]=sim.at(sim.trip.lane(),11);
-    if(!sim.arsenal.canDrop(x,y))consider({x,y},sky?.6:1.1,'⌖');
+    if(coop.drill){
+      const [x,y]=sim.at(sim.trip.lane(),11);
+      if(!sim.arsenal.canDrop(x,y))consider({x,y},sky?.6:1.1,'⌖');
+    }
   }
   if(!best||dist(best)<1.5)return;
   const [x,y]=screen(r.heroX,r.heroY),[a,b]=screen(best.x,best.y);

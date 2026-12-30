@@ -75,6 +75,7 @@ export const TUNE = {
   bossRage:.5, rageSpeed:1.08, rageReach:.55,
   // 敵の波とホーム
   homeHp: 10,        // ホームの体力
+  raidLead: 6,        // 道と箱で次の方向を予告する秒数
   firstWave: 35,     // 最初の波までの秒
   // 地域ごとの中隊数を抽選。後半は頭数を増やし、隊内の間隔と撃破後の猶予を短くする
   squadsMin: 4, squadsMax: 7,    // 最後の1隊は巨人を護衛

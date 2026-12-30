@@ -111,6 +111,7 @@ export function figureView(stage,S,k){
 
   function grounds(sim){
     const s=sim.s,m=S.map,lane=sim.trip.lane()
+    const paths=sim.raids.trails(),warn=sim.raids.warning()
     if(wave!==s.wave){wave=s.wave;waveStart=s.t}
     const wind=entrance(sim,s.t-waveStart)
     const nest=m.nodes[lane+1],rattle=wind&&!reduced?.matches ? .086*sin(t*35) : 0
@@ -156,10 +157,10 @@ export function figureView(stage,S,k){
     for(let i=0;i<4;i++){
       const n=m.nodes[i+1],x=n.x-cx,z=n.y-cy
       const launch=lane===i&&s.left<0&&s.enemies.some(e=>e.kind===2&&e.p>m.roads[i].pts.length-3)
-      const open=launch||s.wave&&lane===i&&s.queue>0
-      const winding=sim.first&&!s.wave&&s.left<5&&sim.trip.lane()===i
+      const open=launch||!!(s.run.gates&(1<<i))
+      const winding=warn&(1<<i)
       const spring=wind&&lane===i
-      const target=spring?.224+rattle:open?1:winding?.17+.12*sin(t*14):0
+      const target=spring?.224+rattle:open?1:winding?.22:0
       lids[i]+=(target-lids[i])*min(1,dt*(launch?22:8))
       if(!local(x,z))continue
       const done=sim.trip.cleared(i),color=done?mint:region[['','lava','ice','jungle','ruins'].indexOf(n.biome)]
@@ -185,10 +186,10 @@ export function figureView(stage,S,k){
         for(let i=0;i<8;i++)b.ball(1.526*sin(i*PI/4),.051,1.51*cos(i*PI/4),.42,.147,.32,i%2?'ddd093':'eebb77',null,5)
       })
     }
-    if(!s.phase)for(let i=0;i<10;i++){
-      const r=6+i*3-(t*2)%3
-      if(r>m.roads[lane].pts.length-1)break
-      const [x,y]=sim.at(lane,r),[u,v]=sim.at(lane,r-.65)
+    for(let j=0;j<4;j++)if(paths&(1<<j))for(let i=0;i<10;i++){
+      const road=sim.enemyRoad+j,r=6+i*3-(reduced?.matches?0:(t*2)%3)
+      if(r>m.roads[road].pts.length-1)break
+      const [x,y]=sim.at(road,r),[u,v]=sim.at(road,r-.65)
       if(!local(x-cx,y-cy))continue
       p.at(x-cx,.085,y-cy,atan2(u-x,v-y),sky?1.87:1)
       p.add('route',mark)

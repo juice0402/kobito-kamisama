@@ -51,12 +51,12 @@ export function blocks(root){
 }
 // 共有済みの区間だけを塗る。砂煙は道の折れ線に沿って進み、個体位置や数を表さない。
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-export function column(g,sim,screen,S){
+function column(g,sim,screen,S,lane,part){
   const {run:r,t}=sim.s;
-  const lane=sim.trip.lane(),end=S.map.roads[lane].pts.length-1;
-  const a=Math.min(end-1,[0,3.1,10,20][r.sector]),z=Math.min(end,[0,10,20,end][r.sector]);
+  const end=S.map.roads[lane].pts.length-1;
+  const a=Math.min(end-1,[0,3.1,10,20][part]),z=Math.min(end,[0,10,20,end][part]);
   if(!(z>a))return;
-  const urgent=r.alert===2,at=p=>screen(...sim.at(lane,p));
+  const urgent=part===1&&r.alert===2,at=p=>screen(...sim.at(lane,p));
   g.save();
   g.beginPath();g.moveTo(...at(a));
   for(let j=Math.ceil(a);j<z;j++)g.lineTo(...at(j));
@@ -76,7 +76,22 @@ export function column(g,sim,screen,S){
 export function terrainFx(g,sim,screen,ring,S){
   const {s}=sim,r=s.run, sky=S.view==='kami';
   // 道の広い区間を表す砂ぼこり。個々の敵を追跡しない。
-  if(sky&&r.sector)column(g,sim,screen,S);
+  if(sky){
+    const next=sim.raids.warning();
+    for(let i=0;i<4;i++){
+      const lane=sim.enemyRoad+i,part=sim.raids.sector(i);
+      if(part)column(g,sim,screen,S,lane,part);
+      if(next&(1<<i)){
+        // 開く箱から拠点に向かう道に短い予告。砂煙が来るまで点滅させない。
+        const pts=S.map.roads[lane].pts;
+        g.save();g.beginPath();g.moveTo(...screen(...pts[4]));
+        for(let j=5;j<pts.length;j++)g.lineTo(...screen(...pts[j]));
+        g.lineCap='round';g.lineJoin='round';
+        g.lineWidth=7;g.strokeStyle='#9a401757';g.stroke();
+        g.lineWidth=3;g.strokeStyle='#ffce61da';g.stroke();g.restore();
+      }
+    }
+  }
   for(const i of r.belts) {
     const road=S.map.roads.find(o=>o.to===sim.resNodes[i].id);
     const p=road.pts;

@@ -14,7 +14,7 @@ export function economy(sim,map,T,setup) {
     pets:validPair(setup.pets,8,a.hero===5?3:2)?[...setup.pets]:a.hero===5?[0,1,3]:[0,1],
     guns:validPair(setup.guns,8)?[...setup.guns]:[0,1],traps:validPair(setup.traps,4)?[...setup.traps]:[0,1],
     active:0,trapSlot:0,branch:0,pouch:[0,0,0,0],trapCd:[0,0],bag:[],blocks:[],stations:[],belts:[],freight:0,cargo0:0,cargo1:0,
-    stock:sim.resNodes.map(()=>T.rigFuel),ship:0,move:0,request:null,ask:0,alert:0,sector:0,
+    stock:sim.resNodes.map(()=>T.rigFuel),ship:0,move:0,request:null,ask:0,alert:0,sector:0,fronts:0,gates:0,
     heroX:map.spawn.x,heroY:map.spawn.y,served:0,paid:0,chosen:0,choice:null
   };
   E.home=()=>Math.hypot(r.heroX-home.x,r.heroY-home.y)<=T.homeShop;
@@ -117,10 +117,15 @@ export function economy(sim,map,T,setup) {
   E.danger=()=>{
     // 交戦の三段階と、道のどの区間かだけ伝える。
     let near=0,front=Infinity;
+    r.fronts=0;
+    r.gates=s.queue?sim.raids.mask(sim.waves[s.wave-1]):0;
     for(const e of s.enemies){
       if(Math.hypot(e.x-r.heroX,e.y-r.heroY)<5)near++;
       // 潜った時点で内側の土煙と帰還の合図を出す。神さまに個体情報は渡さない。
-      front=Math.min(front,e.dig?7:e.p);
+      const p=e.dig?7:e.p, part=p<10?1:p<20?2:3;
+      const lane=e.r-sim.enemyRoad, shift=lane*2, prev=sim.raids.sector(lane);
+      if(!prev||part<prev)r.fronts=(r.fronts&~(3<<shift))|(part<<shift);
+      front=Math.min(front,p);
     }
     r.alert=front<8||near>=4?2:front<Infinity?1:0;
     r.sector=!r.alert?0:front<10?1:front<20?2:3;

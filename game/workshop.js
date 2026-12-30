@@ -46,7 +46,7 @@ function strategy(sim,kami){
     note(t('captainHelp'))+title('作戦メモ　'+s.cores+'/'+regions.length)+
     note('左右のネジは建設に。上下のゼンマイ工房で歯車を集めて上位設備を作ろう。')+
     note(boss+' ・ '+hint+' 回避か落雷で反撃のチャンス。トイベースに着いたら負け。')+
-    note('全体図では道の矢印と砂ぼこりが手がかり。カードを外すとピンを置けるよ。');
+    note('金色の道が次の襲撃。途中からは二手に分かれるよ。全体図の砂ぼこりで進み具合を見よう。カードを外すとピンを置けるよ。');
 }
 const purse=s=>'<div class="purse">コイン '+s.run.coins+'　ネジ '+screws(s.res)+'　歯車 '+gears(s.res)+'</div>';
 function shop(sim){

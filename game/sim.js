@@ -1,6 +1,7 @@
 // 世界の しくみ（計算だけ・three なし）：掘る・ビーバーが 運ぶ・砲台・敵の 波・ホームの 体力
 // 動かすのは こびと役の 端末（sim.step）。神さま役は 写し（sim.load で 受けて sim.mirror で なめらかに）
 // 位置は「マスの 数字」。相手に 送るのは 数字だけ（sim.snap）
+import { raids } from './raids.js';
 import { cooperation } from './coop.js';
 import { rnd32 } from './mapgen.js';
 
@@ -93,6 +94,7 @@ export function createSim(map, T, setup={}) {
     return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
   };
   const co=cooperation(sim,map,T,setup,stops);
+  raids(sim,T);
   const epos = e => { [e.x, e.y] = sim.at(e.r, e.p); };
 
   // ── 掘る ──
@@ -157,7 +159,8 @@ export function createSim(map, T, setup={}) {
   function advanceWave(dt) {
     // 直前の隊が出きるまでは次の隊で上書きしない。巨人戦の間は次の地域を待たせる。
     if (s.left >= 0 && s.wave < waves.length) {
-      s.left = Math.max(0, s.left - dt);
+      const blocked=!co.drill && s.left<=T.raidLead+dt && (s.queue||s.enemies.length) && !sim.raids.ready();
+      s.left = Math.max(blocked?T.raidLead:0, s.left - dt);
       if (!s.left && !s.queue) {
         const w = waves[s.wave++];
         s.queue = w.units.length;
@@ -167,8 +170,8 @@ export function createSim(map, T, setup={}) {
       }
     }
     if (!s.queue || (s.gap -= dt) > 0 || s.enemies.length >= T.enemyMax) return;
-    const w = waves[s.wave - 1], r = enemyRoad + a.route[w.area];
-    const kind = w.units[w.units.length - s.queue];
+    const w = waves[s.wave - 1], index=w.units.length-s.queue;
+    const kind=w.units[index], r=sim.raids.road(w,index);
     if (!C.available(kind)) {s.gap=.2;return;}
     s.queue--;
     const reinforcements = w.units.length - s.queue === w.split;
@@ -178,7 +181,7 @@ export function createSim(map, T, setup={}) {
     const hp = toyOf[kind] ? T.leaders[toyOf[kind].stats][0]+w.area : kind === BOSS ? T.bossHp + w.area * T.bossGrowth : kind === ARMOR ? base * T.armorHp : base;
     const e = { id: s.id++, r, kind, freeze: 0, p: map.roads[r].pts.length - 1, hp, max: hp, x: 0, y: 0 };
     if(co.drill && s.wave===1)e.p=Math.min(e.p,co.start);
-    C.attach(e);co.intro(e); formation.assign(e,w.units.length-s.queue-1,w.area); epos(e); s.enemies.push(e);
+    C.attach(e);co.intro(e); formation.assign(e,index,w.area); epos(e); s.enemies.push(e);
   }
 
   // ── 毎こま（こびと役の 端末） ──

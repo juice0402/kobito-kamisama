@@ -1,3 +1,4 @@
+import './raidCheck.mjs';
 import './finishCheck.mjs';
 import './routeCheck.mjs';
 import './toyCheck.mjs';
@@ -61,7 +62,7 @@ for (const seed of [7, 123, 4242, 11]) {
 
   const sample = createSim(map,TUNE), copy = createSim(map,TUNE);
   sample.s.res[0] = 6;
-  const trap = road[14];
+  const trap = map.roads[sample.trip.lane()].pts[14];
   sample.s.run.trapSlot=1;
   ok(!sample.build(...trap,2) && sample.s.res[0] === 4, tag+'ばねの設置');
   ok(copy.load(sample.snap()) && copy.s.run.trapSlot===1 && copy.s.traps.length === 1, tag+'使用枠と罠の同期');
@@ -104,7 +105,7 @@ for (const seed of [7, 123, 4242, 11]) {
   console.log(tag,sim.s.t.toFixed(1),'秒',sim.s.cores,'地域');
   durations.push(sim.s.t);
   ok(sim.s.cores === 4 && mir.s.cores === 4 && sim.s.wave === sim.waves.length,tag+'全中隊と4地域の攻略');
-  const planned = sim.waves.flatMap(w => w.units.map(kind => [sim.enemyRoad + w.area, kind]));
+  const planned = sim.waves.flatMap(w => w.units.map((kind,i) => [sim.raids.road(w,i), kind]));
   ok(JSON.stringify(arrived) === JSON.stringify(planned),tag+'実際の出現順と中隊の予定が違う');
   ok(shots > 20, tag + '砲台が 撃たない');
   ok(mir.s.phase === 2 && mir.s.turrets.length === sim.s.turrets.length && mir.s.hp === sim.s.hp, tag + '写しの 結果が ちがう');

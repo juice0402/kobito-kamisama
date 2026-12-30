@@ -43,7 +43,7 @@ export function cooperation(sim,map,T,setup,stops){
   co.begin=w=>{
     z.track=0;z.rest=0;
     s.left=w.boss?-1:co.interval(w);
-    convoy(w,enemyRoad+s.trip.route[w.area]);
+    convoy(w,sim.raids.road(w));
   };
   co.clear=w=>{
     if(w.boss||s.queue||s.enemies.length||z.clear===s.wave)return;

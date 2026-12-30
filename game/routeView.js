@@ -104,7 +104,7 @@ export function trail(g,screen,ring,S){
       g.fillStyle=navy;g.font='bold 12px sans-serif';g.fillText(String(carrying),x+31,y+6);
     }
     if(r.alert===2&&r.sector===1)return;
-    const approaching=!s.wave&&s.left<=5||s.wave===1&&r.sector;
+    const approaching=!s.wave&&sim.raids.warning()||s.wave===1&&r.sector;
     if(approaching&&!s.trip.warning){
       const lane=sim.trip.lane(),at=r.sector===1?6:11;
       const [x,y]=sim.at(lane,at);
@@ -112,7 +112,7 @@ export function trail(g,screen,ring,S){
       if(t<state.warn&&near({x,y})>3.6)steps(hero,{x,y},t,3);
       if(near({x,y})<8)ring(x,y,.83+.06*Math.sin(t*20),'#f1ab49bb');
     }else if(carrying&&!E.home())steps(hero,sim.home,t);
-    if(s.wave||s.left<=5)return;
+    if(s.wave||sim.raids.warning())return;
     if(!B.count()&&near(p.gate)<4.4){
       // 相棒の設備で塞がった場合は近くの空き地へ。判定は実際の足元と同じ。
       const pad=[p.gate,p.mouse,{x:p.mouse.x,y:p.mouse.y+1}].find(o=>!B.canDrop(o.x,o.y));

@@ -1,4 +1,4 @@
-// k16。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
+// k17。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {validPair,validHand,HERO,GOD,GRACE,GEAR,PERK,equipment} from './data/builds.js';
 import {routeAt} from './firstRoute.js';
@@ -24,7 +24,7 @@ export function state(sim,map,T){
     const visible=s.enemies.filter(e=>e.kind===2||e.cap);
     const w=a.warning,p=r.request,b=s.bv,z=s.relay;
     return {
-      k:'st',seed:map.seed,j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
+      k:'st',seed:map.seed,d:r.fronts|(r.gates<<8),j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
       z:[z.clear,z.first,ten(z.born),z.serial,z.target,pos(z),ten(z.time),z.track,ten(z.rest)],
       v:[[a.hero,ten(a.grace),ten(a.ice),ten(a.cooldown),a.serial,ten(a.opening)],
         [...a.hand],[...a.route],[...a.ranks],a.rigs.flatMap(f=>[f.node,f.level,ten(f.left)]),
@@ -59,7 +59,17 @@ export function state(sim,map,T){
         (hit.length&&(hit.length!==5||!num(hit[4],8)||hit[2]>hit[3]||!point(hit[0])||hit[1]<=0||hit[3]<=0||hit[2]<0))||
         (bolt.length&&(bolt.length!==2||!point(bolt[1])))||
         (impact.length&&(impact.length!==4||!point(impact[1])||!num(impact[2],8)||impact[3]<=0)))return;
+    // 下8ビットは4方向の進軍区間、上4ビットは出撃中の箱。兵の頭数・座標は送らない。
+    if(!num(m.d,4096))return;
+    const fronts=m.d&255,gates=m.d>>8;
+    if(gates&&gates!==sim.raids.mask(waves[A[3]-1],route))return;
+    let nearest=0;
+    for(let i=0;i<4;i++){
+      const part=(fronts>>(i*2))&3;
+      if(part&&(!nearest||part<nearest))nearest=part;
+    }
     const get=k=>values[keys.indexOf(k)];
+    if(nearest!==get('sector')||!!nearest!==!!get('alert'))return;
     if(values.length!==keys.length||values.some(x=>x<0)||time.length!==timers.length||
        !num(get('bonusWood'),1000)||!num(get('bonusIron'),1000)||!num(get('god'),GOD.length)||!num(get('bless'),GRACE.length)||!num(get('active'),2)||!num(get('trapSlot'),2)||
        !num(get('alert'),3)||!num(get('sector'),4)||!num(get('branch'),4)||!num(get('draw'),7)||
@@ -95,6 +105,7 @@ export function state(sim,map,T){
     a.rigs=Array.from({length:rigs.length/3},(_,i)=>({node:rigs[i*3],level:rigs[i*3+1],left:rigs[i*3+2]/10}));
     a.warning=hit.length?{...xy(hit[0]),r:hit[1]/10,left:hit[2]/10,duration:hit[3]/10,form:hit[4]}:null;
     a.bolt=read(bolt);a.impact=impact.length?{...read(impact),form:impact[2],r:impact[3]/10}:null;
+    r.fronts=fronts;r.gates=gates;
     keys.forEach((k,i)=>r[k]=values[i]);timers.forEach((k,i)=>r[k]=time[i]/10);
     Object.assign(r,{pets:[...pets],guns:[...guns],traps:[...traps],perks:[...perks],choice:choice.length?[...choice]:null,
       pouch:[...pouch],trapCd:cd.map(n=>n/10),stock:[...stock],belts:[...belts],

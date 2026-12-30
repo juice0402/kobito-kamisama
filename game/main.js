@@ -118,7 +118,7 @@ function sendState(force) {
   st.checked=S.time;
   const {run:r,trip:a}=sim.s;
   const m=sim.snap(),busy=m.e.length||m.b[0]||sim.s.farm.big||r.request;
-  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.z,m.j,r.pouch,m.tw,m.life,m.p,m.f,r.guns,r.traps,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,r.branch,a.route]);
+  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.z,m.j,m.d,r.pouch,m.tw,m.life,m.p,m.f,r.guns,r.traps,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,r.branch,a.route]);
   if (!force && S.time - st.t < (busy || sig !== st.sig ? 1 / NET.stHz : NET.stIdle)) return;
   st.t = S.time; st.sig = sig; pair.sendWorld({...m,skin:S.skin,...(S.drill?{run:S.coopRun}:{})});
 }
@@ -153,7 +153,10 @@ const toTitle = () => {
   if(S.drill){S.drill=0;S.seed=S.menuSeed||randSeed();ui.seed(S.seed)}
   meeting.leave(); room.home(); work.close(); S.playing = false; S.solo = true; S.role = 'kobito'; setView('kobito'); };
 const ui = mountUi({
-  onSolo: () => { S.practice=false; S.solo = true; S.role = 'kobito'; S.playing = true; S.view='kobito'; newWorld(S.seed); },
+  onSolo: () => {
+    S.practice=false; S.solo = true; S.role = 'kobito'; S.playing = true; S.view='kobito';
+    newWorld(S.drill||q.has('seed')?S.seed:randSeed());
+  },
   onPeek: () => { S.practice=true; S.solo = true; S.role = 'kami'; S.playing = true; S.view='kami'; newWorld(S.seed); },
   onPair: () => pair.open(),
   onMap: () => setView('kami'),
