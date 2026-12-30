@@ -1,4 +1,5 @@
 // 隊列と準備の時計。1=従来の隊列・猶予、2=連携、3=連携＋準備（本編）。
+import {interval} from './raids.js';
 import {walkable} from './mapgen.js';
 import {RED} from './data/farm.js';
 export const drillSeed=30;
@@ -28,10 +29,10 @@ export function cooperation(sim,map,T,setup,stops){
     }
   });
   co.mark=()=>z.track&&!s.trip.warning?crossings[z.track-1]:null;
-  co.interval=w=>drill?Math.max(0,clock[s.wave]-s.t):Math.max(1,T.waveGap-T.waveDrop*w.area);
+  co.interval=w=>drill?Math.max(0,clock[s.wave]-s.t):interval(T,s.t);
   function convoy(w,r){
     const m=crossings[r],u=w.units;
-    if(mode<2||w.boss||!m||!u.includes(5)||!u.includes(1)||!C.available(5)||
+    if(mode<2||w.flank!=null||!m||!u.includes(5)||!u.includes(1)||!C.available(5)||
        u.length+s.enemies.length+T.maxCalls>T.enemyMax)return;
     // p は道の節点単位。進軍式と同じ単位で到着時間の差だけ出現をずらす。
     const length=map.roads[r].pts.length-1-m.p;
@@ -41,14 +42,14 @@ export function cooperation(sim,map,T,setup,stops){
     w.split=0; w.chase=delay; z.track=r+1;
   }
   co.begin=w=>{
-    z.track=0;z.rest=0;
-    s.left=w.boss?-1:co.interval(w);
+    z.track=0;z.rest=0;w.chase=0;
+    s.left=co.interval(w);
     convoy(w,sim.raids.road(w));
   };
   co.clear=w=>{
-    if(w.boss||s.queue||s.enemies.length||z.clear===s.wave)return;
+    if(s.queue||s.enemies.some(e=>e.kind!==2)||z.clear===s.wave)return;
     z.clear=s.wave; z.track=0;
-    const cap=Math.max(0,T.regroup-w.area*T.regroupDrop);
+    const cap=Math.max(T.raidLead,T.regroup-w.area*T.regroupDrop);
     const pause=regroup(s.left,cap,mode===3?T.restBonus:0);
     // 試遊の5場面は同じ時計で比較する。準備の誘導だけを計算した秒数に限る。
     if(!drill)s.left=pause;
@@ -60,7 +61,7 @@ export function cooperation(sim,map,T,setup,stops){
   if(!drill)return co;
   // この道と巣は seed 30 の第2地域。初期装備と強化は普段の編成を利用。
   const r=enemyRoad+1;
-  s.trip.route=[0,1,2,3];sim.trip.lane=()=>r;sim.trip.choose=()=>false;
+  s.trip.route=[0,1,2,3];sim.trip.lane=()=>r;
   waves.splice(0,waves.length,...[[5],[5,1,1,1],[0,1,0,1,0],[7,6,1,0,1]].map((units,i)=>({
     area:1,units,leaders:units.filter(k=>k>3),split:0,boss:false,gap:i===1?.82:1.35,
     team:'practice',firstGap:i===3?4.6:0

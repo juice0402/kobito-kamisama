@@ -93,10 +93,10 @@ export function arsenal(sim,map,T) {
     C.spring(e);
     for(const o of s.enemies){
       if(o!==e&&(!radius||distance(o,t)>=radius))continue;
-      if(t.kind===1||special)o.hp-=impact;
+      if(t.kind===1||special)o.hp-=o.kind===2&&slot>=0?Math.round(impact*T.bossHit[rank]):impact;
       // ボスを延々と足止めできないよう、制御時間と押し戻しには上限を持たせる。
-      const control=o.kind===2?Math.min(t.kind===0?.4:1.1,scale):scale;
-      if(!t.kind){
+      const control=o.kind===2?Math.min(1.1,scale):scale;
+      if(!t.kind&&o.kind!==2){
         o.p=Math.min(map.roads[o.r].pts.length-1,o.p+T.trapPush*control);
         [o.x,o.y]=sim.at(o.r,o.p);
       }else if(t.kind===2)o.freeze=Math.max(o.freeze,T.stun*control);
@@ -117,7 +117,10 @@ export function arsenal(sim,map,T) {
   };
   function hit(t,e,dmg,from=t) {
     if(e.dig||e.hp<=0)return;
-    if(e.kind===2&&a.opening>0)dmg*=T.openingBonus;
+    if(e.kind===2){
+      if(a.opening>0)dmg*=T.openingBonus;
+      if(mobile(t))dmg*=T.bossHit[gunRank(s,t.type-1)];
+    }
     if(e.wild!==undefined)sim.farm.strike(e,t,dmg);
     else e.hp=Math.round((e.hp-C.damage(e,t,dmg))*100)/100;
     e.push=Math.atan2(e.x-from.x,e.y-from.y);
@@ -188,7 +191,8 @@ export function arsenal(sim,map,T) {
       const rank=a.ranks[PET_SLOT+i],max=rank===T.rankMax;
       const power=T.petAtk*(sim.farm.active(BEAR)?2:1)*buff*(max?4:1+rank*.3);
       petCd[i]=(pet===1?T.turtleCd:1.55)/(buff*(max?1.35:1));
-      buddyStrike(T,pet,rank,t,e,targets,hit,freeze,roads,power);
+      const strike=(src,o,dmg,from)=>hit(src,o,dmg*(o.kind===2?T.bossHit[rank]:1),from);
+      buddyStrike(T,pet,rank,t,e,targets,strike,freeze,roads,power);
     });
   }
   B.tick=(dt,ctx)=>{

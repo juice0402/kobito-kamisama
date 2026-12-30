@@ -71,7 +71,7 @@ export function battleFx(canvas,S,views) {
     ring(x,y,3-2*f,'#fffadc');
   }
   // 地上では足跡・蒸気と短い演出が動く。全体図の再出現秒は毎秒だけ更新。
-  const sweeping=sim=>S.view!=='kami'||sim.s.farm.big;
+  const sweeping=sim=>S.view!=='kami'||sim.s.farm.big||sim.s.trip.arena>=0;
   return (sim,dt)=>{
     const {trip:a}=sim.s;
     if (current!==sim) {

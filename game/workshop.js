@@ -39,14 +39,16 @@ function strategy(sim,kami){
     note('ひも・電池・太鼓が壊れても、残った本体はトイベースを目指すよ。')+
     note('矢印は相棒の番。輪が消える前に P は接触、O はタップ。')+
     note('道のそばの赤い電池は連射強化。寄り道するかは自由！');
-  const biome=regions[s.trip.route[Math.min(3,s.cores)]];
+  const biome=regions[s.trip.arena];
   const [,boss,hint]=royals[royalId(biome)];
   const ids=new Set([...(sim.waves[s.wave]?.leaders||[]),...s.enemies.filter(e=>e.cap).map(e=>e.kind)]);
   return (ids.size?title('中隊長と弱点')+[...ids].map(i=>note('【'+toyOf[i].icon+'】'+toyOf[i].name+' ・ '+toyOf[i].attack+' ／ '+toyOf[i].weak)).join(''):'')+
     note(t('captainHelp'))+title('作戦メモ　'+s.cores+'/'+regions.length)+
     note('左右のネジは建設に。上下のゼンマイ工房で歯車を集めて上位設備を作ろう。')+
-    note(boss+' ・ '+hint+' 回避か落雷で反撃のチャンス。トイベースに着いたら負け。')+
-    note('金色の道が次の襲撃。途中からは二手に分かれるよ。全体図の砂ぼこりで進み具合を見よう。カードを外すとピンを置けるよ。');
+    note(biome?boss+' ・ '+hint+' 回避か落雷で反撃のチャンス。':
+      '四隅の好きな箱に近づいてボスに挑もう。主力をLv.3まで育てると装甲に威力が通るよ。')+
+    note('ボスから離れて'+TUNE.bossGrace+'秒後に少しずつ回復。倒した箱からは襲撃が止まるよ。')+
+    note('金色の道が次の襲撃。時間がたつほど激しくなるよ。ボス戦でも拠点を守ろう。カードを外すとピンを置けるよ。');
 }
 const purse=s=>'<div class="purse">コイン '+s.run.coins+'　ネジ '+screws(s.res)+'　歯車 '+gears(s.res)+'</div>';
 function kit(sim) {
@@ -110,7 +112,7 @@ export function mountWorkshop(S,getSim,act,reset,toast){
       gear.update(sim,bought);
       return;
     }
-    const sig=[s.wave,s.cores,s.res,r.coins,r.perks,r.faith,r.choice,r.bless,Math.ceil(r.lock),Math.ceil(r.shield),r.draw,
+    const sig=[s.wave,s.cores,a.arena,s.res,r.coins,r.perks,r.faith,r.choice,r.bless,Math.ceil(r.lock),Math.ceil(r.shield),r.draw,
       Math.ceil(r.ask),r.guns,r.traps,r.trapCd.map(Math.ceil),a.route,r.stock,r.freight,r.stations.map(f=>[f.x,f.y,f.level,f.mod]),s.turrets.length,a.rigs.map(f=>f.level),r.belts,sim.economy.home(),a.hand].join();
     if(!force&&sig===last)return;
     last=sig;

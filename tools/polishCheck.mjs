@@ -67,11 +67,10 @@ assert.deepEqual(planAt(sim,27,12,7,{x:5,y:7}),{card:4,x:12,y:7,level:2})
 s.trip.hero=7;s.trip.ranks[2]=1
 assert.equal(sim.arsenal.trapDelay(),TUNE.trapWait*.55/1.2)
 
-s.wave=sim.waves.findIndex(w=>w.boss)+1
-s.left=-1;s.queue=1;s.gap=.52
+s.trip.arena=0;s.trip.arrival=s.t+.52
 assert(entrance(sim,0))
 const e={id:9,r:0,p:m.roads[0].pts.length-1,kind:2,x:m.cx,y:m.cy,max:100,hp:30}
-s.enemies=[e];s.queue=0
+s.enemies=[e];s.trip.arrival=s.t
 assert(!entrance(sim,0))
 let dust=0,vents=0,scatter=0
 const fx=celebration({

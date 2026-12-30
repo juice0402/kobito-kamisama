@@ -53,8 +53,12 @@ export const TUNE = {
   turretMax: 24,     // 置ける数
   trapCost: 2, trapMax: 12, trapPush: 4, trapRadius: 1.6,
   boltCost: 3, boltRadius: 3, stun: 3, boltDmg: 4,
-  // ボスの種類にかかわらず倒す順で決まる。2体目はLv.5を1枠作るのが目安。
-  runnerSpeed: 1.45, bossSpeed: .75, bossHp: [78,230,272,315],
+  // 四隅の番人。出現位置は箱から道に沿った節点数、接近と離脱は番人からの距離。
+  bossStand:4.5, bossWake:7.5, bossLeave:10, bossEntrance:1.1,
+  bossGrace:35, bossRecovery:.01, bossHp:[700,1900,2360,2700],
+  // ボスの装甲への通りやすさ。Lv.3で本来の威力。設備の攻撃やスペシャルはそのまま通る。
+  bossHit:[.43,.72,1,1,1],
+  runnerSpeed:1.45,
   turtleCd: 1.2,
   // 出発準備・旅の中だけの成長
   runnerBoost: .24, minerBoost: .7,
@@ -75,18 +79,18 @@ export const TUNE = {
   capLimit:3, capReach:1.6, pinRadius:2.25, disarmTime:1.8, comboTime:2.6,
   specialRadius:3.8, telegraph:1.25, effectTime:1.6, towerGrace:2.5, burstDamage:3,
   boostSpeed:1.34, inkSpeed:.62, windup:3.6, trainSpeed:2.2, maxCalls:2,
-  bossRage:.5, rageSpeed:1.08, rageReach:.55,
+  bossRage:.5, rageReach:.55,
   // 敵の波とホーム
   homeHp: 10,        // ホームの体力
   raidLead: 6,        // 道と箱で次の方向を予告する秒数
   firstWave: 35,     // 最初の波までの秒
-  // 地域ごとの中隊数を抽選。後半は頭数を増やし、隊内の間隔と撃破後の猶予を短くする
-  squadsMin: 4, squadsMax: 7,    // 最後の1隊は巨人を護衛
-  waveBase: 4, waveAdd: 1,       // 基本人数・地域ごとの増員
-  spawnGap: 1.55, gapDrop: .23,  // 隊内の間隔・地域ごとの短縮（秒）
-  waveGap: 47, waveDrop: 6,      // 次の隊までの上限・地域ごとの短縮（秒）
+  // トイベースへの襲撃は討伐数と切り離す。10分以降も防衛を続ければ延長できる。
+  pressureAt:[140,285,435,570,675],
+  waveBase: 4, waveAdd: 1,       // 基本人数・時間帯ごとの増員
+  spawnGap: 1.55, gapDrop: .23,  // 隊内の間隔・時間帯ごとの短縮（秒）
+  waveGap: 47, waveDrop: 7,      // 次の隊までの上限・時間帯ごとの短縮（秒）
   restBonus: 4, regroup: 10, regroupDrop: 2,   // 早く倒したときの次の隊までの秒数
-  areaBreak: 16,                 // 巨人の隊を倒して次の地域に移る猶予
+  waveFloor:12, overTime:35,    // 最短間隔と最終帯の耐久増加の間隔（秒）
   reserveGap: 5,                 // 増援の後続が来るまで（秒）
   armorSpeed: .78, armorHp: 2,   // 重装兵の移動・体力倍率
   enemyHp: 3,        // 敵の体力

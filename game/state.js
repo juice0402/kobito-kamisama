@@ -1,4 +1,4 @@
-// k19。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
+// k20。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {validPair,validHand,HERO,GOD,GRACE,PET_SLOT,PERK,equipment} from './data/builds.js';
 import {routeAt} from './firstRoute.js';
@@ -24,7 +24,7 @@ export function state(sim,map,T){
     const visible=s.enemies.filter(e=>e.kind===2||e.cap);
     const w=a.warning,p=r.request,b=s.bv,z=s.relay;
     return {
-      k:'st',seed:map.seed,d:r.fronts|(r.gates<<8),j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
+      k:'st',seed:map.seed,o:sim.posts.snap(),d:r.fronts|(r.gates<<8),j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
       z:[z.clear,z.first,ten(z.born),z.serial,z.target,pos(z),ten(z.time),z.track,ten(z.rest)],
       v:[[a.hero,ten(a.grace),ten(a.ice),ten(a.cooldown),a.serial,ten(a.opening)],
         [...a.hand],[...a.route],[...a.ranks],a.rigs.flatMap(f=>[f.node,f.level,ten(f.left)]),
@@ -33,7 +33,7 @@ export function state(sim,map,T){
         [...r.perks],[...(r.choice||[])],[...r.pouch],r.trapCd.map(ten),[...r.stock],[...r.belts],
         r.stations.flatMap(f=>[pos(f),f.id*4+f.level+128*(f.mod||0)]),p?[pos(p),ten(p.left),+p.done]:[],
         r.bag.map(ten),r.blocks.map(ten),[ten(r.heroX),ten(r.heroY)]],
-      c:C.snap(visible), e:visible.flatMap(e=>[e.id,e.r,ten(e.p),Math.round(e.hp*100),e.max,e.kind,ten(e.freeze)]),
+      c:C.snap(visible), e:visible.flatMap(e=>[e.id,e.r,ten(e.p),Math.max(1,Math.round(e.hp*100)),e.max,e.kind,ten(e.freeze)]),
       tw:s.turrets.flatMap(t=>[pos(t),flags(t)]),
       // tw のうちプレイヤーが置いたタレットだけ。残り時間にすると待機時も毎回差分になる。
       life:s.turrets.filter(t=>t.type>0).map(t=>clock(t.expires)),
@@ -62,7 +62,7 @@ export function state(sim,map,T){
     // 下8ビットは4方向の進軍区間、上4ビットは出撃中の箱。兵の頭数・座標は送らない。
     if(!num(m.d,4096))return;
     const fronts=m.d&255,gates=m.d>>8;
-    if(gates&&gates!==sim.raids.mask(waves[A[3]-1],route))return;
+    if(!sim.raids.validGates(gates,waves[A[3]-1],route,A[9]))return;
     let nearest=0;
     for(let i=0;i<4;i++){
       const part=(fronts>>(i*2))&3;
@@ -84,6 +84,7 @@ export function state(sim,map,T){
     if(en.length%7||en.length>7*(1+T.capLimit)||tw.length%2||tw.length>2*(T.turretMax+T.mobileMax+4+T.blockMax)||
        tr.length>T.trapMax||!tr.every(n=>point(Math.floor(n/8))&&(n%8<4||traps.includes(n%4)))||
        !tw.every((n,i)=>i%2?n>=0&&n%16<=9:point(n))||!C.valid(m.c,en,tw.length/2))return;
+    if(!sim.posts.valid(m.o,route,A[9],A[0],en))return;
     const mobileCount=tw.reduce((n,v,i)=>n+Number(i%2===1&&v%16>1),0);
     if(mobileCount>T.mobileMax+4||!list(m.life,mobileCount)||
        m.life.some(end=>end<A[0]||end>A[0]+ten(T.mobileLife)))return;
@@ -99,7 +100,7 @@ export function state(sim,map,T){
     s.t=A[0]/10;s.phase=A[1];s.hp=A[2];s.wave=A[3];s.left=A[4]/10;s.res=A.slice(5,9);s.cores=A[9];s.deposits=A.slice(10);
     if(s.first.lane!==m.j%4 && sim.first)sim.first=routeAt(map,m.j%4);
     s.first={lane:m.j%4,found:m.j>>2};
-    sim.farm.load(m.f);
+    sim.farm.load(m.f);sim.posts.load(m.o);
     a.hero=stats[0];[a.grace,a.ice,a.cooldown]=stats.slice(1,4).map(n=>n/10);
     a.serial=stats[4];a.opening=stats[5]/10;a.hand=[...hand];a.route=[...route];a.ranks=[...ranks];
     a.rigs=Array.from({length:rigs.length/3},(_,i)=>({node:rigs[i*3],level:rigs[i*3+1],left:rigs[i*3+2]/10}));

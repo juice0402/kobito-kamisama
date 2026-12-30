@@ -85,7 +85,8 @@ assert.equal(trap(0,4,false).dmg,0,'オペレーターのばねには波及し�
   const sim=make(),e=target(sim,15,2);
   sim.s.trip.ranks[2]=4;
   sim.arsenal.trigger({x:e.x,y:e.y,kind:0,pilot:true},e);
-  assert(e.p>15&&e.p<15+T.trapPush);
+  assert.equal(e.p,15,'ボスはばねで持ち場からずれない');
+  assert(e.hp<100);
 }
 function pet(id,rank){
   const sim=make({pets:pair(id)}),e=target(sim,15,id===3?2:0),other=target(sim,15.1);

@@ -1,0 +1,148 @@
+// 方眼に沿った移動、採取、罠、装備と防衛は本編と同じ時計。端末操作や会話の待ち時間は含まない。
+import {walkable} from '../game/mapgen.js';
+import {distance} from '../game/economy.js';
+
+export function walker(map){
+  const {W,H}=map, land=new Uint8Array(W*H);
+  const key=p=>Math.round(p.x)+Math.round(p.y)*W;
+  for(let i=0;i<land.length;i++)land[i]=walkable(map,i%W,i/W|0)?1:0;
+  for(const b of map.blocks)for(let j=Math.floor(b.y-3);j<=b.y+3;j++)
+    for(let i=Math.floor(b.x-3);i<=b.x+3;i++)if(Math.hypot(b.x-i,b.y-j)<b.r+.53)land[i+j*W]=0;
+  return (start,goal,reach=.74)=>{
+    const q=[key(start)],back=new Map([[q[0],null]]);
+    let dest;
+    for(const k of q){
+      if(Math.hypot(k%W-goal.x,(k/W|0)-goal.y)<reach){dest=k;break;}
+      for(const i of [k+1,k-1,k+W,k-W])if(land[i]&&!back.has(i)){q.push(i);back.set(i,k);}
+    }
+    if(dest===undefined)return [];
+    const path=[];
+    for(let k=dest;k!==null;k=back.get(k))path.push({x:k%W,y:k/W|0});
+    return path;
+  };
+}
+
+// あらかじめ決めたテスト用の訪問順。ゲームに予約やコイン、特別な装備は渡さない。
+export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050}={}){
+  const {s,arsenal:B,trip:A,posts,economy:E}=sim,r=s.run,a=s.trip;
+  const p={...map.spawn},path=walker(map),dt=.05;
+  const fights=[],towers=[],nodes=[0,1].map(i=>sim.resNodes[i]);
+  const visits=[],bosses=[],atHome=[0,5,3,2,1,4];
+  const over=()=>s.phase||s.t>=limit;
+  let turn=0,frame=0,wild=0,maxAt=0;
+  const open=()=>a.route.slice(s.cores);
+  function engineer(){
+    // 見えている予告と進軍を見て守る。採取しない作戦はつみき砲だけ。
+    const signal=sim.raids.trails(),lanes=open().filter(i=>signal&(1<<i));
+    if(plan==='rush')return;
+    if(lanes.length&&s.t<3)sim.build(...sim.at(sim.enemyRoad+lanes[0],8+3*Math.floor(s.t)),6);
+    if(lanes.length===1&&sim.raids.warning()){
+      const n=8+3*(Math.floor(s.t)%3);
+      sim.build(...sim.at(sim.enemyRoad+lanes[0],n),6);
+    }
+    if(plan==='hold')return;
+    for(const [i,n] of nodes.entries()){
+      const rig=a.rigs.find(v=>v.node===i);
+      if(!rig&&!sim.build(n.x,n.y,5))return;
+      if(rig&&rig.level<4&&towers.length>=4&&!sim.build(n.x,n.y,1))return;
+    }
+    const live=open(),ranked=[...live].sort((i,j)=>{
+      const score=k=>towers.filter(t=>t.i===k).length-(lanes.includes(k)?1:0);
+      return score(i)-score(j);
+    });
+    for(const i of ranked){
+      const num=towers.filter(t=>t.i===i).length;
+      if(num>=5)continue;
+      for(const k of [14,17,11,20,8,6,22]){
+        const [x,y]=sim.at(sim.enemyRoad+i,k);
+        if(!sim.build(x,y,0)){towers.push({i,x,y});return;}
+      }
+    }
+    for(const t of towers)if(live.includes(t.i)&&!sim.build(t.x,t.y,1))return;
+  }
+  function tick(){
+    if(over())return;
+    if(frame%20===0)engineer();
+    if(plan!=='rush'&&plan!=='hold')sim.mine(p.x,p.y);
+    sim.step(dt,{kx:p.x,ky:p.y,bx:p.x,by:p.y});
+    wild+=s.ev.filter(e=>e.k==='wild').length;
+    if(s.cores>fights.length)fights.push(Math.round(s.t));
+    sample(sim,frame++);
+    s.ev.length=0;
+  }
+  function rest(d){
+    for(let i=0;i<Math.round(d/dt)&&!over();i++)tick();
+  }
+  function go(q,reach){
+    if(over())return;
+    const steps=path(p,q,reach);
+    if(!steps.length)return false;
+    for(const pt of steps.reverse()){
+      while(!over()){
+        const d=distance(pt,p),ratio=Math.min(1,A.speed()*dt/Math.max(.0001,d));
+        p.x+=(pt.x-p.x)*ratio;p.y+=(pt.y-p.y)*ratio;
+        tick();
+        if(ratio===1)break;
+      }
+    }
+    return !over();
+  }
+  function shop(){
+    go(map.spawn);
+    for(const index of atHome){
+      const cap=plan==='split'?3:4;
+      while(a.ranks[index]<cap&&A.grow(index)){
+        if(a.ranks[index]===4&&!maxAt)maxAt=Math.round(s.t);
+        rest(.5);
+      }
+      if(a.ranks[index]<cap)break;
+    }
+  }
+  if(plan!=='rush'&&plan!=='hold'){
+    const camps=s.farm.camps;
+    for(const c of camps.slice(0,2)){
+      if(!go(c))continue;
+      B.drop(p.x,p.y,0);
+      B.trap(1,p.x,p.y);
+      rest(7);
+    }
+    const veins=sim.veins.filter(v=>v.res<2).sort((a,b)=>distance(p,a)-distance(p,b));
+    for(const v of veins)if(go(v,1.52)&&sim.vein(p.x,p.y)){rest(30);break;}
+    shop();
+    // 一次帰還時に防衛し、さらにネズミを狩ってから出発。
+    const lane=sim.enemyRoad+s.first.lane;
+    for(const n of [9,13]){
+      const [x,y]=sim.at(lane,n);
+      if(go({x,y}))B.drop(p.x,p.y,0);
+    }
+    if(go(camps[0])){B.drop(p.x,p.y,0);rest(7);}
+    shop();
+  }
+  if(plan==='stall')while(!over())tick();
+  for(const id of order){
+    if(over())break;
+    const target=posts.posts[id],pads=[];
+    for(const radius of [3,2.25,3.8,4.5]){
+      for(let j=0;j<12;j++){
+        const q={x:Math.round(target.x+Math.sin(j*Math.PI/6)*radius),y:Math.round(target.y+Math.cos(j*Math.PI/6)*radius)};
+        if(!B.canDrop(q.x,q.y)&&pads.every(k=>distance(q,k)>=2)&&path(target,q).length)pads.push(q);
+      }
+    }
+    go(target);
+    if(over())break;
+    visits.push([Math.round(s.t),r.earned,a.ranks[0]+1,s.hp,towers.length]);
+    const before=s.cores;
+    while(!over()&&s.cores===before){
+      // 戦闘ごとに足元へ投下し直す。予告中は陣地を横切って回避する。
+      const next=pads[turn++%Math.max(1,Math.min(3,pads.length))]||target;
+      if(go(next)&&!over()&&s.cores===before){
+        if(B.units().filter(t=>distance(t,target)<5).length<B.limit())B.drop(p.x,p.y,0);
+        if(!r.trapCd[1]&&distance(p,target)>1.5&&go(target))B.trap(1,p.x,p.y);
+      }
+      rest(.65);
+    }
+    if(s.cores>before)bosses.push(sim.regions[id]);
+    if(!over()&&plan!=='rush'&&plan!=='hold')shop();
+  }
+  return {visits,bosses,fights,hp:s.hp,won:s.phase===2,seconds:Math.round(s.t),maxAt,wild,earned:r.earned,shots:s.wave};
+}

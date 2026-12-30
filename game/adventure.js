@@ -1,10 +1,8 @@
-import {bossOrder} from './raids.js';
+import {firstRoads} from './raids.js';
 import {royalId,zones} from './royals.js';
 // 1回の攻略で共有する選択、成長、建物、巨人戦。判定はこびと側だけが進める。
 import {RABBIT} from './data/farm.js';
 import {DEFAULT_HAND,validHand} from './data/builds.js';
-
-
 
 const dist = (obj,x,y) => Math.hypot(obj.x-x,obj.y-y);
 
@@ -12,9 +10,10 @@ const dist = (obj,x,y) => Math.hypot(obj.x-x,obj.y-y);
 export function adventure(sim, map, T, setup) {
   const {s,regions} = sim;
   const hero = setup.hero ?? 0;
-  const route=bossOrder(map.seed,regions,setup);
+  const route=firstRoads(map.seed,regions,setup);
   const a = s.trip = {
     hero, hand:[...(validHand(setup.hand)?setup.hand:DEFAULT_HAND)], route,
+    arena:-1,arrival:0,wounds:[null,null,null,null],
     grace:0, ice:0, opening:0,
     rigs:[], warning:null, cooldown:0, bolt:null, impact:null, serial:0
   };
@@ -28,16 +27,8 @@ export function adventure(sim, map, T, setup) {
     s.mineCd=Math.max(s.mineCd,a.ice*.55);
     a.grace=a.ice+T.invincible;
   };
-  A.lane = () => sim.enemyRoad + a.route[Math.min(3,s.cores)];
-  A.cleared = i => a.route.indexOf(i)<s.cores;
-  // 開戦済みの地域は変更しない。次の地域は巨人戦の途中でも予約できる。
-  A.open = () => s.wave ? sim.waves[s.wave-1].area+1 : 0;
-  A.choose = i => {
-    const start=A.open(), index=a.route.indexOf(i);
-    if (s.phase || index<start) return false;
-    a.route.splice(start,0,...a.route.splice(index,1));
-    return true;
-  };
+  A.lane = () => sim.enemyRoad + (a.arena>=0?a.arena:s.first.lane);
+  A.cleared = i => a.route.indexOf(i)>=0&&a.route.indexOf(i)<s.cores;
   A.lightning = (x,y) => {
     a.bolt = {x,y,id:++a.serial};
     // 落雷で巨人を止めたら、振り下ろす前の攻撃もキャンセルする。
@@ -47,7 +38,6 @@ export function adventure(sim, map, T, setup) {
   };
   A.clear = () => {
     a.warning=null; a.cooldown=0; a.opening=0;
-
   };
   A.tick = (dt,{kx:x,ky:y}) => {
     for (const key of ['grace','ice','cooldown','opening']) a[key]=Math.max(0,a[key]-dt);

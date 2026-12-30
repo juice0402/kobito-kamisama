@@ -1,9 +1,9 @@
-// 地形・隊の中身・ボス順・襲撃方向は別々の乱数列。時計や描画回数には依存しない。
+// 地形・隊の中身・最初の道・襲撃方向は別々の乱数列。時計や描画回数には依存しない。
 import {rnd32} from './mapgen.js';
 
-export function bossOrder(seed,regions,setup){
+export function firstRoads(seed,regions,setup){
   const route=regions.map((_,i)=>i);
-  // 練習と、検証用に指定した地域順は固定。
+  // 練習と、検証用に指定した初動方向は固定。
   if(setup.drill)return route;
   if(setup.order)return route.sort((i,j)=>setup.order.indexOf(regions[i])-setup.order.indexOf(regions[j]));
   const random=rnd32(seed^0xb04d5eed);
@@ -14,56 +14,75 @@ export function bossOrder(seed,regions,setup){
   return route;
 }
 
-// 行き先は攻略順の何番目かで持つ。地域を入れ替えても倒した箱からは出ない。
+export const pressure=(T,t)=>T.pressureAt.reduce((v,at)=>v+Number(t>=at),0);
+export const interval=(T,t)=>Math.max(T.waveFloor,T.waveGap-pressure(T,t)*T.waveDrop);
+
+// 箱の候補と挟撃の抽選を分離。出発の直前まで、その時点の未攻略の箱に割り当て直せる。
 function plan(waves,seed){
   const random=rnd32(seed^0x43c196ab);
-  const pick=list=>list[Math.floor(random()*list.length)];
-  for(let area=0;area<4;area++){
-    const group=waves.filter(w=>w.area===area);
-    const live=[0,1,2,3].slice(area);
-    // 第2地域から挟撃。クマの追い付きとボスの護衛は同じ道に残す。
-    const eligible=group.filter(w=>!w.boss&&!(w.units.includes(5)&&w.units.includes(1)));
-    const fork=area>0&&area<3&&eligible.length?pick(eligible):null;
-    // 第3地域では間に1隊以上挟めるときだけ、もう一度来ることがある。
-    const extra=eligible.filter(w=>Math.abs(group.indexOf(w)-group.indexOf(fork))>1);
-    const again=area===2&&fork&&extra.length&&random()<.45?pick(extra):null;
-    let last=-1,run=0;
-    for(const w of group){
-      const change=live.length>1&&(run>=2||random()<.67);
-      w.main=w===waves[0]||w.boss?area:pick(live.filter(i=>!change||i!==last));
-      run=w.main===last?run+1:1;
-      last=w.main;
-      if(w===fork||w===again){
-        w.flank=pick(live.filter(i=>i!==w.main));
-        // 頭数と間隔を変えずに後続だけ回す。主力には先頭と最初の中隊長を残す。
-        w.turn=w.split||Math.ceil(w.units.length*.6);
-      }
-    }
+  let last=0,prior=-2;
+  for(const [j,w] of waves.entries()){
+    w.main=!j?0:(last+1+Math.floor(3*random()))%4;
+    last=w.main;
+    if(!w.area||j===prior+1||w.units.includes(5)&&w.units.includes(1))continue;
+    if(prior>=0&&j-prior<5&&random()>.34)continue;
+    prior=j;
+    w.flank=Math.floor(3*random());
+    w.turn=w.split||Math.ceil(w.units.length*.6);
   }
 }
 
 export function raids(sim,T){
   const {s,waves,enemyRoad,coop}=sim;
   if(!coop.drill)plan(waves,sim.seed);
-  function road(w,index=0){
-    const slot=w.flank!=null&&index>=w.turn?w.flank:w.main??w.area;
-    return enemyRoad+s.trip.route[slot];
+  function paths(w,route=s.trip.route,cores=s.cores){
+    if(coop.drill)return [1];
+    const n=4-cores;
+    if(!w||n<=0)return [];
+    const first=w.main%n,list=[route[cores+first]];
+    if(n>1&&w.flank!=null)list.push(route[cores+(first+1+w.flank%(n-1))%n]);
+    return list;
   }
-  const mask=(w,route=s.trip.route)=>w?
-    (1<<route[w.main??w.area])|(w.flank==null?0:1<<route[w.flank]):0;
+  const bits=list=>list.reduce((v,i)=>v|1<<i,0);
+  const mask=(w,route,cores)=>bits(paths(w,route,cores));
+  function road(w,index=0){
+    const list=w.departure||paths(w);
+    return enemyRoad+list[Number(list.length>1&&index>=w.turn)];
+  }
+  function begin(w){
+    w.departure=paths(w);
+    s.run.gates=bits(w.departure);
+  }
+  function close(i){
+    // 箱を閉じた道では出発前の後続だけ取り消す。進軍済みの兵はそのまま。
+    s.run.gates&=~(1<<i);
+    if(!s.run.gates)s.queue=0;
+    if(s.left<T.raidLead&&s.cores<4)s.left=T.raidLead;
+  }
+  function validGates(gates,w,route,cores){
+    if(!gates)return true;
+    if(!w||gates&bits(route.slice(0,cores)))return false;
+    // 出撃中にボスを倒したときは、撃破直前の順序に戻して検証する。
+    if(gates===mask(w,route,cores))return true;
+    if(!cores)return false;
+    const rest=route.slice(cores-1),last=rest.shift();
+    for(let i=0;i<=rest.length;i++){
+      const earlier=[...route.slice(0,cores-1),...rest.slice(0,i),last,...rest.slice(i)];
+      if((mask(w,earlier,cores-1)&~(1<<last))===gates)return true;
+    }
+    return false;
+  }
   const sector=i=>(s.run.fronts>>(2*i))&3;
   function active(){
     let bits=s.run.gates;
     for(let i=0;i<4;i++)if(sector(i))bits|=1<<i;
     return bits;
   }
-  // 足止めが長引いても、予告にない3本目が重ならないようにする。
-  const ready=()=>!(active()&~mask(waves[s.wave]));
-  const warning=()=>!coop.drill&&!s.phase&&s.left>=0&&s.left<=T.raidLead&&ready()?mask(waves[s.wave]):0;
+  const warning=()=>!coop.drill&&!s.phase&&s.left>=0&&s.left<=T.raidLead?mask(waves[s.wave]):0;
   function trails(){
     if(s.phase)return 0;
     if(coop.drill)return 1<<(sim.trip.lane()-enemyRoad);
     return active()|(!s.wave?mask(waves[0]):warning());
   }
-  sim.raids={road,mask,sector,ready,warning,trails};
+  sim.raids={road,mask,sector,begin,close,validGates,warning,trails};
 }

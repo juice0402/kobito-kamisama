@@ -1,41 +1,37 @@
-// タネを変えて全24順と、同じボス順でも襲撃方向が変わることを実際の出撃で点検する。
+// タネを変えて全24順と、同じ初期配置でも襲撃方向が変わることを実際の出撃で点検する。
 import assert from 'node:assert/strict';
 import {makeMap} from '../game/mapgen.js';
 import {createSim} from '../game/sim.js';
 import {TUNE as T} from '../game/data/tune.js';
 
-const orders=new Set(),corners=new Set(),forms=new Set(),patterns=new Map();
+const corners=new Set(),first=new Set(),patterns=new Map();
 const ctx={kx:0,ky:0,bx:0,by:0};
 let raids=0,pairs=0;
 for(let seed=1;seed<=256;seed++){
-  const map=makeMap(seed),sim=createSim(map,T),{s,waves,regions,enemyRoad,raids:R}=sim;
-  const order=s.trip.route.map(i=>regions[i]),key=order.join();
-  assert.equal(new Set(order).size,4);
+  const map=makeMap(seed),sim=createSim(map,T),{s,waves,enemyRoad,raids:R}=sim;
+  assert.equal(new Set(s.trip.route).size,4);
   corners.add(s.trip.route.join());
-  assert.equal(s.first.lane,s.trip.route[0]);
+  first.add(s.first.lane);
   assert.equal(R.road(waves[0]),enemyRoad+s.first.lane);
-  const split=waves.filter(w=>w.flank!=null);
-  assert(split.length===2||split.length===3);
-  forms.add(split.length);
-  assert.deepEqual([...new Set(split.map(w=>w.area))],[1,2]);
   const directions=waves.map(w=>R.mask(w));
+  const key=s.trip.route.join();
   if(!patterns.has(key))patterns.set(key,new Set());
   patterns.get(key).add(directions.join());
-  assert(new Set(directions.slice(0,waves.findIndex(w=>w.boss))).size>1);
-  for(const w of waves){
+  assert(new Set(directions.slice(0,3)).size>1);
+  for(const [index,w] of waves.entries()){
     const roads=new Set(w.units.map((_,i)=>R.road(w,i)-enemyRoad));
-    for(const i of roads)assert(s.trip.route.slice(w.area).includes(i));
+    for(const i of roads)assert(s.trip.route.includes(i));
+    assert(!w.units.includes(2));
     assert.equal(roads.size,w.flank==null?1:2);
-    if(w.boss||!w.area||w.area===3||w.units.includes(5)&&w.units.includes(1))assert.equal(roads.size,1);
-    if(w.boss)assert.equal(regions[R.road(w)-enemyRoad],order[w.area]);
+    if(!w.area||w.units.includes(5)&&w.units.includes(1))assert.equal(roads.size,1);
+    if(roads.size===2)assert(waves[index-1].flank==null&&w.at>=T.pressureAt[0]);
   }
-  if(orders.has(key))continue;
-  orders.add(key);
+  for(const post of sim.posts.posts)assert(!sim.arsenal.canTrap(1,post.x,post.y),'罠の置き場 '+seed+' '+post.r);
+  if(seed>24)continue;
   const copy=createSim(map,T);
   assert.deepEqual(copy.s.trip.route,s.trip.route);
-  const bosses=[];
-  for(const w of waves){
-    // 予告の境界をまたぎ、実際に全員を出してから撃破。戦力・時間の点検は runBalance。
+  for(const w of waves.slice(0,18)){
+    s.t=w.at-T.raidLead-.08;
     s.left=T.raidLead+.08;
     assert.equal(R.warning(),0);
     sim.step(.1,ctx);
@@ -49,13 +45,9 @@ for(let seed=1;seed<=256;seed++){
       const next=s.id;
       sim.step(.05,ctx);
       for(const e of s.enemies)if(e.id>=next&&!e.child){
-        assert(!sim.trip.cleared(e.r-enemyRoad));
+        assert.notEqual(e.kind,2);
         actual|=1<<(e.r-enemyRoad);
         count++;
-        if(e.kind===2){
-          assert.equal(e.max,T.bossHp[bosses.length]);
-          bosses.push(regions[e.r-enemyRoad]);
-        }
       }
       if(!n){
         assert.equal(s.wave,start+1);
@@ -68,31 +60,21 @@ for(let seed=1;seed<=256;seed++){
     assert.equal(count,w.units.length);
     if(w.flank!=null){
       pairs++;
-      const guest=createSim(map,T),m=sim.snap();
-      assert(guest.load(m)&&guest.load(m));
-      assert.equal(guest.raids.trails(),actual);
-      assert(guest.s.enemies.every(e=>e.cap||e.kind===2));
-      assert.equal(guest.s.run.fronts,s.run.fronts);
+      const m=sim.snap();
+      assert(copy.load(m)&&copy.load(m));
+      assert.equal(copy.raids.trails(),actual);
+      assert(copy.s.enemies.every(e=>e.cap));
+      assert.equal(copy.s.run.fronts,s.run.fronts);
     }
     raids++;
-    for(const e of s.enemies)e.hp=0;
-    sim.step(.05,ctx);
-    if(s.enemies.length){
-      assert(s.enemies.every(e=>e.child));
-      for(const e of s.enemies)e.hp=0;
-      sim.step(.05,ctx);
-    }
-    assert.equal(s.run.fronts,0);
-    s.ev.length=0;
+    s.enemies.length=0;sim.economy.danger();s.ev.length=0;
   }
-  assert.deepEqual(bosses,order);
-  assert.equal(s.phase,2);
-  assert.equal(s.cores,4);
-  assert.equal(R.trails(),0);
+  assert.equal(s.phase,0);
+  assert.equal(s.cores,0);
 }
-assert.equal(orders.size,24);
+assert.equal(first.size,4);
 assert.equal(corners.size,24);
-assert.equal(forms.size,2);
+assert(pairs>0&&pairs<raids/2);
 assert([...patterns.values()].some(p=>p.size>1));
 
 {
@@ -117,14 +99,14 @@ assert([...patterns.values()].some(p=>p.size>1));
     assert(!guest.load({...snap,d,a:[snap.a[0]+1,...snap.a.slice(1)]}));
     assert.deepEqual(guest.snap(),before);
   }
-  // 足止め中に違う道の出撃が割り込まない。解決後は予告の時間を確保。
+  // 前の隊が残っていても予告どおり別の道から襲撃する。
   s.wave=1;s.left=.01;
+  const mask=R.warning();
+  assert(mask);
   sim.step(.05,ctx);
-  assert.equal(s.wave,1);
-  assert.equal(R.warning(),0);
-  s.enemies.forEach(e=>e.hp=0);
-  sim.step(.05,ctx);
-  assert.equal(s.left,T.raidLead);
-  assert.equal(R.warning(),R.mask(sim.waves[1]));
+  assert.equal(s.wave,2);
+  assert.equal(s.run.gates,mask);
+  assert.equal(s.enemies.length,5);
+  assert(guest.load(sim.snap()));
 }
-console.log('RAID OK',orders.size,'boss orders',corners.size,'corner orders',raids,'raids',pairs,'two-way');
+console.log('RAID OK',corners.size,'lane permutations',raids,'raids',pairs,'two-way');

@@ -2,32 +2,14 @@
 // 直線で壁を抜けないよう歩けるマスで経路を決め、各ステップは本体の移動速度を使用。
 // 指の迷い、描画コスト、通信の遅れは含まない。
 import {strict as assert} from 'node:assert';
-import {makeMap,walkable} from '../game/mapgen.js';
+import {makeMap} from '../game/mapgen.js';
 import {createSim} from '../game/sim.js';
 import {TUNE} from '../game/data/tune.js';
 import {distance} from '../game/economy.js';
 
 const n=Number(process.argv[2]||40),dt=.05;
 const context=p=>({kx:p.x,ky:p.y,bx:p.x,by:p.y});
-function walker(map){
-  const {W,H}=map, land=new Uint8Array(W*H);
-  const key=p=>Math.round(p.x)+Math.round(p.y)*W;
-  for(let i=0;i<land.length;i++)land[i]=walkable(map,i%W,i/W|0)?1:0;
-  for(const b of map.blocks)for(let j=Math.floor(b.y-3);j<=b.y+3;j++)
-    for(let i=Math.floor(b.x-3);i<=b.x+3;i++)if(Math.hypot(b.x-i,b.y-j)<b.r+.53)land[i+j*W]=0;
-  return (start,goal)=>{
-    const q=[key(start)],back=new Map([[q[0],null]]);
-    let dest;
-    for(const k of q){
-      if(Math.hypot(k%W-goal.x,(k/W|0)-goal.y)<.74){dest=k;break;}
-      for(const i of [k+1,k-1,k+W,k-W])if(land[i]&&!back.has(i)){q.push(i);back.set(i,k);}
-    }
-    if(dest===undefined)return [];
-    const path=[];
-    for(let k=dest;k!==null;k=back.get(k))path.push({x:k%W,y:k/W|0});
-    return path;
-  };
-}
+import {walker} from './patrol.mjs';
 function play(map,walk,plan){
   const sim=createSim(map,TUNE), {s,arsenal:B}=sim, p={...map.spawn};
   const camps=s.farm.camps.slice(0,6).sort((a,b)=>distance(p,a)-distance(p,b));

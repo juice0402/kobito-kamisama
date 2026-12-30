@@ -199,6 +199,22 @@ async def main():
                 await pg.wait_for_function('__k.sim.s.run.freight===1&&__k.sim.s.res[2]===0&&__k.sim.s.run.stations[0].mod===1',timeout=8000)
             await B.click('#workDone')
             print('FINISH PAIR OK')
+            # 初期方面と違う箱へ。相手にもその場にいるボスと、撤退時の傷が届く。
+            i = await A.evaluate("""() => {
+              const {sim,kobito}=__k,i=(sim.s.first.lane+2)%4;
+              const {x,y}=sim.posts.posts[i];
+              Object.assign(kobito,{x,y});
+              return i;
+            }""")
+            await B.wait_for_function(f'__k.sim.s.trip.arena==={i} && __k.sim.s.enemies.some(e=>e.kind===2 && e.r===__k.sim.enemyRoad+{i})',timeout=12000)
+            await A.evaluate("""() => {
+              const e=__k.sim.s.enemies.find(e=>e.kind===2);
+              e.hp=e.max/2;
+              __k.kobito.reset();
+            }""")
+            await B.wait_for_function(f'__k.sim.s.trip.arena===-1 && __k.sim.posts.damage({i})>0',timeout=8000)
+            ok(await A.evaluate('__k.sim.snap().o')==await B.evaluate('__k.sim.snap().o'),'離脱した箱・保存した傷と回復開始時刻の一致')
+            print('STRONGHOLD PAIR OK')
             # ホストが 地図を 変える → 2人とも 新しい 地図
             await A.evaluate('__k.sim.s.phase=1')
             await B.click('#endRetry'); await A.click('#endRetry'); await B.wait_for_function(f'window.__k.S.seed !== {sa[0]}'); ok(await A.evaluate('__k.S.seed') == await B.evaluate('__k.S.seed'), 'やり直しの 地図が 同じ')

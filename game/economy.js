@@ -125,8 +125,9 @@ export function economy(sim,map,T,setup) {
     // 交戦の三段階と、道のどの区間かだけ伝える。
     let near=0,front=Infinity;
     r.fronts=0;
-    r.gates=s.queue?sim.raids.mask(sim.waves[s.wave-1]):0;
+    if(!s.queue)r.gates=0;
     for(const e of s.enemies){
+      if(e.kind===2)continue;
       if(Math.hypot(e.x-r.heroX,e.y-r.heroY)<5)near++;
       // 潜った時点で内側の土煙と帰還の合図を出す。神さまに個体情報は渡さない。
       const p=e.dig?7:e.p, part=p<10?1:p<20?2:3;

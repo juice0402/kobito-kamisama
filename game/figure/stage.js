@@ -41,7 +41,7 @@ export function figureView(stage,S,k){
   const parts=[],rays=[],free=[],lids=[0,0,0,0]
   let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,seen=0,animals=0,stress=0
   const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
-  let midX=0,midZ=0,castleScale=1,wave=-1,waveStart=0
+  let midX=0,midZ=0,castleScale=1
   const local=(x,z)=>sky||abs(x-midX)<rangeX&&abs(z-midZ)<rangeZ
   // 画面の対角を地面に戻す。海岸で追従が止まっても、見える方の木を消さない。
   function windowOnField(cam){
@@ -63,7 +63,7 @@ export function figureView(stage,S,k){
     cx=S.map.cx;cy=S.map.cy
     cache.clear();guns.clear();lids.fill(0);parts.length=rays.length=0
     seen=animals=0;castleScale=1
-    wave=-1;draft(null);S.blueprint=null;showtime.reset();pieces.reset()
+    draft(null);S.blueprint=null;showtime.reset();pieces.reset()
   }
   function puff(x,z,c,n=6,kind='spark'){
     if(!local(x,z))return
@@ -113,8 +113,7 @@ export function figureView(stage,S,k){
   function grounds(sim){
     const s=sim.s,m=S.map,lane=sim.trip.lane()
     const paths=sim.raids.trails(),warn=sim.raids.warning()
-    if(wave!==s.wave){wave=s.wave;waveStart=s.t}
-    const wind=entrance(sim,s.t-waveStart)
+    const wind=entrance(sim)
     const nest=m.nodes[lane+1],rattle=wind&&!reduced?.matches ? .086*sin(t*35) : 0
     if(local(0,-1.3)){
       const tucked=cover(0,-1.3,2.58)
@@ -157,7 +156,7 @@ export function figureView(stage,S,k){
     }
     for(let i=0;i<4;i++){
       const n=m.nodes[i+1],x=n.x-cx,z=n.y-cy
-      const launch=lane===i&&s.left<0&&s.enemies.some(e=>e.kind===2&&e.p>m.roads[i].pts.length-3)
+      const launch=s.trip.arena===i&&s.t>=s.trip.arrival&&s.t-s.trip.arrival<.86
       const open=launch||!!(s.run.gates&(1<<i))
       const winding=warn&(1<<i)
       const spring=wind&&lane===i
@@ -169,13 +168,17 @@ export function figureView(stage,S,k){
       p.at(x,.018,z,atan2(-x,-z),cover(x,z,1.4)?.55:sky?1.29:1,0,spring?rattle*.61:0)
       p.add('box'+color,b=>chest(b,color,false))
       p.add('lid'+color,b=>chest(b,color,true),0,1.128,-.878,0,1,-lids[i]*1.823)
-      if((open||spring)&&s.left===-1)p.add('halo',halo,0,1.317,0,0,1.93+.17*sin(9*t))
+      if(launch||spring)p.add('halo',halo,0,1.317,0,0,1.93+.17*sin(9*t))
       if(!done&&(!sky||open))for(let j=0;j<4;j++){
         const a=PI*j*.5+t*.57,u=(j*.238+t*.35)%1
         p.add('mote'+color,b=>b.cone(0,-.143,0,.227,.042,.286,color,5),
           2.45*sin(a),.293+u*1.71,2.45*cos(a),a,1.15*sin(PI*u),j+t*2,t)
       }
       if(done)p.add('flag',flag,0,2.027,0)
+      else if(s.trip.wounds[i]&&sim.posts.damage(i)>0){
+        p.at(x,sky?4.15:3.11,z,sky&&innerWidth>innerHeight?PI/2:0,sky?3.5:2.2)
+        p.add('hp',bar,0,0,0,0,1,0,0,max(.01,1-sim.posts.damage(i)/TUNE.bossHp[s.cores]),1,1)
+      }
     }
     for(const c of s.farm.camps){
       if(sky&&c.kind<6)continue
@@ -209,7 +212,7 @@ export function figureView(stage,S,k){
     seen++
     const [nx,ny]=sim.at(e.r,max(0,e.p-.85))
     const a=sim.s.trip,w=boss&&a.warning
-    const angle=w?atan2(w.x-e.x,w.y-e.y):e.face??atan2(nx-e.x,ny-e.y)
+    const angle=w?atan2(w.x-e.x,w.y-e.y):boss?atan2(sim.s.run.heroX-e.x,sim.s.run.heroY-e.y):e.face??atan2(nx-e.x,ny-e.y)
     let q=cache.get(e.id)
     if(!q){
       q={angle,hp:e.hp,hit:0,phase:e.id*1.16,impact:a.impact?.id,slam:0,cap,boss,material:toyOf[e.kind]?.material}

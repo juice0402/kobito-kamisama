@@ -55,7 +55,7 @@ export function trail(g,screen,ring,S){
     }
     if(!s.wave&&!s.turrets.some(t=>t.type===-1)){
       // 組み立て例は入口より先。道が変われば新しい方角だけが光る。
-      const [x,y]=sim.at(sim.trip.lane(),9);
+      const [x,y]=sim.at(sim.enemyRoad+s.first.lane,9);
       if((s.t<6||S.card===6)&&!sim.canBuild(x,y,6)){
         ring(x,y,1.05,light);
         if(!state.blocks){state.blocks=true;bounce('#rail [data-page="2"]');}
@@ -94,7 +94,7 @@ export function trail(g,screen,ring,S){
     if(r.alert===2&&r.sector===1)return;
     const approaching=!s.wave&&sim.raids.warning()||s.wave===1&&r.sector;
     if(approaching&&!s.trip.warning){
-      const lane=sim.trip.lane(),at=r.sector===1?6:11;
+      const lane=sim.enemyRoad+s.first.lane,at=r.sector===1?6:11;
       const [x,y]=sim.at(lane,at);
       if(!state.warn)state.warn=t+3;
       if(t<state.warn&&near({x,y})>3.6)steps(hero,{x,y},t,3);

@@ -98,14 +98,15 @@ for(const [R,want] of [[18,8],[12,8],[6,5],[2,2],[0,0]]){
   assert(!s.relay.clear);
   s.queue=0;sim.step(.05,away);
   if(!R){assert(!s.left||s.enemies.length);continue;}
-  assert(Math.abs(s.left-want)<.001);
+  const actual=regroup(R,T.raidLead,4);
+  assert(Math.abs(s.left-actual)<.001);
   if(R>0){
     sim.step(.05,away);
-    assert(Math.abs(s.left-want+.05)<.001,'猶予は一度だけ計算する');
+    assert(Math.abs(s.left-actual+.05)<.001,'猶予は一度だけ計算する');
   }
 }
 const regular=createSim(map,T);
-assert.equal(regular.s.left,35);assert.equal(regular.waves.filter(w=>w.boss).length,4);
+assert.equal(regular.s.left,35);assert(regular.waves.every(w=>!w.units.includes(2)));
 for(const settings of [{enemyMax:4},{runnerSpeed:.6},{capLimit:0}]){
   const sim=createSim(map,{...T,...settings},{drill:3});
   sim.s.wave=2;
