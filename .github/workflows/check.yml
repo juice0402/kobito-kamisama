@@ -16,6 +16,8 @@ jobs:
         with: { node-version: 22 }
       - run: node tools/check.mjs
       - run: node tools/simCheck.mjs
+      - run: node tools/chaosCheck.mjs 30          # でたらめな操作で 2台の同期（ボスに近づく・逃げる・強化）
+      - run: node tools/chaosCheck.mjs 30 --rich
       - run: npm test
         working-directory: server
   screen:

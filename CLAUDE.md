@@ -10,9 +10,10 @@
 - 12/29 固め（Claude）：合図は字のない印1種・絵はぜんぶコードから
 - 12/30 GPT の #6〜#9：ショップと戦績の重なり直し・ホームをボクセルの工房に・島を 56×92 に広げて道を8方向に（通信の版 k15・便りの形は k14 と同じ）・面が重なるちらつきの直し。固め②（Claude）：道ばたと岸の見えない面を作らない・同じ色をまとめる（地形の三角形 −35%・見た目は同じ）
 - 12/30 GPT の #11：島の目印（池と橋・四地域の小物）・スティック下の円弧にタレット2種と罠2種・パイロットのタレットは20秒で分解（通信の版 k16＝st.life）・敵の赤いふちどり・撃破の分解・交戦中は景色の色をおさえる・効果の表示を耐久値の下に。固め③（Claude）：地形は映らない面を自動で落とす（field.js の seen()）・毎こまのむだな書きかえをやめた
+- 12/30 GPT の #13：四隅のボスは現地で待つ（近づくと戦い・離れると傷を残して回復）・襲撃は時間で強くなる（討伐数と関係なし・終わりなし）・試合中の付け替えはやめて、トイベースで装備を Lv.5 まで強化（通信の版 k20＝st.o・st.d）。固め④（Claude）：でたらめな操作の同期点検 tools/chaosCheck.mjs を足した
 - 持ち場：ふだんは しくみ・同期・デバッグ＝Claude／作り込み＝GPT。**完全な横割りにしない**（どちらも全部できる・開いている PR の「さわるファイル」で見る）
 - 世界を動かすのはパイロットの端末・オペレーターは写し。通信の中身を変えたら game/data/net.js の NET.ver を上げる。通信・サーバーをさわったら python3 tools/pairCheck.py
-- 点検：node tools/check.mjs・node tools/simCheck.mjs・（server で）npm test・python3 tools/playCheck.py・python3 tools/pairCheck.py（PR ごとに GitHub でも回る）
+- 点検：node tools/check.mjs・node tools/simCheck.mjs・node tools/chaosCheck.mjs・（server で）npm test・python3 tools/playCheck.py・python3 tools/pairCheck.py（PR ごとに GitHub でも回る）
 - プロジェクトの企画メモ：claude/kobito-game-idea.md
 
 ## 決まったこと（しょーくん）
