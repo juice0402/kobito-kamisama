@@ -29,7 +29,8 @@ for(let seed=1;seed<=seeds;seed++){
       if((stay-=dt)<=0){
         const pick=random();
         stay=random()*6;
-        if(pick<.4){
+        if(pick<.105&&map.mills.length)goal=map.mills[Math.floor(random()*map.mills.length)];
+        else if(pick<.4){
           const post=posts[Math.floor(random()*4)];
           goal={x:post.x+(random()-.5)*14,y:post.y+(random()-.5)*14};
         }else if(pick<.7)goal={x:home.x+(random()-.5)*8,y:home.y+(random()-.5)*8};
@@ -83,6 +84,7 @@ for(let seed=1;seed<=seeds;seed++){
     // 傷の回復は時計を 0.1秒に丸めて送るので、その間に回復する分（1秒に最大 27）はずれてよい。
     for(let j=0;j<4;j++)if(Math.abs(host.posts.damage(j)-guest.posts.damage(j))>3)
       note('地域の傷がちがう',[seed,i,j,host.posts.damage(j),guest.posts.damage(j)]);
+    if(String(guest.life.mills.pack())!==String(host.life.mills.pack()))note('浜の仕掛けの期限がちがう',[seed,i]);
     if(String(guest.life.pack())!==String(host.life.pack()))note('破壊状態・突撃がちがう',[seed,i,host.life.pack(),guest.life.pack()]);
     if(String(guest.snap().ro)!==String(host.snap().ro))note('帰還地点と時刻がちがう',[seed,i]);
     for(let j=0;j<4;j++)if(!host.trip.cleared(j)){

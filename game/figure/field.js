@@ -2,6 +2,9 @@
 import {T} from '../../engine/core.js'
 import {hash,noise} from '../mapgen.js'
 import {shore,crossing,details,clump,heather} from './scenery.js'
+import {gardens} from './gardens.js'
+import {shoreline} from './coast.js'
+import {districtBases} from './districts.js'
 import {bridges} from './harbor.js'
 import {trailsOnField} from './verge.js'
 import {ground} from './voxel.js'
@@ -203,7 +206,7 @@ function seen(s){
 export function buildField(scene,m,paint){
   const group=new T.Group(),chunks=new Map(),props=[],{W,H,cx,cy,tile,biome}=m
   const chunk=(x,z)=>{
-    const i=Math.floor(x/12)+16*Math.floor(z/12)
+    const i=Math.floor(x/15)+16*Math.floor(z/16)
     if(!chunks.has(i))chunks.set(i,new Shape())
     return chunks.get(i)
   }
@@ -231,7 +234,10 @@ export function buildField(scene,m,paint){
   if(pond)shore(chunk(pond.x,pond.y),pond.x-cx,pond.y-cy)
   trailsOnField(m,chunk,pond)
   heather(m,chunk,pond)
+  const farms=gardens(m,chunk,pond)
   bridges(m,chunk)
+  const sea=shoreline(m,chunk)
+  districtBases(m,chunk)
   // 中央は手入れした芝生と、玄関を囲む回転盤。
   roads.cyl(0,-.045,0,8.48,.142,'bd7738')
   roads.cyl(0,.029,0,8.26,.021,'b0d969')
@@ -251,6 +257,7 @@ export function buildField(scene,m,paint){
     const x=p.x-cx,z=p.y-cy
     if(p.k==='flower'||p.k==='tuft'){
       if(pond&&abs(x)<3.23&&abs(p.y-pond.y)<1.82)continue
+      if(farms.some(q=>abs(p.x-q.x)<1.58&&abs(p.y-q.y)<1.49))continue
       const s=chunk(p.x,p.y);garden(s,p,x,z)
       if(p.k==='flower'&&p.v<.47)clump(s,x,z,p.v)
       continue
@@ -258,12 +265,13 @@ export function buildField(scene,m,paint){
     const toy=accents.get(p)
     if(toy){props.push({x,z,chip:p.chip,...toy});continue}
     const type=p.res||p.k
-    props.push({x,z,type,chip:p.chip,scale:.78+p.v*.43,angle:p.v*TAU,res:p.res})
+    const cluster=p.chip!=null&&noise(m.seed+381,p.x*.107,p.y*.107)>.466
+    props.push({x,z,type,cluster,chip:p.chip,scale:.78+p.v*.43,angle:cluster?0:p.v*TAU,res:p.res})
   }
   for(const s of [...chunks.values(),roads])group.add(new T.Mesh(geometry(seen(s)),paint.scenery))
   scene.add(group)
   return {
-    group,props,toWorld:(x,y)=>[x-cx,y-cy],toTile:(x,z)=>[x+cx,z+cy],
+    group,props,sea,toWorld:(x,y)=>[x-cx,y-cy],toTile:(x,z)=>[x+cx,z+cy],
     dispose(){scene.remove(group);for(const child of group.children)child.geometry.dispose()}
   }
 }

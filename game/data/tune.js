@@ -88,6 +88,7 @@ export const TUNE = {
   // トイベースへの襲撃は討伐数と切り離す。10分以降も防衛を続ければ延長できる。
   pressureAt:[140,285,435,570,675],
   raidBudget:[16,20,24,27], // 通常2・俊足3・重装4・中隊長6
+  millRest:32, millTime:8, millReach:8,
   roverFirst:62, roverGap:78,
   breachFirst:88, breachBase:145, breachGap:53, breachWalk:15, breachWind:7.5,
   breachRush:11, breachSee:14.2, breachPace:2.55,

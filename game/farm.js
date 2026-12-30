@@ -57,6 +57,7 @@ function habitats(m) {
 export function farm(sim,map,T,setup){
   const {s,economy:E}=sim,r=s.run,F=sim.farm={};
   const pool=habitats(map),{camps,events,first}=pool;
+  if(!setup.drill&&map.mills?.length)pool.all=pool.all.filter(p=>map.mills.every(q=>(p.x-q.x)**2+(p.y-q.y)**2>=8));
   const lane=s.trip.route[0];
   sim.first=setup.drill?null:arrange(map,pool,lane);
   s.first={lane,found:0};

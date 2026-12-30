@@ -1,4 +1,7 @@
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
+import {thicket} from './gardens.js'
+import {tide} from './coast.js'
+import {runDistricts} from './districts.js'
 import {outdoor,crank,clockBunny} from './fieldLife.js'
 import {celebration} from './celebration.js'
 import {blueprint} from './blueprint.js'
@@ -152,6 +155,7 @@ export function figureView(stage,S,k){
       const twist=dig?max(0,s.mineCd/TUNE.mineCd):0
       p.at(o.x,.014+twist*.23,o.z,rare?.29+twist*1.38:o.angle,scale)
       if(rare)p.add('res'+type,b=>resource(b,type))
+      else if(o.cluster&&!sky)p.add('propBush'+type,b=>{grove(b,type);thicket(b,type)})
       else p.add('prop'+type,b=>grove(b,type))
     }
     for(const c of s.farm.camps){
@@ -339,6 +343,8 @@ export function figureView(stage,S,k){
     pieces.start(s,sky)
     showtime.start(sim,dt,sky,S.map)
     grounds(sim);hatches(p,sim,S.map,local)
+    tide(p,world.sea,local,sky,t,reduced?.matches)
+    runDistricts(p,sim,S.map,local,sky,reduced?.matches)
     outdoor(p,sim,S.map,local,sky,reduced?.matches)
     patrolling=field(p,kings,sim,S.map,sky,local,t,reduced?.matches,bar)
     festival(p,sim,cx,cy,local,reduced?.matches?0:t)

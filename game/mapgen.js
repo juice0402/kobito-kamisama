@@ -1,3 +1,4 @@
+import {districts} from './landscape.js';
 import {scenery} from './fieldLife.js';
 import {headlands} from './headland.js';
 import {island} from './island.js';
@@ -138,6 +139,7 @@ export function makeMap(seed, o = {}) {
   map.blocks=map.blocks.filter(b=>!bosses.some(n=>b.x===n.x&&b.y===n.y));
   headlands(map,TILE,BIOME,rnd32(seed^0x65c21));
   scenery(map);
+  districts(map,TILE,BIOME,rnd32(seed^0x3677));
   return map;
 }
 

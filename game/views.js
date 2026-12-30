@@ -13,7 +13,11 @@ export function createViews(stage, el, TUNE) {
     stage.renderer.setSize(w, h, false);
     return [w, h];
   };
-  const bounds = () => { const { W, H } = V.map; C.setBounds(-W / 2, W / 2, -H / 2, H / 2, -.6, 1.5); };
+  // 桟橋の建物と波打ち際も画面に収め、端を歩くときに照準を岸へ寄せすぎない。
+  const bounds = () => {
+    const {W,H,mills}=V.map,sea=mills?.length?3.4:0;
+    C.setBounds(-W/2-sea,W/2+sea,-H/2-sea,H/2+sea,-.6,1.5);
+  };
 
   // 影：こびとの 画面は こびとの まわりだけ・神さまの 画面は 地図 ぜんぶ
   const shadow = (cx, cz, R, far) => {
@@ -31,7 +35,8 @@ export function createViews(stage, el, TUNE) {
       l = Math.min(l,x); r = Math.max(r,x+1);
       t = Math.min(t,z); b = Math.max(b,z+1);
     });
-    V.land = [l-m.W/2,r-m.W/2,t-m.H/2,b-m.H/2];
+    const shore=m.mills?.length?1.45:0;
+    V.land = [(shore?-shore:l)-m.W/2,(shore?m.W+shore:r)-m.W/2,t-m.H/2,b-m.H/2];
   };
 
   // 横長の端末では島の長辺を横に。投影もタップ判定も同じカメラを使う。
