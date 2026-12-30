@@ -2,7 +2,6 @@
 import {royalId} from '../royals.js'
 import {flight} from '../royalMoves.js'
 import {makeRoyal} from './regents.js'
-import {entrance} from './celebration.js'
 import {winding} from '../formations.js'
 import {TUNE} from '../data/tune.js'
 import {mint,red,ink,ivory,aqua,both} from './shape.js'
@@ -41,21 +40,23 @@ export function fight(p,kings,sim,e,q,showtime,sky,sz,dt,t,quiet){
   if(q.slam>0&&(q.slam+=dt)>1.21)q.slam=0
   showtime.armor(e,q,id*2+Number(sky),model,sz,dt)
 }
-export function field(p,kings,sim,m,sky,local,t,quiet){
+export function field(p,kings,sim,m,sky,local,t,quiet,bar){
   const {s}=sim,a=s.trip,w=a.warning,{cx,cy}=m
-  if(entrance(sim)){
-    const i=a.arena,n=m.nodes[i+1],post=sim.posts.posts[i]
-    const u=1-(a.arrival-s.t)/.74
-    if(u>0){
-      const v=quiet?u:u*u*(3-2*u),dx=post.x-n.x,dy=post.y-n.y
-      const x=n.x-cx+v*dx,z=n.y-cy+v*dy
-      if(local(x,z)){
-        const lift=quiet?0:sin(PI*u)
-        const scale=(sky?1.55:1)*.696*min(1,.21+2.2*u)
-        p.shade(x,z,2*scale)
-        p.at(x,.066+1.18*(1-v)+2.46*lift,z,atan2(dx,dy),scale,-.37*lift*cos(PI*u))
-        draw(p,kings,royalId(n.biome),sky,t,u*PI,1,.46*lift,0,0)
-      }
+  const seen=[]
+  const boss=s.enemies.find(e=>e.kind===2)
+  if(!sim.coop.drill)for(let i=0;i<4;i++){
+    if(sim.trip.cleared(i)||boss&&(!boss.duel||boss.r-sim.enemyRoad===i))continue
+    const v=sim.posts.look(i),x=v.x-cx,z=v.y-cy,notice=a.arena===i
+    if(!local(x,z))continue
+    const scale=(sky?1.55:1)*.696
+    p.shade(x,z,2*scale)
+    p.at(x,.066,z,v.face,scale,notice&&!quiet?-.12:0)
+    draw(p,kings,royalId(sim.regions[i]),sky,t,s.t*(3+v.pace)+i,notice?0:1,notice?.25:0,0,0)
+    seen.push(i)
+    const lost=sim.posts.damage(i)
+    if(lost>0){
+      p.at(x,.066+scale*4.44,z,sky&&innerWidth>innerHeight?PI/2:0,sky?3.5:2.3)
+      p.add('hp',bar,0,0,0,0,1,0,0,max(.01,1-lost/TUNE.bossHp[s.cores]),1,1)
     }
   }
   if(w?.move&&local(w.x-cx,w.y-cy)){
@@ -74,7 +75,7 @@ export function field(p,kings,sim,m,sky,local,t,quiet){
       for(let i=-3;i<=3;i++)p.add('icicle',icicle,i*1.39,0,0,i,.85,0,0,1,.16+stretch*.28+f*1.64,1)
     }
   }
-  if(sky)return
+  if(sky)return seen
   for(const e of s.enemies){
     const o=e.patient
     if(!o||o.hp<=0||!local(e.x-cx,e.y-cy))continue
@@ -83,6 +84,7 @@ export function field(p,kings,sim,m,sky,local,t,quiet){
     p.add('sewingThread',b=>beam(b,mint),0,0,d/2,0,1,0,0,1,1,d)
     p.add('stitchBead',b=>b.box(0,0,0,.19,.19,.19,ivory),0,0,d*(quiet?.5:t*2%1))
   }
+  return seen
 }
 // 装置の動く部分。地上端末だけが知る随伴兵は上空では呼び出さない。
 export function actionParts(p,e,t){

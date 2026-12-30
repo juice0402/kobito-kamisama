@@ -9,6 +9,8 @@ const tenth=n=>Math.round(n*10);
 const land=(m,x,y)=>m.tile[Math.round(y)*m.W+Math.round(x)]===TILE.land;
 function habitats(m) {
   const random=rnd32(m.seed^0x34cde);
+  // 外周の増築で既存の巣や初動の抽選をずらさない。
+  const meadow=(x,y)=>land(m,x,y)&&!m.outer?.[y*m.W+x];
   const near=[],far=[],all=[],chosen=[];
   const order=base=>{
     const list=[];
@@ -24,8 +26,9 @@ function habitats(m) {
     for(let y=Math.max(0,Math.floor(b.y-4));y<=Math.min(m.H-1,b.y+4);y++)
       if((x-b.x)**2+(y-b.y)**2<(b.r+1.4)**2)blocked[y*m.W+x]=1;
   for(let y=2;y<m.H-2;y++)for(let x=2;x<m.W-2;x++) {
-    if(blocked[y*m.W+x]||!land(m,x,y)||!land(m,x-1,y)||!land(m,x+1,y)||!land(m,x,y-1)||!land(m,x,y+1))continue;
+    if(blocked[y*m.W+x]||!meadow(x,y)||!meadow(x-1,y)||!meadow(x+1,y)||!meadow(x,y-1)||!meadow(x,y+1))continue;
     const p={x,y}, d=distance(p,m.spawn);
+    if(m.capes?.some(c=>distance(c,p)<5))continue;
     if(d<6.8||distance(p,m.nodes[0])<6.4)continue;
     all.push(p);
     if(d<=11)near.push(p);
@@ -57,6 +60,10 @@ export function farm(sim,map,T,setup){
   const lane=s.trip.route[0];
   sim.first=setup.drill?null:arrange(map,pool,lane);
   s.first={lane,found:0};
+  // 岬の4匹も同じ仕組みで狩る。強化の残り時間は同種の巣と共通、再出現は巣ごと。
+  if(!setup.drill)for(const p of map.capes||[]){
+    camps.push({x:p.x,y:p.y,kind:p.kind,cape:true,cycle:0,back:0,toys:[],angle:p.i*1.43});
+  }
   const f=s.farm={camps,until:Array(6).fill(0),big:null,next:T.eventFirst,round:0,power:0,engaged:false};
   const special=camps.filter(c=>c.kind>=RED);
   F.active=kind=>f.until[kind-RED]>s.t;
@@ -270,7 +277,7 @@ export function farm(sim,map,T,setup){
     if(f.big)settle(f.big);
     F.targets.length=0;
   };
-  // 通信は絶対時刻、6つの巣、任意の大型1か所だけ。通常個体もバフ個体も座標は送らない。
+  // 通信は絶対時刻、強化の巣、任意の大型1か所だけ。通常個体もバフ個体も座標は送らない。
   F.snap=()=>{
     const b=f.big,e=b?.toys[0],w=e?.tell;
     return [f.power,+f.engaged,...f.until.map(tenth),...special.map(c=>tenth(c.back)),

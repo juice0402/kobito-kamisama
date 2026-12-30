@@ -1,4 +1,4 @@
-// k22。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
+// k23。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {validPair,validHand,HERO,GOD,GRACE,PET_SLOT,PERK,equipment} from './data/builds.js';
 import {royalState} from './royalState.js';
@@ -19,7 +19,7 @@ const flags=t=>((t.type||0)+1)+16*(+!!t.up+2*(+!!t.flash+2*ten(t.broken||0)))+81
 
 export function state(sim,map,T){
   const {s,waves,resNodes,captains:C}=sim,a=s.trip,r=s.run;
-  const royals=royalState(sim,map,pos,xy);
+  const royals=royalState(sim,map,pos,xy,T);
   let synced=false, lastTime=-1;
   sim.resume=()=>{synced=false;};
   // q は出来事の起点と、道を離れた隊長だけ。[見える列の添字,座標,向き,状態]。
@@ -66,7 +66,7 @@ export function state(sim,map,T){
     const visible=s.enemies.filter(e=>e.kind===2||e.cap);
     const w=a.warning,p=r.request,b=s.bv,z=s.relay;
     return {
-      k:'st',seed:map.seed,bz:royals.info(visible),o:sim.posts.snap(),d:r.fronts|(r.gates<<8),j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
+      k:'st',seed:map.seed,bz:royals.info(visible),ro:sim.posts.roam.pack(pos),o:sim.posts.snap(),d:r.fronts|(r.gates<<8),j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
       z:[z.clear,z.first,ten(z.born),z.serial,z.target,pos(z),ten(z.time),z.track,ten(z.rest)],
       v:[[a.hero,ten(a.grace),ten(a.ice),ten(a.cooldown),a.serial,ten(a.opening)],
         [...a.hand],[...a.route],[...a.ranks],a.rigs.flatMap(f=>[f.node,f.level,ten(f.left)]),

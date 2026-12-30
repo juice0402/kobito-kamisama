@@ -12,19 +12,17 @@ const king=sim=>sim.s.enemies.find(o=>o.kind===2);
 const covered=(w,v)=>zones(w).some(p=>gap(p,v)<=p.r);
 const lengths=[];
 for(let i=0;i<4;i++){
-  const sim=fresh(),peer=fresh(),{s}=sim,a=s.trip,n=map.nodes[1+i],p=sim.posts.posts[i];
-  const dir=Math.sign(map.spawn.y-n.y);
-  sim.posts.approach(n.x,n.y+dir*7.51);assert.equal(a.arena,-1);
-  sim.posts.approach(n.x,n.y+dir*7.5);assert.equal(a.arena,i);
+  const sim=fresh(),peer=fresh(),{s}=sim,a=s.trip,n=map.nodes[1+i],p=sim.posts.look(i);
+  sim.posts.approach(p.x,p.y);assert.equal(a.arena,i);
   assert(!king(sim)&&a.arrival>s.t);
   s.t=a.arrival;sim.posts.approach(p.x,p.y);
   const b=king(sim),j=royalId(n.biome);
-  assert(b.duel&&gap(n,b)<5);
+  assert(b.duel&&gap(p,b)<.01);
   let prev={...b},d=0;
   for(let k=0;k<400;k++){
     sim.step(.05,hero(p));
     const delta=gap(prev,b);
-    assert(delta<.42&&gap(b,n)<8.66);
+    assert(delta<.42&&sim.duel.nav().free(b));
     d+=delta;prev={...b};
     if(k%5===0){
       const snap=sim.snap();

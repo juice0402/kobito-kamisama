@@ -109,7 +109,7 @@ frame(sim,false)
 for(const e of s.enemies)if(e.cap)e.cap.active=.91
 frame(sim,false)
 for(let i=0;i<4;i++){
-  const run=createSim(map,TUNE),p=run.posts.posts[i]
+  const run=createSim(map,TUNE),p=run.posts.look(i)
   view.reset()
   Object.assign(k,{x:p.x,y:p.y})
   for(let j=0;j<220;j++){

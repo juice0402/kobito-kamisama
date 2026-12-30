@@ -1,4 +1,5 @@
-// 四隅の箱が戦場の中心。p は所属を表す固定値、接触・照準・罠は実際の足元で判定。
+import {royalPath} from './royalPath.js';
+// 色のついた地域全体で戦う。p は所属を表す固定値、接触・照準・罠は実際の足元で判定。
 import {royalId,zones} from './royals.js';
 const {min,max,sin,cos,hypot,atan2,PI}=Math;
 const clamp=x=>min(1,max(0,x));
@@ -14,24 +15,40 @@ export function glide(e,w){
 }
 export function arenaMoves(sim,map,T){
   const {s}=sim,a=s.trip;
-  const court=map.nodes.slice(1,5).map(box=>{
-    const obstacles=map.blocks.filter(b=>gap(b,box)<12);
-    return {box,free:p=>gap(box,p)<=8.65&&gap(box,p)>2.02&&
-      map.tile[Math.round(p.y)*map.W+Math.round(p.x)]&&
-      !obstacles.some(b=>Math.abs(b.x-p.x)<b.r+.66&&gap(b,p)<b.r+.66)};
-  });
-  function land(e){
-    const i=e.r-sim.enemyRoad,h=sim.home;
-    e.duel={face:face(e,h),turn:0,pace:0};
+  let terrain;
+  const nav=()=>terrain??=royalPath(map);
+  const legal=(i,p)=>sim.posts.roam.allowed(i,p)&&nav().free(p);
+  function land(e,target=sim.home){
+    e.duel={face:face(e,target),turn:0,pace:0,until:0};
     a.cooldown=.68;
     return e;
+  }
+  // 水面や林を挟んだ時は歩ける足場を探索。目標が同じなら道筋を使い回す。
+  function chase(e,p,dt,i){
+    const m=e.duel,path=nav(),goal=path.stand(p);
+    if(!goal)return;
+    const k=path.key(goal);
+    if(!m.path||m.dest!==k||m.path.length===0){
+      m.path=path.plan(e,goal);m.dest=k;
+    }
+    const q=m.path[0];
+    if(!q)return;
+    const speed=(e.slow>0?1.93:3.48),d=gap(e,q),turn=face(e,q);
+    const step=along(e,turn,min(d,dt*speed));
+    if(!legal(i,step)){m.path=null;return;}
+    e.x=step.x;e.y=step.y;m.face=turn;m.pace=speed;
+    if(d<=dt*speed+.001)m.path.shift();
   }
   // 追う・回り込む・再び距離を取る。反撃時間の最初はその場に膝をつく。
   function follow(e,p,dt){
     const m=e.duel,i=e.r-sim.enemyRoad,j=royalId(sim.regions[i]);
-    const {box,free}=court[i],d=gap(e,p),aim=face(e,p);
+    const box=map.nodes[i+1],d=gap(e,p),aim=face(e,p);
     m.pace=0;
     if(a.opening>1.54||e.freeze>0)return;
+    if(d>5.35||d>2.25&&!nav().clear(e,p)){
+      chase(e,p,dt,i);return;
+    }
+    m.path=null;
     const side=m.turn%2?1:-1;
     let yaw=aim, speed=[1.23,1.35,1.91,1.58][j];
     if(j===0)yaw+=side*(d<2.2?1.76:.27);
@@ -43,14 +60,14 @@ export function arenaMoves(sim,map,T){
     if(a.cooldown<.46)speed*=.66;
     for(const turn of [yaw,yaw+side*.75,yaw-side*.75,yaw+side*1.58,yaw-side*1.58,face(e,box)]){
       const q=along(e,turn,dt*speed);
-      if(!free(q))continue;
+      if(!legal(i,q))continue;
       e.x=q.x;e.y=q.y;m.pace=speed;
       m.face=j===3?turn:aim;
       return;
     }
   }
   function draw(e,p,w){
-    const i=e.r-sim.enemyRoad,{free}=court[i],m=e.duel;
+    const i=e.r-sim.enemyRoad,m=e.duel;
     const j=w.form%4,rage=w.form>=4,side=m.turn%2?1:-1;
     const move=1+j+4*(m.turn++%2);
     const from={x:e.x,y:e.y};
@@ -64,14 +81,14 @@ export function arenaMoves(sim,map,T){
     let to=from;
     for(let n=1;n<=32;n++){
       const q=along(e,aim,length*n/32);
-      if(!free(q))break;
+      if(!legal(i,q))break;
       to=q;
     }
     const wait=[0,1.91,2.03,2.07,2.39,1.43,1.67,1.82,2.03][move]-(rage?.14:0);
     const r=[0,1.67,2.18,1.17,1.01,1.78,1.35,1.16,.88][move]+(rage?.21:0);
     Object.assign(w,{move,from,to,ang,r,left:wait,duration:wait});
     if(move<=4||move===7){w.x=to.x;w.y=to.y;}
-    m.face=ang;m.pace=0;
+    m.face=ang;m.pace=0;m.path=null;
   }
   function strike(e,w){
     const areas=zones(w);
@@ -87,5 +104,5 @@ export function arenaMoves(sim,map,T){
       if(gap(w.from,w.to)<1.05){a.opening=T.openingTime;a.cooldown+=.48;}
     }
   }
-  return sim.duel={land,follow,draw,strike};
+  return sim.duel={nav,land,follow,draw,strike};
 }

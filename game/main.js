@@ -15,7 +15,7 @@ import { makeMap, walkable } from './mapgen.js';
 import { buildWorld } from './worldView.js';
 import { createKobito } from './kobito.js';
 import { createViews } from './views.js';
-import { makeCoreGem, makePin } from './models.js';
+import { makePin } from './models.js';
 import { mountUi } from './ui.js';
 import {profile} from './profile.js';
 import {mountRoom} from './toyRoom.js';
@@ -46,7 +46,7 @@ const randSeed = () => Math.floor(Math.random() * 99999) + 1;
 
 // S：いまの ようす。role＝この 端末の 役（'kobito'・'kami'）／view＝いま 映している 視点／solo＝1人（false＝ふたりの 部屋）
 const S = { figures, seed: +q.get('seed') || randSeed(), map: null, world: null, role: 'kobito', view: 'kobito', solo: true, playing: false, time: 0, cores: 0, wood: 0, iron: 0, card: -1, pin: null };
-let gems = [], sent = { t: 0, x: 0, y: 0, m: 0 }, sim = null, st = { t: -9, sig: '' }, hudSig = '';
+let sent = { t: 0, x: 0, y: 0, m: 0 }, sim = null, st = { t: -9, sig: '' }, hudSig = '';
 const host = () => S.solo || S.role === 'kobito';   // 世界を 動かす 端末（ソロ・こびと役）。神さま役は 写し
 const kobito = createKobito(stage.scene, () => S.map, () => S.world, figures);
 const pin = makePin(stage.scene), kpos = new T.Vector3(), arrow = $('pinArrow');
@@ -62,9 +62,9 @@ function newWorld(seed,run) {
   S.seed = seed; S.card = -1; S.cores = 0; ui.reset();
   S.map = makeMap(seed, { W: TUNE.mapW, H: TUNE.mapH, roadWidth: TUNE.roadWidth, roadBend: TUNE.roadBend, density: TUNE.density });
   if (S.world) S.world.dispose();
-  for (const g of gems) stage.scene.remove(g);
+
   S.world = figures?simView.build(S.map):buildWorld(stage.scene, S.map);
-  gems = figures?[]:S.map.props.filter(p => p.k === 'core').map(p => makeCoreGem(stage.scene, ...S.world.toWorld(p.x, p.y)));
+
   const build=S.solo || !host() ? {...setup,bless:profile.bless,drill:S.drill} : {...setup,god:0,hand:DEFAULT_HAND,drill:S.drill};
   // 旧セーブとマイセットの順番は今回の地図に持ち込まない。
   build.order=null;
@@ -272,7 +272,7 @@ function frame(now) {
   } else if (S.playing && !S.solo) kobito.stepRemote(dt);
   else kobito.draw(dt);
   views.follow(kobito.model.position, dt);
-  for (const [i,g] of gems.entries()) { g.visible = !sim.trip.cleared(i); g.scale.setScalar(S.view === 'kami' ? 2.5 : 1); g.rotation.y = S.time * 1.2; g.position.y = 1.25 + Math.sin(S.time * 2) * .08; }
+
   if(S.time-lastPin>12)pin.visible=false;
   if (pin.visible) { pin.userData.t += dt; pin.position.y = Math.abs(Math.sin(pin.userData.t * 3)) * .25; const s = 1 + Math.sin(pin.userData.t * 4) * .12; pin.userData.ring.scale.set(s, s, 1); pin.userData.ring.position.y = .03 - pin.position.y; }
   if(!profile.quiet)clicks(sim.s,S.playing&&S.view==='kobito');

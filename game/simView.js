@@ -153,6 +153,7 @@ function makeTurret(parent,type) {
 
 export function createSimView(scene, getWorld) {
   const root = new T.Group(); scene.add(root);
+  let patrolling=[];
   const enemies = new Map(), traps = [], route = [];
   // 2方向でも点滅させず、進路と最終区間をそれぞれ示す。
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -288,9 +289,18 @@ export function createSimView(scene, getWorld) {
     for(let i=track*10;i<route.length;i++)route[i].visible=false;
     // 敵
     const seen = new Set();
-    for (const e of s.enemies) {
+    const boss=s.enemies.find(e=>e.kind===2);
+    const group=s.enemies.slice();
+    patrolling=[];
+    if(!sim.coop.drill&&(!boss||boss.duel))for(let i=0;i<4;i++){
+      if(sim.trip.cleared(i)||boss?.r===sim.enemyRoad+i)continue;
+      const max=TUNE.bossHp[s.cores];
+      group.push({...sim.posts.posts[i],...sim.posts.look(i),id:-10-i,kind:2,hp:max-sim.posts.damage(i),max,freeze:0});
+      patrolling.push(i);
+    }
+    for (const e of group) {
       if(overview&&!e.cap&&e.kind!==2)continue;
-      let g = enemies.get(e.id); if (!g) { g = makeEnemy(root,e,sim.regions[e.r-sim.enemyRoad]); g.userData.hp = e.hp; enemies.set(e.id, g); }
+      let g = enemies.get(e.id); if (!g) { g = makeEnemy(root,e,sim.regions[e.r-sim.enemyRoad]); g.userData.hp = e.hp; g.userData.lane=e.r-sim.enemyRoad; enemies.set(e.id, g); }
       g.scale.setScalar((e.kind === 2 ? 2.55 : e.cap ? 1.58 : e.child ? .79 : e.kind === 1 ? .93 : 1.14) * (overview ? 1.65 : 1));
       g.userData.stun.visible = e.freeze > 0;
       seen.add(e.id); const u = g.userData; u.t += dt;
@@ -318,7 +328,7 @@ export function createSimView(scene, getWorld) {
         puff(u.x,u.y,col[u.toy.material],8,1.6,u.toy.material);
         puff(u.x,u.y,u.toy.color,5);
       }
-      if(u.crown) puff(u.x,u.y,0xffda5d,23,1.9);
+      if(u.crown&&id>=0&&!patrolling.includes(g.userData.lane)) puff(u.x,u.y,0xffda5d,23,1.9);
       root.remove(g); enemies.delete(id);
     }
     // 砲台
@@ -368,6 +378,6 @@ export function createSimView(scene, getWorld) {
     s.ev.length = 0;
   };
   const mats = RES_COL.map(c => new T.MeshLambertMaterial({ color: c })), matOf = i => mats[i] || mats[0];
-  V.count = () => ({ enemies: enemies.size, wild:wild.count(), parts:puffs.length, rays:rays.length, turrets: turrets.length });
+  V.count = () => ({ patrolling, enemies: enemies.size-patrolling.length, wild:wild.count(), parts:puffs.length, rays:rays.length, turrets: turrets.length });
   return V;
 }

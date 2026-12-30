@@ -82,7 +82,12 @@ for(let seed=1;seed<=seeds;seed++){
     else if(a&&Math.abs(a.hp-b.hp)>.011)note('ボスの体力がちがう',[seed,i,a.hp,b.hp]);
     // 傷の回復は時計を 0.1秒に丸めて送るので、その間に回復する分（1秒に最大 27）はずれてよい。
     for(let j=0;j<4;j++)if(Math.abs(host.posts.damage(j)-guest.posts.damage(j))>3)
-      note('箱の傷がちがう',[seed,i,j,host.posts.damage(j),guest.posts.damage(j)]);
+      note('地域の傷がちがう',[seed,i,j,host.posts.damage(j),guest.posts.damage(j)]);
+    if(String(guest.snap().ro)!==String(host.snap().ro))note('帰還地点と時刻がちがう',[seed,i]);
+    for(let j=0;j<4;j++)if(!host.trip.cleared(j)){
+      const a=host.posts.look(j),b=guest.posts.look(j);
+      if(Math.hypot(a.x-b.x,a.y-b.y)>.25)note('巡回中の位置がちがう',[seed,i,j,a,b]);
+    }
     if(String(guest.snap().bz)!==String(host.snap().bz)||String(guest.snap().v[5])!==String(host.snap().v[5]))
       note('ボスの動きと予告がちがう',[seed,i]);
     if(String(guest.snap().q)!==String(host.snap().q))note('特殊襲撃と隊長の位置がちがう',[seed,i]);

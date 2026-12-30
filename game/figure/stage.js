@@ -1,5 +1,5 @@
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
-import {celebration,entrance} from './celebration.js'
+import {celebration} from './celebration.js'
 import {blueprint} from './blueprint.js'
 import {breakup,turretKey} from './breakup.js'
 import {landmark} from './scenery.js'
@@ -13,13 +13,13 @@ import {paint} from './batch.js'
 import {TAU,both,gear,ink,red,gold,ivory,aqua,mint,lemon} from './shape.js'
 import {actionParts,field,fight} from './duel.js'
 import {flight} from '../royalMoves.js'
-import {buildField,grove,resource,region} from './field.js'
+import {buildField,grove,resource} from './field.js'
 import {hatches} from './harbor.js'
 import {festival,outfit} from './festival.js'
 import {baseSigns} from './base.js'
 import {hero,pal,footRing} from './cast.js'
 import {boot,mitten,soldier,runner,key,leader,dress,wild} from './toys.js'
-import {castle,hands,flag,chest,gunBase,turret,trap,facility} from './workshop.js'
+import {castle,hands,flag,gunBase,turret,trap,facility} from './workshop.js'
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
 const {min,max,hypot,sin,cos,abs,atan2,PI}=Math
 const approach=(a,b,r)=>a+atan2(sin(b-a),cos(b-a))*min(1,r)
@@ -40,8 +40,8 @@ const plank=s=>{
 export function figureView(stage,S,k){
   const p=paint(stage),kings=[],cache=new Map(),guns=new Map()
   const draft=blueprint(stage.scene),showtime=celebration(p),pieces=breakup(p)
-  const parts=[],rays=[],free=[],lids=[0,0,0,0]
-  let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,seen=0,animals=0,stress=0
+  const parts=[],rays=[],free=[]
+  let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,patrolling=[],seen=0,animals=0,stress=0
   const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
   let midX=0,midZ=0,castleScale=1
   const local=(x,z)=>sky||abs(x-midX)<rangeX&&abs(z-midZ)<rangeZ
@@ -63,7 +63,7 @@ export function figureView(stage,S,k){
   const build=m=>(world=buildField(stage.scene,m,p))
   function reset(){
     cx=S.map.cx;cy=S.map.cy
-    cache.clear();guns.clear();lids.fill(0);parts.length=rays.length=0
+    cache.clear();guns.clear();parts.length=rays.length=0
     seen=animals=0;castleScale=1
     draft(null);S.blueprint=null;showtime.reset();pieces.reset()
   }
@@ -112,10 +112,8 @@ export function figureView(stage,S,k){
     s.ev.length=0
   }
   function grounds(sim){
-    const s=sim.s,m=S.map,lane=sim.trip.lane()
-    const paths=sim.raids.trails(),warn=sim.raids.warning()
-    const wind=entrance(sim)
-    const nest=m.nodes[lane+1],rattle=wind&&!reduced?.matches ? .086*sin(t*35) : 0
+    const s=sim.s,m=S.map,paths=sim.raids.trails()
+
     if(local(0,-1.3)){
       const tucked=cover(0,-1.3,2.58)
       castleScale+=(1-castleScale-(tucked?.62:0))*min(1,dt*14)
@@ -150,36 +148,9 @@ export function figureView(stage,S,k){
       if(!sky||o.res)p.shade(o.x,o.z,.812*scale)
       const dig=rare&&!sky&&hypot(o.x-nearX,o.z-nearZ)<TUNE.mineReach
       const twist=dig?max(0,s.mineCd/TUNE.mineCd):0
-      const tremble=rattle&&hypot(o.x+cx-nest.x,o.z+cy-nest.y)<6?rattle:0
-      p.at(o.x,.014+twist*.23+abs(tremble),o.z,rare?.29+twist*1.38:o.angle,scale,0,tremble)
+      p.at(o.x,.014+twist*.23,o.z,rare?.29+twist*1.38:o.angle,scale)
       if(rare)p.add('res'+type,b=>resource(b,type))
       else p.add('prop'+type,b=>grove(b,type))
-    }
-    for(let i=0;i<4;i++){
-      const n=m.nodes[i+1],x=n.x-cx,z=n.y-cy
-      const launch=s.trip.arena===i&&s.t>=s.trip.arrival-.93&&s.t-s.trip.arrival<.86
-      const open=launch||!!(s.run.gates&(1<<i))
-      const winding=warn&(1<<i)
-      const spring=wind&&lane===i
-      const target=launch?1:spring?.224+rattle:open?1:winding?.22:0
-      lids[i]+=(target-lids[i])*min(1,dt*(launch?22:8))
-      if(!local(x,z))continue
-      const done=sim.trip.cleared(i),color=done?mint:region[['','lava','ice','jungle','ruins'].indexOf(n.biome)]
-      p.shade(x,z,1.97)
-      p.at(x,.018,z,atan2(-x,-z),cover(x,z,1.4)?.55:sky?1.29:1,0,spring?rattle*.61:0)
-      p.add('box'+color,b=>chest(b,color,false))
-      p.add('lid'+color,b=>chest(b,color,true),0,1.128,-.878,0,1,-lids[i]*1.823)
-      if(launch||spring)p.add('halo',halo,0,1.317,0,0,1.93+.17*sin(9*t))
-      if(!done&&(!sky||open))for(let j=0;j<4;j++){
-        const a=PI*j*.5+t*.57,u=(j*.238+t*.35)%1
-        p.add('mote'+color,b=>b.cone(0,-.143,0,.227,.042,.286,color,5),
-          2.45*sin(a),.293+u*1.71,2.45*cos(a),a,1.15*sin(PI*u),j+t*2,t)
-      }
-      if(done)p.add('flag',flag,0,2.027,0)
-      else if(s.trip.wounds[i]&&sim.posts.damage(i)>0){
-        p.at(x,sky?4.15:3.11,z,sky&&innerWidth>innerHeight?PI/2:0,sky?3.5:2.2)
-        p.add('hp',bar,0,0,0,0,1,0,0,max(.01,1-sim.posts.damage(i)/TUNE.bossHp[s.cores]),1,1)
-      }
     }
     for(const c of s.farm.camps){
       if(sky&&c.kind<6)continue
@@ -363,7 +334,7 @@ export function figureView(stage,S,k){
     pieces.start(s,sky)
     showtime.start(sim,dt,sky,S.map)
     grounds(sim);hatches(p,sim,S.map,local)
-    field(p,kings,sim,S.map,sky,local,t,reduced?.matches)
+    patrolling=field(p,kings,sim,S.map,sky,local,t,reduced?.matches,bar)
     festival(p,sim,cx,cy,local,reduced?.matches?0:t)
     footRing(p,nearX,nearZ,t,sky);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)
@@ -387,5 +358,5 @@ export function figureView(stage,S,k){
     machines(sim);pieces.finish(dt);fx(s);p.flush()
   }
   return {build,reset,draw,loadTest:n=>{stress=min(64,max(0,n|0))},
-    count:()=>({enemies:seen,wild:animals,parts:parts.length,loose:pieces.count(),rays:rays.length,turrets:guns.size,stress})}
+    count:()=>({patrolling,enemies:seen,wild:animals,parts:parts.length,loose:pieces.count(),rays:rays.length,turrets:guns.size,stress})}
 }

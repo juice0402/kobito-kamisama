@@ -166,7 +166,7 @@ function plaza(s){
 function backdrop(s,x,z,b,angle){
   const put=(a,d)=>[x+sin(angle+a)*d,z+cos(angle+a)*d]
   for(const i of both){
-    const [u,v]=put(.817*i,3.462)
+    const [u,v]=put(.817*i,2.5)
     if(b===1){
       s.cyl(u,.687,v,.667,1.355,navy,null,.059,9)
       s.cyl(u,1.284,v,.781,.241,red)
@@ -241,20 +241,10 @@ export function buildField(scene,m,paint){
     roads.box(sin(a)*3.95,.042,cos(a)*3.95,.32,.012,.058,'ecf6ac',0,[0,a,0])
   }
   plaza(roads)
-  // 地域ごとに異なる周縁。着地面は段差を作らず、アーチのように入口を開ける。
-  for(const n of m.nodes.slice(1,5)){
-    const angle=Math.atan2(n.x-cx,n.y-cy),b=['','lava','ice','jungle','ruins'].indexOf(n.biome)
-    const patch=chunk(n.x,n.y)
-    backdrop(patch,n.x-cx,n.y-cy,b,angle)
-    for(let i=-6;i<=6;i++){
-      const a=angle+i*.341,x=n.x-cx+sin(a)*4.184,z=n.y-cy+cos(a)*4.184
-      patch.box(x,.08,z,1.258,.167,.452,region[b],.062,[0,a,0])
-      if(i%3===0){
-        patch.cyl(x,.249,z,.461,.31,navy,null,.04,8)
-        patch.cyl(x,.437,z,.494,.126,gold,null,0,8)
-        patch.cone(x,.512,z,.512,0,.68,b===2?ivory:region[b],6)
-      }
-    }
+  // 岬の海側に地域の目印。中央には囲いを置かず、どこからでも横切れる。
+  for(const c of m.capes??[]){
+    const b=['','lava','ice','jungle','ruins'].indexOf(c.biome)
+    backdrop(chunk(c.x,c.y),c.x-cx,c.y-cy,b,Math.atan2(c.sx,c.sy))
   }
   for(const p of m.props){
     if(p.k==='home'||p.k==='core')continue

@@ -199,10 +199,10 @@ async def main():
                 await pg.wait_for_function('__k.sim.s.run.freight===1&&__k.sim.s.res[2]===0&&__k.sim.s.run.stations[0].mod===1',timeout=8000)
             await B.click('#workDone')
             print('FINISH PAIR OK')
-            # 初期方面と違う箱へ。相手にもその場にいるボスと、撤退時の傷が届く。
+            # 初期方面と違う地域へ。相手にもその場にいるボスと、撤退時の傷が届く。
             i = await A.evaluate("""() => {
               const {sim,kobito}=__k,i=(sim.s.first.lane+2)%4;
-              const {x,y}=sim.posts.posts[i];
+              const {x,y}=sim.posts.look(i);
               Object.assign(kobito,{x,y});
               return i;
             }""")
@@ -213,7 +213,7 @@ async def main():
               __k.kobito.reset();
             }""")
             await B.wait_for_function(f'__k.sim.s.trip.arena===-1 && __k.sim.posts.damage({i})>0',timeout=8000)
-            ok(await A.evaluate('__k.sim.snap().o')==await B.evaluate('__k.sim.snap().o'),'離脱した箱・保存した傷と回復開始時刻の一致')
+            ok(await A.evaluate('__k.sim.snap().o')==await B.evaluate('__k.sim.snap().o'),'離脱した地域・保存した傷と回復開始時刻の一致')
             print('STRONGHOLD PAIR OK')
             # ホストが 地図を 変える → 2人とも 新しい 地図
             await A.evaluate('__k.sim.s.phase=1')

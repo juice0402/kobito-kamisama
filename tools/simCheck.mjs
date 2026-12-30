@@ -1,3 +1,4 @@
+import './headlandCheck.mjs';
 import './strongholdCheck.mjs';
 import './combatCheck.mjs';
 import {patrol} from './patrol.mjs';

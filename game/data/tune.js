@@ -53,8 +53,9 @@ export const TUNE = {
   turretMax: 24,     // 置ける数
   trapCost: 2, trapMax: 12, trapPush: 4, trapRadius: 1.6,
   boltCost: 3, boltRadius: 3, stun: 3, boltDmg: 4,
-  // 四隅の番人。着地点は箱から道に沿った節点数。接近と離脱は箱からの距離。
-  bossStand:3.1, bossWake:7.5, bossLeave:10, bossEntrance:1.1,
+  // 番人の正面視界と足音。地面の地域色を出ても追跡し、中央の防衛圏は侵さない。
+  bossStand:3.1, bossWake:7.5, bossHear:3.6, bossEntrance:.88,
+  bossInner:10, bossTrail:4, bossDefense:11, bossReturnSpeed:2.9,
   bossGrace:35, bossRecovery:.01, bossHp:[700,1900,2360,2700],
   // ボスの装甲への通りやすさ。Lv.3で本来の威力。設備の攻撃やスペシャルはそのまま通る。
   bossHit:[.43,.72,1,1,1],
@@ -82,7 +83,7 @@ export const TUNE = {
   bossRage:.5, rageReach:.55,
   // 敵の波とホーム
   homeHp: 10,        // ホームの体力
-  raidLead: 6,        // 道と箱で次の方向を予告する秒数
+  raidLead: 6,        // 道と床扉で次の方向を予告する秒数
   firstWave: 35,     // 最初の波までの秒
   // トイベースへの襲撃は討伐数と切り離す。10分以降も防衛を続ければ延長できる。
   pressureAt:[140,285,435,570,675],

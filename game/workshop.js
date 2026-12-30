@@ -46,8 +46,8 @@ function strategy(sim,kami){
     note(t('captainHelp'))+title('作戦メモ　'+s.cores+'/'+regions.length)+
     note('左右のネジは建設に。上下のゼンマイ工房で歯車を集めて上位設備を作ろう。')+
     note(biome?boss+' ・ '+hint+' 回避か落雷で反撃のチャンス。':
-      '四隅の好きな箱に近づいてボスに挑もう。主力をLv.3まで育てると装甲に威力が通るよ。')+
-    note('ボスから離れて'+TUNE.bossGrace+'秒後に少しずつ回復。倒した箱からは襲撃が止まるよ。')+
+      '四隅を歩くボスに挑もう。主力をLv.3まで育てて、背後から近づくと有利だよ。')+
+    note('ボスが追うのをやめて'+TUNE.bossGrace+'秒後に少しずつ回復。倒した地域からの襲撃は止まるよ。')+
     note('金色の道が次の襲撃。時間がたつほど激しくなるよ。ボス戦でも拠点を守ろう。カードを外すとピンを置けるよ。');
 }
 const purse=s=>'<div class="purse">コイン '+s.run.coins+'　ネジ '+screws(s.res)+'　歯車 '+gears(s.res)+'</div>';

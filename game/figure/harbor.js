@@ -40,7 +40,7 @@ function flap(s){
 }
 export function hatches(p,sim,m,local){
   if(sim.coop.drill)return
-  for(const door of m.ports){
+  for(const door of sim.raids.doors){
     const x=door.x-m.cx,z=door.y-m.cy
     if(!local(x,z))continue
     const amount=sim.raids.opening(door)

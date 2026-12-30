@@ -49,7 +49,7 @@ export function adventure(sim, map, T, setup) {
     const pilot={x,y};
     if (!a.warning) {
       if(boss.duel)sim.duel.follow(boss,pilot,dt);
-      if (a.grace || a.cooldown || (!boss.duel&&dist(boss,x,y)>T.strikeReach)) return;
+      if (a.grace || a.cooldown || dist(boss,x,y)>T.strikeReach) return;
       const duration=biome==='ruins'?T.ruinsWait:T.strikeWait;
       const rage=boss.hp<=boss.max*T.bossRage;
       a.warning={x,y,form:royalId(biome)+(rage?4:0),r:(biome==='jungle'?T.jungleRadius:T.strikeRadius)+(rage?T.rageReach:0),left:duration,duration};
