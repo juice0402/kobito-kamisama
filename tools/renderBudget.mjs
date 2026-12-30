@@ -123,3 +123,38 @@ for(const [w,h] of [[390,844],[844,390],[768,1024]]){
   t.S.world.dispose()
 }
 console.log('FIELD CLIP OK')
+
+// 同じ型の兵が反対からも来る場合。片方で裏に隠れる面も、もう片方では正面になる。
+// 中隊長2体を含む24体。さらに表示専用の48体を足しても共有状態は変わらない。
+function flank({sim,map}){
+  const {s}=sim
+  sim.arsenal.add({x:map.cx-2.5,y:map.cy+1.5},1)
+  sim.arsenal.add({x:map.cx+2.5,y:map.cy-1.5},2)
+  s.run.stations.push({x:map.cx-2.3,y:map.cy+2.5,id:7,level:1})
+  s.run.belts.push(0)
+  for(let i=0;i<24;i++){
+    const j=i>>1,side=i&1?3:0,r=sim.enemyRoad+side,p=2.1+j%6*.76
+    const kind=j===0?(i===1?5:4):[0,1,3,1,1,0,3,0][j%8]
+    const [x,y]=sim.at(r,p)
+    const e={id:s.id++,kind,r,p,hp:120,max:120,freeze:0,
+      x:x+(j<6?-.54:.54),y:y+(j<6?.54:-.54),face:side?-2.35:.79}
+    if(j)e.style=['soldier','spring','guard','mouse','dog','medic','bomb','mole'][j%8]
+    sim.captains.attach(e);s.enemies.push(e)
+  }
+}
+for(const [w,h] of [[768,1024],[1024,768]]){
+  const run=start(7,w,h)
+  flank(run)
+  const raid=sample(run,false,run.map.spawn)
+  assert.equal(run.view.count().enemies,24)
+  const rims=new Set()
+  run.scene.traverseVisible(o=>{if(o.name.startsWith('outline/'))rims.add(o.name)})
+  assert(rims.has('outline/enemy')&&rims.has('outline/captain'))
+  run.view.loadTest(48)
+  const stress=sample(run,false)
+  console.log('TWO FRONTS',w,h,JSON.stringify({raid,stress}))
+  assert(raid.total<52000&&stress.total<100000&&raid.calls<=88&&stress.calls<=88)
+  assert.equal(run.view.count().enemies,72)
+  assert.equal(run.sim.s.enemies.length,24)
+  run.S.world.dispose()
+}

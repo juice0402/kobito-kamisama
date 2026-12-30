@@ -33,11 +33,54 @@ async def check_workshop_background(page, base, ok):
     print('ATELIER WebGL OK',frames,flush=True)
 
 
+async def check_tablet(page, base, ok):
+    """実WebGLで描画倍率を変える。時刻入力は合成、実機の速度は測らない。"""
+    tablet = await page.context.browser.new_page(viewport=dict(width=768, height=1024), device_scale_factor=2)
+    try:
+        await tablet.goto(base + '?scene=solo&seed=80&dev=1&perf=1')
+        await tablet.wait_for_function('window.__boot && __k.drawn > 0')
+        data = await tablet.evaluate("""async () => {
+            const {battleResolution}=await import('./game/figure/pressure.js')
+            const {renderer:r,stage,sim,simView:v}=__k, canvas=r.domElement,fx=document.getElementById('battleFx')
+            const adjust=battleResolution(r),gl=r.getContext(),sizes=[]
+            const stick=()=>document.getElementById('stick').getBoundingClientRect().toJSON()
+            const before=stick()
+            sim.s.wave=sim.waves.findIndex(w=>w.flank!=null)
+            sim.s.left=5
+            const roads=sim.raids.trails()
+            v.loadTest(24)
+            v.draw(sim,1/60,null,false)
+            function render(){
+                r.render(stage.scene,stage.cam)
+                sizes.push([r.getPixelRatio(),gl.drawingBufferWidth,gl.drawingBufferHeight])
+            }
+            render()
+            for(let i=0;i<120;i++)adjust(i*20,sim)
+            render()
+            const css=[canvas.clientWidth,canvas.clientHeight,fx.width,fx.height]
+            const aligned=JSON.stringify(stick())===JSON.stringify(before)
+            adjust(2500,null)
+            render()
+            return {roads,sizes,css,aligned,errors:gl.getError(),triangles:r.info.render.triangles}
+        }""")
+        print('TABLET WebGL', data, flush=True)
+        masks = data['roads']
+        full, busy, home = data['sizes']
+        ok(masks & (masks-1) and busy[0] == 1.53, '2方向の予告中、50fps相当の入力で1段調整')
+        ok(full == home == [2,1536,2048] and 0 < busy[1]*busy[2] < 1850000, '3Dの画素数と復帰')
+        ok(data['aligned'] and data['css'] == [768,1024,768,1024], '入力と予告の表示寸法を維持')
+        ok(data['errors'] == 0 and data['triangles'] > 0, '倍率変更後のWebGL描画')
+    finally:
+        await tablet.close()
+
+
 async def check_figures(page, base, ok):
     subprocess.run(['node', 'tools/figureCheck.mjs'], cwd=Path(__file__).resolve().parent.parent, check=True)
     subprocess.run(['node', 'tools/prepareCheck.mjs'], cwd=Path(__file__).resolve().parent.parent, check=True)
     subprocess.run(['node', 'tools/renderBudget.mjs'], cwd=Path(__file__).resolve().parent.parent, check=True)
+    subprocess.run(['node', 'tools/miniCheck.mjs'], cwd=Path(__file__).resolve().parent.parent, check=True)
     await check_workshop_background(page,base,ok)
+    await check_tablet(page,base,ok)
     await page.set_viewport_size(dict(width=390, height=844))
     await page.goto(base + '?scene=solo&seed=7&dev=1&perf=1')
     await page.wait_for_function('window.__boot && __k.renderer.info.render.calls')

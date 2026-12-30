@@ -8,7 +8,7 @@ export function meter(renderer){
     start??=now
     if(now-start>=1000){
       const {calls,triangles}=renderer.info.render
-      out.textContent=Math.round(frames*1000/(now-start))+' fps  '+calls+' draws  '+triangles+' △'
+      out.textContent=Math.round(frames*1000/(now-start))+' fps  '+calls+' draws  '+triangles+' △  '+renderer.getPixelRatio().toFixed(2)+'×'
       start=now;frames=0
     }
     frames++

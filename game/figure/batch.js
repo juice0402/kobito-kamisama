@@ -2,7 +2,7 @@
 import {T} from '../../engine/core.js'
 import {Shape,TAU} from './shape.js'
 import {faceRanges,projectPart} from './visibility.js'
-import {outline} from './outline.js'
+import {outline,packOutline} from './outline.js'
 import {sceneryMaterial} from '../battleFocus.js'
 
 export function geometry(s,normal){
@@ -15,18 +15,20 @@ export function geometry(s,normal){
   return g
 }
 
-function contact(s){
+function contact(s,show=false){
   s.alpha=true
-  // 一番内側は同一点が14個。中心1点と扇形だけで同じ陰影にする。
+  // 小さな接地影は中心・中間・外周でぼかす。拡大して見る台座は従来の3段。
+  const n=show?14:10
+  const rings=show?[[.49,.32],[.78,.11],[1,0]]:[[.48,.30],[1,0]]
   s.pos.push(0,0,0);s.col.push(.022,.042,.061,.46);s.norm.push(0,1,0)
-  for(const [r,a] of [[.49,.32],[.78,.11],[1,0]]){
-    for(let i=0;i<14;i++){
-      const t=i*TAU/14, j=s.pos.length/3, k=i===13?-13:1
+  for(const [r,a] of rings){
+    for(let i=0;i<n;i++){
+      const t=i*TAU/n, j=s.pos.length/3, k=i===n-1?1-n:1
       s.pos.push(Math.sin(t)*r,0,Math.cos(t)*r)
       s.col.push(.022,.042,.061,a)
       s.norm.push(0,1,0)
-      if(j<=14)s.ind.push(j,j+k,0)
-      else s.q(j,j+k,j-14+k,j-14)
+      if(j<=n)s.ind.push(j,j+k,0)
+      else s.q(j,j+k,j-n+k,j-n)
     }
   }
 }
@@ -78,8 +80,9 @@ export function paint(stage,show=false){
   const cache=(key,build)=>{
     let entry=entries.get(key)
     if(!entry){
-      // 共用の試合用原型と、台座で拡大して見るときの分割数。
-      const s=key==='castle'?new Shape(.153,18):show?new Shape(.071,16):new Shape()
+      // 試合の兵と中隊長だけ丸い部材を最大6段にする。関節・目・装飾を残し、台座は従来通り。
+      const soldier=key.startsWith('army')||key.startsWith('officer')
+      const s=key==='castle'?new Shape(.153,18):show?new Shape(.071,16):soldier?new Shape(.114,6):new Shape()
       if(!show&&/^(army|officer|wild|gun|base)/.test(key))s.bricks=[]
       build(s)
       const land=/^(fence|nest)/.test(key),calm=/^(prop|landmark)/.test(key)
@@ -114,7 +117,13 @@ export function paint(stage,show=false){
   }
   function outlineFor(e,style){
     const rims=e.rims??={}
-    return rims[style]??=record(geometry(outline(e.geo,style),e.geo.attributes.normal),glow,null,'outline/'+style)
+    if(!rims[style]){
+      const g=geometry(outline(e.geo,style),e.geo.attributes.normal)
+      rims[style]=record(g,glow,null,'outline/'+style)
+      // 法線による面の並べ替えを終えてから頂点を共用する。
+      packOutline(g)
+    }
+    return rims[style]
   }
   function prepare(key,build,style){
     const e=cache(key,build)
@@ -166,9 +175,10 @@ export function paint(stage,show=false){
       place(key,build,matrix.multiplyMatrices(base.matrix,part.matrix))
     }
   }
+  const footShadow=s=>contact(s,show)
   function shade(x,z,r,depth=.84){
     at(x+.08*r,.058,z-.07*r,0,r,0,0,1,1,depth)
-    add('contact',contact)
+    add('contact',footShadow)
   }
   function bone(key,p){
     place(key,()=>p.shape,matrix.multiplyMatrices(base.matrix,p.matrix))
