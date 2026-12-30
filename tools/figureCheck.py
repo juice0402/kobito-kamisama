@@ -83,10 +83,20 @@ async def check_figures(page, base, ok):
             for(let i=0;i<18;i++){
                 end=await rendered();calls+=info.calls;tri+=info.triangles;
             }
-            return {...v.count(),simCount:sim.s.enemies.length,fps:+(18000/(end-start)).toFixed(1),
+            const gl=r.getContext(), paper=__k.stage.scene.getObjectByName('islandBreeze');
+            const light=r.info.programs.some(p=>{
+                const loc=gl.getUniformLocation(p.program,'uBreeze');
+                return loc!==null&&gl.getUniform(p.program,loc)[2]>0;
+            });
+            return {...v.count(),light,paper:paper?.visible?paper.geometry.drawRange.count/3:0,
+              simCount:sim.s.enemies.length,fps:+(18000/(end-start)).toFixed(1),
               draws:Math.round(calls/18),tri:Math.round(tri/18),pixels:[r.domElement.width,r.domElement.height]};
         }""")
         print("FIGURE SwiftShader", mode, data, flush=True)
+        if mode == 'home':
+            ok(data['light'] and 0 < data['paper'] <= 96, '探索中だけ雲の影と折り紙を描画')
+        else:
+            ok(not data['light'] and data['paper'] == 0, '交戦・大群・全体図は追加演出を止める')
         ok(0 < data['draws'] < 190 and 0 < data['tri'] < 260000 and data['fps'] > 0, '描画負荷 '+mode)
         if mode == 'map':
             ok(data['enemies'] == 2 and not data['wild'], '俯瞰で王様・隊長のみ')
@@ -133,6 +143,12 @@ async def check_figures(page, base, ok):
         await page.wait_for_function('__k.simView.count().turrets===1')
         await page.evaluate('__k.sim.s.t=__k.sim.s.turrets[0].expires-.02')
         await page.wait_for_function('__k.simView.count().turrets===0')
+        if motion=='reduce':
+            ok(await page.evaluate('''()=>{
+              const {S,stage}=__k;
+              return !stage.scene.getObjectByName('islandBreeze')?.visible&&
+                !S.world.group.children[0].material.userData.breeze.value.z;
+            }'''), '視差効果を減らす設定で風を止める')
         if motion=='no-preference':
             ok(await page.evaluate('__k.simView.count().loose>=4'),'砲身と台座が外れる')
         else:

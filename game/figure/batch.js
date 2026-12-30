@@ -219,5 +219,5 @@ export function paint(stage,show=false){
     const e=entries.get(id)
     if(!projection||projectPart(e,m,projection))instance(e,m)
   }
-  return {at,add,shade,rig,flush,matte,scenery,rimPlane,watch,pieces,loose,prepare,offset:m=>{parent=m}}
+  return {at,add,shade,rig,flush,matte,scenery,shadow,rimPlane,watch,pieces,loose,prepare,offset:m=>{parent=m}}
 }

@@ -1,6 +1,7 @@
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
 import {thicket} from './gardens.js'
 import {tide} from './coast.js'
+import {atmosphere} from './atmosphere.js'
 import {airmailView} from './airmail.js'
 import {runDistricts} from './districts.js'
 import {outdoor,crank,clockBunny} from './fieldLife.js'
@@ -52,6 +53,8 @@ export function figureView(stage,S,k){
   const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
   let midX=0,midZ=0,castleScale=1
   const local=(x,z)=>sky||abs(x-midX)<rangeX&&abs(z-midZ)<rangeZ
+  // 風に乗る折り紙の最大の横移動は約2マス、画面上への浮き上がりは約4マス。
+  const air=atmosphere(stage.scene,p,(x,z)=>abs(x-midX)<rangeX-1.35&&abs(z-midZ)<rangeZ-1.5)
   // 画面の対角を地面に戻す。海岸で追従が止まっても、見える方の木を消さない。
   function windowOnField(cam){
     cam.updateMatrixWorld()
@@ -355,6 +358,7 @@ export function figureView(stage,S,k){
     pieces.start(s,sky)
     showtime.start(sim,dt,sky,S.map)
     grounds(sim);hatches(p,sim,S.map,local)
+    air(sim,S.map,nearX,nearZ,t,dt,sky||reduced?.matches)
     tide(p,world.sea,local,sky,t,reduced?.matches)
     runDistricts(p,sim,S.map,local,sky,reduced?.matches)
     airmailView(p,sim,S.map,local,sky,reduced?.matches,midX,midZ)
