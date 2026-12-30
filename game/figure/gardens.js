@@ -1,5 +1,5 @@
 // 色のつながる草地と四地方の遊び場。地面は低い積み木で揃え、足元の道や罠を隠さない。
-import {hash} from '../mapgen.js'
+import {hash,TILE} from '../mapgen.js'
 import {planter} from './districts.js'
 import {both,ivory,oak} from './shape.js'
 
@@ -105,7 +105,48 @@ function terrace(s,x,z,v,k){
     }
   }
 }
-export function* gardens(m,chunk,pond){
+// 通行や巣の抽選に使う tile には書き込まない。道の縁・池と木橋・床扉も空けておく。
+export function plots(m,pond){
+  const {W,H}=m,free=m.tile.slice()
+  function keep(x,y,w,d){
+    for(let j=Math.max(0,Math.round(y-d));j<=Math.min(H-1,Math.round(y+d));j++)
+      free.fill(0,j*W+Math.max(0,Math.round(x-w)),j*W+Math.min(W,Math.round(x+w)+1))
+  }
+  if(pond)keep(pond.x,pond.y,2.86,1.75)
+  for(const p of m.coves||[])keep(p.x,p.y,1.74,2.49)
+  for(const p of m.ports||[])keep(p.x,p.y,1.55,1.55)
+  function clear(x,y,w,d){
+    const l=Math.round(x-w),r=Math.round(x+w),t=Math.round(y-d),b=Math.round(y+d)
+    if(l<0||t<0||r>=W||b>=H)return false
+    for(let j=t;j<=b;j++)for(let i=l;i<=r;i++)if(free[j*W+i]!==TILE.land)return false
+    return true
+  }
+  return {free,clear}
+}
+
+// 柵の端と支柱の奥行きに、南から見たときのせり出しも含める。
+// ワイルドトイが復活して向きが変わっても、柵と石は同じ場所に残す。
+export function campBorders(m,clear){
+  const layouts=new WeakMap()
+  return c=>{
+    let layout=layouts.get(c)
+    if(layout&&layout.x===c.x&&layout.y===c.y)return layout
+    const {x,y}=c,stones=[]
+    layout={x,y,stones,angle:null}
+    const start=floor(hash(m.seed+153,x,y)*8)
+    for(let j=0;j<8;j++){
+      const angle=((j+start)%8)*Math.PI/4,a=sin(angle),b=cos(angle)
+      const u=x-1.49*a,v=y-1.49*b
+      if(layout.angle===null&&clear(u,v-.49,.76*abs(b)+.12*abs(a),.76*abs(a)+.12*abs(b)+.49))
+        layout.angle=angle
+      if(clear(u,v-.08,.25,.33))stones.push({x:u-m.cx,z:v-m.cy,size:j%2?.84:1})
+    }
+    layouts.set(c,layout)
+    return layout
+  }
+}
+
+export function* gardens(m,chunk,pond,clear){
   const {W,H,cx,cy,tile,biome,seed}=m
   if(!m.mills?.length)return []
   for(const q of m.mills){ribbon(m,q,chunk);yield}
@@ -117,10 +158,11 @@ export function* gardens(m,chunk,pond){
     if(m.mills.some(q=>hypot(x-q.x,y-q.y)<5)||obstacles.some(p=>abs(x-p.x)<3.3&&abs(y-p.y)<3.3&&hypot(x-p.x,y-p.y)<3.3))continue
     if(pond&&abs(x-pond.x)<4&&abs(y-pond.y)<2.9)continue
     if(!b&&v<.236&&farms.length<12&&farms.every(p=>hypot(p.x-x,p.y-y)>8)&&
-      !m.blocks.some(p=>abs(x-p.x)<2+p.r&&abs(y-p.y)<2+p.r&&hypot(p.x-x,p.y-y)<2+p.r)&&[2,-2,2*W,-2*W].every(i=>tile[k+i]===1)){
+      !m.blocks.some(p=>abs(x-p.x)<2+p.r&&abs(y-p.y)<2+p.r&&hypot(p.x-x,p.y-y)<2+p.r)&&[2,-2,2*W,-2*W].every(i=>tile[k+i]===1)&&
+      clear(x,y-.62,1.63,2.04)){
       fieldGarden(chunk(x,y),x-cx,y-cy,v/.236)
       farms.push({x,y})
-    }else if(v<.24)terrace(chunk(x,y),x-cx,y-cy,v*4,b)
+    }else if(v<.24&&clear(x,y,1.47,.96))terrace(chunk(x,y),x-cx,y-cy,v*4,b)
   }
   return farms
 }

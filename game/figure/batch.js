@@ -149,6 +149,16 @@ export function paint(stage,show=false){
     set(base,x,y,z,yaw,size,rx,rz,w,h,d)
     if(parent)base.matrix.premultiply(parent)
   }
+  // 画面と平行な残量表示を視線に沿って奥に置く。敵の頭より上で、手前の模型に隠れる。
+  function healthPlane(x,y,z,width,depth){
+    const r=stage.cam.matrixWorld.elements
+    const back=r[9]>.01?Math.min(depth,Math.max(0,y-.44)/r[9]):0
+    base.matrix.set(
+      width*r[0],r[4],r[8],x-back*r[8],
+      width*r[1],r[5],r[9],y-back*r[9],
+      width*r[2],r[6],r[10],z-back*r[10],
+      0,0,0,1)
+  }
   function add(key,build,x=0,y=0,z=0,yaw=0,size=1,rx=0,rz=0,w=1,h=1,d=1){
     if(!x&&!y&&!z&&!rx&&!yaw&&!rz&&size===1&&w===1&&h===1&&d===1)place(key,build,base.matrix)
     else{
@@ -219,5 +229,5 @@ export function paint(stage,show=false){
     const e=entries.get(id)
     if(!projection||projectPart(e,m,projection))instance(e,m)
   }
-  return {at,add,shade,rig,flush,matte,scenery,shadow,rimPlane,watch,pieces,loose,prepare,offset:m=>{parent=m}}
+  return {at,add,healthPlane,shade,rig,flush,matte,scenery,shadow,rimPlane,watch,pieces,loose,prepare,offset:m=>{parent=m}}
 }

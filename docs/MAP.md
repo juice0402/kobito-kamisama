@@ -41,6 +41,8 @@
 - game/figure/stage.js が地図と sim の状態を読む。敵の姿勢、砲身、ふた、破片や光は表示専用。攻撃予告と着弾は sim に合わせる。俯瞰では通常兵と小さな野良を描かない。
 - game/figure/scenery.js は既存の木・岩を四地域の目印に置き換え、道の直線に浅い池と木橋を描く。地図・当たり判定はそのまま。草地の小花は天面だけ、近くの花は立体。
 - game/skillArc.js と skillArc.css はスティックを中心に下側へタレット2枠・罠2枠を並べる。game/roleUi.js は押し面・模型・各罠の残り時間（arsenal.trapDelay と trapCd）。合図は従来の印ひとつ。supportView.js は進軍区間の砂ぼこり、controls.js と figure/blueprint.js は有効な建築候補の模型を指を離すまで表示。
+- game/figure/gardens.js の plots は判定用タイルの複製に、verge.js が実際に塗る道の土・橋・池・床扉を記録する。巣の柵は端と支柱の見える範囲まで草地の向きを選び、空きがなければ置かない。巣の復活で回さない。花壇の垣と巣石も確認する。FIELD_SEEDS=1000 node tools/fieldReadability.mjs で道の四角形との重なりと共有状態を点検。
+- game/figure/duel.js の health は地上で敵だけに赤い残量を最初から表示。枠と残量は各1面を共用。batch.js の healthPlane で手前の模型と重なりにくくする。全体図は従来通り負傷した中隊長・ボスだけに残量を表示。toys.js の走る敵の赤い鉢巻きは野生のネズミに付けない。
 - game/figure/outline.js と batch.js は裏向きに広げたボクセルの面を視線に沿って地面近くに置き、赤い敵と水色のワイルドトイの外周を描く。breakup.js が表示中の模型の姿勢を控え、撃破・時間切れ・入替のときだけ同じ積み木を再利用して分解する。通常兵と野生の破片は最大30個。砲台・中隊長を含めても最大40個。ボスの分解は別枠。工具や砲身の分解、視点切替、画面外移動を tools/breakupCheck.mjs で点検。
 - game/figure/celebration.js は連携の反動とボス登場・変形・分解、coopView.js はふたりの光。ホームの机は toyRoom.js がタップを受けて showcase.js と cast.js で反応する。tools/polishCheck.mjs と polishCheck.py で模型・操作を点検。
 - game/figure/king.js は王冠、ひげ、歯車の盾、ハンマーとゼンマイを備えたブリキ王の関節と動き。regents.js で別の3体と王を選択し、戦場・全体図・コレクションで同じ関節を動かす。cast.js と blocks.js はパイロットとバディ、toys.js は兵・中隊長・ワイルドトイ。

@@ -17,7 +17,7 @@ import {WILD} from '../data/farm.js'
 import {toyOf} from '../data/captains.js'
 import {paint} from './batch.js'
 import {TAU,both,gear,ink,red,gold,ivory,aqua,mint,lemon} from './shape.js'
-import {actionParts,field,fight} from './duel.js'
+import {actionParts,field,fight,health} from './duel.js'
 import {flight} from '../royalMoves.js'
 import {buildField,fieldPlan,grove,resource} from './field.js'
 import {hatches} from './harbor.js'
@@ -34,12 +34,12 @@ const cog=s=>gear(s,0,0,0,.34)
 const lit=(s,c)=>{s.lit=true;s.ball(0,0,0,1,1,1,c,null,6)}
 const bolt=s=>{s.lit=true;s.box(0,0,0,.058,.058,1,'fff3aa',0)}
 const mark=s=>{s.lit=true;for(const i of both)s.box(i*.124,0,0,.128,.038,.404,'ff892f',0,[0,-i*.79,0])}
-const bar=s=>{s.lit=true;s.box(0,0,0,.73,.064,.066,'ff5358',0)}
 const halo=s=>{s.lit=true;s.ring(0,0,0,.832,.058,gold,null,20)}
 const tick=s=>{s.lit=true;s.box(0,0,0,.233,.093,.127,'ffdd62')}
 const last=s=>{s.lit=true;s.box(0,0,0,.246,.102,.14,'ff6738')}
 const rotor=s=>{for(const a of [0,PI/2])s.box(0,0,0,.143,.061,1.593,ink,.018,[0,a,0])}
 const ridge=s=>{for(const a of both)s.ball(a*.191,.111,0,.487,.334,.453,'9e653a',null,6)}
+const pebble=s=>s.ball(0,.051,0,.42,.147,.32,'ecd098',null,5)
 const plank=s=>{
   s.box(0,.384,0,1.429,.133,.117,'e6a467',.032)
   for(const a of both)s.box(a*.557,.288,0,.166,.563,.166,'b36c39',.041)
@@ -171,11 +171,12 @@ export function figureView(stage,S,k){
       if(sky&&c.kind<6)continue
       const x=c.x-cx,z=c.y-cy
       if(!local(x,z))continue
-      p.at(x,.024,z,c.angle||0)
-      p.add('fence',plank,0,0,-1.49)
-      if(!sky)p.add('nest',b=>{
-        for(let i=0;i<8;i++)b.ball(1.526*sin(i*PI/4),.051,1.51*cos(i*PI/4),.42,.147,.32,i%2?'ddd093':'eebb77',null,5)
-      })
+      const {angle,stones}=world.border(c)
+      if(angle!==null){p.at(x,.024,z,angle);p.add('fence',plank,0,0,-1.49)}
+      if(!sky)for(const stone of stones){
+        p.at(stone.x,.024,stone.z,0,stone.size)
+        p.add('nest',pebble)
+      }
     }
     if(!sky)for(let j=0;j<4;j++)if(paths&(1<<j))for(let i=0;i<10;i++){
       const road=sim.enemyRoad+j,r=6+i*3-(reduced?.matches?0:(t*2)%3)
@@ -249,10 +250,8 @@ export function figureView(stage,S,k){
       p.watch()
     }
     if(e.freeze)p.add('frozen',b=>b.ring(0,0,0,.7,.082,aqua),0,.245,0,0,boss?2.65:1)
-    if(e.hp<e.max){
-      p.at(x,y+sz*(boss?4.442:cap?1.862:1.54),z,sky&&innerWidth>innerHeight?PI/2:0,boss?2.3:1)
-      p.add('hp',bar,0,0,0,0,1,0,0,max(.01,e.hp/e.max),1,1)
-    }
+    // 歩幅に合わせてバーを上下させない。跳躍や飛行、ボスの登場は本体に追従する。
+    health(p,x,boss||e.leap>0?y:.066+lift,z,sz,e.hp/e.max,sky,boss?2:cap?e.kind:0,e.style)
   }
   function wildlife(c){
     for(const e of c.toys){
@@ -363,7 +362,7 @@ export function figureView(stage,S,k){
     runDistricts(p,sim,S.map,local,sky,reduced?.matches)
     airmailView(p,sim,S.map,local,sky,reduced?.matches,midX,midZ)
     outdoor(p,sim,S.map,local,sky,reduced?.matches)
-    patrolling=field(p,kings,sim,S.map,sky,local,t,reduced?.matches,bar)
+    patrolling=field(p,kings,sim,S.map,sky,local,t,reduced?.matches)
     festival(p,sim,cx,cy,local,reduced?.matches?0:t)
     footRing(p,nearX,nearZ,t,sky);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)

@@ -65,7 +65,7 @@ function sprout(s,x,z,b,v){
 export function trailsOnField(m,chunk,pond){
   for(const _ of trailSteps(m,chunk,pond)){} // 同期で作る点検・見本用
 }
-export function* trailSteps(m,chunk,pond){
+export function* trailSteps(m,chunk,pond,free){
   const {W,H,cx,cy,seed}=m
   const width=W*grid,height=H*grid
   const dist=new Float32Array(width*height).fill(8)
@@ -103,6 +103,8 @@ export function* trailSteps(m,chunk,pond){
           const d=dist[index]+(noise(seed+31,x*1.26,z*1.26)-.5)*.36+(r-.5)*.12
           const s=chunk(x,z)
           if(d<.07){
+            // 1/4マスでも道の土を塗った場所は、巣や花壇の柵を置かない。
+            if(free)free[cell]=0
             tone[index]=lane[index]+(d>-.12?2:d>-.3||q<.08?1:0)
             // 小石と砂粒を平たい面にまとめ、敵の足跡は見失わないようにする。
             if(r<.038&&away>19){
