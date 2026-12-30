@@ -109,10 +109,11 @@ export function battleFx(canvas,S,views) {
     S.markBoxes=silhouettes(sim.s,screen,S.view==='kami');
     drawSites(sim);
     terrainFx(g,sim,screen,ring,S);
-    route(sim);
+    // 全体図には道しるべを出さない。地上の道の矢印（襲撃が来る道の予告）は残す。
+    if(S.view!=='kami')route(sim);
     hints(sim,dt);
     cue(g,sim,screen,ring,S);
-    if(hasCaptain) S.labels=captainSignals(g,sim,screen,ring,S.view==='kami',S.card);
+    if(hasCaptain) S.labels=captainSignals(g,sim,screen,ring,S.view==='kami');
     const w=a.warning;
     const exposed=a.opening&&sim.s.enemies.find(e=>e.kind===2);
     if(exposed)counter(g,exposed,a.opening,screen,ring,S.view==='kami');

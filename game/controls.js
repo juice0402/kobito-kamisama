@@ -77,7 +77,7 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     let p;
     if (inField(x,y) && field.contains(hit)) {
       // 全体図で重なった隊長も、札を外して個別の印から指定できる。
-      const mark=S.labels?.find(m=>Math.abs(m.x-x)<=Math.max(m.w*.5,14) && Math.abs(m.y-y)<=13);
+      const mark=S.labels?.find(m=>Math.abs(m.x-x)<=Math.max(m.w*.5,14) && Math.abs(m.y-y)<=(m.h||13));
       const captain=mark && sim.s.enemies.find(o=>o.id===mark.id && o.cap);
       if(captain&&drag.card<0)return [captain.x,captain.y,captain.id];
       if(mark||drag.blocked&&Math.hypot(drag.x-x,drag.y-y)<12){
@@ -110,7 +110,7 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     if(S.playing && S.view==='kobito' && S.ask!=null && e.button===0) {
       if(!inField(e.clientX,e.clientY))return;
       const p=views.ground(e.clientX,e.clientY);
-      const mark=S.labels?.find(m=>Math.abs(m.x-e.clientX)<=m.w*.5&&Math.abs(m.y-e.clientY)<=14);
+      const mark=S.labels?.find(m=>Math.abs(m.x-e.clientX)<=m.w*.5&&Math.abs(m.y-e.clientY)<=(m.h||14));
       const sim=getSim(),pos=p&&S.world.toTile(p.x,p.z);
       const foe=mark&&sim.s.enemies.find(o=>o.id===mark.id&&o.cap);
       if(pos && sim.economy.ask(...(foe?[foe.x,foe.y]:pos)))S.ask=null;

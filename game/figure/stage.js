@@ -14,7 +14,8 @@ import {TAU,both,gear,ink,red,gold,ivory,aqua,mint,lemon} from './shape.js'
 import {makeRoyal} from './regents.js'
 import {royalId} from '../royals.js'
 import {buildField,grove,resource,region} from './field.js'
-import {hero,pal} from './cast.js'
+import {baseSigns} from './base.js'
+import {hero,pal,footRing} from './cast.js'
 import {boot,mitten,soldier,runner,key,leader,dress,wild} from './toys.js'
 import {castle,hands,flag,chest,gunBase,turret,trap,facility} from './workshop.js'
 
@@ -126,7 +127,7 @@ export function figureView(stage,S,k){
         p.shade(i*2.51,-2.31,.37)
       }
       p.at(0,.048,-1.3,0,scale)
-      p.add('castle',castle)
+      p.add('castle',castle);baseSigns(p,sim,m,t,sky)
       p.add('clock',hands,0,2.535,1.201,0,1,0,-t*.47)
       p.add('flag',flag,0,5.09,-.25,.201*sin(3*t))
       p.add('cog',cog,0,1.425,1.565,0,.757,0,t)
@@ -190,7 +191,7 @@ export function figureView(stage,S,k){
         for(let i=0;i<8;i++)b.ball(1.526*sin(i*PI/4),.051,1.51*cos(i*PI/4),.42,.147,.32,i%2?'ddd093':'eebb77',null,5)
       })
     }
-    for(let j=0;j<4;j++)if(paths&(1<<j))for(let i=0;i<10;i++){
+    if(!sky)for(let j=0;j<4;j++)if(paths&(1<<j))for(let i=0;i<10;i++){
       const road=sim.enemyRoad+j,r=6+i*3-(reduced?.matches?0:(t*2)%3)
       if(r>m.roads[road].pts.length-1)break
       const [x,y]=sim.at(road,r),[u,v]=sim.at(road,r-.65)
@@ -372,7 +373,7 @@ export function figureView(stage,S,k){
     pieces.start(s,sky)
     showtime.start(sim,dt,sky,S.map)
     grounds(sim)
-    hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
+    footRing(p,nearX,nearZ,t,sky);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)
     if(!sky)for(const c of s.farm.camps)wildlife(c)
     if(s.farm.big)wildlife(s.farm.big)

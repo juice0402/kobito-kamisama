@@ -1,12 +1,12 @@
 // 演出だけを各端末で生成する。非表示の兵の座標や個体数を参照しない。
-import {royals,zones} from './royals.js';
+import {zones} from './royals.js';
 import {cargoKey,express} from './mods.js';
 import {TUNE} from './data/tune.js';
 
 const cream='#fff6d8',mint='#8ffadd',navy='#162841',gold='#ffd45a';
 const hues=['#ffbc34','#9fe7ff','#bbf856','#ff8152'];
 export function targetRings(g,w,screen,ring){
-  const progress=1-w.left/w.duration, id=w.form%4;
+  const progress=1-w.left/w.duration;
   g.save();
   for(const o of zones(w)){
     ring(o.x,o.y,o.r,'#ac122f');
@@ -14,11 +14,6 @@ export function targetRings(g,w,screen,ring){
     ring(o.x,o.y,o.r,cream,progress);
     ring(o.x,o.y,o.r*.85,'#ff4a46');
   }
-  const [x,y]=screen(w.x,w.y);
-  g.fillStyle=cream;g.strokeStyle='#8f1930';g.lineWidth=4;
-  g.textAlign='center';g.font='bold 18px sans-serif';
-  const glyph=(royals[id]?.[3]||'')+'!';
-  g.strokeText(glyph,x,y+7);g.fillText(glyph,x,y+7);
   g.restore();
 }
 export function groundSlam(g,f,screen,ring){

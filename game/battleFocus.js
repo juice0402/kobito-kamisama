@@ -27,15 +27,16 @@ export function combatFocus(){
 
 // 草木・道・背景の小物だけに使う。頂点色の輝度を保って赤と緑を控えめにする。
 // 面・描画回数は追加しない。味方、資源、罠、射撃と予告の色は変更しない。
-export function sceneryMaterial(matte){
+// calm：戦いの外でも いつも色を落ちつかせる量（木・岩・飾りの小物用。さわれる物は 0 のまま＝目立つ）。
+export function sceneryMaterial(matte,calm=0,shared){
   const m=matte.clone();
-  const focus=m.userData.focus={value:0};
+  const focus=m.userData.focus=shared||{value:0};
   m.onBeforeCompile=shader=>{
     shader.uniforms.uBattleFocus=focus;
     shader.vertexShader='uniform float uBattleFocus;\n'+shader.vertexShader.replace(
       '#include <color_vertex>',`#include <color_vertex>
       float muted = dot(vColor.rgb, vec3(.2126,.7152,.0722));
-      vColor.rgb = mix(vColor.rgb, vec3(muted)*vec3(.83,.87,.95), .27*uBattleFocus);`);
+      vColor.rgb = mix(vColor.rgb, vec3(muted)*vec3(.83,.87,.95), .27*uBattleFocus*(1.-CALM)+CALM);`.replaceAll('CALM',calm.toFixed(3)));
   };
   return m;
 }

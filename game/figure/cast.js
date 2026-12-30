@@ -55,6 +55,12 @@ function badge(s,id){
     s.box(i*.181-.036,-.008,.536,.095,.086,.032,ivory)
   }
 }
+// 自分の足元にはいつも白い輪。どのスキンでも、敵にかこまれても、自分の場所が分かる（戦場だけ）。
+const selfRing=s=>{s.lit=true;s.ring(0,0,0,.7,.075,'ffffff',null,20);s.ring(0,-.012,0,.79,.03,'17304f',null,20)}
+export function footRing(p,x,z,time,sky){
+  p.at(x,.064,z,time*.9,(sky?1.5:1.04)*(1+.04*sin(4*time)))
+  p.add('selfRing',selfRing)
+}
 export function hero(p,k,x,z,time,sky,id,skin=0){
   const w=sin(time*12)*k.moving, scale=sky?1.45:1.02
   p.shade(x,z,.852*scale)

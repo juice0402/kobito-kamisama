@@ -6,6 +6,7 @@ import { meter } from './figure/meter.js';
 import { createVoxBatch } from '../engine/voxbatch.js';
 import { mountStick, mountPlacement, feet } from './controls.js';
 import { createPace } from '../engine/pace.js';
+import { daylight } from './figure/daylight.js';
 import { isDev, sceneName, mountTunePanel } from '../engine/tunepanel.js';
 import { TUNE, TUNE_ROWS } from './data/tune.js';
 import { NET } from './data/net.js';
@@ -50,6 +51,7 @@ const host = () => S.solo || S.role === 'kobito';   // 世界を 動かす 端�
 const kobito = createKobito(stage.scene, () => S.map, () => S.world, figures);
 const pin = makePin(stage.scene), kpos = new T.Vector3(), arrow = $('pinArrow');
 const simView = figures?figureView(stage,S,kobito):createSimView(stage.scene, () => S.world);
+const hours = figures ? daylight(stage) : null;
 
 let round=0;
 function newWorld(seed,run) {
@@ -253,6 +255,7 @@ function frame(now) {
   if(work.paused())return;
   if (S.solo && S.role === 'kobito' && S.view === 'kami') dt *= TUNE.mapSlow;   // ソロで 全体図を 開いている 間は ゆっくり
   S.time += dt;
+  if (hours) hours(sim, dt);   // 空と海の色：襲撃の段階に合わせて 昼 → 夕方 → 夜
   if (S.playing) {   // 世界の しくみ：動かす 端末は 計算・写しは なめらかに
     const bv=kobito.mates[0],b=sim.s.bv, fighter=kobito.mates[1];
     if (host()) { sim.mine(kobito.x, kobito.y); sim.step(dt, { kx: kobito.x, ky: kobito.y, moving:kobito.moving>.02, tx:fighter.x,ty:fighter.y, mates:kobito.mates, bx: bv.x, by: bv.y });
@@ -299,6 +302,6 @@ if(sceneName==='coop'){
 }else if (sceneName === 'solo' || sceneName === 'map') { ui.start('solo'); if (sceneName === 'map') setView('kami'); }
 else if (sceneName === 'kami') ui.start('peek');
 else if (sceneName === 'prep') work.prepare(0);
-if (isDev) window.__k = { stage, renderer:stage.renderer, get drawn(){return drawn;}, get sim() { return sim; }, simView, S, kobito, views, stick, pin, pair, newWorld, setView, placePin, step: (n, dt = .05) => { for (let i = 0; i < n; i++) { const v = stick.vec(); kobito.step(dt, v.x, v.y, TUNE.speed); } views.follow(kobito.model.position, 1); } };
+if (isDev) window.__k = { stage, hours, renderer:stage.renderer, get drawn(){return drawn;}, get sim() { return sim; }, simView, S, kobito, views, stick, pin, pair, newWorld, setView, placePin, step: (n, dt = .05) => { for (let i = 0; i < n; i++) { const v = stick.vec(); kobito.step(dt, v.x, v.y, TUNE.speed); } views.follow(kobito.model.position, 1); } };
 requestAnimationFrame(frame);
 window.__boot = performance.now();

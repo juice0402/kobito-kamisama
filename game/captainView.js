@@ -1,7 +1,6 @@
-import {captainCue} from './finishView.js';
 // 外装は各模型の上に取り付ける。発動と損壊の状態だけを判定側から読む。
 import { T,bx } from '../engine/core.js';
-import {pass,sign} from './coopView.js';
+import {pass} from './coopView.js';
 import {TUNE} from './data/tune.js';
 import { toyOf } from './data/captains.js';
 
@@ -84,53 +83,30 @@ export function dress(body,toy) {
     if(c.weak) body.rotation.z=.12*Math.sin(t*16);else body.rotation.z=0;
   };
 }
-export function captainSignals(g,sim,screen,ring,overview,card=-1) {
-  const labels=[];
+// 名前の札・矢印・目盛り・細い円は出さない（しょーくん 12/30「雰囲気ぶち壊し・情報もよくわからない」）。
+// 敵の力がとどく地面を、赤い面で静かに見せるだけ。ためている間は面が広がり、発動中は濃くなる。
+// 返す値は、隊長をタップするときの当たり判定（全体図の連携・合図）。場所は模型の上。
+export function captainSignals(g,sim,screen,ring,overview) {
+  const marks=[];
   for(const e of sim.s.enemies) {
     if(!e.cap) continue;
     const c=e.cap, toy=toyOf[e.kind], [x,y]=screen(e.x,e.y);
-    const bear=e.kind===5, spent=['bear','box','doll'].includes(toy.id)&&c.calls>=TUNE.maxCalls, linked=sim.coop.mode>1;
-    if(bear&&linked&&!overview&&!c.broken&&!c.weak){
-      g.save();g.setLineDash([5,6]);g.globalAlpha=.48;
-      ring(e.x,e.y,sim.captains.radius,'#fff5c8');g.restore();
+    const spent=['bear','box','doll'].includes(toy.id)&&c.calls>=TUNE.maxCalls, linked=sim.coop.mode>1;
+    const active=c.active>0&&!c.broken;
+    const warn=!spent&&!e.freeze&&!c.broken&&!c.weak&&c.time<sim.captains.warning&&toy.id!=='nest';
+    if(!overview&&(warn||active)) {
+      const charge=warn?1-c.time/sim.captains.warning:1;
+      g.save();
+      g.globalAlpha=active?.5:.16+.2*charge;
+      ring(e.x,e.y,sim.captains.radius*(active?1:.35+.65*charge),'#8d1433');
+      g.globalAlpha=1;
+      g.fillStyle='rgba(214,32,64,'+(active?.2:.06+.1*charge)+')';g.fill();
+      g.restore();
     }
-    const active=c.active>0&&!c.broken, warn=!spent&&!e.freeze&&!c.broken && !c.weak && c.time<sim.captains.warning && toy.id!=='nest';
-    const color=c.weak?'#8effb8':active?'#ff956a':warn?'#fff191':'#ffca58';
-    if(warn || active) {
-      g.globalAlpha=.72;
-      ring(e.x,e.y,bear&&overview?1.36:sim.captains.radius,color);g.globalAlpha=1;
-    }
-    if(active||warn&&toy.id==='train')captainCue(g,e,toy,screen,ring,sim);
-    const [u,v]=screen(...sim.at(e.r,e.p-1.2));
-    const angle=Math.atan2(v-y,u-x);
-    g.save();g.translate(x,y);g.rotate(angle);
-    g.beginPath();g.moveTo(10,-4);g.lineTo(16,0);g.lineTo(10,4);
-    g.strokeStyle='#402435';g.lineWidth=5;g.stroke();g.strokeStyle=color;g.lineWidth=2.6;g.stroke();g.restore();
-    const hint=sign(sim,e,overview,card);
-    const label=hint||(overview?toy.icon:(c.weak?toy.weak:toy.name));
-    const waiting=linked&&c.weak>0&&c.who>0;
-    g.font='bold 12px sans-serif';
-    const w=(overview&&!hint?24:g.measureText(label).width+16)+(waiting?20:0);
-    const lx=Math.min(innerWidth-w/2-4,Math.max(w/2+4,x));
-    let ly=y-(overview?24:toy.id==='bear'&&!c.broken?114:82);
-    if(!overview && (y<95||y>innerHeight+80||x<0||x>innerWidth)) continue;
-    const crowd=pos=>labels.some(l=>Math.abs(l.y-pos)<24 && Math.abs(l.x-lx)<(w+l.w)/2);
-    const choices=[ly,ly-25,ly-50,y+26,y+51,y+76];
-    ly=choices.find(pos=>pos>=116 && pos<innerHeight-(overview?125:190) && !crowd(pos));
-    if(ly===undefined&&overview)ly=Math.min(innerHeight-166,Math.max(110,y));
-    if(ly===undefined) continue;
-    labels.push({x:lx,y:ly,w,id:e.id});
-    if(overview||hint||ly>y) {
-      g.strokeStyle='#39223b'; g.lineWidth=2;g.beginPath();g.moveTo(lx,ly);g.lineTo(x,y);g.stroke();
-    }
-    g.fillStyle=c.weak?'#15524c':active?'#a33320':'#382138';
-    g.beginPath();g.roundRect(lx-w/2,ly-10,w,20,7);g.fill();
-    g.strokeStyle=color;g.lineWidth=2;g.stroke();
-    g.fillStyle='#fff8dc';g.textAlign='center';g.fillText(label,lx-(waiting?10:0),ly+4);
-    if(waiting)pass(g,e,lx+w/2-9,ly,overview);
-    if(warn||(!linked&&c.weak)||active) {
-      g.fillStyle=color;g.fillRect(lx-w/2,ly-14,w*(warn?1-c.time/sim.captains.warning:1),3);
-    }
+    if(!overview&&(y<95||y>innerHeight+80||x<0||x>innerWidth)) continue;
+    const top=y-(overview?10:34);
+    marks.push({x,y:top,w:overview?44:56,h:overview?20:30,id:e.id});
+    if(linked&&c.weak>0&&c.who>0)pass(g,e,x,top-(overview?22:52),overview);
   }
-  return labels;
+  return marks;
 }

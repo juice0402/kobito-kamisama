@@ -223,29 +223,14 @@ export function fieldHints(g,screen,ring,S) {
     };
     const camp=c=>{
       const k=c.kind,big=k>=REX,spec=k>=RED,rest=c.back>t, def=WILD[k];
-      if(sky&&!spec)return;
+      // 全体図には巣の印を出さない（しょーくん 12/30「一切全てを無くしてほしい」）。大型だけ耐久の棒を残す。
+      if(sky&&!big)return;
       const d=Math.hypot(c.x-hero.x,c.y-hero.y);
       if(!sky&&!rest&&d<shortest){nearest=c;shortest=d;}
       if(!sky&&d>15)return;
       let [x,y]=screen(c.x,c.y);
       const color=def[4]||'#ffde85';
-      if(sky){
-        if(!big){
-          const spot=campSpot(x,y,11,boxes,W,H,true);
-          if(!spot)return;
-          if(x!==spot[0]||y!==spot[1]){
-            g.beginPath();g.moveTo(x,y);g.lineTo(...spot);g.strokeStyle='#292639a0';g.lineWidth=1.5;g.stroke();
-            [x,y]=spot;
-          }
-          if(!rest&&c.cycle>1&&t-c.born<1.4)star(x,y,17,'#fffac9');
-          dot(x,y,11,11,'#252334da');dot(x,y,9,9,rest?'#5e6678':color);
-          if(rest)text(x,y+1,String(Math.ceil(c.back-t)),'#fff',11);
-          else {
-            g.font='900 14px sans-serif';g.fillStyle='#262033';g.textAlign='center';g.textBaseline='middle';g.fillText(def[3],x,y+.5);
-          }
-          return;
-        }
-      } else if(onScreen(x,y)){
+      if(!sky&&onScreen(x,y)){
         g.globalAlpha=1-.79*quiet;
         for(let i=0;i<7;i++){
           const a=i*tau/7;
@@ -254,33 +239,17 @@ export function fieldHints(g,screen,ring,S) {
         }
         if(t-c.born<1&&c.cycle>1)ring(c.x,c.y,(t-c.born)*2,color);
         g.globalAlpha=1;
-        if(spec&&!rest){
-          g.globalAlpha=(.46+.14*Math.sin(t*4))*(1-.78*quiet);
-          ring(c.x,c.y,1.34,color);g.globalAlpha=1;
-          if(!big&&!warning){
-            // 巣を囲う七つの石に印を添える。近づいた1か所だけ意味を開く。
-            const full=chosen===c, w=full?13+6*def[2].length:10;
-            const spot=campSpot(x,y,w,boxes,W,H);
-            if(spot){
-              const [u,v]=spot;
-              g.save();g.globalAlpha=1-.43*quiet;
-              g.beginPath();g.roundRect(u-w,v-10,w*2,20,10);g.fillStyle='#172338e8';g.fill();
-              g.lineWidth=1.3;g.strokeStyle=color;g.stroke();
-              text(u,v+.5,full?def[3]+' '+def[2]:def[3],color,full?12:13);
-              g.restore();
-            }
-          }
-        }
+        // 巣は七つの石の色だけで見分ける。輪と名前の札は出さない。
       }
       if(rest)return;
       if(big){
         const e=c.toys[0], [u,v]=screen(e.x,e.y);
         const ratio=c.cars?e.hp/(e.max/c.cars*(k===TRAIN?3:1)):c.toys.reduce((sum,q)=>sum+q.hp,0)/(e.max*(k===TRAIN?3:1));
         const ax=Math.max(52,Math.min(W-52,u)),ay=v-(sky?28:88);
-        dot(ax,ay,46,11,'#252130c9');
-        text(ax,ay,def[3]+' '+['ダイナソー','貨物列車','UFO'][k-REX]+' '+Math.max(0,Math.ceil(c.end-t)),color,11);
-        g.fillStyle='#352424';g.fillRect(ax-30,ay+10,60,5);
+        // 大型は耐久の棒と、帰るまでの残り時間の細い棒だけ（字は出さない）。
+        g.fillStyle='#352424';g.fillRect(ax-31,ay+9,62,10);
         g.fillStyle=color;g.fillRect(ax-29,ay+11,58*Math.min(1,ratio),3);
+        g.fillStyle='#fff6d8';g.fillRect(ax-29,ay+15,58*Math.max(0,Math.min(1,(c.end-t)/(c.end-c.born||1))),2);
       }
       for(const e of c.toys){
         if(e.scout===false&&!e.fleeing&&e.hp===e.max)continue;
@@ -335,7 +304,6 @@ export function fieldHints(g,screen,ring,S) {
           const [x,y]=screen(r.heroX+(goal.x-r.heroX)*q/d,r.heroY+(goal.y-r.heroY)*q/d);
           const ink=danger?'#ff8750':'#ffe28a';
           dot(x,y,5,4,'#5035157a');dot(x,y-1,4,3,ink);
-          if(i===3)text(x,y-2,danger?'!':WILD[goal.kind][3]||'◆',ink,14);
         }
       }
       for(const t of s.turrets)if(t.keep){
