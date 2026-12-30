@@ -34,6 +34,7 @@ export function celebration(p){
       if(boss&&lastId!==boss.id){
         const start=map.roads[boss.r].pts.length-1
         age=boss.p>start-.65||s.trip.arena>=0&&s.t-s.trip.arrival<.32?0:2
+        if(boss.duel&&!age)age=.35
         lastId=boss.id
       }
       if(boss&&age<.36&&age+dt>=.36)landing={x:boss.x-map.cx,z:boss.y-map.cy}

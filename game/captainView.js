@@ -1,7 +1,8 @@
 // 外装は各模型の上に取り付ける。発動と損壊の状態だけを判定側から読む。
 import { T,bx } from '../engine/core.js';
 import {pass} from './coopView.js';
-import {TUNE} from './data/tune.js';
+import {winding} from './formations.js';
+import {danger} from './finishView.js';
 import { toyOf } from './data/captains.js';
 
 const gold=0xffb92c,cream=0xffefd5,red=0xf44244,navy=0x243557,steel=0xa2b9ca;
@@ -91,17 +92,10 @@ export function captainSignals(g,sim,screen,ring,overview) {
   for(const e of sim.s.enemies) {
     if(!e.cap) continue;
     const c=e.cap, toy=toyOf[e.kind], [x,y]=screen(e.x,e.y);
-    const spent=['bear','box','doll'].includes(toy.id)&&c.calls>=TUNE.maxCalls, linked=sim.coop.mode>1;
-    const active=c.active>0&&!c.broken;
-    const warn=!spent&&!e.freeze&&!c.broken&&!c.weak&&c.time<sim.captains.warning&&toy.id!=='nest';
-    if(!overview&&(warn||active)) {
-      const charge=warn?1-c.time/sim.captains.warning:1;
-      g.save();
-      g.globalAlpha=active?.5:.16+.2*charge;
-      ring(e.x,e.y,sim.captains.radius*(active?1:.35+.65*charge),'#8d1433');
-      g.globalAlpha=1;
-      g.fillStyle='rgba(214,32,64,'+(active?.2:.06+.1*charge)+')';g.fill();
-      g.restore();
+    const linked=sim.coop.mode>1,active=c.active>0&&!c.broken;
+    if(!overview&&(winding(e)||active)) {
+      const charge=active?1:1-c.time/sim.captains.warning;
+      danger(g,[{x:e.x,y:e.y,r:sim.captains.radius}],screen,charge,true);
     }
     if(!overview&&(y<95||y>innerHeight+80||x<0||x>innerWidth)) continue;
     const top=y-(overview?10:34);

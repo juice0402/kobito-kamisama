@@ -1,4 +1,5 @@
 // 中隊長の判定。物理演出は各端末で再生。こびと側だけがこの時計を進める。
+import {formations,winding} from './formations.js';
 import {toyOf} from './data/captains.js';
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -11,6 +12,7 @@ export function captains(sim,map,T) {
   const radius=T.specialRadius;
   C.radius=radius; C.warning=T.telegraph;
   const close=(e,r=radius)=>s.enemies.filter(o=>o!==e && o.hp>0 && o.kind!==2 && distance(o,e)<=r);
+  const squad=formations(sim,T,close);
   C.available=kind=>!toyOf[kind] || (!s.enemies.some(e=>e.kind===kind) && s.enemies.filter(attached).length<T.capLimit);
   C.attach=e=>{
     if (!spec(e)) return;
@@ -33,14 +35,14 @@ export function captains(sim,map,T) {
   function release(e,who) {
     if(!attached(e))return;
     const c=e.cap,first=!c.weak,combo=!first && who>0 && c.who>0 && c.who!==who;
-    if(first)burst(e,T.burstDamage);
+    if(first){squad.breakPart(e,winding(e)||!!c.active);burst(e,T.burstDamage);}
     e.hp-=combo?7:3;
     // 同じ役の再接触で2.6秒を延ばさない。第三者のばねや波及には追撃を付けない。
     if(first||!who)expose(e,who);
     if(combo){
       c.who=0;
       const z=s.relay;
-      sim.events.link(e);
+      sim.events.link(e);squad.linked(e);
       z.serial++;z.target=e.id;z.x=e.x;z.y=e.y;z.time=s.t;
       s.ev.push({k:'link',x:e.x,y:e.y});
     }else if(first&&who)s.ev.push({k:'open',x:e.x,y:e.y});
@@ -63,7 +65,7 @@ export function captains(sim,map,T) {
   };
   C.spring=e=>{ if (attached(e)) { release(e,0); e.cap.broken=true; } };
   C.damage=(e,t,dmg)=>{
-    if (!e.cap) return dmg;
+    if (!e.cap) return sim.platoon.damage(e,t,dmg);
     const c=e.cap,id=spec(e).id;
     if (c.weak || e.freeze || (c.active && ['box','yo'].includes(id))) return dmg+2;
     if(id==='tin') {
@@ -78,7 +80,7 @@ export function captains(sim,map,T) {
     if(s.enemies.length>=T.enemyMax) return;
     const p=Math.min(map.roads[e.r].pts.length-1,e.p+offset), [x,y]=sim.at(e.r,p);
     const o={kind,x,y,id:s.id++,r:e.r,p,hp:2,max:2,freeze:0,child:true};
-    sim.roam.child(o,e);s.enemies.push(o);
+    sim.roam.child(o,e);squad.child(o,e);s.enemies.push(o);
   }
   function jam(t,e,time) {
     if (t.grace>0) return;
@@ -112,17 +114,17 @@ export function captains(sim,map,T) {
     train(e){ e.cap.spent=false; },
     yo(e){ e.cap.spent=false; },
     box(e){ if(e.cap.calls++<T.maxCalls) spawn(e,1,1); },
-    doll(e){ if(e.cap.calls++<T.maxCalls) e.hp=Math.min(e.max,e.hp+2); },
+    doll(e){ if(e.cap.calls++<T.maxCalls)squad.stitch(e); },
     ink(e){for(const o of close(e)) o.ink=true;},
     nest(){}, // 分裂は撃破時
   };
   function collision(e) {
     const c=e.cap;
     if(c.spent) return;
-    const other=close(e,1.1)[0];
+    const other=close(e,1.1)[0]||s.enemies.find(o=>o.kind===2&&distance(e,o)<1.6);
     const t=s.turrets.find(t=>distance(e,t)<1.1);
     if(!other && !t && !map.blocks.some(b=>distance(e,b)<b.r+.55)) return;
-    if(other) {other.hp-=spec(other)?.id==='box'?other.hp:5; expose(other);}
+    if(other){other.hp-=other.kind===2?45:spec(other)?.id==='box'?other.hp:5;expose(other);}
     if(t) jam(t,e,T.effectTime);
     c.spent=true;expose(e);e.freeze=Math.max(e.freeze,1);e.hp-=2;
   }
@@ -133,11 +135,12 @@ export function captains(sim,map,T) {
       t.grace=Math.max(0,(t.grace||0)-dt);
       t.ink=false;
     }
-    for(const e of s.enemies) {e.haste=false; e.ink=false;}
+    for(const e of s.enemies) {e.haste=false;e.ink=false;if(e.guard)e.guard=null;}
     for(const e of s.enemies) {
       if(!attached(e)) continue;
       const c=e.cap,id=spec(e).ability;
       c.tap=Math.max(0,c.tap-dt); c.weak=Math.max(0,c.weak-dt);
+      squad.prepare(e);
       const gap=distance(hero,e);
       if(gap>T.capReach+.25) c.contact=false;
       if(ctx.moving!==false && gap<=T.capReach && !c.contact) {
@@ -155,7 +158,11 @@ export function captains(sim,map,T) {
         // 回転の輪が往復する時だけ砲台に触れる。糸を先に切れば巻き戻しも消える。
         const wave=radius*Math.sin(Math.PI*c.active/T.effectTime);
         for(const t of s.turrets)if(Math.abs(distance(e,t)-wave)<.6)jam(t,e,T.effectTime);
-        if(c.active<=T.effectTime*.5&&!c.spent){c.spent=true;burst(e,2);}
+        if(c.active<=T.effectTime*.5&&!c.spent){
+          c.spent=true;
+          if(!sim.coop.drill)for(const o of close(e))if(!o.cap&&!o.dig)sim.roam.pull(o,e,1.44);
+          burst(e,2);
+        }
       }
       if(id==='drum') act.drum(e);
       if(id==='ink') {

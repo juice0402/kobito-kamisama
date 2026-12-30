@@ -17,6 +17,10 @@ async def check_strongholds(pg, base, ok):
       goBox();
     }""")
     await pg.wait_for_function('king() && __k.simView.count().enemies>0', timeout=10000)
+    await pg.wait_for_function('''() => {
+      const b=king(), p=__k.sim.posts.posts[corner];
+      return b && b.duel && Math.hypot(b.x-p.x,b.y-p.y)>.32;
+    }''', timeout=10000)
     ok(await pg.evaluate('king().r===__k.sim.enemyRoad+corner && !__k.sim.s.wave'), '好きな箱で最初の襲撃前に戦えない')
     await pg.evaluate("""() => {
       king().hp=king().max/2;
@@ -28,7 +32,7 @@ async def check_strongholds(pg, base, ok):
     await pg.wait_for_function('king() && king().hp<=king().max/2', timeout=10000)
     await pg.evaluate('__k.sim.s.left=.2')
     await pg.wait_for_function('__k.sim.s.wave===1 && __k.sim.s.enemies.some(e=>e.kind!==2)', timeout=8000)
-    ok(await pg.evaluate('king().p===__k.sim.posts.posts[corner].p'), '襲撃が始まるとボスが移動した')
+    ok(await pg.evaluate('king().p===__k.sim.posts.posts[corner].p'), '襲撃が始まるとボスの所属地点が変わった')
     await pg.evaluate('king().hp=0')
     await pg.wait_for_function('!king() && __k.sim.s.cores===1', timeout=8000)
     ok(await pg.evaluate('!__k.sim.s.phase && __k.sim.s.trip.route[0]===corner && !__k.sim.posts.damage(corner)'),

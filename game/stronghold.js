@@ -7,6 +7,7 @@ export function strongholds(sim,map,T){
     const [x,y]=sim.at(r,p);
     return {r,p,x,y};
   });
+  const boxes=map.nodes.slice(1,5);
   const damage=i=>{
     const wound=a.wounds[i];
     if(!wound)return 0;
@@ -21,7 +22,7 @@ export function strongholds(sim,map,T){
     if(sim.coop.drill||s.cores===4)return;
     const dist=o=>Math.hypot(x-o.x,y-o.y);
     const boss=s.enemies.find(e=>e.kind===2);
-    if(a.arena>=0&&dist(posts[a.arena])>T.bossLeave){
+    if(a.arena>=0&&dist(boxes[a.arena])>T.bossLeave){
       if(boss){
         if(boss.hp<=0)return;
         const lost=Math.min(boss.max-.01,Math.round((boss.max-boss.hp)*100)/100);
@@ -33,14 +34,14 @@ export function strongholds(sim,map,T){
     }
     else if(boss)return;
     if(a.arena<0){
-      const i=posts.findIndex((o,j)=>!A.cleared(j)&&dist(o)<=T.bossWake);
+      const i=posts.findIndex((o,j)=>!A.cleared(j)&&dist(boxes[j])<=T.bossWake);
       if(i<0)return;
       a.arena=i;a.arrival=s.t+T.bossEntrance;
     }
     if(s.t+1e-8<a.arrival||s.enemies.length>=T.enemyMax)return;
     const i=a.arena,max=maxHP();
     const hp=Math.max(.01,Math.round((max-damage(i))*100)/100);
-    s.enemies.push({...posts[i],kind:2,id:s.id++,hp,max,freeze:0});
+    s.enemies.push(sim.duel.land({...posts[i],kind:2,id:s.id++,hp,max,freeze:0}));
     a.wounds[i]=null;
   }
   function defeat(e){

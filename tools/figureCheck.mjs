@@ -94,6 +94,30 @@ assert.equal(JSON.stringify(sim.snap()),before)
 s.farm.big={kind:12,cold:true,toys:[{x:4,y:4,slot:0,hp:1,max:1}]}
 view.draw(sim,.05,null,true)
 assert.equal(view.count().wild,1)
+// 本物の箱の開閉、4体の関節、8攻撃の予告から着地まで。視点切替で模型を使い回す。
+globalThis.innerWidth=390;globalThis.innerHeight=844
+view.loadTest(0)
+function frame(run,sky){
+  S.time+=.05
+  view.draw(run,.05,null,sky)
+  scene.traverseVisible(o=>{
+    if(o.isInstancedMesh)assert(o.instanceMatrix.array.subarray(0,o.count*16).every(Number.isFinite))
+  })
+}
+for(const e of s.enemies)if(e.cap)e.cap.time=.4
+frame(sim,false)
+for(const e of s.enemies)if(e.cap)e.cap.active=.91
+frame(sim,false)
+for(let i=0;i<4;i++){
+  const run=createSim(map,TUNE),p=run.posts.posts[i]
+  view.reset()
+  Object.assign(k,{x:p.x,y:p.y})
+  for(let j=0;j<220;j++){
+    run.step(.05,{kx:p.x,ky:p.y,bx:p.x,by:p.y})
+    if(j%11===0||j%11===1)frame(run,j%11===1)
+  }
+  assert.equal(run.s.trip.impact.move,5+['ruins','ice','jungle','lava'].indexOf(run.regions[i]))
+}
 S.world.dispose()
 console.log('FIGURE OK')
 

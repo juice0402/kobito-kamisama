@@ -32,7 +32,7 @@ export function roaming(sim,map,T,stops){
       // 木橋の横や内陸から列を崩して現れる。扉の位置そのものは両端で再現できる。
       const dx=index%3-1,dy=(index%2)-.5;
       set(e,mark({x:port.x+dx*.86,y:port.y+dy}));
-      if(e.style==='mole')e.style='soldier';
+      if(e.style==='mole')e.hunt=0;
       if(e.cap||e.style==='dog')e.hunt=T.huntTime;
       return;
     }
@@ -113,5 +113,11 @@ export function roaming(sim,map,T,stops){
     }
     update(e);
   }
-  return sim.roam={assign,step,pull,push,mark,child,gates};
+  const leave=e=>set(e,path().open(e.x,e.y)?e:mark(e));
+  function pounce(e,w,d){
+    e.face=Math.atan2(w.x-e.x,w.y-e.y);
+    path().move(e,w.x-e.x,w.y-e.y,Math.min(distance(e,w),d));
+    e.next=null;e.hunt=0;update(e);
+  }
+  return sim.roam={assign,step,pull,push,mark,child,gates,leave,pounce};
 }

@@ -1,3 +1,4 @@
+import {glide} from './royalMoves.js';
 import {firstRoads} from './raids.js';
 import {royalId,zones} from './royals.js';
 // 1回の攻略で共有する選択、成長、建物、巨人戦。判定はこびと側だけが進める。
@@ -45,16 +46,22 @@ export function adventure(sim, map, T, setup) {
     const boss=s.enemies.find(e=>e.kind===2 && e.hp>0);
     if (!boss || boss.freeze>0) { a.warning=null; return; }
     const biome=regions[boss.r-sim.enemyRoad];
+    const pilot={x,y};
     if (!a.warning) {
-      if (a.grace || a.cooldown || dist(boss,x,y)>T.strikeReach) return;
+      if(boss.duel)sim.duel.follow(boss,pilot,dt);
+      if (a.grace || a.cooldown || (!boss.duel&&dist(boss,x,y)>T.strikeReach)) return;
       const duration=biome==='ruins'?T.ruinsWait:T.strikeWait;
       const rage=boss.hp<=boss.max*T.bossRage;
       a.warning={x,y,form:royalId(biome)+(rage?4:0),r:(biome==='jungle'?T.jungleRadius:T.strikeRadius)+(rage?T.rageReach:0),left:duration,duration};
+      if(boss.duel)sim.duel.draw(boss,pilot,a.warning);
       return;
     }
     const w=a.warning;
-    if ((w.left-=dt)>0) return;
+    w.left-=dt;
+    if(w.move)glide(boss,w);
+    if(w.left>0)return;
     a.impact={x:w.x,y:w.y,r:w.r,form:w.form,id:++a.serial}; a.warning=null; a.cooldown=T.strikeGap;
+    if(w.move){Object.assign(a.impact,{move:w.move,ang:w.ang,from:w.from,to:w.to});sim.duel.strike(boss,w);}
     const parts=zones(w), caught=(x,y)=>parts.some(o=>dist(o,x,y)<=o.r);
     for(const t of s.turrets)if(t.type>0&&!t.broken&&caught(t.x,t.y))t.broken=T.breakTime;
     if(caught(x,y))A.hinder({x,y},biome==='ice'?T.iceTime:biome==='lava'?T.lavaDelay:1);

@@ -53,8 +53,8 @@ export const TUNE = {
   turretMax: 24,     // 置ける数
   trapCost: 2, trapMax: 12, trapPush: 4, trapRadius: 1.6,
   boltCost: 3, boltRadius: 3, stun: 3, boltDmg: 4,
-  // 四隅の番人。出現位置は箱から道に沿った節点数、接近と離脱は番人からの距離。
-  bossStand:4.5, bossWake:7.5, bossLeave:10, bossEntrance:1.1,
+  // 四隅の番人。着地点は箱から道に沿った節点数。接近と離脱は箱からの距離。
+  bossStand:3.1, bossWake:7.5, bossLeave:10, bossEntrance:1.1,
   bossGrace:35, bossRecovery:.01, bossHp:[700,1900,2360,2700],
   // ボスの装甲への通りやすさ。Lv.3で本来の威力。設備の攻撃やスペシャルはそのまま通る。
   bossHit:[.43,.72,1,1,1],

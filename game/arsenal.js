@@ -116,6 +116,12 @@ export function arsenal(sim,map,T) {
     if(e.dig||e.hp<=0)return;
     if(e.kind===2){
       if(a.opening>0)dmg*=T.openingBonus;
+      if(e.duel&&!a.opening&&!e.freeze){
+        const dot=Math.sin(e.duel.face)*(t.x-e.x)+Math.cos(e.duel.face)*(t.y-e.y);
+        // 盾は正面だけ。囲んで反対側のゼンマイを狙える。
+        if(a.warning?.move===1&&dot>0)dmg*=.54;
+        if(dot<-.38&&a.warning)dmg*=1.32;
+      }
       if(mobile(t))dmg*=T.bossHit[gunRank(s,t.type-1)];
     }
     if(e.wild!==undefined)sim.farm.strike(e,t,dmg);

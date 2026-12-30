@@ -58,9 +58,10 @@ for(const order of all([0,1,2,3])){
   assert(!boss(sim));
   let e=encounter(sim,i);
   e.hp-=350;
-  step(sim,{x:p.x+T.bossLeave-.1,y:p.y});
+  const box=map.nodes[i+1];
+  step(sim,{x:box.x+T.bossLeave-.1,y:box.y});
   assert.equal(boss(sim),e);
-  step(sim);
+  step(sim,{x:box.x+T.bossLeave+.1,y:box.y});
   assert(!boss(sim)&&!s.trip.warning&&!s.cores&&!s.run.coins);
   assert(!s.ev.some(e=>e.k==='die'||e.k==='core'));
   assert.equal(P.damage(i),350);

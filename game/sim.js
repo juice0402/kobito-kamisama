@@ -2,6 +2,7 @@
 // 動かすのは こびと役の 端末（sim.step）。神さま役は 写し（sim.load で 受けて sim.mirror で なめらかに）
 // 位置は「マスの 数字」。相手に 送るのは 数字だけ（sim.snap）
 import { raids,pressure } from './raids.js';
+import {arenaMoves,glide} from './royalMoves.js';
 import {strongholds} from './stronghold.js';
 import { cooperation } from './coop.js';
 import {roaming} from './roam.js';
@@ -61,6 +62,7 @@ export function createSim(map, T, setup={}) {
   };
   const co=cooperation(sim,map,T,setup,stops);
   raids(sim,T,map);
+  arenaMoves(sim,map,T);
   strongholds(sim,map,T);
   const field=roaming(sim,map,T,stops);
   encounters(sim,map,T);
@@ -181,9 +183,11 @@ export function createSim(map, T, setup={}) {
       if(e.slow>0)e.slow=Math.max(0,e.slow-dt);
       if (e.freeze > 0) { e.freeze = Math.max(0,e.freeze-dt); continue; }
       if(e.kind!==BOSS){
-        const v=speed(e)*sim.events.pace(e);
-        if(e.field)field.step(e,Math.min(3.3,v*1.17),dt,pilot);
-        else formation.step(e,v,dt,ctx);
+        const gait=e.cap?1:sim.platoon.behavior(e,dt,pilot);
+        if(e.hp<=0)continue;
+        const v=speed(e)*sim.events.pace(e)*gait;
+        if(gait&&e.field)field.step(e,e.dig?T.molePace:Math.min(3.3,v*1.17),dt,pilot);
+        else if(gait)formation.step(e,v,dt);
       }
       if(e.air>0)continue;
       const j = e.leap>0?-1:s.traps.findIndex(t => Math.hypot(t.x-e.x,t.y-e.y) < T.trapRadius);
@@ -193,7 +197,7 @@ export function createSim(map, T, setup={}) {
       if (e.kind!==BOSS && e.p <= stops[e.r]) { e.arrived=true; e.hp = 0; s.hp = Math.max(0, s.hp - 1); s.ev.push({ k: 'hurt', x: e.x, y: e.y }); }
     }
     sim.arsenal.tick(dt,ctx);
-    sim.farm.finish(); C.finish(); sim.trip.tick(dt,ctx);
+    sim.trip.tick(dt,ctx);sim.farm.finish();C.finish();
     for (const e of s.enemies) if (e.kind === BOSS && e.hp <= 0 && s.hp) {
       sim.posts.defeat(e);
     }
@@ -222,7 +226,10 @@ export function createSim(map, T, setup={}) {
     if (a.warning) a.warning.left=Math.max(0,a.warning.left-dt);
     s.t += dt; if (s.left > 0) s.left = Math.max(0, s.left - dt);
     for (const e of s.enemies) {
-      if(e.kind===BOSS)continue;
+      if(e.kind===BOSS){
+        if(a.warning?.move)glide(e,a.warning);
+        continue;
+      }
       if(e.cap){
         const c=e.cap;
         c.weak=Math.max(0,c.weak-dt);c.tap=Math.max(0,c.tap-dt);

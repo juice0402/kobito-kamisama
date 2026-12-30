@@ -1,4 +1,5 @@
 import './strongholdCheck.mjs';
+import './combatCheck.mjs';
 import {patrol} from './patrol.mjs';
 import './raidCheck.mjs';
 import './encounterCheck.mjs';

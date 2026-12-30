@@ -83,6 +83,8 @@ for(let seed=1;seed<=seeds;seed++){
     // 傷の回復は時計を 0.1秒に丸めて送るので、その間に回復する分（1秒に最大 27）はずれてよい。
     for(let j=0;j<4;j++)if(Math.abs(host.posts.damage(j)-guest.posts.damage(j))>3)
       note('箱の傷がちがう',[seed,i,j,host.posts.damage(j),guest.posts.damage(j)]);
+    if(String(guest.snap().bz)!==String(host.snap().bz)||String(guest.snap().v[5])!==String(host.snap().v[5]))
+      note('ボスの動きと予告がちがう',[seed,i]);
     if(String(guest.snap().q)!==String(host.snap().q))note('特殊襲撃と隊長の位置がちがう',[seed,i]);
     if(host.s.cores!==guest.s.cores||host.s.phase!==guest.s.phase||host.s.hp!==guest.s.hp)note('進みぐあいがちがう',[seed,i]);
     if(String(host.s.trip.ranks)!==String(guest.s.trip.ranks))note('強化がちがう',[seed,i,host.s.trip.ranks,guest.s.trip.ranks]);

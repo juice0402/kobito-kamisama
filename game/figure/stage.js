@@ -11,8 +11,8 @@ import {WILD} from '../data/farm.js'
 import {toyOf} from '../data/captains.js'
 import {paint} from './batch.js'
 import {TAU,both,gear,ink,red,gold,ivory,aqua,mint,lemon} from './shape.js'
-import {makeRoyal} from './regents.js'
-import {royalId} from '../royals.js'
+import {actionParts,field,fight} from './duel.js'
+import {flight} from '../royalMoves.js'
 import {buildField,grove,resource,region} from './field.js'
 import {hatches} from './harbor.js'
 import {festival,outfit} from './festival.js'
@@ -157,11 +157,11 @@ export function figureView(stage,S,k){
     }
     for(let i=0;i<4;i++){
       const n=m.nodes[i+1],x=n.x-cx,z=n.y-cy
-      const launch=s.trip.arena===i&&s.t>=s.trip.arrival&&s.t-s.trip.arrival<.86
+      const launch=s.trip.arena===i&&s.t>=s.trip.arrival-.93&&s.t-s.trip.arrival<.86
       const open=launch||!!(s.run.gates&(1<<i))
       const winding=warn&(1<<i)
       const spring=wind&&lane===i
-      const target=spring?.224+rattle:open?1:winding?.22:0
+      const target=launch?1:spring?.224+rattle:open?1:winding?.22:0
       lids[i]+=(target-lids[i])*min(1,dt*(launch?22:8))
       if(!local(x,z))continue
       const done=sim.trip.cleared(i),color=done?mint:region[['','lava','ice','jungle','ruins'].indexOf(n.biome)]
@@ -212,7 +212,7 @@ export function figureView(stage,S,k){
     seen++
     const [nx,ny]=sim.at(e.r,max(0,e.p-.85))
     const a=sim.s.trip,w=boss&&a.warning
-    const angle=w?atan2(w.x-e.x,w.y-e.y):boss?atan2(sim.s.run.heroX-e.x,sim.s.run.heroY-e.y):e.face??atan2(nx-e.x,ny-e.y)
+    const angle=e.duel?.face??(w?atan2(w.x-e.x,w.y-e.y):boss?atan2(sim.s.run.heroX-e.x,sim.s.run.heroY-e.y):e.face??atan2(nx-e.x,ny-e.y))
     let q=cache.get(e.id)
     if(!q){
       q={angle,hp:e.hp,hit:0,phase:e.id*1.16,impact:a.impact?.id,slam:0,cap,boss,material:toyOf[e.kind]?.material}
@@ -221,8 +221,9 @@ export function figureView(stage,S,k){
     q.x=x;q.z=z;q.shown=true
     if(e.hp<q.hp)q.hit=.154
     q.hp=e.hp;q.hit=max(0,q.hit-dt)
-    if(!boss||!q.slam||e.freeze)q.angle=approach(q.angle,angle,dt*11)
-    if(!e.freeze)q.phase+=dt*(boss?4.7:e.kind===1?12:8)
+    if(w?.move)q.angle=angle
+    else if(!boss||!q.slam||e.freeze)q.angle=approach(q.angle,angle,dt*11)
+    if(!e.freeze)q.phase+=dt*(boss?3.9+2*(e.duel?.pace||0):e.sprint>0?19:e.kind===1?12:e.march?11:8)
     if(!local(x,z))return
     const sz=(sky?1.55:1)*(boss?.696:cap?1.285:e.child?.581:e.kind===1?.837:.873)
     p.shade(x,z,(boss?2.014:.724)*sz)
@@ -230,22 +231,12 @@ export function figureView(stage,S,k){
     const swing=sin(q.phase),hop=e.leap>0?.87*sin(e.leap/.94*PI):.073*abs(swing)
     const lift=e.air>0?2.9*e.air/sim.events.drop:e.kind===5&&!cap?.broken?.62+.122*sin(4*t):0
     const push=Number.isFinite(e.push)?e.push:q.angle+PI
-    const y=.066+(boss?showtime.lift(e):hop+lift),snap=showtime.hit(e)
-    p.at(x+sin(push)*q.hit,y,z+cos(push)*q.hit,q.angle,sz,e.tell?-.32:0,
+    const f=reduced?.matches?0:flight(w),spin=w?.move===7?TAU*f:0
+    const y=.066+(boss?showtime.lift(e)+(w?.move===2?2.36*sin(PI*f):0):hop+lift),snap=showtime.hit(e)
+    p.at(x+sin(push)*q.hit,y,z+cos(push)*q.hit,q.angle+spin,sz,e.tell?-.32:e.sprint>0?.28:0,
       q.hit*1.03+(cap?.weak?.11*sin(t*17):0),1+q.hit+snap,1-q.hit-snap,1+q.hit+snap)
     if(boss){
-      const id=royalId(sim.regions[e.r-sim.enemyRoad]),slot=id*2+Number(sky)
-      const model=kings[slot]??=makeRoyal(id,sky)
-      if(a.impact?.id!==q.impact){q.slam=.645;q.impact=a.impact?.id}
-      // 振りかぶりは予告の間だけ。雷で中断されたら着弾モーションも止める。
-      if(e.freeze)q.slam=0
-      const action=w?.644*(1-w.left/w.duration):q.slam
-      model.pose(t,q.phase,e.freeze?0:1,action||0,0)
-      if(q.slam>0&&(q.slam+=dt)>1.21)q.slam=0
-      p.watch(sky?'map':'boss')
-      p.rig('royal'+slot,model)
-      p.watch()
-      showtime.armor(e,q,slot,model,sz,dt)
+      fight(p,kings,sim,e,q,showtime,sky,sz,dt,t,reduced?.matches)
       if(a.opening)p.add('weakSpot',b=>gear(b,0,0,0,.53,mint),0,3.494,.948,0,1.06+.13*sin(t*9),-.7,t*2)
       if(e.hp<=e.max*TUNE.bossRage)p.add('halo',halo,0,.073,0,0,2.64+.21*sin(10*t))
     }else{
@@ -262,6 +253,7 @@ export function figureView(stage,S,k){
         if(cap||soldierLike)p.add('mitten',mitten,i*(cap?.388:.33),.509,0,0,1,i*swing*.634)
       }
       if(e.kind===4||style==='mouse'||(!cap&&soldierLike))p.add('key',key,0,.507,-.424,0,cap?1.4:.92,0,q.phase*.48)
+      actionParts(p,e,reduced?.matches?0:t)
       p.watch()
     }
     if(e.freeze)p.add('frozen',b=>b.ring(0,0,0,.7,.082,aqua),0,.245,0,0,boss?2.65:1)
@@ -371,6 +363,7 @@ export function figureView(stage,S,k){
     pieces.start(s,sky)
     showtime.start(sim,dt,sky,S.map)
     grounds(sim);hatches(p,sim,S.map,local)
+    field(p,kings,sim,S.map,sky,local,t,reduced?.matches)
     festival(p,sim,cx,cy,local,reduced?.matches?0:t)
     footRing(p,nearX,nearZ,t,sky);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)

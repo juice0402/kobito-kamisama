@@ -1,6 +1,7 @@
-// k21。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
+// k22。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {validPair,validHand,HERO,GOD,GRACE,PET_SLOT,PERK,equipment} from './data/builds.js';
+import {royalState} from './royalState.js';
 import {routeAt} from './firstRoute.js';
 import {specials,EXPRESS,DROP,THIEF} from './data/surprises.js';
 import {num} from './economy.js';
@@ -18,6 +19,7 @@ const flags=t=>((t.type||0)+1)+16*(+!!t.up+2*(+!!t.flash+2*ten(t.broken||0)))+81
 
 export function state(sim,map,T){
   const {s,waves,resNodes,captains:C}=sim,a=s.trip,r=s.run;
+  const royals=royalState(sim,map,pos,xy);
   let synced=false, lastTime=-1;
   sim.resume=()=>{synced=false;};
   // q は出来事の起点と、道を離れた隊長だけ。[見える列の添字,座標,向き,状態]。
@@ -64,11 +66,11 @@ export function state(sim,map,T){
     const visible=s.enemies.filter(e=>e.kind===2||e.cap);
     const w=a.warning,p=r.request,b=s.bv,z=s.relay;
     return {
-      k:'st',seed:map.seed,o:sim.posts.snap(),d:r.fronts|(r.gates<<8),j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
+      k:'st',seed:map.seed,bz:royals.info(visible),o:sim.posts.snap(),d:r.fronts|(r.gates<<8),j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
       z:[z.clear,z.first,ten(z.born),z.serial,z.target,pos(z),ten(z.time),z.track,ten(z.rest)],
       v:[[a.hero,ten(a.grace),ten(a.ice),ten(a.cooldown),a.serial,ten(a.opening)],
         [...a.hand],[...a.route],[...a.ranks],a.rigs.flatMap(f=>[f.node,f.level,ten(f.left)]),
-        w?[pos(w),ten(w.r),ten(w.left),ten(w.duration),w.form??0]:[],event(a.bolt),a.impact?[...event(a.impact),a.impact.form??0,ten(a.impact.r??T.strikeRadius)]:[]],
+        royals.warning(w),event(a.bolt),royals.impact(a.impact)],
       u:[keys.map(k=>r[k]),timers.map(k=>ten(r[k])),[...r.pets],[...r.guns],[...r.traps],
         [...r.perks],[...(r.choice||[])],[...r.pouch],r.trapCd.map(ten),[...r.stock],[...r.belts],
         r.stations.flatMap(f=>[pos(f),f.id*4+f.level+128*(f.mod||0)]),p?[pos(p),ten(p.left),+p.done]:[],
@@ -96,9 +98,9 @@ export function state(sim,map,T){
         !sim.farm.valid(m.f,A[0])||stats.length!==6||!num(stats[0],HERO.length)||!validHand(hand)||!validPair(route,4,4)||
         ranks.length!==PET_SLOT+pets.length||ranks.some(v=>!num(v,T.rankMax+1))||stats.slice(1).some(n=>n<0)||
         rigs.length%3||rigs.length>6||!rigs.every((v,i)=>i%3===0?basic(v):i%3===1?v>0&&v<=5:v>=0)||
-        (hit.length&&(hit.length!==5||!num(hit[4],8)||hit[2]>hit[3]||!point(hit[0])||hit[1]<=0||hit[3]<=0||hit[2]<0))||
+        (hit.length&&(![5,10].includes(hit.length)||!num(hit[4],8)||hit[2]>hit[3]||!point(hit[0])||hit[1]<=0||hit[3]<=0||hit[2]<0))||
         (bolt.length&&(bolt.length!==2||!point(bolt[1])))||
-        (impact.length&&(impact.length!==4||!point(impact[1])||!num(impact[2],8)||impact[3]<=0)))return;
+        (impact.length&&(![4,8].includes(impact.length)||!point(impact[1])||!num(impact[2],8)||impact[3]<=0)))return;
     // 下8ビットは4方向の進軍区間、上4ビットは出撃中の箱。兵の頭数・座標は送らない。
     if(!num(m.d,4096))return;
     const fronts=m.d&255,gates=m.d>>8;
@@ -124,7 +126,7 @@ export function state(sim,map,T){
     if(en.length%7||en.length>7*(1+T.capLimit)||tw.length%2||tw.length>2*(T.turretMax+T.mobileMax+4+T.blockMax)||
        tr.length>T.trapMax||!tr.every(n=>point(Math.floor(n/8))&&(n%8<4||traps.includes(n%4)))||
        !tw.every((n,i)=>i%2?n>=0&&n%16<=9:point(n))||!C.valid(m.c,en,tw.length/2))return;
-    if(!validShow(m.q,en,A[0])||!sim.posts.valid(m.o,route,A[9],A[0],en))return;
+    if(!validShow(m.q,en,A[0])||!sim.posts.valid(m.o,route,A[9],A[0],en)||!royals.valid(m,en,point))return;
     const mobileCount=tw.reduce((n,v,i)=>n+Number(i%2===1&&v%16>1),0);
     if(mobileCount>T.mobileMax+4||!list(m.life,mobileCount)||
        m.life.some(end=>end<A[0]||end>A[0]+ten(T.mobileLife)))return;
@@ -179,7 +181,7 @@ export function state(sim,map,T){
       for(const e of old.values())if(e.cap&&!s.enemies.some(v=>v.id===e.id))
         s.ev.push({k:'die',id:e.id,x:e.x,y:e.y,kind:e.kind});
     }
-    C.load(m.c);readShow(m.q);s.piles=[...m.p];
+    royals.load(m);C.load(m.c);readShow(m.q);s.piles=[...m.p];
     if(recent)for(const e of s.enemies)if(e.cap?.who && e.cap.weak>T.comboTime-.55 &&
        !old.get(e.id)?.cap?.who)s.ev.push({k:'open',x:e.x,y:e.y});
     const o=s.bv, far=Math.hypot(b[1]/10-o.x,b[2]/10-o.y)>5||!o.st;

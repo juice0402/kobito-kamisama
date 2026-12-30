@@ -130,7 +130,7 @@ function model(far){
 const sat=n=>min(1,max(0,n)),ease=n=>(n=sat(n),n*n*(3-2*n))
 export function makeKing(far){
  const {root,bones,body,head,key,shield,chest,arms,boots,handle}=model(far)
- function pose(t,phase,gait,action,yaw){
+ function pose(t,phase,gait,action,yaw,move=0){
   const wind=ease(action/.43),down=ease((action-.43)/.215),up=ease((action-.795)/.411)
   const raise=wind-down,slam=down-up,lift=sin(sat((action-.19)/.43)*PI)*.19
   let w=gait*(1-wind+up),stride=sin(phase)*w,roll=.048*stride
@@ -148,6 +148,7 @@ export function makeKing(far){
    f.position.z=a*stride*.31
    f.rotation.x=-p*.14*a
   }
+  arms[0].position.z=move===1?.33*raise:0
   arms[0].rotation.set(.217*stride+.13*slam,-.172,.027-.3*raise)
   arms[1].rotation.set(-.23*stride+.094+.39*raise-.43*slam,.138,.127*raise)
   handle.rotation.set(-.13+.08*stride-1.01*raise+2.119*slam,.06,-.13+.036*sin(t*2)-.12*raise+.14*slam)

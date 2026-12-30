@@ -60,7 +60,8 @@ export function industry(sim,map,T) {
     const {x,y}=p;
     if(![x,y].every(Number.isFinite)||!walkable(map,Math.round(x),Math.round(y))) return 'bSea';
     const tile=map.tile[Math.round(y)*map.W+Math.round(x)];
-    if(tile===TILE.plaza||tile===TILE.site) return 'bSite';
+    // ボスの広場で足元投下できる。ふたの開く周囲と採取場は空ける。
+    if(tile===TILE.plaza||tile===TILE.site&&!map.nodes.some(n=>n.kind==='boss'&&distance(n,p)>2.3&&distance(n,p)<5.45)) return 'bSite';
     for(const group of [s.turrets,s.traps,r.stations]) for(const t of group)
       if(t!==skip && distance(t,p)<T.turretGap) return 'bNear';
     for(const b of map.blocks) if(distance(b,p)<b.r+.4) return 'bNear';
