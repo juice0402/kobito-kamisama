@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
  --key:inset 0 2px #fff9c572,inset 0 -3px #6f301844,0 2px 0 1px var(--wood),0 4px 0 1px var(--edge),0 6px 5px #15234550;
  --pad:clamp(10px,3.2vw,26px);--deck:106px
 }
-#app{--r:88px;--base:calc(var(--sb) + 88px);--reach:min(94vw,466px)}
+#app{--r:88px;--base:calc(var(--sb) + 88px)}
 button{appearance:none;-webkit-appearance:none}
 button:focus-visible{outline:3px solid #fffae2;outline-offset:4px}
 button:disabled{cursor:default}
@@ -71,7 +71,7 @@ button:disabled{cursor:default}
 /* 神さまの手札。琺瑯の色面に鋼の枠、選んだ札だけ金の二重枠。 */
 #cards,#acts,#stick,#hint,#mining{left:50%;transform:translateX(-50%)}
 .v-kami #cards{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(5px,1.8vw,12px);bottom:calc(var(--sb) + 12px);width:min(94%,558px)}
-.card,.act{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #ffdf95;text-shadow:0 1px 2px #0b2036;padding:0;touch-action:none;font-size:clamp(11px,3.3vw,15px);white-space:nowrap}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #ffdf95;text-shadow:0 1px 2px #0b2036;padding:0;touch-action:none;font-size:clamp(11px,3.3vw,15px);white-space:nowrap}
 .card{--hi:#7ae8f5;--mid:#1e93b8;--lo:#13597d;height:var(--deck);gap:2px;justify-content:flex-end;padding:3px 2px 5px;border-radius:13px;background:linear-gradient(#4b4a54,#202027 75%,#101019) padding-box,var(--steel) border-box;border-color:transparent;box-shadow:0 0 0 1px #241d1a,0 3px #30282b,0 5px 3px #21151c80,inset 0 0 0 1px #12101b;transition:transform .15s}
 .card:nth-child(3){--hi:#ffea69;--mid:#e88721;--lo:#ab4825}
 .card:nth-child(4){--hi:#e8caff;--mid:#8651c8;--lo:#543180}
@@ -81,7 +81,7 @@ button:disabled{cursor:default}
  linear-gradient(125deg,transparent 15%,#fff2 16% 20%,transparent 21% 24%,#ffffff18 25% 32%,transparent 33%),radial-gradient(ellipse at 50% 65%,var(--hi) 10%,var(--mid) 65%,var(--lo))}
 .card svg{height:100%;width:92%;max-height:calc(var(--deck) - 52px);filter:drop-shadow(0 2px 0 #1322387a)}
 .card span{margin-top:2px}
-.card small,.act small{color:#fff0ad;font-size:clamp(11px,2.8vw,13px);border-radius:5px;padding:0 4px;background:#0a1827d4}
+.card small{color:#fff0ad;font-size:clamp(11px,2.8vw,13px);border-radius:5px;padding:0 4px;background:#0a1827d4}
 .card:disabled{--hi:#7695ae;--mid:#48647f;--lo:#2c4156;background:linear-gradient(#405976,#20314a);border-color:#8ea7ba;box-shadow:inset 0 1px #e5eef533,0 3px 0 #1b273d;color:#c6d6e2}
 .card:disabled small{background:none;color:#bccbd8;font-size:11px}
 .card:disabled svg{opacity:.58;filter:grayscale(.65)}
@@ -99,20 +99,7 @@ button:disabled{cursor:default}
 #stick i{position:relative;z-index:1;width:31%;height:31%;pointer-events:none}
 #stick i:after{content:"";position:absolute;inset:-23%;background:var(--joystick) center/contain no-repeat;filter:var(--cast)}
 #stick.held i:after{transform:scale(.88)}
-.v-kobito #acts{display:flex;justify-content:space-between;width:var(--reach);pointer-events:none}
-#acts{bottom:calc(var(--base) + 1.55 * var(--r))}
-.act{width:clamp(58px,19vw,90px);aspect-ratio:1;pointer-events:auto;border:0;line-height:1.08;
- background:var(--socket) center/contain no-repeat;filter:var(--cast);font-size:clamp(10px,3vw,13px);font-weight:900;
- color:white;text-shadow:0 1px 2px #121016;gap:0;padding-bottom:11px}
-.act i{width:42%;margin-top:-1px}
-.act small{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:max-content;
- font-size:11px;line-height:1.1;padding:1px 4px;color:#ffe794;background:#201f27;border-radius:5px;
- box-shadow:0 0 0 1px #a9a8a4,0 1px 0 1px #19161c;text-shadow:none}
-.act.poor small{color:#ffe3c2;background:#76251d}
-.act:not(.poor),.act:active:not(:disabled){background-image:var(--loaded);color:#33190d;text-shadow:0 1px #ffd89e}
-.act:disabled{filter:grayscale(1)}
-#trap.cooling small{background:#352943;color:#ffeda8}
-#app :is(.pill,.act,.chip):active:not(:disabled){transform:translateY(2px);filter:brightness(1.13) drop-shadow(0 1px #17131b)}
+#app :is(.pill,.chip):active:not(:disabled){transform:translateY(2px);filter:brightness(1.13) drop-shadow(0 1px #17131b)}
 #app :is(.big,.sub,.card):active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 2px 5px #24203280,0 1px var(--edge)}
 #mining,#hint{align-items:center;border-radius:12px;font-size:12px;pointer-events:none;background:var(--plate);
  border:2px solid #f7cb7e;box-shadow:var(--rim);text-shadow:0 1px 2px #061b34;white-space:nowrap}
@@ -174,9 +161,7 @@ button:disabled{cursor:default}
  #life{font-size:11px}
  .resource{padding:0 4px;gap:1px;font-size:12px}
  .resource i{width:18px}
- .poor small,.act small{font-size:10px;padding:1px 2px}
- .act{font-size:10px}
- .act i{width:40%}
+ .poor small{font-size:10px;padding:1px 2px}
 }
 @media(max-height:660px){
  :root{--top-h:56px}
@@ -190,8 +175,6 @@ button:disabled{cursor:default}
 @media(max-height:539px){
  #app{--base:calc(var(--sb) + 18px)}
  #mining:not([hidden]){bottom:var(--sb)}
- .act{width:54px;font-size:10px}
- .act small{bottom:0;font-size:10px;padding:1px 2px}
  #hint:not([hidden]){bottom:calc(var(--base) + var(--r) * 1.65)}
  #title h1{font-size:24px}
  #title i{display:none}
@@ -263,8 +246,5 @@ button:disabled{cursor:default}
  box-shadow:0 0 0 1px #102d45,0 3px #102443,0 5px 4px #09244066,inset 0 0 0 1px #193c5c}
 .figures .card i{border-radius:11px 11px 6px 6px}
 .figures .card.on{box-shadow:0 0 0 3px #ffd45a,0 4px 0 3px #b27022,0 0 15px #ffd45aab}
-.figures .act small{border-radius:9px;background:#142e49;color:#ffe598;box-shadow:0 0 0 1.5px #ffe5a1}
-.figures .act.poor small{background:#962f3f;color:white}
-.figures .act:not(.poor){color:#142e49;text-shadow:0 1px #fff4bb}
 .figures #stick{box-shadow:inset 0 1px 0 3px #f9fada55,inset 0 0 12px #12283b33,0 2px 5px #12283b4a}
 .figures #stick.held{box-shadow:inset 0 0 0 3px #fff3ab91,0 0 11px #ffd45aa6}

@@ -1,3 +1,4 @@
+import {planAt} from './figure/blueprint.js';
 // 下中央の固定スティック。別の指のボタン操作では方向を変えない。
 export function mountStick(el, enabled) {
   const knob = el.firstElementChild;
@@ -43,13 +44,16 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
   const inField=(x,y)=>x>=10 && x<=innerWidth-10 && y>$('statusBar').getBoundingClientRect().bottom && y<=innerHeight-10;
   let pressing = null, drag;
   function cancel() {
+    S.blueprint=null;aim.classList.remove("model");
     drag = null; pressing = null; aim.hidden = hint.hidden = true;
   }
-  function bindDrop(button, action) {
+  function bindDrop(id,slot,trap) {
+    const button=$(id);
     const drop = () => {
       if (!S.playing || S.view !== 'kobito' || getSim().s.phase) return;
-      const why = action(getSim(),feet(player));
-      if(why)toast(reason(button===$('trap')&&why==='bRoad'?'farmTrap':why));
+      const B=getSim().arsenal,[x,y]=feet(player);
+      const why=trap?B.trap(slot,x,y):B.drop(x,y,slot);
+      if(why)toast(reason(trap&&why==='bRoad'?'farmTrap':why));
     };
     button.onpointerdown = e => {
       if (e.button !== 0 || pressing !== null || e.clientX < 10 || e.clientX > innerWidth-10) return;
@@ -62,11 +66,12 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     // 読み上げ・キーボードの決定も受ける。指を離した後の click で二重設置しない。
     button.onclick = e => { if (e.detail === 0 && pressing === null) drop(); };
   }
-  bindDrop($('place'),(sim,p)=>sim.arsenal.drop(...p));
-  bindDrop($('trap'),(sim,p)=>sim.arsenal.trap(sim.s.run.trapSlot,...p));
+  bindDrop('place',0,false);bindDrop('place2',1,false);
+  bindDrop('trap',0,true);bindDrop('trap2',1,true);
 
   // 神さまのカードは従来通り、地面で予告して離した場所に確定する。
   function preview(e) {
+    S.blueprint=null;aim.classList.remove("model");
     const x = e.clientX, y = e.clientY, sim = getSim();
     const hit = document.elementFromPoint(x, y);
     let p;
@@ -86,6 +91,13 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     hint.hidden = false; aim.hidden = !p;
     if (!p) { hint.textContent = t('cancel'); return; }
     const why = drag.card < 0 ? '' : sim.canBuild(...p,drag.card,S.from);
+    if(!why&&S.figures&&drag.card>=0){
+      const model=planAt(sim,drag.card,...p,S.from);
+      if(model){
+        S.blueprint={...model,x:model.x-S.map.cx,y:model.y-S.map.cy,selection:drag.card};
+        aim.classList.add("model");
+      }
+    }
     const [X,Z] = S.world.toWorld(...p), [sx,sy] = views.C.project({x:X,y:0,z:Z});
     aim.style.left = sx+'px'; aim.style.top = sy+'px';
     aim.classList.toggle('bad', !!why); aim.textContent = why ? '×' : '○';

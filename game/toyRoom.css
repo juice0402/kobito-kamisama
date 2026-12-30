@@ -281,3 +281,13 @@ summary{padding:10px;cursor:pointer}
 .drill select,#course select{min-height:44px;min-width:0;font:inherit;font-size:14px;font-weight:800;border:2px solid #395171;border-radius:13px;padding:5px;color:var(--milk);background:var(--night)}
 #course{margin:0}
 #pRoom:has(#pGo[hidden]) #course{display:none}
+
+/* 机の模型と同じ位置。文字や「あそぶ」の操作領域にはかけない。 */
+#app .toy #deskPlay,#app .toy #deskPlay:active{
+ position:absolute;left:50%;transform:translateX(-50%);border:0;padding:0;
+ background:none;box-shadow:none;filter:none;touch-action:manipulation
+}
+#deskPlay:focus-visible{outline:3px dashed #fffbe0;outline-offset:1px}
+@media(max-height:490px) and (max-width:540px){
+ #app #brand{top:calc(var(--ceiling) + 49px);width:28dvh}
+}

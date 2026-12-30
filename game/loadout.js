@@ -19,7 +19,7 @@ const art=(data,i)=>{
 };
 const all=a=>a.map((_,i)=>i);
 const limit=6;
-const slotName=(key,n)=>key==='guns'?(n?'サブ':'メイン'):String(n+1);
+const slotName=(key,n)=>key==='guns'||key==='traps'?(n?'右':'左'):String(n+1);
 function slots(key,ids){
   const [title,data]=groups[key];
   const cells=ids.map((i,n)=>{

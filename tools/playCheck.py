@@ -8,6 +8,7 @@ from roomCheck import check_room, check_loadout, check_result_layout
 from finishCheck import check_finish
 from routeCheck import check_route
 from figureCheck import check_figures
+from polishCheck import check_polish, arc_layout
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -27,8 +28,8 @@ async def gestures(pg,ok):
     stick['x'] += 44
     place = await center('#place',2)
     trap = await center('#trap',2)
-    other = await center('#switchTrap',2)
-    ok(not await pg.locator('#order,#mates,#mode,#haul').count(),'仲間の指示・常時表示が残っている')
+    other = await center('#trap2',2)
+    ok(not await pg.locator('#order,#mates,#mode,#haul,#switchGun,#switchTrap').count(),'仲間の指示・常時表示が残っている')
     await dispatch('Start',trap)
     await dispatch('End')
     ok(await pg.evaluate('!__k.sim.s.traps.length && !__k.sim.s.run.trapCd[0] && toast.textContent.includes("ひろば")'),'広場の罠を拒否')
@@ -60,10 +61,11 @@ async def gestures(pg,ok):
       const s=__k.sim.s,t=s.turrets[0];
       return s.turrets.length===1 && t.x===pressedAt[0] && t.y===pressedAt[1] && s.res[1]===6 && aim.hidden;
     }"""),'ドラッグ・長押しで砲台が動くか二重に置かれた')
-    switch = await center('#switchGun',2)
-    await dispatch('Start',stick,switch)
-    await dispatch('End',switch)
-    ok(await pg.evaluate('__k.sim.s.run.active===1 && __k.stick.vec().m>.5'),'移動中のサブ砲切替')
+    second = await center('#place2',2)
+    await pg.evaluate("()=>{const k=__k,[x,y]=k.S.map.roads[k.sim.enemyRoad].pts[20];Object.assign(k.kobito,{x,y})}")
+    await dispatch('Start',stick,second)
+    await dispatch('End',second)
+    ok(await pg.evaluate('__k.sim.s.turrets[1]?.type===__k.sim.s.run.guns[1]+1 && __k.stick.vec().m>.5'),'移動中に2基目を直接投下')
     await pg.evaluate("""() => {
       const k=__k,[x,y]=k.S.map.roads[k.sim.enemyRoad].pts[14];
       Object.assign(k.kobito,{x,y});
@@ -79,32 +81,32 @@ async def gestures(pg,ok):
     await dispatch('Move',stick,dict(x=125,y=160,id=2))
     await dispatch('End',trap)
     await pg.wait_for_function("trapStatus.textContent.includes('秒')",timeout=4000)
+    await pg.evaluate("()=>{const k=__k,[x,y]=k.S.map.roads[k.sim.enemyRoad].pts[24];Object.assign(k.kobito,{x,y})}")
     await dispatch('Start',stick,other)
     await dispatch('End',other)
-    ok(await pg.evaluate('__k.sim.s.traps.length===1 && __k.sim.s.run.trapSlot===1 && !__k.sim.s.run.trapCd[1] && __k.stick.vec().m>.5'),'移動中に別の罠へ切替')
+    ok(await pg.evaluate('__k.sim.s.traps[1]?.kind===__k.sim.s.run.traps[1] && __k.sim.s.run.trapCd.every(v=>v>0) && __k.stick.vec().m>.5'),'移動中に2つ目の罠を直接設置')
     await dispatch('End')
-    await pg.click('#switchTrap')
-    ok(await pg.evaluate('__k.sim.s.run.trapSlot===0 && !__k.stick.vec().m'),'罠の枠を戻す')
+    ok(await pg.evaluate('!__k.stick.vec().m && !document.querySelector("#acts .pushed")'),'指を離すと押し面が戻る')
     await pg.evaluate('Object.assign(__k.kobito,{x:pressedAt[0],y:pressedAt[1]})')
     await pg.click('#place')
-    ok(await pg.evaluate('__k.sim.s.turrets.length===1 && __k.sim.s.res[1]===6 && toast.textContent.includes("近すぎ")'),'既存砲台と重なる位置に投下')
+    ok(await pg.evaluate('__k.sim.s.turrets.length===2 && __k.sim.s.res[1]===6 && toast.textContent.includes("近すぎ")'),'既存砲台と重なる位置に投下')
     await pg.evaluate("""() => {
       const k=__k,[x,y]=k.S.map.roads[k.sim.enemyRoad].pts[17];
       Object.assign(k.kobito,{x,y}); k.sim.s.res[1]=0;
     }""")
     await pg.click('#place')
-    ok(await pg.evaluate('__k.sim.s.turrets.length===2 && __k.sim.s.res[1]===0'),'鉄ゼロでも足元投下できる')
+    ok(await pg.evaluate('__k.sim.s.turrets.length===3 && __k.sim.s.res[1]===0'),'鉄ゼロでも足元投下できる')
     await pg.evaluate('__k.sim.s.res[1]=4')
     await dispatch('Start',place)
     await dispatch('Cancel')
-    ok(await pg.evaluate('__k.sim.s.turrets.length===2 && __k.sim.s.res[1]===4'),'投下後の中断で消えたか二重消費')
+    ok(await pg.evaluate('__k.sim.s.turrets.length===3 && __k.sim.s.res[1]===4'),'投下後の中断で消えたか二重消費')
     # 全体図では選んだカードの着地点予告と、端での取消を残す。
     await pg.evaluate("__k.setView('kami');document.querySelector('.card').click()")
     await dispatch('Start',dict(x=pg.viewport_size['width']//2,y=pg.viewport_size['height']//2,id=2))
     ok(await pg.is_visible('#aim'),'全体図の設置予告がない')
     await dispatch('Move',dict(x=3,y=170,id=2))
     await dispatch('End')
-    ok(await pg.evaluate('aim.hidden && __k.sim.s.turrets.length===2 && __k.sim.s.res[1]===4'),'全体図の端で取り消せない')
+    ok(await pg.evaluate('aim.hidden && __k.sim.s.turrets.length===3 && __k.sim.s.res[1]===4'),'全体図の端で取り消せない')
     await pg.evaluate("__k.setView('kobito');__k.newWorld(7)")
 
 async def hud_art(pg,ok):
@@ -130,7 +132,7 @@ async def hud_art(pg,ok):
       [nWood.textContent,nIron.textContent,wallet.querySelector('b').textContent]=old;
       return [bad,fit,gauge,bar.offsetHeight<=48, !document.querySelector('#waveNote,.nCore,#mates'),sheet.length===1, [...document.querySelectorAll('[data-art]')].filter(el=>el.clientWidth>0).every(drawn),
         skin(baseHp), ...(__k.S.view==='kami'?[skin(nWood.parentElement),cards.querySelectorAll('.card use').length===5]:
-        [skin(stick),skin(stick.firstElementChild,'::after'),skin(place),skin(trap),hpFill.parentElement.clientWidth>12])];
+        [skin(stick),skin(stick.firstElementChild,'::after'),[...acts.children].every(b=>getComputedStyle(b,'::after').backgroundImage.includes('gradient')&&drawn(b.querySelector('i'))),hpFill.parentElement.clientWidth>12])];
     }""")
     ok(not state[0] and all(state[1:]),f'{pg.viewport_size} ゲージ・ボタン枠・共通の絵 {state}')
 
@@ -138,30 +140,8 @@ async def layouts(pg,ok):
     for w,h in [(320,480),(320,568),(390,844),(768,1024),(1024,768),(1024,1366),(1366,1024)]:
         await pg.set_viewport_size(dict(width=w,height=h))
         await pg.evaluate("() => {__k.setView('kobito'); __k.kobito.reset()}")
-        result = await pg.evaluate("""() => {
-          const r = e => e.getBoundingClientRect(), s=r(stick), a=r(place), b=r(trap), q=r(ask);
-          const outside=e=>{const c=r(e);return c.right<=q.left||c.left>=q.right||c.top>=q.bottom||c.bottom<=q.top;};
-          return [innerHeight-s.top-s.height/2, s.width, a.left>=8 && b.right<=innerWidth-8 &&
-            s.left>=a.right-1 && s.right<=b.left+1, a.width>=44 && b.width>=44 &&
-            r(switchGun).right<=s.left && r(switchTrap).left>=s.right && r(switchTrap).top>=b.bottom &&
-            q.height>=44 && [place,trap,stick,switchGun,switchTrap].every(outside) &&
-            [place,trap,switchGun,switchTrap,ask].every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1) &&
-            r(wallet).left>=r(life).right && r(wallet).right<=r(mapBtn).left];
-        }""")
+        await arc_layout(pg,ok,w,h)
         await hud_art(pg,ok)
-        safe = await pg.evaluate('''() => {
-          const app=document.getElementById('app');
-          app.style.setProperty('--sb','18px');
-          const controls=[place,trap,stick,switchGun,switchTrap,ask];
-          const boxes=controls.map(b=>b.getBoundingClientRect());
-          const valid=boxes.every((a,i)=>a.bottom<=innerHeight-18 && boxes.slice(i+1).every(b=>
-            a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom));
-          app.style.removeProperty('--sb');
-          return valid;
-        }''')
-        ok(safe,f'{w}x{h} 下端に安全域を入れるとボタンが重なる')
-        rad = min(88, int(h*.15+.5)) if h<540 else 88
-        ok(result == [(18 if h<540 else 88)+rad,2*rad,True,True],f'{w}x{h} 操作位置 {result}')
         ok(await pg.evaluate("""() => {
           const k=__k, at=x=>k.views.C.project({x,y:0,z:0})[0];
           const [a,b]=k.kobito.mates;
@@ -263,8 +243,7 @@ async def main():
         await pg.click('#backBtn'); ok(await pg.is_visible('#stick'), 'こびとの 画面に もどれない')
         await pg.click('#wallet')
         await pg.click('[data-tab="1"]')
-        await pg.click('[data-trap="1"]')
-        ok(await pg.evaluate('__k.sim.s.run.trapSlot===1 && !__k.sim.s.traps.length'),'道具欄では罠を選ぶだけ')
+        ok(await pg.locator('[data-socket]').count()==4 and await pg.evaluate('!__k.sim.s.traps.length'),'装備変更に4枠を表示')
         await pg.click('#workDone')
         await pg.click('#ask')
         ok(await pg.evaluate('__k.S.ask===0 && !workshop.open'),'合図は字をえらばず、すぐ場所えらびになる')
@@ -358,7 +337,7 @@ async def main():
           __k.sim.s.left=150;
         }""")
         await pg.wait_for_function('__k.simView.count().wild>=3')
-        await pg.click('#switchTrap'); await pg.click('#trap')
+        await pg.click('#trap2')
         await pg.wait_for_function('__k.sim.s.farm.camps.find(c=>!c.kind).back>0')
         ok(await pg.evaluate('__k.sim.s.run.coins>=9 && !__k.sim.s.traps.length'),'巣で爆発罠の報酬')
         await pg.click('#place')
@@ -377,6 +356,7 @@ async def main():
         await check_figures(pg,base,ok)
         await check_route(pg,base,ok)
         await check_finish(pg,base,ok)
+        await check_polish(pg,base,ok)
         await pg.close(); await b.close()
     srv.shutdown()
     for e in errs[:8]: bad.append('ページの エラー：' + e)

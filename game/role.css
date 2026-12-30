@@ -1,12 +1,12 @@
 /* カード5枚の手前に棚。島は棚の上端までに収める。 */
 :root{--bot-h:172px;--deck:96px}
-#kit,#rail{position:absolute;z-index:4;display:none;left:50%;transform:translateX(-50%);gap:5px}
+#rail{position:absolute;z-index:4;display:none;left:50%;transform:translateX(-50%);gap:5px}
 .v-kami:not(.title) #rail{display:grid;grid-template-columns:1fr 1fr 1fr 1.65fr;
   width:min(94%,558px);bottom:calc(var(--sb) + var(--deck) + 18px)}
-#rail button,#kit button,#ask{position:relative;pointer-events:auto;min-height:44px;border:0;
+#rail button,#ask{position:relative;pointer-events:auto;min-height:44px;border:0;
  color:#fffcf5;background:var(--case) center/100% 100% no-repeat;filter:var(--cast);
  text-shadow:0 1px 1px #150e0d;padding:4px 7px;font-size:13px}
-#kit button:active,#rail button:active,#wallet:active{transform:translateY(2px)}
+#rail button:active,#wallet:active{transform:translateY(2px)}
 #rail button[aria-pressed=true],#ask.on,#rail #grace.ready{
  background-image:var(--press);color:#391b0a;text-shadow:0 1px #ffe5a5}
 #rail #grace{display:flex;align-items:center;justify-content:center;gap:3px;background-image:var(--ribbon);padding-bottom:6px}
@@ -16,16 +16,6 @@
 .card small{font-size:clamp(10px,2.8vw,12px);padding-inline:2px}
 .card.cooling i{filter:saturate(.2);opacity:.64}
 .v-kami #hint:not([hidden]){bottom:calc(var(--sb) + var(--deck) + 67px)}
-.v-kobito:not(.title) #kit{display:flex;justify-content:space-between;width:var(--reach);pointer-events:none;bottom:calc(var(--base) + var(--r)*.7)}
-#kit button{width:clamp(50px,18vw,82px);font-size:12px;line-height:1.18;overflow-wrap:anywhere}
-#switchTrap{white-space:pre-line}
-#ask{position:absolute;z-index:4;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%);
- display:none;align-items:center;justify-content:center;gap:4px;width:82px;font-size:13px}
-.v-kobito:not(.title) #ask{display:flex}
-#ask i{width:25px}
-#ask:active{transform:translate(-50%,2px)}
-#ask:disabled{color:#dccda9}
-#mining:not([hidden]){bottom:calc(var(--sb) + 59px);left:max(4vw,calc(50% - 211px));transform:none;font-size:11px}
 #wallet{pointer-events:auto;flex:none;color:var(--gold);font-size:16px;gap:1px}
 #wallet.atHome{background-image:var(--ribbon);color:#ffd677}
 #wallet i{width:25px}
@@ -34,7 +24,9 @@
   color:white;border:2px solid #fff2a0;text-shadow:0 1px #67211a;font-size:12px;box-shadow:var(--rim);
   min-width:26px;text-align:center;font-weight:900;font-size:15px;padding:4px 8px;border-radius:14px;z-index:2}
 #request.done{background:#1e9073}
-#request:after{content:"";position:absolute;bottom:-10px;left:45%;border-top:9px solid #fff2a0;border-inline:6px solid transparent}
+#request:after{content:"";position:absolute;top:50%;left:calc(50% - 5px);transform-origin:50% 0;
+ transform:rotate(var(--point,0rad)) translateY(13px);
+ border-top:8px solid #fff2a0;border-inline:5px solid transparent}
 #workTabs{display:grid;padding:9px 10px 2px;grid-template-columns:repeat(3,1fr);gap:6px}
 #workshop .wide button{width:100%;min-height:58px;line-height:1.23}
 #workshop .wide button:has(i){grid-template-columns:35px 1fr;column-gap:2px;padding:6px}
@@ -51,7 +43,6 @@
 @media(max-width:380px){
  #wallet{padding:0 8px;font-size:14px}
  #wallet.atHome:after{display:none}
- #kit button{font-size:10px;padding:4px 6px}
  #rail button{font-size:12px}
  #grace i{width:21px}
  .card small,.card.poor small{font-size:10px;letter-spacing:-.5px;padding-inline:0}
@@ -63,17 +54,56 @@
 @media(max-height:539px){
  :root{--deck:72px;--bot-h:141px}
  #rail button{min-height:42px}
- .v-kobito:not(.title) #kit{bottom:calc(var(--base) + min(var(--r)*.7, var(--r)*1.55 - 51px))}
  .card svg{max-height:28px}
- #ask{left:auto;right:max(4vw,calc(50% - 211px));bottom:calc(var(--base) + 66px + 1.55 * var(--r));transform:none;width:66px;font-size:12px;gap:1px}
- #ask:active{transform:translateY(2px)}
- #mining:not([hidden]){bottom:calc(var(--base) + 64px + 1.55 * var(--r))}
- .act i{width:21px}
-}
-
-@media(min-height:540px){
- #acts .act{width:min(clamp(60px,22vw,98px),calc(var(--reach)/2 - var(--r) - 1px))}
- #acts .act i{width:45%}
 }
 #baseHp.threat .bar{box-shadow:0 0 7px 2px #ff7233}
 #baseHp.threat small:before{content:'! ';color:#ff9146}
+
+.figures :is(#cards,#rail) [data-art] svg{
+ filter:drop-shadow(0 1.2px 0 #0c2541) drop-shadow(0 0 1px #fff9dcbb)
+}
+.figures #rail button.pushed{filter:brightness(1.18) drop-shadow(0 1px #102745)}
+.figures #cards .card.pushed i{box-shadow:inset 0 3px 7px #112338aa}
+.figures #cards .card.pushed i svg{translate:0 2px}
+.figures #cards .card.poor:not(.on) i{filter:saturate(.3)}
+.figures #cards .card:not(.poor,.cooling) small{background:#082f43;color:#a5ffdd}
+@media (prefers-reduced-motion:reduce){.figures #cards .card{transition:none}}
+
+/* 模型を透かして見る照準。成立しないときは従来の赤い×と理由を残す。 */
+#app #aim.model{color:transparent;text-shadow:none;background:transparent;border-color:#a2ffdb;
+ border-style:solid;box-shadow:0 0 0 2px #174552ad,inset 0 0 0 1px #174552aa}
+#aim.model:before,#aim.model:after{content:"";position:absolute;left:50%;translate:-50% 0;
+ width:4px;height:7px;background:#fffce1;border-radius:2px;box-shadow:0 0 0 1px #174552}
+#aim.model:before{top:-6px}
+#aim.model:after{bottom:-6px}
+
+/* 常時の支援は絵だけ。残り時間のある効果はゲームの秒数を併記。 */
+#condition{
+ position:absolute;z-index:3;top:calc(var(--st) + 55px);left:calc(var(--sl) + var(--pad) - 4px);
+ right:calc(var(--sr) + var(--pad) + 59px);display:flex;flex-direction:column;
+ align-items:flex-start;pointer-events:none
+}
+.title #condition{display:none}
+#effects{display:flex;align-items:center;flex-wrap:wrap;max-width:100%;gap:0 2px}
+#effects button{
+ display:grid;place-items:center;min-height:44px;min-width:44px;padding:0;
+ color:#fffdf2;background:none;border:none;font-size:12px;font-variant-numeric:tabular-nums
+}
+.v-kobito #effects button{pointer-events:auto}
+#effects button span{
+ display:flex;align-items:center;gap:3px;min-height:31px;min-width:32px;justify-content:center;
+ background:#102b47e8;border:1.5px solid #a1f5d9;border-radius:18px;padding:2px 4px;
+ box-shadow:0 2px #062035a1,inset 0 1px #ffffff1f
+}
+#effects button:not(:first-child) span{border-color:#ffe592}
+#effects button:active span{transform:translateY(2px)}
+#effects button i{width:23px}
+#effects button b:empty{display:none}
+#effects button b{padding-right:2px;letter-spacing:-.04em;white-space:nowrap}
+#app #condition #mining:not([hidden]){
+ position:static;transform:none;font-size:12px;margin-left:5px;padding:3px 7px
+}
+@media(prefers-reduced-motion:no-preference){
+ #effects button span{animation:effectIn .21s ease-out}
+ @keyframes effectIn{0%{transform:scale(.78)}70%{transform:scale(1.08)}}
+}

@@ -49,10 +49,10 @@ for(let seed=1;seed<=n;seed++){
     sim.mine(p.x,p.y);
     if(i%20===0){
       const pts=map.roads[sim.trip.lane()].pts;
-      if(next<B.limit()){
-        B.drop(...pts[[13,16,19,10,22,7][next]]);
-        if(next<3)sim.build(...pts[11+3*next],6);
-        next++;
+      if(next<3)sim.build(...pts[11+3*next++],6);
+      // 常設のつみき砲と分け、交戦中は毎秒1か所までパイロットが空き枠を補う。
+      if(s.enemies.length&&B.count()<B.limit()){
+        for(const index of [13,16,19,10,22,7,25])if(!B.drop(...pts[index]))break;
       }
       invest();
       if(canEvolve())E.evolve(seed%2+1);

@@ -82,10 +82,16 @@ for(let seed=1;seed<=1000;seed++){
       if(seed!==7||lane!==3)continue;
       walk(sim,hero,p.back);
       assert(sim.trip.grow(0)&&s.run.coins===2);
+      // 最初のタレットはファーム用。敵が出てから同じ場所に戻って防衛用を置き直す。
       while(s.t<60){
         tick(sim,hero);
         if(s.t<34.99)assert.equal(s.wave,0);
         if(s.wave&&!first)first=s.t;
+        if(s.wave&&!sim.arsenal.count()){
+          assert(s.t<36);
+          walk(sim,hero,gate);
+          assert.equal(sim.arsenal.drop(gate.x,gate.y),'');
+        }
         if(s.wave&&s.shots.some(v=>v.x===gate.x&&v.y===gate.y)){
           assert(s.enemies.some(e=>Math.abs(e.x-s.shots[0].ex)<.01)||s.run.earned>9);
           shots.push(+s.t.toFixed(2));break;
@@ -98,7 +104,7 @@ assert(minGap>.27&&valid===4000);
 assert(coverage.every(n=>n===1000)&&short.every(n=>n>=950));
 assert(first>=34.99&&first<35.1&&shots.length===8);
 console.log('ROUTE geometry',valid,'clearance',minGap.toFixed(3),'range 4.9 / 3.7',coverage,short);
-console.log('ROUTE mouse',clears,'depart',first.toFixed(2),'hits 7 SE',shots.join(' '));
+console.log('ROUTE mouse',clears,'depart',first.toFixed(2),'redeploy hits 7 SE',shots.join(' '));
 
 let latest=0,delivered=0;
 for(const lane of [0,1,2,3])for(const beaver of [true,false])for(const god of [0,2]){

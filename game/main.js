@@ -118,7 +118,7 @@ function sendState(force) {
   st.checked=S.time;
   const {run:r,trip:a}=sim.s;
   const m=sim.snap(),busy=m.e.length||m.b[0]||sim.s.farm.big||r.request;
-  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.z,m.j,r.pouch,m.tw,m.p,m.f,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,r.branch,a.route]);
+  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.z,m.j,r.pouch,m.tw,m.life,m.p,m.f,r.guns,r.traps,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,r.branch,a.route]);
   if (!force && S.time - st.t < (busy || sig !== st.sig ? 1 / NET.stHz : NET.stIdle)) return;
   st.t = S.time; st.sig = sig; pair.sendWorld({...m,skin:S.skin,...(S.drill?{run:S.coopRun}:{})});
 }
@@ -129,9 +129,9 @@ function hud() {
   const r=s.run;
   const at=local && feet(kobito);
   const blocked=local?sim.arsenal.canDrop(...at):'';
-  const trapBlocked=local?sim.arsenal.canTrap(r.trapSlot,...at):'';
+  const trapBlocked=local?[sim.arsenal.canTrap(0,...at),sim.arsenal.canTrap(1,...at)]:['',''];
   roles.pin(sim,views);
-  const sig = [r.active,r.trapSlot,Math.ceil(r.trapCd[0]),Math.ceil(r.trapCd[1]),trapBlocked,r.pets,r.coins,r.perks,r.bless,
+  const sig = [r.guns,r.traps,Math.ceil(r.trapCd[0]),Math.ceil(r.trapCd[1]),trapBlocked,r.pets,r.coins,r.perks,r.bless,
     r.faith,r.choice,Math.ceil(r.lock),Math.ceil(r.ask),Math.ceil(r.move),Math.ceil(r.miracle),sim.economy.home(),
     s.res,S.view,S.page,S.ask,S.from?.x,sim.arsenal.count(),sim.arsenal.limit(),...s.trip.hand,s.trip.hero,
     Math.ceil(s.trip.ice),blocked,s.cores,...s.deposits,s.hp,TUNE.homeHp,s.phase,r.sector,r.alert,
@@ -164,12 +164,6 @@ const ui = mountUi({
   },
   onRemap: () => newWorld(S.seed % 100000 + 1),
   onCard: i => { S.from=null; S.card = S.card === i ? -1 : i; ui.view(S); },
-  onSwitch: () => {
-    if (host() && !sim.s.phase)sim.s.run.active=1-sim.s.run.active;
-  },
-  onSwitchTrap: () => {
-    if (host() && !sim.s.phase)sim.s.run.trapSlot=1-sim.s.run.trapSlot;
-  },
   onRetry: () => S.solo?remap():meeting.vote(1),
 });
 

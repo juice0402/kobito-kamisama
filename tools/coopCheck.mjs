@@ -18,6 +18,9 @@ function scenario(mode,play){
   assert.deepEqual(sim.waves,older.waves);
   assert.deepEqual(s.res,older.s.res);
   assert.equal(s.turrets.length,1);
+  assert.equal(s.turrets[0].type,0);
+  assert.equal(sim.industry.spot(s.turrets[0],s.turrets[0]),'');
+  assert.equal(sim.arsenal.count(),0);
   assert(walkable(map,Math.round(coop.spawn.x),Math.round(coop.spawn.y)));
   const red=s.farm.camps.find(c=>c.kind===RED),times=[];
   assert(!red.toys.length);

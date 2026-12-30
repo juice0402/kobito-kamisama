@@ -11,14 +11,25 @@ const pad=n=>String(Math.floor(n)).padStart(2,'0');
 export function mountRoom({renderer,S,setup,work,ui}){
   const collection=figurines(),app=$('app');
   let page='foyer',offer=0,confirming=false,last=-1,t=0,draw,seen=-1,result='',stats='';
-  let layout,geometry;
+  let layout,geometry,tapped=-10,friend=-1;
+  const quiet=matchMedia('(prefers-reduced-motion: reduce)');
+  const play=document.createElement('button');
+  play.id='deskPlay';play.type='button';
+  play.setAttribute('aria-label','パイロットとバディに手を振る');
+  $('foyer').insertBefore(play,$('mainNav'));
+  play.onclick=e=>{
+    if(page!=='foyer'||S.playing||t-tapped<.18)return;
+    tapped=t;
+    const x=e.detail?e.clientX-innerWidth*.5:0;
+    friend=Math.abs(x)<play.clientWidth*.17?-1:x<0?0:1;
+  };
   function balance(){
     $('funds').textContent=$('cash').textContent=profile.medals;
     $('sound').textContent=profile.quiet?'効果音　オフ':'効果音　オン';
     $('saveNote').textContent=profile.persistent?'編成とメダルはこの端末に保存します。':'保存できません。今回だけのプレイになります。';
   }
   function go(id='foyer'){
-    page=id;layout=null;
+    page=id;layout=null;tapped=-10;friend=-1;
     $('title').dataset.page=id;balance();
     for(const panel of plates)$(panel).hidden=panel!==id;
     if(page==='album')collection.open();
@@ -104,6 +115,12 @@ export function mountRoom({renderer,S,setup,work,ui}){
       const y=el('mainNav').top/h,from=el('brand').bottom/h;
       geometry={focus:y-.085,fit:Math.max(.55,Math.min(1.13,(y-from-.102)*h/(3.69*Math.min(w*.153,h*.103))))};
     }
+    if(view==='home'){
+      const px=Math.min(w*.153,h*.103)*geometry.fit;
+      play.style.width=Math.min(w-24,5.03*px)+'px';
+      play.style.height=(3.7*px)+'px';
+      play.style.top=(geometry.focus*h-3.37*px)+'px';
+    }
     return geometry;
   }
   const ro=new ResizeObserver(()=>layout=null);
@@ -122,6 +139,7 @@ export function mountRoom({renderer,S,setup,work,ui}){
     else if($('pair')&&!$('pair').hidden)view='play';
     else if(view==='album')state=collection.state(dt);
     if(!state.pause)t+=dt;
+    if(view==='home')state={react:t-tapped,friend,quiet:quiet.matches};
     draw??=showroom();
     const {scene,cam}=draw({w,h,t,view,skin:profile.skin[0],setup,...state,...arrange(view,w,h)});
     renderer.render(scene,cam);

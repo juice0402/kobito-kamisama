@@ -1,0 +1,41 @@
+// 戦闘の強調は表示中の端末だけで行う。待機中の巣や遠くの進軍には反応しない。
+export function inCombat(s,x=s.run.heroX,y=s.run.heroY){
+  if(s.phase)return false;
+  const near=(p,r)=>(p.x-x)**2+(p.y-y)**2<=r*r;
+  if(s.trip.warning&&near(s.trip.warning,9))return true;
+  // 巣への接近だけでも engaged は立つ。説明を読めるよう、攻撃が始まるまで待つ。
+  if(s.farm.engaged){
+    const attacked=e=>e.tell||e.hit>0||e.hp<e.max;
+    for(const c of s.farm.camps)if(near(c,7)&&c.toys.some(attacked))return true;
+    if(s.farm.big?.toys.some(attacked))return true;
+  }
+  for(const e of s.enemies)if(!e.dig&&near(e,e.kind===2?10:e.cap?8:6.5))return true;
+  return s.shots.some(h=>near(h,6))||s.ev.some(e=>e.k==='wild'&&near(e,7));
+}
+
+// 敵の列が一旦切れてもすぐに色を戻さない。旋回や短い射撃の間隔で明滅させない。
+export function combatFocus(){
+  let current,hold=0,level=0;
+  return (s,dt,sky)=>{
+    const active=inCombat(s);
+    if(s!==current){current=s;hold=0;level=+active;}
+    hold=active?1.15:Math.max(0,hold-dt);
+    level=hold?Math.min(1,level+dt/.48):Math.max(0,level-dt/1.12);
+    return sky?0:level*level*(3-2*level);
+  };
+}
+
+// 草木・道・背景の小物だけに使う。頂点色の輝度を保って赤と緑を控えめにする。
+// 面・描画回数は追加しない。味方、資源、罠、射撃と予告の色は変更しない。
+export function sceneryMaterial(matte){
+  const m=matte.clone();
+  const focus=m.userData.focus={value:0};
+  m.onBeforeCompile=shader=>{
+    shader.uniforms.uBattleFocus=focus;
+    shader.vertexShader='uniform float uBattleFocus;\n'+shader.vertexShader.replace(
+      '#include <color_vertex>',`#include <color_vertex>
+      float muted = dot(vColor.rgb, vec3(.2126,.7152,.0722));
+      vColor.rgb = mix(vColor.rgb, vec3(muted)*vec3(.83,.87,.95), .27*uBattleFocus);`);
+  };
+  return m;
+}

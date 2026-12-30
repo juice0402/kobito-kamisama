@@ -1,5 +1,7 @@
 // 野良の模型は近くにいる分だけ。巣・バフ・報酬・湯気は判定から独立した端末内の演出。
 import {T,bx} from '../engine/core.js';
+import {nearestCamp,campSpot} from './fieldMarks.js';
+import {coinFx} from './coinFx.js';
 
 import {WILD,MOUSE,PIG,BLADE,CRAB,HELI,VAN,RED,BLUE,CAT,GREEN,BEAR,RABBIT,REX,TRAIN,UFO} from './data/farm.js';
 
@@ -149,7 +151,7 @@ export function makeWildView(root,at) {
 // 画面に枠を増やさず、手掛かりは地面に付ける。上端には取得済みの効果だけ。
 export function fieldHints(g,screen,ring,S) {
   const tau=2*Math.PI;
-  let current,coins=[],burst=[],wallet,priceY=0,bosses=[];
+  let current,chosen,rewards,bosses=[];
   const text=(x,y,msg,ink,size=12)=>{
     g.font='900 '+size+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
     g.lineWidth=3.5;g.lineJoin='round';g.strokeStyle='#202534';g.fillStyle=ink;
@@ -165,7 +167,10 @@ export function fieldHints(g,screen,ring,S) {
   };
   return (sim,dt)=>{
     const {s,home}=sim,{farm:f,run:r,t}=s,sky=S.view==='kami', W=g.canvas.width,H=g.canvas.height;
-    if(current!==sim){current=sim;coins=[];burst=[];priceY=0;bosses=S.map.nodes.filter(n=>n.kind==='boss');}
+    if(current!==sim){current=sim;chosen=rewards=null;bosses=S.map.nodes.filter(n=>n.kind==='boss');}
+    const boxes=S.markBoxes.slice();
+    const quiet=S.battleFocus||0;
+    const warning=!!s.trip.warning;
     g.save();
     const close=(p,radius)=>Math.abs(p.x-r.heroX)<radius&&Math.abs(p.y-r.heroY)<radius;
     const onScreen=(x,y)=>x>-25&&x<W+25&&y>42&&y<H;
@@ -182,27 +187,30 @@ export function fieldHints(g,screen,ring,S) {
         dot(x,y,29,11,'#ffe04d42');star(x+12,y-5,5+Math.sin(t*5)*2,'#fff99c');
       }
     }
-    if(!sky)for(const [i,b] of bosses.entries()){
+    if(!sky&&quiet<1)for(const [i,b] of bosses.entries()){
       if(!close(b,12)||sim.trip.cleared(i))continue;
       for(let j=0;j<7;j++){
         const p=(t*.45+j*.38)%1, a=j*2.4;
         const [x,y]=screen(b.x+Math.cos(a)*b.rad*.84,b.y+Math.sin(a)*b.rad*.84);
         const v=y+(b.biome==='ice'?p-1:-p)*27;
-        g.globalAlpha=Math.sin(p*Math.PI)*.9;
+        g.globalAlpha=Math.sin(p*Math.PI)*.9*(1-quiet);
         if(b.biome==='ruins'||b.biome==='lava')star(x,v,5,b.biome==='ruins'?'#fbceff':'#ffb92e');
         else dot(x+Math.sin(t+a)*4,v,b.biome==='ice'?2:4,2,b.biome==='ice'?'#ffffff':'#c7ff74');
       }
       g.globalAlpha=1;
     }
-    if(!sky)for(const v of sim.veins){
+    if(!sky&&quiet<1)for(const v of sim.veins){
       if(!close(v,10)||(v.res<2&&!r.stock[v.node]))continue;
       const k=Math.sin(t*3+v.x*2+v.y);
       if(k<.67)continue;
       const [x,y]=screen(v.x,v.y);
+      g.globalAlpha=1-quiet;
       star(x+4,y-(v.res===0?38:21),k*(v.res>=2?9:4),v.res===3?'#93ffff':v.res===2?'#ffe137':'#fffbe2');
     }
+    g.globalAlpha=1;
     let nearest,shortest=14;
     const hero={x:r.heroX,y:r.heroY};
+    chosen=sky||warning||quiet>0?null:nearestCamp(f.camps,hero,chosen,t);
     if(sky&&f.engaged){
       const [x,y]=screen(r.heroX,r.heroY);
       for(const side of [-1,1])star(x+side*12,y-5,5,'#ffbc31');
@@ -219,10 +227,16 @@ export function fieldHints(g,screen,ring,S) {
       const d=Math.hypot(c.x-hero.x,c.y-hero.y);
       if(!sky&&!rest&&d<shortest){nearest=c;shortest=d;}
       if(!sky&&d>15)return;
-      const [x,y]=screen(c.x,c.y);
+      let [x,y]=screen(c.x,c.y);
       const color=def[4]||'#ffde85';
       if(sky){
         if(!big){
+          const spot=campSpot(x,y,11,boxes,W,H,true);
+          if(!spot)return;
+          if(x!==spot[0]||y!==spot[1]){
+            g.beginPath();g.moveTo(x,y);g.lineTo(...spot);g.strokeStyle='#292639a0';g.lineWidth=1.5;g.stroke();
+            [x,y]=spot;
+          }
           if(!rest&&c.cycle>1&&t-c.born<1.4)star(x,y,17,'#fffac9');
           dot(x,y,11,11,'#252334da');dot(x,y,9,9,rest?'#5e6678':color);
           if(rest)text(x,y+1,String(Math.ceil(c.back-t)),'#fff',11);
@@ -232,16 +246,30 @@ export function fieldHints(g,screen,ring,S) {
           return;
         }
       } else if(onScreen(x,y)){
+        g.globalAlpha=1-.79*quiet;
         for(let i=0;i<7;i++){
           const a=i*tau/7;
           const [u,v]=screen(c.x+1.25*Math.sin(a),c.y+1.25*Math.cos(a));
           dot(u,v,5,2.5,'#6345225c');dot(u,v-1,4,2,rest?'#ab8553':color);
         }
         if(t-c.born<1&&c.cycle>1)ring(c.x,c.y,(t-c.born)*2,color);
+        g.globalAlpha=1;
         if(spec&&!rest){
-          g.globalAlpha=.46+.14*Math.sin(t*4);
+          g.globalAlpha=(.46+.14*Math.sin(t*4))*(1-.78*quiet);
           ring(c.x,c.y,1.34,color);g.globalAlpha=1;
-          if(!big)text(x,y+16,def[3]+' '+def[2],color);
+          if(!big&&!warning){
+            // 巣を囲う七つの石に印を添える。近づいた1か所だけ意味を開く。
+            const full=chosen===c, w=full?13+6*def[2].length:10;
+            const spot=campSpot(x,y,w,boxes,W,H);
+            if(spot){
+              const [u,v]=spot;
+              g.save();g.globalAlpha=1-.43*quiet;
+              g.beginPath();g.roundRect(u-w,v-10,w*2,20,10);g.fillStyle='#172338e8';g.fill();
+              g.lineWidth=1.3;g.strokeStyle=color;g.stroke();
+              text(u,v+.5,full?def[3]+' '+def[2]:def[3],color,full?12:13);
+              g.restore();
+            }
+          }
         }
       }
       if(rest)return;
@@ -281,7 +309,7 @@ export function fieldHints(g,screen,ring,S) {
       for(const e of s.enemies)if(e.tell)tell(e);
       // 巣が見えない間は一番近い場所へ短い足跡。危険な時は帰路を優先。
       const danger=r.alert===2&&r.sector===1;
-      if((nearest&&shortest>3.8&&(!sim.first||s.wave)||danger)&&!s.trip.warning){
+      if((!quiet&&nearest&&shortest>3.8&&(!sim.first||s.wave)||danger)&&!s.trip.warning){
         const goal=danger?home:nearest;
         const d=Math.hypot(goal.x-r.heroX,goal.y-r.heroY)||1;
         for(let i=0;i<4;i++){
@@ -295,38 +323,9 @@ export function fieldHints(g,screen,ring,S) {
       for(const t of s.turrets)if(t.keep){
         const [x,y]=screen(t.x,t.y);text(x+12,y-22,'♦','#a3faff',11);
       }
-      if(coins.length||s.ev.some(e=>e.k==='coin')){
-        if(!coins.length)wallet=document.getElementById('wallet').getBoundingClientRect();
-        for(const e of s.ev)if(e.k==='coin'&&coins.length<9){
-          const [x,y]=screen(e.x,e.y);
-          if(onScreen(x,y))coins.push({x,y,left:.59,n:e.n});
-        }
-        coins=coins.filter(c=>{
-          const p=Math.max(0,1-(c.left-=dt)/.59);if(p>=1)return false;
-          const x=c.x+(wallet.left+18-c.x)*p*p, y=c.y+(wallet.top+19-c.y)*p*p-53*Math.sin(p*Math.PI);
-          if(p<.48)text(c.x,c.y-34-p*50,'+'+c.n,'#ffdb59',14);
-          dot(x,y,7,7,'#773b14');dot(x,y-1,6,6,'#ffbb26');dot(x-2,y-2,2,3,'#fff590');return true;
-        });
-      }
-    } else coins=[];
-    for(const e of s.ev)if(e.k==='buff'&&!sky)burst.push({id:e.id,left:1.1});
-    const show=f.until.some(u=>u>t)||f.power||burst.length;
-    if(show){
-      if(!priceY||priceY.w!==W||priceY.h!==H)priceY={w:W,h:H,y:document.getElementById('statusBar').getBoundingClientRect().bottom+15};
-      let left=12;
-      for(let i=0;i<=6;i++) {
-        const n=i===6?f.power:Math.ceil(f.until[i]-t);
-        if(n<=0)continue;
-        const def=WILD[i+6], ink=def[4],x=left+16;
-        dot(x,priceY.y,20,11,'#23212ddb');text(x,priceY.y+1,def[3]+(i===6?'+':n),ink,12);
-        left+=Math.min(43,(W-17)/7);
-      }
-      burst=burst.filter(b=>{
-        const def=WILD[b.id];
-        text(W/2,priceY.y+32,def[3]+' '+def[2]+' UP',def[4],15);
-        return (b.left-=dt)>0;
-      });
-    }
+      rewards??=coinFx(g,screen,dot,text);
+      rewards(s,dt,onScreen,boxes);
+    }else rewards=null;
     g.restore();
   };
 }

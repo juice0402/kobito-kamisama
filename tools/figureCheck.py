@@ -90,6 +90,53 @@ async def check_figures(page, base, ok):
             ok(data['enemies'] == 2 and not data['wild'], '俯瞰で王様・隊長のみ')
         if mode == 'stress':
             ok(data['enemies'] == data['simCount'] + 48 and data['simCount'] == 24, '負荷用の兵を同期しない')
+        rims=await page.evaluate("""()=>{
+          const names=[]
+          __k.stage.scene.traverseVisible(o=>{if(o.name.startsWith('outline/'))names.push(o.name)})
+          return names
+        }""")
+        if mode == 'battle':
+            ok(all('outline/'+role in rims for role in ['enemy','captain','boss']),'通常兵・中隊長・ボスの縁を分ける')
+            await page.evaluate("""()=>{
+                const s=__k.sim.s,boss=s.enemies.find(e=>e.kind===2)
+                s.run.request={x:boss.x,y:boss.y,left:6,done:false}
+            }""")
+            await page.wait_for_selector('#request',state='visible')
+            placement=await page.evaluate("""()=>{
+                const {S,renderer:r}=__k,gl=r.getContext()
+                const el=document.getElementById('request'), rect=el.getBoundingClientRect()
+                const boss=S.markBoxes[0]
+                const clear=rect.bottom<=boss.t||rect.right<=boss.l||rect.left>=boss.r||rect.top>=boss.b
+                const focus=r.info.programs.some(p=>{
+                  const loc=gl.getUniformLocation(p.program,'uBattleFocus')
+                  return loc!==null&&gl.getUniform(p.program,loc)>.9
+                })
+                return {clear,focus,stamp:el.textContent}
+            }""")
+            ok(placement['clear'] and placement['stamp']=='!', '同じ合図がボスの体を避ける')
+            ok(placement['focus'],'地形専用シェーダーで交戦時の彩度を調整')
+            print("FOCUS WebGL",placement,flush=True)
+        if mode == 'map':
+            ok('outline/enemy' not in rims and 'outline/map' in rims,'全体図には小型敵の縁を残さない')
+            ok(await page.evaluate('__k.S.battleFocus===0'),'全体図は元の地形色')
+    await page.goto(base+'?scene=solo&seed=7&dev=1')
+    await page.wait_for_function('window.__boot && window.__k && __k.S.playing')
+    for motion in ('no-preference','reduce'):
+        await page.emulate_media(reduced_motion=motion)
+        await page.evaluate("""()=>{
+          const {sim,kobito:{x,y}}=__k
+          sim.s.left=150
+          sim.arsenal.add({x:x+2,y:y+1},1)
+        }""")
+        await page.wait_for_function('__k.simView.count().turrets===1')
+        await page.evaluate('__k.sim.s.t=__k.sim.s.turrets[0].expires-.02')
+        await page.wait_for_function('__k.simView.count().turrets===0')
+        if motion=='no-preference':
+            ok(await page.evaluate('__k.simView.count().loose>=4'),'砲身と台座が外れる')
+        else:
+            ok(await page.evaluate('__k.simView.count().loose===0'),'視差効果を減らす設定では分解を省略')
+        await page.wait_for_function('__k.simView.count().loose===0')
+    await page.emulate_media(reduced_motion='no-preference')
     await page.goto(base + '?scene=solo&seed=7&dev=1&art=classic')
     await page.wait_for_function('window.__boot && __k.renderer.info.render.calls')
     ok(await page.is_visible('#stick'), '旧版に戻せない')

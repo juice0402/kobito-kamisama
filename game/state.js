@@ -1,10 +1,12 @@
-// k14。戦闘はこびと側で進める。神さまは絶対値を受け取り、間の動きだけを補間する。
+// k16。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {validPair,validHand,HERO,GOD,GRACE,GEAR,PERK,equipment} from './data/builds.js';
 import {routeAt} from './firstRoute.js';
 import {num} from './economy.js';
 
 const ten=n=>Math.round(n*10), pos=o=>ten(o.x)*2048+ten(o.y);
+// .05秒の累積誤差で現在と期限が逆向きに丸まらないよう、時計だけ同じ許容差を使う。
+const clock=n=>Math.round(n*10+1e-7);
 const xy=p=>({x:Math.floor(p/2048)/10,y:p%2048/10});
 const list=(x,n)=>Array.isArray(x)&&x.every(Number.isSafeInteger)&&(n===undefined||n===x.length);
 const event=e=>e?[e.id,pos(e)]:[];
@@ -22,7 +24,7 @@ export function state(sim,map,T){
     const visible=s.enemies.filter(e=>e.kind===2||e.cap);
     const w=a.warning,p=r.request,b=s.bv,z=s.relay;
     return {
-      k:'st',seed:map.seed,j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[ten(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
+      k:'st',seed:map.seed,j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
       z:[z.clear,z.first,ten(z.born),z.serial,z.target,pos(z),ten(z.time),z.track,ten(z.rest)],
       v:[[a.hero,ten(a.grace),ten(a.ice),ten(a.cooldown),a.serial,ten(a.opening)],
         [...a.hand],[...a.route],[...a.ranks],a.rigs.flatMap(f=>[f.node,f.level,ten(f.left)]),
@@ -33,6 +35,8 @@ export function state(sim,map,T){
         r.bag.map(ten),r.blocks.map(ten),[ten(r.heroX),ten(r.heroY)]],
       c:C.snap(visible), e:visible.flatMap(e=>[e.id,e.r,ten(e.p),Math.round(e.hp*100),e.max,e.kind,ten(e.freeze)]),
       tw:s.turrets.flatMap(t=>[pos(t),flags(t)]),
+      // tw のうちプレイヤーが置いたタレットだけ。残り時間にすると待機時も毎回差分になる。
+      life:s.turrets.filter(t=>t.type>0).map(t=>clock(t.expires)),
       tr:s.traps.map(t=>pos(t)*4+(t.kind||0)),p:[...s.piles],b:[b.st,ten(b.x),ten(b.y),b.carry,b.res,Math.round(b.f*100)]
     };
   };
@@ -70,6 +74,9 @@ export function state(sim,map,T){
     if(en.length%7||en.length>7*(1+T.capLimit)||tw.length%2||tw.length>2*(T.turretMax+T.mobileMax+4+T.blockMax)||
        tr.length>T.trapMax||!tr.every(n=>point(Math.floor(n/4)))||
        !tw.every((n,i)=>i%2?n>=0&&n%16<=9:point(n))||!C.valid(m.c,en,tw.length/2))return;
+    const mobileCount=tw.reduce((n,v,i)=>n+Number(i%2===1&&v%16>1),0);
+    if(mobileCount>T.mobileMax+4||!list(m.life,mobileCount)||
+       m.life.some(end=>end<A[0]||end>A[0]+ten(T.mobileLife)))return;
     for(let i=0;i<en.length;i+=7)if(!map.roads[en[i+1]]||en[i+5]<2||en[i+5]===3||en[i+4]<=0)return;
     // すべての検証を終えてから書き込む。再送時にも購入・納品や報酬を再実行しない。
     const was=s.phase,z=s.relay;
@@ -103,12 +110,23 @@ export function state(sim,map,T){
       const e={id,r:road,p:prev&&Math.abs(prev.p-tp)<=.65?prev.p:tp,tp,hp:hp/100,max,kind,freeze:freeze/10};
       [e.x,e.y]=sim.at(road,e.p); s.enemies.push(e);
     }
-    const oldCount=s.turrets.length;
+    const previous=s.turrets;
+    let cursor=0;
     s.turrets=Array.from({length:tw.length/2},(_,i)=>{
       const info=tw[2*i+1];
-      return {...xy(tw[i*2]),type:info%16-1,up:!!(info&16),flash:info&32?.24:0,broken:((info>>6)&127)/10,a:(info>>13)/5-Math.PI};
+      const t={...xy(tw[i*2]),type:info%16-1,up:!!(info&16),flash:info&32?.24:0,broken:((info>>6)&127)/10,a:(info>>13)/5-Math.PI};
+      if(t.type>0)t.expires=m.life[cursor++]/10;
+      return t;
     });
-    if(oldCount<s.turrets.length)s.ev.push({k:'build',...s.turrets.at(-1)});
+    if(previous.length<s.turrets.length)s.ev.push({k:'build',...s.turrets.at(-1)});
+    // 初回・復帰の写しでは過去の分解を再生しない。攻撃塔の移設は除外。
+    if(recent){
+      for(const prev of previous)if(prev.type&&!s.turrets.some(t=>t.type===prev.type&&
+         t.x===prev.x&&t.y===prev.y&&t.expires===prev.expires))
+        s.ev.push({k:'retire',type:prev.type,x:prev.x,y:prev.y});
+      for(const e of old.values())if(e.cap&&!s.enemies.some(v=>v.id===e.id))
+        s.ev.push({k:'die',id:e.id,x:e.x,y:e.y,kind:e.kind});
+    }
     C.load(m.c);s.piles=[...m.p];
     if(recent)for(const e of s.enemies)if(e.cap?.who && e.cap.weak>T.comboTime-.55 &&
        !old.get(e.id)?.cap?.who)s.ev.push({k:'open',x:e.x,y:e.y});

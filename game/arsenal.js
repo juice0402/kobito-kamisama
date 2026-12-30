@@ -2,6 +2,7 @@
 // 手動回収と上限時の入替で、装填・故障・妨害の残り時間は同じ枠に引き継ぐ。
 import {RED,BLUE,BEAR,HELI,UFO} from './data/farm.js';
 import {distance,num} from './economy.js';
+import {GUN,TRAP} from './data/builds.js';
 const mobile=t=>t.type>0;
 const basic=t=>t.type===-1;
 const ready=t=>Math.max(t.cd||0,t.broken||0,t.jam||0);
@@ -14,6 +15,18 @@ export function arsenal(sim,map,T) {
   B.count=()=>counts(mobile);
   B.units=()=>s.turrets.filter(mobile);
   B.next=()=>B.units().find(t=>!t.keep);
+  function retire(index){
+    const old=s.turrets.splice(index,1)[0];
+    s.ev.push({k:'retire',x:old.x,y:old.y,type:old.type});
+    return old;
+  }
+  // 保護は上限での自動入替だけに作用。故障・妨害中もゼンマイは進む。
+  B.expire=()=>{
+    for(let i=s.turrets.length-1;i>=0;i--){
+      const t=s.turrets[i];
+      if(mobile(t)&&t.expires<=s.t+1e-8)retire(i);
+    }
+  };
   B.protect=i=>{
     const t=B.units()[i];
     if(!t||s.phase)return;
@@ -27,24 +40,36 @@ export function arsenal(sim,map,T) {
     if(n>=max) {
       const target=type>0?B.next():s.turrets.find(basic);
       if(!target)return;
-      const old=s.turrets.splice(s.turrets.indexOf(target),1)[0];
+      const old=retire(s.turrets.indexOf(target));
       delay=Math.max(delay,ready(old));
     } else if(n+reserve.length>=max)delay=Math.max(delay,reserve.shift());
-    s.turrets.push({...p,type,keep:type>0&&distance(p,sim.home)<=T.guardRadius&&counts(t=>mobile(t)&&t.keep)<max-1,cd:delay,a:0,broken:0,jam:0,grace:0});
+    const t={...p,type,keep:type>0&&distance(p,sim.home)<=T.guardRadius&&counts(t=>mobile(t)&&t.keep)<max-1,cd:delay,a:0,broken:0,jam:0,grace:0};
+    if(mobile(t))t.expires=s.t+T.mobileLife;
+    s.turrets.push(t);
   };
   B.recall=block=>{
     if(s.phase)return false;
     const index=block?s.turrets.findIndex(basic):s.turrets.indexOf(B.next());
     if(index<0)return false;
-    (block?r.blocks:r.bag).push(ready(s.turrets.splice(index,1)[0]));
+    (block?r.blocks:r.bag).push(ready(retire(index)));
     return true;
   };
   B.canDrop=(x,y)=>s.phase?'bEnd':B.count()>=B.limit()&&!B.next()?'locked':I.spot({x,y});
-  B.drop=(x,y)=>{
+  // 交換できるのは基地の2枠ずつ。設置済みの型、砲の保護と装填、罠の残り時間はそのまま。
+  B.equip=(group,slot,id)=>{
+    const data=group==='guns'?GUN:group==='traps'?TRAP:null;
+    if(!data||!num(slot,2)||!num(id,data.length)||s.phase||!E.home()||r[group].includes(id))return false;
+    if(group==='traps'&&r.trapCd[slot]>0)return false;
+    r[group][slot]=id;
+    return true;
+  };
+  B.drop=(x,y,slot=r.active)=>{
+    if(!num(slot,2))return 'bEnd';
     const why=B.canDrop(x,y);
     if(why)return why;
     sim.farm.action({x,y});
-    B.add({x,y},r.guns[r.active]+1);
+    r.active=slot;
+    B.add({x,y},r.guns[slot]+1);
     s.ev.push({k:'build',x,y}); return '';
   };
   B.canTrap=(slot,x,y)=>{
@@ -55,13 +80,15 @@ export function arsenal(sim,map,T) {
     if(why)return why;
     return I.road(p)||sim.farm.near(p)?'':'bRoad';
   };
+  B.trapDelay=()=>T.trapWait*(a.hero===7?.55:1)/(1+.2*a.ranks[8]);
   B.trap=(slot,x,y)=>{
     const why=B.canTrap(slot,x,y);
     if(why)return why;
     sim.farm.action({x,y});
+    r.trapSlot=slot;
     s.traps.push({x,y,kind:r.traps[slot]});
     s.ev.push({k:'build',x,y});
-    r.trapCd[slot]=T.trapWait*(a.hero===7?.55:1)/(1+.2*a.ranks[8]);return '';
+    r.trapCd[slot]=B.trapDelay();return '';
   };
   const freeze=(e,n)=>{e.slow=Math.max(e.slow||0,n);};
   B.trigger=(t,e)=>{
@@ -94,7 +121,6 @@ export function arsenal(sim,map,T) {
     if(e.wild!==undefined)sim.farm.strike(e,t,dmg);
     else e.hp=Math.round((e.hp-C.damage(e,t,dmg))*100)/100;
     e.push=Math.atan2(e.x-from.x,e.y-from.y);
-    if(e.hp<=0&&e.wild===undefined)s.ev.push({k:'die',x:e.x,y:e.y,kind:e.kind});
     if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y});
   }
   const attack=(t,dt)=>{
@@ -173,7 +199,7 @@ export function arsenal(sim,map,T) {
       const shot=extras[i];
       if((shot.left-=dt)>0)continue;
       extras.splice(i,1);
-      if(shot.e.hp>0&&targets.includes(shot.e))hit(shot.t,shot.e,shot.amount);
+      if(shot.e.hp>0&&s.turrets.includes(shot.t)&&targets.includes(shot.e))hit(shot.t,shot.e,shot.amount);
     }
     for(const t of s.turrets){t.flash=Math.max(0,(t.flash||0)-dt);attack(t,dt);}
     companions(dt,ctx);

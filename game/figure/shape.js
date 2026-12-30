@@ -21,6 +21,8 @@ export class Shape {
  constructor(pitch=.092,limit=12){this.pitch=pitch;this.limit=limit;this.pos=[];this.norm=[];this.col=[];this.ind=[]}
  get triangles(){return this.ind.length/3}
  at(x,y,z,c,rot){
+  // 分解を描く型だけ、組み立てた積み木の先頭と中心を控える。
+  this.bricks?.push({start:this.ind.length,x,y,z})
   this.color=pigment(c);this.off=[x,y,z];this.rot=rot?turn(...rot):null
  }
  point(x,y,z,a,b,c,ao=1){

@@ -144,6 +144,13 @@ async def main():
             }''')
             ok(coins>0,'撃破コインがない')
             await B.wait_for_function('n=>__k.sim.s.run.coins===n',arg=coins,timeout=8000)
+            # 次の地域の遠方にあるタレット。時間を再開時から数え直さない。
+            deadline=await A.evaluate("""()=>{
+              const {sim}=__k, [x,y]=sim.at(sim.enemyRoad+sim.s.trip.route[2],24)
+              sim.arsenal.add({x,y},1)
+              return sim.snap().life[0]
+            }""")
+            await B.wait_for_function('end=>__k.sim.snap().life[0]===end',arg=deadline,timeout=8000)
             # 切れても もどれる（読みこみ直し＝同じ 席・同じ 地図・ピンと 位置が もどる）
             await B.reload(); await B.wait_for_function('window.__boot'); await B.wait_for_function('window.__k && window.__k.S.playing && !window.__k.S.solo', timeout=15000)
             ok(await role(B) == 'kami' and await B.evaluate('__k.S.seed') == sa[0], '読みこみ直しても 同じ 席・同じ 地図')
@@ -153,19 +160,19 @@ async def main():
             ok(await B.evaluate('__k.sim.s.run.coins')==coins, '再接続時にコインがずれた')
             await B.wait_for_function(farm_ok,timeout=8000)
             ok(await B.evaluate('__k.sim.snap().j')==intro,'復帰後の初期方面と発見済みの産地')
+            ok(await B.evaluate('__k.sim.snap().life[0]')==deadline,'復帰後も同じタレットの期限')
             # こびとの足元の罠。未攻略の別の道を選び、転送中の消費を避ける。
             await A.evaluate("""() => {
               const k=__k,r=k.sim.enemyRoad+k.sim.s.trip.route[1];
               const [x,y]=k.S.map.roads[r].pts.find(([x,y])=>!k.sim.arsenal.canTrap(1,Math.round(x*10)/10,Math.round(y*10)/10));
               Object.assign(k.kobito,{x,y});
             }""")
-            await A.click('#switchTrap')
-            await A.click('#trap')
+            await A.click('#trap2')
             await B.wait_for_function('__k.sim.s.run.trapSlot===1 && __k.sim.s.traps.length===1',timeout=8000)
             placed = await A.evaluate('__k.sim.s.traps[0]')
             ok(placed == await B.evaluate('__k.sim.s.traps[0]') and await B.evaluate('__k.sim.s.run.trapCd[1]>0'),
                '罠の位置・種類・待ち時間が一致しない')
-            ok(not await B.is_visible('#trap'), '神さまに足元の設置ボタンが表示された')
+            ok(not await B.is_visible('#acts'), '神さまに足元の設置ボタンが表示された')
             # オペレーターの指示をパイロット端末で確定。同じ搬送路への二重課金はしない。
             await A.evaluate("""() => {
               const {sim}=__k,s=sim.s;
@@ -195,6 +202,19 @@ async def main():
             await A.click('#endSwap'); await B.click('#endSwap')
             await B.wait_for_function('__k.S.role==="kobito" && __k.S.playing && !__k.sim.s.phase')
             await A.wait_for_function('__k.S.role==="kami"')
+            await B.evaluate("""()=>{
+              const {sim}=__k, [x,y]=sim.at(sim.enemyRoad,11)
+              sim.arsenal.add({x,y},2)
+              sim.arsenal.add({x:x+3,y},-1)
+            }""")
+            await A.wait_for_function('__k.sim.s.turrets.length===2 && __k.sim.snap().life.length===1',timeout=8000)
+            await B.evaluate("""()=>{
+              const {sim,kobito:{x,y}}=__k
+              for(let i=0;i<400;i++)sim.step(.05,{kx:x,ky:y,bx:x,by:y})
+            }""")
+            for pg in (A,B):
+                await pg.wait_for_function('__k.sim.s.turrets.length===1 && __k.sim.s.turrets[0].type===-1 && !__k.sim.snap().life.length',timeout=8000)
+            print('TURRET PAIR OK 20s, reconnect, role swap')
             await B.evaluate('__k.sim.s.hp=6')
             await A.wait_for_function('__k.sim.s.hp===6')
             ok(await A.is_visible('#cards') and await B.is_visible('#stick'),'部屋を保って役割交代')

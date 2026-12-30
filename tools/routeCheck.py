@@ -10,7 +10,7 @@ async def check_route(pg, base, ok):
         result = await pg.evaluate("""() => {
             const {sim,stage,kobito:k,simView:view,renderer:r,views,S}=__k;
             const {s,first:p}=sim,gl=r.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
-            const boxes=[stick,place,trap,switchGun,switchTrap,ask,statusBar].map(e=>e.getBoundingClientRect());
+            const boxes=[stick,place,place2,trap,trap2,ask,statusBar].map(e=>e.getBoundingClientRect());
             function test(camp) {
                 const all=camp.toys,e=all[0],[x,z]=S.world.toWorld(e.x,e.y);
                 const [u,v]=views.C.project({x,y:.47,z});

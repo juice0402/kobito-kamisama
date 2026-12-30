@@ -121,7 +121,7 @@ export function trail(g,screen,ring,S){
         g.globalAlpha=1;
       }
       if(!state.hop&&!B.canDrop(Math.round(hero.x*10)/10,Math.round(hero.y*10)/10)){
-        state.hop=true;bounce('#place');
+        state.hop=true;bounce('#place i');bounce('#place2 i');
       }
     }
     if(!s.first.found&&!carrying){
@@ -134,7 +134,7 @@ export function trail(g,screen,ring,S){
         }
       }
       if(near(p.pig)<5.4){
-        if(!B.canTrap(r.trapSlot,p.trap.x,p.trap.y))ring(p.trap.x,p.trap.y,.36,'#f3bc77a0');
+        if(!B.canTrap(0,p.trap.x,p.trap.y)||!B.canTrap(1,p.trap.x,p.trap.y))ring(p.trap.x,p.trap.y,.36,'#f3bc77a0');
         for(const q of [.23,.49,.72,.88]){
           const [x,y]=screen(p.trap.x+(p.entry.x-p.trap.x)*q,p.trap.y+(p.entry.y-p.trap.y)*q);
           screw(x,y+Math.sin(5*t-6*q),.47+.3*q);
