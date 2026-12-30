@@ -3,7 +3,7 @@
  background:#112e49;color:#fff8e9;border-radius:17px;margin:0 0 14px;
  box-shadow:0 3px #082239;text-align:left;overflow:hidden;letter-spacing:0
 }
-#islandCard summary{
+#islandCard>summary{
  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;
  padding:10px 12px;list-style:none;line-height:1.38;touch-action:manipulation;
  background:linear-gradient(113deg,#23496a,transparent 70%),radial-gradient(#fff1 1px,transparent 1px) 0 0/10px 10px
@@ -17,8 +17,12 @@
 #seedName:before{content:"";display:inline-block;width:.59em;height:.59em;border-radius:3px;transform:rotate(12deg);background:var(--accent);margin-right:6px}
 .editIsland{padding:7px 9px;border-radius:12px;background:#ffd45a;box-shadow:0 2px #b98226;color:#112e49;font-size:14px}
 #islandCard[open] .editIsland{background:#aff1da;box-shadow:0 2px #369384}
-#islandCard[open] .editIsland{font-size:0}
-#islandCard[open] .editIsland:after{content:"閉じる";font-size:13px}
+#islandCard[open] .editIsland{font-size:13px}
+.postGuide{font-size:13px;line-height:1.5}
+.postGuide summary{padding:13px 3px 6px;min-height:44px;color:#a8f2de}
+.postGuide div{border-top:1px solid #ffffff26;padding:7px 3px;display:grid;gap:8px;grid-template-columns:7.7em 1fr;font-weight:600}
+.postGuide b{color:#fff4da}
+.postGuide b:before{content:"";display:inline-block;width:8px;height:8px;background:var(--toy);border-radius:2px;margin-right:6px}
 .seedTray{border-top:1px dashed #6d8aa2;padding:10px 10px 12px}
 .seedActions,#seedForm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #seedForm{margin:10px 0 8px;grid-template-columns:minmax(0,1fr) auto auto}
@@ -32,7 +36,7 @@
 .postTip strong{display:block;color:#ffdb71;font-size:14px}
 #firstHint{margin:3px 0;color:white}
 @media(max-width:359px){
- #islandCard summary{padding:8px;gap:7px}
+ #islandCard>summary{padding:8px;gap:7px}
  .editIsland{padding:7px 6px}
  #seedMap{height:58px}
  #app #islandCard button{padding:5px 7px}

@@ -1,7 +1,10 @@
 # 日替わり、入力、島の戻し、地図の再現。再出撃では同じ地形でも戦闘を最初から作る。
 async def check_seed(pg, ok):
     await pg.click('#playMenu')
-    await pg.click('#islandCard summary')
+    await pg.click('#islandCard > summary')
+    await pg.click('.postGuide summary')
+    ok(await pg.locator('.postGuide[open] b').count()==12,'便の早見表')
+    await pg.click('.postGuide summary')
     await pg.fill('#seedInput', '1000000000')
     await pg.click('#seedForm .yes')
     ok(await pg.text_content('#seedN')=='7' and '数字' in await pg.text_content('#seedNote'), '不正な島の番号を採用')
@@ -26,7 +29,7 @@ async def check_seed(pg, ok):
     await pg.wait_for_function('!__k.sim.s.phase && __k.S.seed===999999999')
     await pg.click('#homeBtn')
     await pg.click('#playMenu')
-    await pg.click('#islandCard summary')
+    await pg.click('#islandCard > summary')
     await pg.click('#btnRemap')
     await pg.click('#lastIsland')
     ok(await pg.text_content('#seedN')=='999999999','ひとつ前の島')

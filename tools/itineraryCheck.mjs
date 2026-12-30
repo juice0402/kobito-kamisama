@@ -16,12 +16,14 @@ assert.equal(n,choice.preview());assert.equal(n,choice.launch());
 assert.notEqual(n,choice.launch());assert(!choice.select('1x'));assert(choice.select(999999999));
 assert.equal(choice.launch(),999999999);
 const kinds=new Set(),first=new Set(),sets=new Set();
+const specialSeeds=[];
 for(let seed=1;seed<=4096;seed++){
   const a=timetable(seed);
   assert.deepEqual(a,timetable(seed));
   assert.equal(new Set(a.flatMap(v=>v.pair)).size,12);
   assert(a[0].pair.some(x=>[3,6,9].includes(x)));
   assert(a.every((v,i)=>!i||v.at-a[i-1].at>=53));
+  specialSeeds[island(seed).kind]??=seed;
   kinds.add(island(seed).kind);first.add(a[0].pair.join());sets.add(a.map(v=>v.pair.join()).join('/'));
 }
 assert.equal(kinds.size,6);assert(first.size>=55);assert(sets.size>4050);
@@ -92,5 +94,29 @@ for(const side of [0,1])for(const slot of schedule){
   assert.equal(s.enemies[0].hp,17);s.enemies=[];sync(a,b);
   at(s.t+10);assert(!M.live);
   at(timetable(37,4)[2].at);assert.equal(M.live.id,27);sync(a,b);
+}
+// 島の効果を、採掘・修理・破壊の実処理と合わせて点検。
+for(const [law,seed] of specialSeeds.entries()){
+  const map=makeMap(seed),a=createSim(map,T),s=a.s,mail=a.life.mail;
+  const p=map.spawn,e={...p,kind:0,hp:12,max:12,freeze:0};
+  s.enemies=[e];
+  const near=pt=>({kx:pt.x,ky:pt.y,bx:pt.x,by:pt.y});
+  if(law===0){mail.trap(p);assert(e.slow>0);}
+  if(law===1){mail.tick(.05,map.coves[0]);assert(s.run.wind>=3);}
+  if(law===2){s.enemies.push({...e,cap:{},hp:0});mail.stars();assert.equal(e.hp,8);}
+  if(law===3){
+    const v=a.veins[0];e.x=v.x;e.y=v.y;
+    for(let j=0;j<T.mineHits;j++){s.mineCd=0;a.mine(v.x,v.y);}
+    assert(e.freeze>0);
+  }
+  if(law===4){
+    s.enemies=[];a.arsenal.add(p,1);const t=s.turrets[0];
+    t.broken=4;a.step(.05,near(p));assert(t.broken<3.93);
+  }
+  if(law===5){
+    s.run.trapCd=[6,6];const rock=map.natural[0];
+    a.life.crash([{...rock,r:1}]);assert(s.run.trapCd.every(v=>v===3.5));
+    a.life.crash([{...rock,r:1}]);assert(s.run.trapCd.every(v=>v===3.5));
+  }
 }
 console.log('ITINERARY OK',kinds.size,'climates',sets.size,'orders',first.size,'first pairs',tested,'choices, return, rescue, sync');

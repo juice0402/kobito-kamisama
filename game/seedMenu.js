@@ -42,6 +42,23 @@ function paintMap(el,n){
 export function mountSeedMenu(choice){
   const el=id=>document.getElementById(id);
   const input=el('seedInput'),note=el('seedNote'),panel=el('islandCard');
+  // 戦場では説明を重ねない。必要な人だけ出撃前に効果を確認できる。
+  const guide=document.createElement('details');
+  guide.className='postGuide';
+  const title=document.createElement('summary');
+  title.textContent='12種類のおもちゃの使い方';
+  guide.append(title);
+  for(const [name,hint,color] of cargo){
+    const row=document.createElement('div'),toy=document.createElement('b');
+    toy.textContent=name;toy.style.setProperty('--toy','#'+color);
+    row.append(toy,hint);guide.append(row);
+  }
+  panel.querySelector('.seedTray').append(guide);
+  panel.addEventListener('toggle',()=>{
+    panel.querySelector('.editIsland').textContent=panel.open?'閉じる':'変更';
+    if(!panel.open)guide.open=false;
+  });
+  let drawn;
   const show=()=>{
     const n=choice.number,info=island(n);
     el('seedN').textContent=n;
@@ -56,7 +73,7 @@ export function mountSeedMenu(choice){
     const deck=timetable(n)[0].pair;
     el('firstPost').textContent=deck.map(i=>cargo[i][0]).join(' と ');
     el('firstHint').textContent=deck.map(i=>cargo[i][1]).join(' ／ ');
-    paintMap(el('seedMap'),n);
+    if(drawn!==n){paintMap(el('seedMap'),n);drawn=n;}
   };
   const select=n=>{
     if(!choice.select(n)){
@@ -81,5 +98,4 @@ export function mountSeedMenu(choice){
   el('playMenu').addEventListener('click',()=>{
     choice.preview();show();panel.open=false;el('playPanel').scrollTop=0;
   });
-  show();
 }
