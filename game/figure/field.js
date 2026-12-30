@@ -191,7 +191,9 @@ function backdrop(s,x,z,b,angle){
     }
   }
 }
-export function buildField(scene,m,paint,plan=fieldPlan(scene,m,paint)){
+export function buildField(scene,m,paint,plan){
+  // 直リンク・別シードの練習・部屋への参加は下見がない。
+  plan??=fieldPlan(scene,m,paint)
   while(!plan.ready)plan.step()
   return plan.attach()
 }
