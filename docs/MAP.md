@@ -29,6 +29,7 @@
 - node tools/coopCheck.mjs（simCheckにも組み込み）、node tools/runBalance.mjs 50 1（末尾を2、3に変更して比較）、python3 tools/pairCheck.py で点検。人同士では同じ編成で先に止める場合と踏切まで待つ場合を交代し、合図だけでも遊ぶ。5秒以上手が止まった理由と、どこで相棒に助けられたかをそれぞれ聞く。
 
 ## ボクセルのおもちゃ（標準の描画）
+- 地上の環境演出は探索中だけ。交戦、襲撃の予告、全体図、視差効果を減らす設定を優先する。地形や共有する乱数を変えず、描画量は node tools/renderBudget.mjs で出撃・交戦・大群・全体図を分けて測る。
 - game/main.js は起動時のホームと編成で地図・試合・地形の模型を生成しない（S.map、sim、S.world は初回出撃前は null）。比較用の旧描画は art=classic のときだけ読み込む。game/seedMenu.js の下見は game/figure/prepare.js の islandLoader が持つ未使用の地図を使い、同じシードと地形設定で1試合だけ出撃に渡す。使用後の地図と sim は毎回作り直す。同一条件の再戦で使い回すのは静的な地形の模型のみ。
 - game/figure/field.js の fieldPlan は下見中の空き時間に道・庭・海岸・列ごとの地形を分けて準備する。完成前の出撃ではその続きから作り、シーンへの追加は出撃のときだけ。番号変更・ホームに戻る・画面を隠すと下見の予約を取り消す。見本を同期で描く道具は従来通り buildField を呼べる。
 - game/figure/army.js が次の隊で使う兵の型・輪郭と分解用の面を順に用意。兵の実際の出現や向きは sim から読み、全体図には通常兵を追加しない。batch.js は本体と縁取りの投影計算を共用し、外接球の判定は個別に行う。一斉出現時の InstancedMesh の生成・拡張は1フレームに各型1回。node tools/prepareCheck.mjs で下見の中断・再開、直接生成との一致、型の再利用と一斉出現を点検。
