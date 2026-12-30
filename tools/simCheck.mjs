@@ -1,5 +1,6 @@
 import './raidCheck.mjs';
 import './upgradeCheck.mjs';
+import './levelCheck.mjs';
 import './finishCheck.mjs';
 import './routeCheck.mjs';
 import './toyCheck.mjs';
@@ -83,7 +84,7 @@ for (const seed of [7, 123, 4242, 11]) {
   ok(copy.load(sample.snap()) && !copy.s.enemies.length && copy.s.trip.bolt,tag+'雷の同期');
   run(sample,43,()=>k);
   ok(!sample.s.traps.length && sample.build(...trap,26) === 'unavailable',tag+'罠消費・未編成拒否');
-  // 4. 砲台を ならべると 勝てる・写しが そろう
+  // 4. 常設塔と、稼いだコインで育てたタレットで勝てる・写しが そろう
   for (const r of map.roads.filter(r=>r.to.startsWith('boss'))) {
     for (const i of [9,12,15,18,21]) sim.build(...r.pts[i]);
   }
@@ -92,6 +93,13 @@ for (const seed of [7, 123, 4242, 11]) {
   run(sim, 1200, () => k, () => {
     for (const e of sim.s.enemies) if (!e.child && !seen.has(e.id)) {
       seen.add(e.id); arrived.push([e.r, e.kind]);
+    }
+    if(Math.round(sim.s.t*20)%20===0){
+      sim.trip.grow(0);
+      const front=sim.s.enemies.find(e=>e.kind===2)||sim.s.enemies[0];
+      if(front&&sim.arsenal.count()<sim.arsenal.limit()){
+        for(const p of [10.5,13.5,16.5,19.5,7,23])if(!sim.arsenal.drop(...sim.at(front.r,p),0))break;
+      }
     }
     shots += sim.s.shots.length;
     if (Math.round(sim.s.t * 20) % 5 === 0) {

@@ -62,7 +62,7 @@ export function economy(sim,map,T,setup) {
     if(s.phase||r.ask||![x,y].every(Number.isFinite)||!walkable(map,Math.round(x),Math.round(y))) return false;
     r.request={x,y,left:T.signalTime,done:false};r.ask=T.signalWait;return true;
   };
-  E.price=i=>num(i,a.ranks.length)&&a.ranks[i]<T.rankMax?T.rankCost+T.rankStep*a.ranks[i]:undefined;
+  E.price=i=>num(i,a.ranks.length)&&a.ranks[i]<T.rankMax?T.rankPrices[a.ranks[i]]:undefined;
   E.affordable=()=>a.ranks.some((_,i)=>E.price(i)<=r.coins);
   sim.trip.grow=i=>{
     const cost=E.price(i);
@@ -95,6 +95,12 @@ export function economy(sim,map,T,setup) {
     s.res[i]=Math.min(T.stash,s.res[i]+n);
     E.progress(Math.min(3,n));
     s.ev.push({k:'dep',wild:p.wild!==undefined,x:p.x,y:p.y,res:i,n});
+  };
+  // ビーバーの手持ち分だけ。工場・ベルト、ワイルドトイの報酬や歯車は増やさない。
+  E.unload=(res,n,p)=>{
+    const rank=E.beaverRank();
+    const bonus=res<2&&n>0?(rank===T.rankMax?n:rank>=T.customAt?1:0):0;
+    E.deposit(res,n+bonus,p);
   };
   E.tick=(dt,ctx)=>{
     r.heroX=ctx.kx;r.heroY=ctx.ky;

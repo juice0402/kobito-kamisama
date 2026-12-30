@@ -53,7 +53,7 @@ for(let seed=1;seed<=256;seed++){
         actual|=1<<(e.r-enemyRoad);
         count++;
         if(e.kind===2){
-          assert.equal(e.max,T.bossHp+bosses.length*T.bossGrowth);
+          assert.equal(e.max,T.bossHp[bosses.length]);
           bosses.push(regions[e.r-enemyRoad]);
         }
       }

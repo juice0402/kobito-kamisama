@@ -14,7 +14,7 @@ export const TEXT = {
     art0:'敵を自動で狙う',art1:'砲台を選んで火力と射程アップ',art2:'道で敵を押し戻す',art3:'範囲攻撃と3秒停止',art4:'近くの減速を解除',art5:'ネジの産地で自動採掘',
     planHelp:'ソロは両方、ふたりではパイロット役が人選、オペレーター役がツールボックスを担当。',
     ice:'氷雪', lava:'溶岩', jungle:'密林', ruins:'遺跡', base:'トイベース', baseLife:'トイベースの耐久値', chill:'減速',
-    rank:'強化する', rank0:'タレット', rank1:'罠', rank2:'バディ', rankHelp:'トイベースで「強化する」を押そう。',
+    rank:'強化する', rank0:'タレット', rank1:'罠', rank2:'バディ', rankHelp:'トイベースで強化。Lv.4で専用効果、Lv.5で最大。',
     growth:'強化できます', star:'星', gold:'歯車', crystal:'歯車', up:'強化', card5:'ネジ工場',
     active:'協力プレイ中は時間が進みます', pause:'作戦中は時間が止まります', onlyHero:'パイロット役が強化します',
     pickTower:'砲台を選んでね', maxTower:'強化済みだよ', pickMine:'ネジの産地を選んでね', rigExists:'ネジ工場があります', maxLamp:'灯台がいっぱい', needIron:'ネジが不足', needWood:'ネジが不足',

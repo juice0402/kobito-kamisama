@@ -15,7 +15,7 @@ async def check_upgrades(pg, base, ok):
       __k.newWorld(7);
       Object.assign(setup,saved);
       const s=__k.sim.s;
-      s.left=150;s.run.earned=s.run.coins=43
+      s.left=150;s.run.earned=s.run.coins=112
     }""")
     await pg.wait_for_function('upgradeBtn.classList.contains("ready") && !upgradeBtn.hidden')
     for w,h in [(320,568),(390,844),(768,1024),(1024,768),(568,320)]:
@@ -40,11 +40,28 @@ async def check_upgrades(pg, base, ok):
     await pg.set_viewport_size(dict(width=390,height=844))
     await pg.click('#upgradeBtn')
     start=await pg.evaluate('__k.sim.s.t')
-    for i in [1,1,1,5]:
+    for i in [1,1]:
         await pg.click(f'[data-rank="{i}"]')
+    ok(await pg.evaluate('''()=>{
+      const row=workBody.querySelector('[data-rank="1"]').closest('.rankItem');
+      return row.innerText.includes('次で 双連装')&&row.innerText.includes('特殊強化')
+    }'''),'Lv.3で専用効果を予告')
+    for i in [1,5]:
+        await pg.click(f'[data-rank="{i}"]')
+    ok(await pg.evaluate('''()=>{
+      const row=workBody.querySelector('[data-rank="1"]').closest('.rankItem');
+      return row.classList.contains('special')&&row.innerText.includes('次で威力2倍')&&row.innerText.includes('最終強化')
+    }'''),'Lv.4で最終強化の説明')
+    await pg.click('[data-rank="1"]')
+    ok(await pg.evaluate('''()=>{
+      const key=workBody.querySelector('[data-rank="1"]');
+      key.click();
+      return key.disabled&&key.innerText.includes('最大')&&key.querySelector('strong').hidden&&
+        key.closest('.mastered').querySelector('.level').textContent==='Lv.5'
+    }'''),'Lv.5で価格と次のレベルを隠して打ち止め')
     ok(await pg.evaluate("""t=>{
       const s=__k.sim.s;
-      return s.t===t && s.trip.ranks.join()==="0,3,0,0,0,1,0" && !s.run.coins && s.run.spent===43 &&
+      return s.t===t && s.trip.ranks.join()==="0,4,0,0,0,1,0" && !s.run.coins && s.run.spent===112 &&
         workTitle.querySelector('.funds b').textContent==='0' && workBody.innerText.includes('双連装') &&
         !workBody.querySelector('button:enabled') && s.run.guns.join()==="1,0" && s.run.traps.join()==="2,3"
     }""",start),'連続購入とビーバーの個別強化、残高、出撃時の装備')

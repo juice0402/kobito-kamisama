@@ -1,5 +1,6 @@
 // type 0=資源で建てた攻撃塔、-1=つみき砲、1〜8=こびとの装備。
 // 手動回収と上限時の入替で、装填・故障・妨害の残り時間は同じ枠に引き継ぐ。
+import {trapPower,buddyStrike} from './growth.js';
 import {RED,BLUE,BEAR,HELI,UFO} from './data/farm.js';
 import {distance,num} from './economy.js';
 import {TRAP_SLOT,PET_SLOT,gunRank} from './data/builds.js';
@@ -85,16 +86,22 @@ export function arsenal(sim,map,T) {
   const freeze=(e,n)=>{e.slow=Math.max(e.slow||0,n);};
   B.trigger=(t,e)=>{
     const slot=t.pilot?r.traps.indexOf(t.kind):-1;
-    const scale=1+(a.hero===10?.45:0)+(slot<0?0:.3*a.ranks[TRAP_SLOT+slot])+.25*I.aura(10,t);
-    if(e.wild!==undefined)return sim.farm.trap(t,e,scale);
+    const rank=slot<0?0:a.ranks[TRAP_SLOT+slot];
+    const power=trapPower(T,t.kind,rank,(a.hero===10?.45:0)+.25*I.aura(10,t),a.hero===6);
+    if(e.wild!==undefined)return sim.farm.trap(t,e,power);
+    const {scale,radius,impact,special}=power;
     C.spring(e);
-    if(!t.kind){
-      e.p=Math.min(map.roads[e.r].pts.length-1,e.p+T.trapPush*scale);
-      [e.x,e.y]=sim.at(e.r,e.p);
-    } else if(t.kind===1){
-      for(const o of s.enemies)if(distance(o,t)<(a.hero===6?4:2.6))o.hp-=Math.round(T.trapDmg*scale);
-    } else if(t.kind===2)e.freeze=Math.max(e.freeze,T.stun*scale);
-    else for(const o of s.enemies)if(distance(o,t)<4)freeze(o,5*scale);
+    for(const o of s.enemies){
+      if(o!==e&&(!radius||distance(o,t)>=radius))continue;
+      if(t.kind===1||special)o.hp-=impact;
+      // ボスを延々と足止めできないよう、制御時間と押し戻しには上限を持たせる。
+      const control=o.kind===2?Math.min(t.kind===0?.4:1.1,scale):scale;
+      if(!t.kind){
+        o.p=Math.min(map.roads[o.r].pts.length-1,o.p+T.trapPush*control);
+        [o.x,o.y]=sim.at(o.r,o.p);
+      }else if(t.kind===2)o.freeze=Math.max(o.freeze,T.stun*control);
+      else if(t.kind===3)freeze(o,5*control);
+    }
   };
   let targets=[];
   const target=(t,range,prefer)=>{
@@ -137,7 +144,9 @@ export function arsenal(sim,map,T) {
     if(!personal){hit(t,e,dmg);return;}
     const big=I.aura(15,t),fast=I.aura(7,t),strong=I.aura(8,t);
     t.cd/=Math.min(3,1+(sim.farm.active(RED)?T.farmRate:0)+fast*.45+.09*rank+.28*E.bonus(1)+(I.cheer(t)?.26:0));
-    amount*=(1+.14*rank)*Math.min(3,1+s.farm.power*T.farmPower+strong*.38+big*.22+(r.god===6?.2:0));
+    amount*=(rank===T.rankMax?2.84:1+.14*rank)*Math.min(3,1+s.farm.power*T.farmPower+strong*.38+big*.22+(r.god===6?.2:0));
+    // 連鎖・扇形の砲も、専用強化後は単体のボスに火力を集中できる。
+    if(custom&&e.kind===2&&(index===2||index===4))amount*=1.65;
     if(index===7 && (e.cap?.weak||e.weak||(e.kind===2&&a.opening)))amount*=custom?3:2;
     if(custom&&index===7)amount*=1.15;
     hit(t,e,amount);
@@ -167,6 +176,7 @@ export function arsenal(sim,map,T) {
   };
   // 戦闘オトモは追従中の実際の位置から、それぞれ自動で戦う。
   const petCd=[0,0,0];
+  const roads={position:(r,p)=>sim.at(r,p),end:i=>map.roads[i].pts.length-1};
   function companions(dt,ctx){
     r.pets.forEach((pet,i)=>{
       if(!pet || (petCd[i]-=dt)>0)return;
@@ -175,14 +185,10 @@ export function arsenal(sim,map,T) {
       const e=target(t,range,pet===4?o=>o.kind===5||o.wild===HELI||o.wild===UFO:pet===3?o=>o.cap?.weak||o.weak:null);
       if(!e)return;
       const buff=1+I.aura(10,t)*.4+E.bonus(4)*.33+(r.god===6?.2:0);
-      const power=T.petAtk*(sim.farm.active(BEAR)?2:1)*buff*(1+a.ranks[PET_SLOT+i]*.3);
-      petCd[i]=(pet===1?T.turtleCd:1.55)/buff;
-      if(pet===2)freeze(e,1.8);
-      if(pet===5&&e.kind!==2&&e.wild===undefined){
-        e.p=Math.min(map.roads[e.r].pts.length-1,e.p+.65);[e.x,e.y]=sim.at(e.r,e.p);
-      }
-      const critical=(pet===3&&(e.cap?.weak||e.weak))||(pet===4&&(e.kind===5||e.wild===HELI||e.wild===UFO))||pet===6;
-      hit(t,e,power*(critical?2.6:1));
+      const rank=a.ranks[PET_SLOT+i],max=rank===T.rankMax;
+      const power=T.petAtk*(sim.farm.active(BEAR)?2:1)*buff*(max?4:1+rank*.3);
+      petCd[i]=(pet===1?T.turtleCd:1.55)/(buff*(max?1.35:1));
+      buddyStrike(T,pet,rank,t,e,targets,hit,freeze,roads,power);
     });
   }
   B.tick=(dt,ctx)=>{

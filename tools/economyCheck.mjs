@@ -121,7 +121,7 @@ export function checkEconomy(ok) {
     E.tick(.05,ctx(sim.resNodes[0]));
     ok(!A.grow(0)&&!A.grow(4)&&r.coins===90,'工房の外では買えない');
     E.tick(.05,base);
-    ok(A.grow(4)&&A.grow(4)&&A.grow(1)&&!A.grow(6)&&r.spent===26&&r.coins+r.spent===90,'個別の強化と支払');
+    ok(A.grow(4)&&A.grow(4)&&A.grow(1)&&!A.grow(6)&&r.spent===28&&r.coins+r.spent===90,'個別の強化と支払');
     ok(E.ask(map.spawn.x,map.spawn.y)&&!E.ask(map.spawn.x,map.spawn.y)&&E.bless(3)&&!E.bless(2)&&r.request.id===undefined&&!r.request.done,'印の合図・加護の切替待ち');
     E.fulfil();ok(r.faith===2,'二重達成なし');
     E.progress(16);

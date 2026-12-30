@@ -1,4 +1,6 @@
 // 数字の表（調整はここだけ直す。?dev=1 の調整パネルでためせる）
+// 配列の添字はLv.1からの強化回数。4回目で最大のLv.5。
+const rankPrices=[7,14,28,56];
 export const TUNE = {
   // 野良おもちゃ。通常6、加護6、大型は同時1。時間は秒。
   wildHp:[3,10,10,9,7,8,16,15,12,15,15,14,64,15,43],
@@ -34,7 +36,7 @@ export const TUNE = {
   mobileMax:3, mobileLife:20, blockMax:3, blockDamage:.48, blockInterval:1.65, blockRange:3.9,
   gunStats:[[.72,.39,4.9],[2.4,1.55,4.6],[1.25,1.05,4.6],[1,.72,5],[.48,.34,3.7],[2.2,1.5,7],[1.1,1.32,5.1],[3,1.86,8]],
   dropDelay:.45, breakTime:8, trapWait:13, trapDmg:5, petRange:4.8, petAtk:1.1,
-  homeShop:6, rankCost:7, rankStep:5, rankMax:99, customAt:3, rewards:[2,6,18],
+  homeShop:6, rankPrices, rankMax:rankPrices.length, customAt:3, rewards:[2,6,18],
   stash:999, workshopMax:12, auraRadius:5.8, blessingWait:5, barrierWait:14, faithStep:18, faithAdd:17,
   giftTime:21, signalWait:4, signalTime:6, moveWait:4, transferTime:2.8,
   rigIntervals:[5,3.5,2.5,2,1.5], rigPrices:[2,3,4,6], rigFuel:40, rigBackup:5, scrapHits:3,
@@ -51,7 +53,8 @@ export const TUNE = {
   turretMax: 24,     // 置ける数
   trapCost: 2, trapMax: 12, trapPush: 4, trapRadius: 1.6,
   boltCost: 3, boltRadius: 3, stun: 3, boltDmg: 4,
-  runnerSpeed: 1.45, bossSpeed: .75, bossHp: 30, bossGrowth: 6,
+  // ボスの種類にかかわらず倒す順で決まる。2体目はLv.5を1枠作るのが目安。
+  runnerSpeed: 1.45, bossSpeed: .75, bossHp: [78,230,272,315],
   turtleCd: 1.2,
   // 出発準備・旅の中だけの成長
   runnerBoost: .24, minerBoost: .7,

@@ -111,9 +111,9 @@ for(const id of [1,3]){
   assert.equal(s.trip.ranks.length,6);
   r.heroX=sim.home.x+T.homeShop+.01;r.heroY=sim.home.y;
   assert(!A.grow(0));r.heroX=sim.home.x+T.homeShop;
-  r.coins=r.earned=36;
+  r.coins=r.earned=49;
   assert(E.affordable()&&A.grow(0)&&A.grow(0)&&A.grow(0)&&!A.grow(0));
-  assert(!E.affordable()&&!r.coins&&r.spent===36&&E.price(1)===7);
+  assert(!E.affordable()&&!r.coins&&r.spent===49&&E.price(1)===7);
   r.coins=50000;s.phase=1;assert(!A.grow(2));s.phase=0;
   for(let i=0;i<T.rankMax;i++)assert(A.grow(1));
   assert(!A.grow(1)&&E.price(1)===undefined);

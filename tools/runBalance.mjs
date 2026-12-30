@@ -19,7 +19,7 @@ for(let seed=1,runs=0;runs<n;seed++){
   if(orders&&seen.has(order))continue;
   seen.add(order);runs++;
   const veins=[1,0,2,3].map(id=>sim.veins.find(o=>o.res===id));
-  const buy=[0,1,0,5,0,1,3,4,0,1,2,5];
+  const buy=[0,5,0,0,3,0,1,5,2,5,4,5];
   let area=-1,peak=0,next=0,paths=0;
   // 画面の道しるべを見てつみき砲を移し、挟撃時には交互にタレットを置く。
   let lanes=[sim.trip.lane()],turn=0;
@@ -69,7 +69,8 @@ for(let seed=1,runs=0;runs<n;seed++){
         for(const index of [13,16,19,10,22,7,25])if(!B.drop(...pts[index])){turn++;break;}
       }
       invest(pts);
-      if(sim.trip.grow(buy[0]))buy.push(buy.shift());
+      while(buy.length&&a.ranks[buy[0]]===TUNE.rankMax)buy.shift();
+      if(buy.length&&sim.trip.grow(buy[0]))buy.push(buy.shift());
       if(r.choice)E.pick(r.choice[0],r.draw);
       if(r.bless!==1)E.bless(1);
     }

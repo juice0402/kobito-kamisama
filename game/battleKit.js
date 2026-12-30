@@ -1,16 +1,22 @@
 // 出撃した順で枠を固定する。協力中に報酬が入っても指の下のボタンは作り直さない。
 import {GUN,TRAP,PET,TRAP_SLOT,PET_SLOT} from './data/builds.js';
 import {TUNE} from './data/tune.js';
+import {trapSpecial,buddySpecial} from './growth.js';
 import {variants} from './mods.js';
 import {modelArt,paintIcons} from './icons.js';
 
 const trapEffect=['押し戻し','爆発力','停止時間','減速時間'];
 const coin='<i data-art="coin"></i>';
 function effect(data,id,rank){
+  const perk=data===GUN?variants[id][0]:data===TRAP?trapSpecial[id]:buddySpecial[id];
+  if(rank+1===TUNE.customAt)return '次で '+perk+' 解放';
+  if(rank>=TUNE.customAt){
+    const boost=data===GUN?'威力2倍':data===TRAP?'威力3倍':id===0?'ネジ2倍':'威力2倍超';
+    if(rank===TUNE.rankMax)return (data===PET&&id===0)?'ネジ2倍・高速運搬':perk+'・'+boost;
+    return perk+'｜次で'+boost;
+  }
   if(data===PET)return id===0?'運ぶ量と速さアップ':'攻撃力アップ';
   if(data===TRAP)return trapEffect[id]+'↑　待ち時間↓';
-  if(rank+1===TUNE.customAt)return '次で '+variants[id][0]+' 解放';
-  if(rank>=TUNE.customAt)return variants[id][0]+'・威力と連射↑';
   return '威力と連射アップ';
 }
 
@@ -18,7 +24,7 @@ export function battleKit(dialog,body){
   let rows=[],balance,notice;
   function open(sim,solo){
     const r=sim.s.run;
-    dialog.querySelector('#workTitle').innerHTML='装備強化<span class="funds">'+coin+'<b></b></span>';
+    dialog.querySelector('#workTitle').innerHTML='<span>装備強化<small class="milestones">Lv.4 特殊強化　Lv.5 最大</small></span><span class="funds">'+coin+'<b></b></span>';
     balance=dialog.querySelector('.funds b');
     const groups=[[GUN,r.guns,0,'タレット'],[TRAP,r.traps,TRAP_SLOT,'罠'],[PET,r.pets,PET_SLOT,'バディ']];
     const slots=groups.flatMap(([data,ids,first,category])=>
@@ -47,12 +53,15 @@ export function battleKit(dialog,body){
       const shortage=price-coins;
       level.textContent='Lv.'+(rank+1)+(max?'':' → '+(rank+2));
       hint.textContent=effect(data,id,rank);
+      row.classList.toggle('special',rank>=TUNE.customAt);
+      row.classList.toggle('mastered',max);
       key.disabled=max||shortage>0;
       cost.textContent=price??'';
       cost.parentElement.hidden=max;
-      action.textContent=max?'最大':shortage>0?'あと'+shortage:'強化';
-      key.setAttribute('aria-label',name+' '+level.textContent+(max?' 最大':' '+price+'コインで強化'+
-        (shortage>0?' あと'+shortage+'コイン':'')));
+      const label=rank+1===TUNE.customAt?'特殊強化':rank+1===TUNE.rankMax?'最終強化':'強化';
+      action.textContent=max?'最大':shortage>0?'あと'+shortage:label;
+      key.setAttribute('aria-label',name+' '+level.textContent+(max?' 最大':' '+price+'コインで'+label+
+        (shortage>0?' あと'+shortage+'コイン':''))+'、'+hint.textContent);
       if(slot===bought){
         notice.textContent=name+'がレベル'+(rank+1)+'になりました。残り'+coins+'コイン';
         if(!matchMedia('(prefers-reduced-motion: reduce)').matches)

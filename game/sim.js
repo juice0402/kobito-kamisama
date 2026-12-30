@@ -131,7 +131,7 @@ export function createSim(map, T, setup={}) {
   const fullest = () => { let k = -1; s.piles.forEach((n, i) => { if (n > 0 && (k < 0 || n > s.piles[k])) k = i; }); return k; };
   function beaver(dt, ctx) {
     if(!r.pets.includes(0))return;
-    const b=s.bv, speed=T.beaverSpeed*E.speed()*(1+.25*E.bonus(4)+.1*E.beaverRank());
+    const b=s.bv, speed=T.beaverSpeed*E.speed()*(1+.25*E.bonus(4)+.1*E.beaverRank())*(E.beaverRank()===T.rankMax?1.65:1);
     if (b.st === 0) { b.x = ctx.bx; b.y = ctx.by; const k = fullest(); if (k >= 0) { b.st = 1; b.node = k; } return; }
     if (b.st === 1) {
       const n = resNodes[b.node];
@@ -144,7 +144,7 @@ export function createSim(map, T, setup={}) {
     if (b.st === 2) {
       const r = roadOfNode[b.node], pts = map.roads[r].pts;
       if (walk(b, pts[b.i][0], pts[b.i][1], speed, dt) && --b.i < stops[r]) {
-        E.deposit(b.res,b.carry,resNodes[b.node]); b.carry=0; b.st=3;
+        E.unload(b.res,b.carry,resNodes[b.node]); b.carry=0; b.st=3;
       }
       return;
     }
@@ -178,7 +178,7 @@ export function createSim(map, T, setup={}) {
     s.gap = s.queue ? (reinforcements ? T.reserveGap : w.gap) : 0;
     if(s.queue===w.units.length-1 && (w.chase||w.firstGap))s.gap=w.chase||w.firstGap;
     const base = T.enemyHp + T.enemyHpAdd * (s.wave - 1) + w.area;
-    const hp = toyOf[kind] ? T.leaders[toyOf[kind].stats][0]+w.area : kind === BOSS ? T.bossHp + w.area * T.bossGrowth : kind === ARMOR ? base * T.armorHp : base;
+    const hp = toyOf[kind] ? T.leaders[toyOf[kind].stats][0]+w.area : kind === BOSS ? T.bossHp[w.area] : kind === ARMOR ? base * T.armorHp : base;
     const e = { id: s.id++, r, kind, freeze: 0, p: map.roads[r].pts.length - 1, hp, max: hp, x: 0, y: 0 };
     if(co.drill && s.wave===1)e.p=Math.min(e.p,co.start);
     C.attach(e);co.intro(e); formation.assign(e,index,w.area); epos(e); s.enemies.push(e);

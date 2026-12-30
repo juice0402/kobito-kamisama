@@ -76,12 +76,13 @@ async def main():
                 await pg.wait_for_function('life.textContent==="7/10" && hpFill.style.width==="70%"',timeout=8000)
             await A.evaluate('() => {__k.sim.s.hp=10}')
             await B.wait_for_function('life.textContent==="10/10"',timeout=8000)
-            await A.evaluate('__k.sim.s.run.earned=__k.sim.s.run.coins=14')
+            await A.evaluate('__k.sim.s.run.earned=__k.sim.s.run.coins=112')
             await A.click('#upgradeBtn')
             ok(not await B.is_visible('#upgradeBtn'),'オペレーターにパイロットの強化は出さない')
-            await A.click('[data-rank="1"]')
+            for _ in range(4):
+                await A.click('[data-rank="1"]')
             await A.click('[data-rank="4"]')
-            await B.wait_for_function('__k.sim.s.trip.ranks.join()==="0,1,0,0,1,0" && __k.sim.s.run.spent===14 && !__k.sim.s.run.coins',timeout=8000)
+            await B.wait_for_function('__k.sim.s.trip.ranks.join()==="0,4,0,0,1,0" && __k.sim.s.run.spent===112 && !__k.sim.s.run.coins',timeout=8000)
             await A.click('#workDone')
             # 初打の産地。個体位置と未納品のネジは共有在庫へ出さない。
             intro = await A.evaluate("""() => {
@@ -166,7 +167,7 @@ async def main():
             await B.wait_for_function('window.__k.sim.s.turrets[0]?.up && __k.sim.s.run.bless===1 && window.__k.sim.s.wave === 1', timeout=8000)   # 世界の ようすも もどる
             ok(await B.evaluate('__k.sim.s.run.coins')==coins, '再接続時にコインがずれた')
             await B.wait_for_function(farm_ok,timeout=8000)
-            ok(await B.evaluate('__k.sim.s.trip.ranks.join()==="0,1,0,0,1,0"'),'復帰後も強化した2枠を保持')
+            ok(await B.evaluate('__k.sim.s.trip.ranks.join()==="0,4,0,0,1,0"'),'復帰後もLv.5とLv.2の2枠を保持')
             ok(await B.evaluate('__k.sim.snap().j')==intro,'復帰後の初期方面と発見済みの産地')
             ok(await B.evaluate('__k.sim.snap().life[0]')==deadline,'復帰後も同じタレットの期限')
             # こびとの足元の罠。未攻略の別の道を選び、転送中の消費を避ける。

@@ -341,6 +341,8 @@ export function figureView(stage,S,k){
       if(o.up||rank)p.add('halo',halo,0,.331,0,0,.689)
       if(rank>=TUNE.customAt)for(const i of both)
         p.add('wing',b=>b.box(0,0,0,.156,.383,.582,lemon,.073),i*.405,.749,-.126,0,1,-.38,-i*.219)
+      if(rank===TUNE.rankMax)for(const i of both)
+        p.add('wingTip',b=>b.box(0,0,0,.172,.12,.593,ivory,.043),i*.459,.98,-.218,0,1,-.38,-i*.219)
       if(r>.26)p.add('flash',b=>lit(b,'fff5a3'),0,.882,type===8?1.131:.864,0,r*.429)
       // 残り5秒で台座の目盛りが一つずつ外れる。照準につられて回さない。
       const left=o.expires-s.t

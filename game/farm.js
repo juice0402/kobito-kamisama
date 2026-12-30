@@ -221,16 +221,18 @@ export function farm(sim,map,T,setup){
       e.leaked++;E.award(1,e);
     }
   };
-  F.trap=(t,e,scale)=>{
-    const n=T.trapDmg*scale;
-    if(t.kind===1){
+  F.trap=(t,e,{scale,radius,damage,special})=>{
+    const apply=o=>{
+      if(t.kind===1){F.strike(o,t,damage);return;}
+      o.tell=null;o.wait=3;
+      if(t.kind===3)o.slow=Math.max(o.slow||0,5*scale);
+      else o.freeze=Math.max(o.freeze||0,t.kind===2?T.stun*scale:1.35);
+      F.strike(o,t,damage*(special?.75:.55));
+    };
+    apply(e);
+    if(t.kind===1||special){
       for(const c of [...camps,f.big])if(c&&c.engaged>s.t)
-        for(const o of c.toys)if(distance(o,t)<3)F.strike(o,t,n);
-    }else{
-      e.tell=null;e.wait=3;
-      if(t.kind===3)e.slow=Math.max(e.slow||0,5*scale);
-      else e.freeze=Math.max(e.freeze||0,t.kind===2?T.stun*scale:1.35);
-      F.strike(e,t,n*.55);
+        for(const o of c.toys)if(o!==e&&distance(o,t)<radius)apply(o);
     }
   };
   F.bolt=(p,n)=>{
