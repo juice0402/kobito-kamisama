@@ -3,6 +3,7 @@ import {patrol} from './patrol.mjs';
 import './raidCheck.mjs';
 import './encounterCheck.mjs';
 import './roamCheck.mjs';
+import './islandCheck.mjs';
 import './upgradeCheck.mjs';
 import './levelCheck.mjs';
 import './finishCheck.mjs';

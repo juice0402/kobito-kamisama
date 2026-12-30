@@ -1,3 +1,4 @@
+import {island} from './island.js';
 import {TUNE} from './data/tune.js';
 import {trail} from './trails.js';
 import {firstPaths,reserved} from './routePlan.js';
@@ -129,7 +130,9 @@ export function makeMap(seed, o = {}) {
     } else if (biome[i] === BIOME.grass && h > .93) put(h > .965 ? 'flower' : 'tuft', x + (h - .96) * 6, y, 0, { b: 0 });
   }
 
-  return { seed, W, H, cx, cy, tile, biome, nodes, roads, props, blocks, spawn,tracks,habitatBlocks };
+  const map={seed,W,H,cx,cy,tile,biome,nodes,roads,props,blocks,spawn,tracks,habitatBlocks};
+  island(map,rnd32(seed^0xc0973),TILE);
+  return map;
 }
 
 // 歩けるマスか

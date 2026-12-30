@@ -60,7 +60,7 @@ export function createSim(map, T, setup={}) {
     return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
   };
   const co=cooperation(sim,map,T,setup,stops);
-  raids(sim,T);
+  raids(sim,T,map);
   strongholds(sim,map,T);
   const field=roaming(sim,map,T,stops);
   encounters(sim,map,T);
@@ -148,6 +148,7 @@ export function createSim(map, T, setup={}) {
     s.queue--;
     const reinforcements = w.units.length - s.queue === w.split;
     s.gap = s.queue ? (reinforcements ? T.reserveGap : w.gap) : 0;
+    if(s.queue&&w.burst&&!w.chase&&!reinforcements&&index>=w.burst)s.gap*=.62;
     if(s.queue===w.units.length-1 && (w.chase||w.firstGap))s.gap=w.chase||w.firstGap;
     const tier=co.drill?w.area:pressure(T,s.t);
     const overtime=co.drill?0:Math.max(0,Math.floor((s.t-T.pressureAt.at(-1))/T.overTime));

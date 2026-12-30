@@ -38,7 +38,18 @@ export function rollWaves(seed,T) {
     at+=interval(T,at);
   }
   deal(waves,rnd32(seed ^ 0x63ea51c));
-  for(const w of waves.slice(1))spend(w,T);
+  const path=rnd32(seed^0x342fcf);
+  for(const w of waves.slice(1)){
+    spend(w,T);
+    // 箱の正面と二つの抜け穴。支隊は別の出口。到着の順番や間隔も崩す。
+    const door=Math.floor(path()*3);
+    // 扉は地域にひも付ける。反対側の箱が途中で閉じても、残る箱の予告は変わらない。
+    const side=(door+1+Math.floor(path()*2))%3;
+    if(!w.special&&!(w.units.includes(5)&&w.units.includes(1)))w.doors=[door,side,side,door];
+    w.gap*=.76+path()*.52;
+    w.rhythm=w.special?1:.85+path()*.15;
+    w.burst=1+Math.floor(path()*(w.units.length-1));
+  }
   return waves;
 }
 

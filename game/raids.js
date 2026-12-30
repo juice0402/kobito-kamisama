@@ -32,7 +32,7 @@ function plan(waves,seed){
   }
 }
 
-export function raids(sim,T){
+export function raids(sim,T,map){
   const {s,waves,enemyRoad,coop}=sim;
   if(!coop.drill)plan(waves,sim.seed);
   function paths(w,route=s.trip.route,cores=s.cores){
@@ -48,6 +48,20 @@ export function raids(sim,T){
   function road(w,index=0){
     const list=w.departure||paths(w);
     return enemyRoad+list[Number(list.length>1&&index>=w.turn)];
+  }
+  // 一つの箱が複数の地形とつながる。予告と出発で必ず同じ扉を引く。
+  function port(w,i){
+    if(!w?.doors||coop.drill)return;
+    const slot=w.doors[i];
+    if(!slot)return;
+    return map.ports.find(p=>p.i===i&&p.slot===slot);
+  }
+  function opening(p){
+    if(s.phase||coop.drill||sim.trip.cleared(p.i))return 0;
+    const bit=1<<p.i;
+    if((s.run.gates&bit)&&port(waves[s.wave-1],p.i)===p)return 1;
+    if((warning()&bit)&&port(waves[s.wave],p.i)===p)return 1-s.left/T.raidLead;
+    return 0;
   }
   function begin(w){
     w.departure=paths(w);
@@ -84,5 +98,5 @@ export function raids(sim,T){
     if(coop.drill)return 1<<(sim.trip.lane()-enemyRoad);
     return active()|(!s.wave?mask(waves[0]):warning());
   }
-  sim.raids={road,mask,sector,begin,close,validGates,warning,trails};
+  sim.raids={port,opening,road,mask,sector,begin,close,validGates,warning,trails};
 }

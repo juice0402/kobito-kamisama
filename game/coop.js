@@ -29,7 +29,7 @@ export function cooperation(sim,map,T,setup,stops){
     }
   });
   co.mark=()=>z.track&&!s.trip.warning?crossings[z.track-1]:null;
-  co.interval=w=>drill?Math.max(0,clock[s.wave]-s.t):interval(T,s.t);
+  co.interval=w=>drill?Math.max(0,clock[s.wave]-s.t):Math.max(T.waveFloor,interval(T,s.t)*(w.rhythm??1));
   function convoy(w,r){
     const m=crossings[r],u=w.units;
     if(mode<2||w.flank!=null||!m||!u.includes(5)||!u.includes(1)||!C.available(5)||

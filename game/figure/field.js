@@ -2,6 +2,7 @@
 import {T} from '../../engine/core.js'
 import {hash,noise} from '../mapgen.js'
 import {shore,crossing,details,clump,heather} from './scenery.js'
+import {bridges} from './harbor.js'
 import {trailsOnField} from './verge.js'
 import {ground} from './voxel.js'
 import {geometry} from './batch.js'
@@ -230,6 +231,7 @@ export function buildField(scene,m,paint){
   if(pond)shore(chunk(pond.x,pond.y),pond.x-cx,pond.y-cy)
   trailsOnField(m,chunk,pond)
   heather(m,chunk,pond)
+  bridges(m,chunk)
   // 中央は手入れした芝生と、玄関を囲む回転盤。
   roads.cyl(0,-.045,0,8.48,.142,'bd7738')
   roads.cyl(0,.029,0,8.26,.021,'b0d969')

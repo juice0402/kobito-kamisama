@@ -27,6 +27,15 @@ export function roaming(sim,map,T,stops){
   function assign(e,w,index){
     if(sim.coop.drill||s.wave===1||w.chase)return;
     const id=w.special||0;
+    const port=sim.raids.port(w,e.r-enemyRoad);
+    if(port){
+      // 木橋の横や内陸から列を崩して現れる。扉の位置そのものは両端で再現できる。
+      const dx=index%3-1,dy=(index%2)-.5;
+      set(e,mark({x:port.x+dx*.86,y:port.y+dy}));
+      if(e.style==='mole')e.style='soldier';
+      if(e.cap||e.style==='dog')e.hunt=T.huntTime;
+      return;
+    }
     const main=id&&e.r===sim.raids.road(w)&&(id!==THIEF||index===0);
     if(!main){
       // 同じ列でも一部が林や産地を横切る。モグラと従来の追いつき隊は道を使う。

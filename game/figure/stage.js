@@ -14,6 +14,7 @@ import {TAU,both,gear,ink,red,gold,ivory,aqua,mint,lemon} from './shape.js'
 import {makeRoyal} from './regents.js'
 import {royalId} from '../royals.js'
 import {buildField,grove,resource,region} from './field.js'
+import {hatches} from './harbor.js'
 import {festival,outfit} from './festival.js'
 import {baseSigns} from './base.js'
 import {hero,pal,footRing} from './cast.js'
@@ -369,7 +370,7 @@ export function figureView(stage,S,k){
     seen=animals=0
     pieces.start(s,sky)
     showtime.start(sim,dt,sky,S.map)
-    grounds(sim)
+    grounds(sim);hatches(p,sim,S.map,local)
     festival(p,sim,cx,cy,local,reduced?.matches?0:t)
     footRing(p,nearX,nearZ,t,sky);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)
