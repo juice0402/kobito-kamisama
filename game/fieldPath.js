@@ -54,6 +54,9 @@ export function fieldPath(map,home){
     const k=key(e.x,e.y);
     let flowTo=dirs[0];
     if(gate){
+      if(index===5&&dirs.factory!==key(gate.x,gate.y)){
+        dirs.factory=key(gate.x,gate.y);dirs[index]=null;
+      }
       const way=dirs[index]??=flow(nearest(gate.x,gate.y));
       if(way[k]&&way[k]!==k+1)flowTo=way;
       else e.gate=null;

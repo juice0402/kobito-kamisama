@@ -38,11 +38,12 @@ export function encounters(sim,map,T){
   function begin(w){
     if(s.show.id&&w.special===s.show.id&&Math.abs(age())<.12)s.show.start=s.t;
     else start(w);
+    // 同時上限で出発が遅れても、この隊の投下地点を使い続ける。
+    if(w.special)w.landing=s.show;
   }
   // 迎えに行く、誘い込む、オペレーターが先に止める。近くの兵も追随する。
   function bait(e,p){
     if(e.cap&&!live(e))return;
-    if(e.job)return e.job;
     if(e.event===BAND&&!e.lead&&live(leader()))return leader();
     if(e.event===MAGNET&&e.lead&&s.turrets.length){
       const t=s.turrets.reduce((a,b)=>distance(a,e)<distance(b,e)?a:b);
@@ -53,7 +54,9 @@ export function encounters(sim,map,T){
   function touch(e,p){
     if(e.job){
       // 1回だけ、実際に貯まったネジを袋に。撃破時の返却には加工ボーナスを付けない。
-      e.sack=Math.min(3,s.res[0]);s.res[0]-=e.sack;
+      e.held=[Math.min(3,s.res[0]),Math.min(3-Math.min(3,s.res[0]),s.res[1])];
+      e.sack=e.held[0]+e.held[1];
+      e.held.forEach((n,i)=>{s.res[i]-=n;});
       e.job=null;pulse(e);
     }else if(!e.cap&&distance(p,e)<1.25){
       sim.trip.hinder(p,.85);pulse(e);
@@ -143,7 +146,7 @@ export function encounters(sim,map,T){
   function finish(e){
     if(e.arrived||e.rewarded)return;
     if(e.sack){
-      s.res[0]=Math.min(T.stash,s.res[0]+e.sack);
+      e.held.forEach((n,i)=>{s.res[i]=Math.min(T.stash,s.res[i]+n);});
       s.ev.push({k:'dep',x:e.x,y:e.y,n:e.sack,res:0});
     }
     if(e.lead&&e.event===CHEST&&active()===CHEST&&age()<T.prizeTime){

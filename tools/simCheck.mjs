@@ -1,6 +1,8 @@
 import './strongholdCheck.mjs';
 import {patrol} from './patrol.mjs';
 import './raidCheck.mjs';
+import './encounterCheck.mjs';
+import './roamCheck.mjs';
 import './upgradeCheck.mjs';
 import './levelCheck.mjs';
 import './finishCheck.mjs';

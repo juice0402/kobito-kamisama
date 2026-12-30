@@ -16,7 +16,7 @@ export function roaming(sim,map,T,stops){
   };
   const mark=(p,min)=>path().nearest(p.x,p.y,min);
   const set=(e,p)=>{
-    e.field=true;e.x=p.x;e.y=p.y;
+    e.field=true;e.x=p.x;e.y=p.y;e.wave=s.wave;
     // 撤収済みの箱の防衛線に突然現れない。予告した側へ回り込める範囲で合流する。
     const origin=gates[e.r-enemyRoad],side=nearest(gates,e);
     e.gate=distance(e,home)>11?(distance(origin,e)<distance(side,e)+6?origin:side):null;
@@ -37,7 +37,7 @@ export function roaming(sim,map,T,stops){
       if(e.cap||e.style==='dog')e.hunt=T.huntTime;
       return;
     }
-    const p=s.show,angle=index*2.4+map.seed%7;
+    const p=w.landing,angle=index*2.4+map.seed%7;
     const reach=id===DROP?4.8:id===BAND||id===BEARS?1.3:2.5;
     const scatter=index?reach:0;
     set(e,mark({x:p.x+Math.sin(angle)*scatter,y:p.y+Math.cos(angle)*scatter},12));
@@ -51,7 +51,7 @@ export function roaming(sim,map,T,stops){
   }
   function child(e,parent){
     if(!parent.field)return;
-    set(e,parent);e.gate=parent.gate;
+    set(e,parent);e.gate=parent.gate;e.wave=parent.wave;e.front=parent.front;
   }
   function push(e,amount){
     if(!e.field){
@@ -72,7 +72,12 @@ export function roaming(sim,map,T,stops){
       // 突進の向きは予告から固定。岩にもぶつかる。
       sim.events.charge(e,dt,path());e.next=null;update(e);return;
     }
-    if(e.hunt>0){
+    if(e.hunt>0&&e.job&&!e.freeze&&!e.cap.broken&&!e.cap.weak){
+      // 工場の施設や鉱脈を抜けず、最寄りの足場に着いた時だけ盗む。
+      e.hunt-=dt;
+      if(distance(e,e.job)<1.25)sim.events.touch(e,hero);
+      if(!e.job||e.hunt<=0){e.job=null;e.next=null;}
+    }else if(e.hunt>0){
       e.hunt-=dt;
       const target=sim.events.bait(e,hero);
       if(target){
@@ -88,7 +93,8 @@ export function roaming(sim,map,T,stops){
       }
     }
     if(distance(e,home)<10)e.gate=null;
-    if(!e.next)e.next=path().goal(e,e.gate,1+gates.indexOf(e.gate));
+    if(e.job&&(e.cap.weak||e.cap.broken)){e.job=null;e.next=null;}
+    if(!e.next)e.next=e.job?path().goal(e,e.job,5):path().goal(e,e.gate,1+gates.indexOf(e.gate));
     const q=e.next,dx=q.x-e.x,dy=q.y-e.y,d=Math.hypot(dx,dy);
     if(d>.001)e.face=Math.atan2(dx,dy);
     if(d<=speed*dt){e.x=q.x;e.y=q.y;e.next=null;}
