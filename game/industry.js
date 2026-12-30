@@ -58,13 +58,18 @@ export function industry(sim,map,T) {
   };
   I.spot=(p,skip)=>{
     const {x,y}=p;
-    if(![x,y].every(Number.isFinite)||!walkable(map,Math.round(x),Math.round(y))) return 'bSea';
-    const tile=map.tile[Math.round(y)*map.W+Math.round(x)];
+    const tx=Math.round(x),ty=Math.round(y);
+    if(!Number.isFinite(x)||!Number.isFinite(y)||!walkable(map,tx,ty))return 'bSea';
+    const tile=map.tile[ty*map.W+tx];
     // ボスの地域で足元投下できる。床扉の周囲と採取場は空ける。
     if(tile===TILE.plaza||tile===TILE.site&&!map.nodes.some(n=>n.kind==='boss'&&distance(n,p)>1.32&&distance(n,p)<5.45)) return 'bSite';
     for(const group of [s.turrets,s.traps,r.stations]) for(const t of group)
       if(t!==skip && distance(t,p)<T.turretGap) return 'bNear';
-    for(const b of sim.life.blocks) if(distance(b,p)<b.r+.4) return 'bNear';
+    // 離れた木や岩の距離は測らない。縁の判定は実際に置くときと同じ。
+    for(const b of sim.life.blocks){
+      const d=b.r+.4;
+      if(Math.abs(b.x-x)<d&&Math.abs(b.y-y)<d&&distance(b,p)<d)return 'bNear';
+    }
     return '';
   };
   I.road=p=>map.tile[Math.round(p.y)*map.W+Math.round(p.x)]===TILE.road &&

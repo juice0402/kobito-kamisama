@@ -61,10 +61,19 @@ function newWorld(seed,run) {
   work.close(); deckReady=false;seq=0;lastPin=-9;S.page=0;S.from=null;S.ask=null;
   if(S.drill){seed=drillSeed;S.practice=true;}
   S.seed = seed; S.card = -1; S.cores = 0; ui.reset();
-  S.map = makeMap(seed, { W: TUNE.mapW, H: TUNE.mapH, roadWidth: TUNE.roadWidth, roadBend: TUNE.roadBend, density: TUNE.density });
-  if (S.world) S.world.dispose();
-
-  S.world = figures?simView.build(S.map):buildWorld(stage.scene, S.map);
+  const terrain={W:TUNE.mapW,H:TUNE.mapH,roadWidth:TUNE.roadWidth,roadBend:TUNE.roadBend,density:TUNE.density};
+  S.map=makeMap(seed,terrain);
+  // ホームの編成には計算だけ必要。地形の模型は出撃時に作り、同じ島の再戦だけで再利用。
+  // 木の破壊や設備などは毎試合作り直す sim 側にあり、模型には保存しない。
+  const terrainKey=figures?JSON.stringify([seed,terrain]):null;
+  if(!figures||S.world?.terrainKey!==terrainKey){
+    S.world?.dispose();
+    S.world=figures?null:buildWorld(stage.scene,S.map);
+    if(figures&&S.playing){
+      S.world=simView.build(S.map);
+      S.world.terrainKey=terrainKey;
+    }
+  }
 
   const build=S.solo || !host() ? {...setup,bless:profile.bless,drill:S.drill} : {...setup,god:0,hand:DEFAULT_HAND,drill:S.drill};
   // 旧セーブとマイセットの順番は今回の地図に持ち込まない。
@@ -75,7 +84,9 @@ function newWorld(seed,run) {
   }
   sim=createSim(S.map,TUNE,build); simView.reset(sim); st = { t: -9, sig: '' }; hudSig = '';
   if(sim.coop.spawn)S.map.spawn=sim.coop.spawn;
-  views.setMap(S.map); kobito.reset(); kobito.equip(sim.s.run.pets); pin.visible = false; S.pin = null; setView(S.view);
+  views.setMap(S.map);
+  if(S.world){kobito.reset();kobito.equip(sim.s.run.pets);}
+  pin.visible=false;S.pin=null;setView(S.view);
   if(S.playing&&!S.practice)islands.played(seed);
 }
 
@@ -130,9 +141,7 @@ function hud() {
   const vein=local && sim.vein(kobito.x,kobito.y);
   const near=!!vein;
   const r=s.run;
-  const at=local && feet(kobito);
-  const blocked=local?sim.arsenal.canDrop(...at):'';
-  const trapBlocked=local?[sim.arsenal.canTrap(0,...at),sim.arsenal.canTrap(1,...at)]:['',''];
+  const {blocked,trapBlocked}=local?sim.arsenal.atFeet(...feet(kobito)):{blocked:'',trapBlocked:['','']};
   roles.pin(sim,views);
   const sig = [r.guns,r.traps,Math.ceil(r.trapCd[0]),Math.ceil(r.trapCd[1]),trapBlocked,r.pets,s.trip.ranks,r.coins,r.perks,r.bless,
     r.faith,r.choice,Math.ceil(r.lock),Math.ceil(r.ask),Math.ceil(r.move),Math.ceil(r.miracle),sim.economy.home(),
@@ -296,7 +305,7 @@ function practice(){
 }
 $('btnDrill').onclick=practice;
 mountSeedMenu(islands);
-newWorld(S.seed);
+if(!['solo','map','kami','coop'].includes(sceneName))newWorld(S.seed);
 if(sceneName==='coop'){
   if(['1','2','3'].includes(q.get('test')))$('drillMode').value=q.get('test');
   practice();

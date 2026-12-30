@@ -73,7 +73,12 @@ export function createSim(map, T, setup={}) {
   // ── 掘る ──
   sim.vein = (kx, ky) => {
     let best = null, bd = T.mineReach;
-    for (const v of veins) { const d = Math.hypot(v.x - kx, v.y - ky); if (d < bd) { bd = d; best = v; } }
+    for(const v of veins){
+      const x=v.x-kx,y=v.y-ky;
+      if(Math.abs(x)>=bd||Math.abs(y)>=bd)continue;
+      const d=Math.hypot(x,y);
+      if(d<bd){bd=d;best=v;}
+    }
     return best;
   };
   sim.mine = (kx, ky) => {
@@ -193,7 +198,7 @@ export function createSim(map, T, setup={}) {
         else if(gait)formation.step(e,v,dt);
       }
       if(e.air>0)continue;
-      const j = e.leap>0?-1:s.traps.findIndex(t => Math.hypot(t.x-e.x,t.y-e.y) < T.trapRadius);
+      const j = e.leap>0||!s.traps.length?-1:s.traps.findIndex(t => Math.hypot(t.x-e.x,t.y-e.y) < T.trapRadius);
       if (j >= 0) {
         sim.arsenal.trigger(s.traps.splice(j,1)[0],e);
       }
@@ -201,15 +206,20 @@ export function createSim(map, T, setup={}) {
     }
     sim.arsenal.tick(dt,ctx);
     sim.trip.tick(dt,ctx);sim.life.finish();sim.farm.finish();sim.life.mail.stars();C.finish();
-    for (const e of s.enemies) if (e.kind === BOSS && e.hp <= 0 && s.hp) {
-      sim.posts.defeat(e);
-    }
-    // 罠・落雷・巻き込みでも同じ瞬間に一度だけ。拠点への到着は撃破に含めない。
+    // 同時撃破時は先に地域を攻略済みにし、報酬の順番も変えない。
+    // 撃破のないフレームでは配列を作り直さない。
+    let deaths=false;
     for(const e of s.enemies)if(e.hp<=0){
-      if(!e.arrived)s.ev.push({k:'die',id:e.id,x:e.x,y:e.y,kind:e.kind});
-      sim.events.finish(e);E.loot(e);
+      deaths=true;
+      if(e.kind===BOSS&&s.hp)sim.posts.defeat(e);
     }
-    s.enemies = s.enemies.filter(e => e.hp > 0);
+    if(deaths){
+      for(const e of s.enemies)if(e.hp<=0){
+        if(!e.arrived)s.ev.push({k:'die',id:e.id,x:e.x,y:e.y,kind:e.kind});
+        sim.events.finish(e);E.loot(e);
+      }
+      s.enemies=s.enemies.filter(e=>e.hp>0);
+    }
     sim.life.surge.finish();
     E.danger();
     beaver(dt, ctx);

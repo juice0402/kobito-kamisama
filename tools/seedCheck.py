@@ -1,5 +1,6 @@
 # 日替わり、入力、島の戻し、地図の再現。再出撃では同じ地形でも戦闘を最初から作る。
 async def check_seed(pg, ok):
+    ok(await pg.evaluate('__k.S.world===null'), 'ホームで地形の模型を先に作っている')
     await pg.click('#playMenu')
     await pg.click('#islandCard > summary')
     await pg.click('.postGuide summary')
@@ -24,9 +25,13 @@ async def check_seed(pg, ok):
         }"""),f'{w}×{h} 島のシード欄')
     await pg.click('#btnSolo')
     await pg.wait_for_function('__k.S.playing && __k.S.seed===999999999')
-    await pg.evaluate('__k.sim.s.phase=1')
+    await pg.evaluate('''()=>{
+      window.seedRun={world:__k.S.world,sim:__k.sim}
+      __k.sim.s.phase=1
+    }''')
     await pg.click('#endRetry')
     await pg.wait_for_function('!__k.sim.s.phase && __k.S.seed===999999999')
+    ok(await pg.evaluate('__k.S.world===seedRun.world && __k.sim!==seedRun.sim'), '再戦で模型だけ再利用')
     await pg.click('#homeBtn')
     await pg.click('#playMenu')
     await pg.click('#islandCard > summary')
@@ -37,5 +42,7 @@ async def check_seed(pg, ok):
     await pg.click('#seedForm .yes')
     await pg.click('#btnSolo')
     await pg.wait_for_function('__k.S.playing && __k.S.seed===7')
+    ok(await pg.evaluate('__k.S.world!==seedRun.world'), '違う島の模型を再利用')
+    await pg.evaluate('delete window.seedRun')
     await pg.click('#homeBtn')
     print('SEED UI OK')

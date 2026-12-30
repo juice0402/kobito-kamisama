@@ -52,8 +52,9 @@ export function figureView(stage,S,k){
   const local=(x,z)=>sky||abs(x-midX)<rangeX&&abs(z-midZ)<rangeZ
   // 画面の対角を地面に戻す。海岸で追従が止まっても、見える方の木を消さない。
   function windowOnField(cam){
-    if(sky)return
     cam.updateMatrixWorld()
+    world.windowOnField(cam)
+    if(sky)return
     ray.set(0,0,-1).transformDirection(cam.matrixWorld)
     if(Math.abs(ray.y)<.001){midX=nearX;midZ=nearZ;rangeX=rangeZ=Infinity;return}
     low.set(-1,-1,0).unproject(cam)

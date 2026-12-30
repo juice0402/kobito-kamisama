@@ -1,15 +1,15 @@
 // 静物は区画単位、可動部は等しい型ごとに1回。毎フレーム書き直すのは行列のみ。
 import {T} from '../../engine/core.js'
 import {Shape,TAU} from './shape.js'
+import {faceRanges,projectPart} from './visibility.js'
 import {outline} from './outline.js'
 import {sceneryMaterial} from '../battleFocus.js'
 
-export function geometry(s){
-  // 同梱の縮小版 Three で公開されている PlaneGeometry とその属性型を使う。
-  const g=new T.PlaneGeometry(1,1), Attribute=g.attributes.position.constructor
-  g.deleteAttribute('uv')
+export function geometry(s,normal){
+  // Float32BufferAttribute 自身が浮動小数点配列を作る。仮の平面・二重コピーは不要。
+  const g=new T.BufferGeometry()
   for(const [name,list,n] of [['position',s.pos,3],['normal',s.norm,3],['color',s.col,s.alpha?4:3]])
-    g.setAttribute(name,new Attribute(new Float32Array(list),n))
+    g.setAttribute(name,normal&&name==='normal'?normal:new T.Float32BufferAttribute(list,n))
   g.setIndex(s.ind)
   g.computeBoundingSphere()
   return g
@@ -17,13 +17,16 @@ export function geometry(s){
 
 function contact(s){
   s.alpha=true
-  for(const [r,a] of [[0,.46],[.49,.32],[.78,.11],[1,0]]){
+  // 一番内側は同一点が14個。中心1点と扇形だけで同じ陰影にする。
+  s.pos.push(0,0,0);s.col.push(.022,.042,.061,.46);s.norm.push(0,1,0)
+  for(const [r,a] of [[.49,.32],[.78,.11],[1,0]]){
     for(let i=0;i<14;i++){
       const t=i*TAU/14, j=s.pos.length/3, k=i===13?-13:1
       s.pos.push(Math.sin(t)*r,0,Math.cos(t)*r)
       s.col.push(.022,.042,.061,a)
       s.norm.push(0,1,0)
-      if(j>=14)s.q(j,j+k,j-14+k,j-14)
+      if(j<=14)s.ind.push(j,j+k,0)
+      else s.q(j,j+k,j-14+k,j-14)
     }
   }
 }
@@ -49,12 +52,14 @@ export function paint(stage,show=false){
   const glow=new T.MeshBasicMaterial({vertexColors:true})
   const entries=new Map(), root=new T.Group(), base=new T.Group(), part=new T.Group()
   scene.add(root)
-  const matrix=new T.Group().matrix
+  const matrix=new T.Matrix4()
   // 正射影なので視線方向へずらしても映る位置は変わらない。縁だけを地面すれすれに
   // 集め、重なったブロック同士の境目や顔に色がにじむのを防ぐ。手前の木にも隠れる。
-  const back=new T.Matrix4(),rimMatrix=new T.Matrix4()
+  const back=new T.Matrix4(),rimMatrix=new T.Matrix4(),clip=new T.Matrix4()
+  let projection
   function rimPlane(){
-    const r=stage.cam.matrixWorld.elements
+    const {cam}=stage,r=cam.matrixWorld.elements
+    projection=cam.isOrthographicCamera&&!show?clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements:null
     if(Math.abs(r[9])<.01)return back.identity()
     const x=r[8]/r[9],z=r[10]/r[9],h=.071,k=.963
     back.set(1,-x*k,0,x*h, 0,1-k,0,h, 0,-z*k,1,z*h, 0,0,0,1)
@@ -64,6 +69,12 @@ export function paint(stage,show=false){
     edge=style;trace=pose
     if(pose)pose.count=0
   }
+  // 初回にだけ面のまとまりを登録。輪郭も含め、同じ並びの記録を使い回す。
+  function record(geo,mat,bricks,name,loose=false){
+    const e={geo,mat,bricks,name,count:0,start:0,end:0,mesh:null,original:null,ranges:null,rims:null,pieces:null}
+    if(!show&&!loose&&mat!==shadow&&geo.index.count>=144)e.ranges=faceRanges(e,!!name)
+    return e
+  }
   const cache=(key,build)=>{
     let entry=entries.get(key)
     if(!entry){
@@ -72,16 +83,20 @@ export function paint(stage,show=false){
       if(!show&&/^(army|officer|wild|gun|base)/.test(key))s.bricks=[]
       build(s)
       const land=/^(fence|nest)/.test(key),calm=/^(prop|landmark)/.test(key)
-      entry={geo:geometry(s),mat:s.alpha?shadow:s.lit?glow:calm?decor:land?scenery:matte,count:0,bricks:s.bricks}
+      entry=record(geometry(s),s.alpha?shadow:s.lit?glow:calm?decor:land?scenery:matte,s.bricks)
       entries.set(key,entry)
     }
     return entry
   }
-  function instance(e,m){
+  function instance(e,m,pose=m){
+    if(projection&&!projectPart(e,pose,projection))return
+    if(!e.count)active.push(e)
     if(!e.mesh||e.count>=e.mesh.instanceMatrix.count){
       const o=e.mesh
       e.mesh=new T.InstancedMesh(e.geo,e.mat,Math.max(4,e.count*2))
       if(e.name)e.mesh.name=e.name
+      e.mesh.matrixAutoUpdate=false
+      e.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
       if(o){
         e.mesh.instanceMatrix.array.set(o.instanceMatrix.array)
         root.remove(o);o.dispose()
@@ -95,11 +110,12 @@ export function paint(stage,show=false){
     const e=cache(key,build)
     instance(e,m)
     if(edge){
-      if(!e[edge]) {
-        const rim=e[edge]={geo:geometry(outline(e.geo,edge)),mat:glow,count:0,name:'outline/'+edge}
+      const rims=e.rims??={}
+      if(!rims[edge]){
+        const rim=rims[edge]=record(geometry(outline(e.geo,edge),e.geo.attributes.normal),glow,null,'outline/'+edge)
         entries.set('rim/'+edge+'/'+key,rim)
       }
-      instance(e[edge],rimMatrix.multiplyMatrices(back,m))
+      instance(rims[edge],rimMatrix.multiplyMatrices(back,m),m)
     }
     if(trace){
       const i=trace.count++,part=trace.parts[i]??={matrix:new T.Matrix4()}
@@ -107,6 +123,13 @@ export function paint(stage,show=false){
     }
   }
   function set(o,x,y,z,yaw,size,rx,rz,w,h,d){
+    // 親のない静物や、まっすぐ立つ足・木は Y 軸だけ。Euler と四元数の再計算を省く。
+    if(!rx&&!rz){
+      const a=Math.cos(yaw/2),b=Math.sin(yaw/2),c=1-2*b*b,s=2*a*b
+      const X=size*w,Z=size*d
+      o.matrix.set(c*X,0,s*Z,x, 0,size*h,0,y, -s*X,0,c*Z,z, 0,0,0,1)
+      return
+    }
     o.position.set(x,y,z)
     o.rotation.set(rx,yaw,rz,'YXZ')
     o.scale.set(size*w,size*h,size*d)
@@ -135,18 +158,28 @@ export function paint(stage,show=false){
   function rig(prefix,model){
     model.parts.forEach((p,i)=>{
       const key=prefix+i
-      if(!entries.has(key))entries.set(key,{geo:geometry(p.shape),mat:matte,count:0})
+      if(!entries.has(key))entries.set(key,record(geometry(p.shape),matte))
       bone(key,p)
     })
   }
+  let active=[],last=[]
   function flush(){
-    for(const e of entries.values()){
-      if(!e.mesh)continue // 混戦で省いた部品は、初めて必要になるまで生成しない。
-      e.mesh.visible=e.count>0
+    // 一度出会ったすべての模型を毎フレーム走査しない。
+    for(const e of last)if(!e.count)e.mesh.visible=false
+    for(const e of active){
+      e.mesh.visible=true
       e.mesh.count=e.count
-      if(e.count)e.mesh.instanceMatrix.needsUpdate=true
+      const buf=e.mesh.instanceMatrix
+      if(buf.updateRanges.length)buf.clearUpdateRanges()
+      if(buf.count>=16&&e.count<buf.count)buf.addUpdateRange(0,e.count*16)
+      buf.needsUpdate=true
+      if(e.ranges){
+        const start=projection?e.ranges[e.start]:0
+        e.geo.setDrawRange(start,projection?e.ranges[e.end]-start:e.geo.index.count)
+      }
       e.count=0
     }
+    const tmp=last;last=active;active=tmp;active.length=0
   }
   // 分解は元の頂点・色を共有し、閉じた積み木をまとめた面番号だけ別にする。
   function pieces(key){
@@ -156,7 +189,7 @@ export function paint(stage,show=false){
     if(bricks)for(let i=0;i<bricks.length;i++){
       const {start,y,z}=bricks[i],end=bricks[i+1]?.start??g.index.count
       const upper=key.startsWith('gun')?z>.29:y>(key.startsWith('base')?.28:.65)
-      for(let k=start;k<end;k++)groups[+upper].push(g.index.array[k])
+      for(let k=start;k<end;k++)groups[+upper].push((e.original||g.index.array)[k])
     }
     if(groups.some(a=>!a.length))return e.pieces=[{key,center:g.boundingSphere.center}]
     return e.pieces=groups.map((indices,i)=>{
@@ -168,7 +201,7 @@ export function paint(stage,show=false){
         v.fromBufferAttribute(g.attributes.position,j)
         low.min(v);high.max(v)
       }
-      entries.set(id,{geo:sub,mat:e.mat,count:0})
+      entries.set(id,record(sub,e.mat,null,null,true))
       return {key:id,center:low.lerp(high,.5)}
     })
   }

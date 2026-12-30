@@ -29,6 +29,10 @@
 - node tools/coopCheck.mjs（simCheckにも組み込み）、node tools/runBalance.mjs 50 1（末尾を2、3に変更して比較）、python3 tools/pairCheck.py で点検。人同士では同じ編成で先に止める場合と踏切まで待つ場合を交代し、合図だけでも遊ぶ。5秒以上手が止まった理由と、どこで相棒に助けられたかをそれぞれ聞く。
 
 ## ボクセルのおもちゃ（標準の描画）
+- game/main.js は地形の模型を出撃まで作らず、同一シードかつ地図の設定が同じなら直近1枚だけ再利用する。毎試合 map と sim は初期化。設備・破壊状態・プレイヤーの位置を地形の模型に保存しない。
+- game/figure/visibility.js の terrainBands は東西5マス、南北4マスの区画の実際の端を測る。南からの視点では列ごとに必要な区画の面だけ、東からの全体図では東用の面を選ぶ。どちらも BufferGeometry の drawRange を使う。カメラの角度や方位を変更する場合は engine/camera.js と合わせて投影範囲を確認する。
+- 同ファイルの faceRanges と projectPart は可動模型の面を向きで分け、型ごとに見える範囲の和を使う。ふちどりは裏向き。分解には元の面の並びを使う。node tools/renderBudget.mjs は描画量・地形の見切れ・縦横の視点変更を検査（figureCheck.py からも実行）。GPUの速さは別途実機で確認。
+- game/arsenal.js の atFeet は投下ボタン4つの足場をまとめて調べる。実際に押したときは毎回再判定。移動・攻撃も離れた候補から先に除き、境界や同順位の扱いは従来通り。
 - 造形の基準は比較動画 TinKing-3D.mp4 の左側。黄・紺・アイボリーの積み木に段差と面ごとの陰影を付け、関節は連続的に動かす。動画ファイルはゲームに含めない。
 - game/figure/stage.js が地図と sim の状態を読む。敵の姿勢、砲身、ふた、破片や光は表示専用。攻撃予告と着弾は sim に合わせる。俯瞰では通常兵と小さな野良を描かない。
 - game/figure/scenery.js は既存の木・岩を四地域の目印に置き換え、道の直線に浅い池と木橋を描く。地図・当たり判定はそのまま。草地の小花は天面だけ、近くの花は立体。
@@ -39,7 +43,7 @@
 - game/figure/field.js は地形・道・木・資源。workshop.js は城・砲台・罠・設備。voxel.js は積み木の露出面を長方形にまとめ、同じ段数の型を再利用。shape.js は面・法線・頂点色、batch.js は静物の区画分け、可動部品の InstancedMesh と接地影。
 - game/figure/verge.js は道ばたの土・草・段差（絵だけ・判定には書かない）。**地面の物は、映らない面を作らない**：戦場のカメラは南の上（縦）か東の上（横長の全体図）から見るだけなので、底・北・西の面は置かない（voxel.js の ground()・field.js の岸と草花も同じ）。同じ色が続く1/4マスは長方形にまとめ、12マスの区画はまたがない。カメラの向きを足すときは ground() と verge.js・field.js の岸を直す。
 - 重さ（12/30・タネ7・390×844）：地形の三角形 73,332 → 47,718（−35%・うち道ばた 46,762 → 25,402）。1こまに描く三角形は 地上 68,278 → 50,266・全体図 114,446 → 88,832（島を広げる前の main は 51,724・89,394）。見た目は3つのタネ×縦・横・iPad の126枚で1ピクセルも変わらない。node tools/check.mjs が道ばたの上限（30,000）と面の向きを見る。
-- 重さ（12/30 #11 のあと・タネ7・390×844・敵24体の混戦）：1こま 91,556 三角形・105 回の描画（#11 の前は 79,868・76）。ふえた分はほぼ敵のふちどり（outline.js＝敵の模型と同じ数の面をもう1回描く・24体で 約19,000 三角形と 26 回）。動かない地形は field.js の seen() が底・北・西を向いた面を自動で落とす（53,042 → 49,528・126枚で1ピクセルも同じ）＝地形に物を足すときに面の向きを気にしなくてよい。実機で重いときは、まずふちどりを見る。
+- 重さ（12/30 #11 のあと・タネ7・390×844・敵24体の混戦）：1こま 91,556 三角形・105 回の描画（#11 の前は 79,868・76）。ふえた分はほぼ敵のふちどり（outline.js＝敵の模型と同じ数の面をもう1回描く・24体で 約19,000 三角形と 26 回）。当時の地形は field.js の seen() が底・北・西を向いた面を自動で落とす（53,042 → 49,528・126枚で1ピクセルも同じ）＝地形に物を足すときに面の向きを気にしなくてよい。実機で重いときは、まずふちどりを見る。
 - 見やすさの決まり（12/30・CLAUDE.md の「決まったこと」）の置き場所：敵の色＝figure/toys.js（黄色を使わない・tools/lookCheck.mjs が見る）／ふちの色＝figure/outline.js（敵と中隊長は濃いえんじ・ワイルドトイは水色）／自分の足元の白い輪＝figure/cast.js の footRing／空と海と光が時間で変わる＝figure/daylight.js（段階は raids.js の pressure・main.js が毎こま呼ぶ・?dev=1 では __k.hours(sim,1000) で今の段階へ飛ぶ）／トイベースのランプと旗（倒したボスの数・襲撃の前の点滅）＝figure/base.js／木・岩・目印の小物をいつも落ちついた色に＝figure/batch.js の decor（battleFocus.js の sceneryMaterial の calm）／中隊長の赤い面と当たり判定＝captainView.js の captainSignals（名前の札は出さない・S.labels は模型の上）／置けないときのボタンの色＝skillArc.css の .poor。
 - ?scene=solo&seed=7&perf=1 で地上、?scene=map&seed=7&perf=1 で俯瞰。game/figure/meter.js が毎秒の描画枚数、直近の描画回数と三角形数を出す。旧模型を比べるときは &art=classic を足す。
 - ホームは game/figure/showcase.js の台座・主役・バディを毎回描き、部屋は画面比に合う静止画1枚を使う。tools/room/blocks.py は積み木と塗装、toys.py は小物、build.py は部屋・カメラ・光。背景を直したらリポジトリの根で Blender 4.3 の `blender --factory-startup -b -t 8 --python-exit-code 1 -P tools/room/build.py -- tall` と末尾を `wide` にしたものを実行する。game/art/atelier.webp と atelierWide.webp を更新。外部素材は不要。試しに見る場合は末尾に `--preview` を足すと tools/out/ に小さい PNG を出す。

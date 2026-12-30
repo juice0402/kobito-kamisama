@@ -8,7 +8,7 @@ import {districtBases} from './districts.js'
 import {bridges} from './harbor.js'
 import {trailsOnField} from './verge.js'
 import {ground} from './voxel.js'
-import {geometry} from './batch.js'
+import {terrainBands} from './visibility.js'
 import {Shape,gear,TAU,front,both,ink,navy,brass,oak,lemon,ivory,mint,aqua,gold,red} from './shape.js'
 
 const turf=[
@@ -191,25 +191,9 @@ function backdrop(s,x,z,b,angle){
     }
   }
 }
-// 動かない地形のしあげ：底・北・西をまっすぐ向いた面は、どのカメラにも映らないので描く順番から外す
-// （戦場のカメラは南の上か東の上から見るだけ＝game/views.js）。回した積み木や斜めの面はそのまま残る。
-// ここで一度に落とすので、地形に物を足すときに面の向きを気にしなくてよい。
-function seen(s){
-  const {norm,ind}=s,keep=[]
-  for(let i=0;i<ind.length;i+=3){
-    const n=ind[i]*3
-    if(norm[n]!==-1&&norm[n+1]!==-1&&norm[n+2]!==-1)keep.push(ind[i],ind[i+1],ind[i+2])
-  }
-  s.ind=keep
-  return s
-}
 export function buildField(scene,m,paint){
-  const group=new T.Group(),chunks=new Map(),props=[],{W,H,cx,cy,tile,biome}=m
-  const chunk=(x,z)=>{
-    const i=Math.floor(x/15)+16*Math.floor(z/16)
-    if(!chunks.has(i))chunks.set(i,new Shape())
-    return chunks.get(i)
-  }
+  const group=new T.Group(),props=[],{W,H,cx,cy,tile,biome}=m
+  const {chunk,build}=terrainBands()
   const done=new Uint8Array(tile.length)
   for(let z=0;z<H;z++)for(let x=0;x<W;x++){
     const i=x+z*W
@@ -268,10 +252,10 @@ export function buildField(scene,m,paint){
     const cluster=p.chip!=null&&noise(m.seed+381,p.x*.107,p.y*.107)>.466
     props.push({x,z,type,cluster,chip:p.chip,scale:.78+p.v*.43,angle:cluster?0:p.v*TAU,res:p.res})
   }
-  for(const s of [...chunks.values(),roads])group.add(new T.Mesh(geometry(seen(s)),paint.scenery))
+  const windowOnField=build(group,paint.scenery,roads)
   scene.add(group)
   return {
-    group,props,sea,toWorld:(x,y)=>[x-cx,y-cy],toTile:(x,z)=>[x+cx,z+cy],
+    group,props,sea,windowOnField,toWorld:(x,y)=>[x-cx,y-cy],toTile:(x,z)=>[x+cx,z+cy],
     dispose(){scene.remove(group);for(const child of group.children)child.geometry.dispose()}
   }
 }
