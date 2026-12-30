@@ -71,7 +71,7 @@ export function paint(stage,show=false){
   }
   // 初回にだけ面のまとまりを登録。輪郭も含め、同じ並びの記録を使い回す。
   function record(geo,mat,bricks,name,loose=false){
-    const e={geo,mat,bricks,name,count:0,start:0,end:0,mesh:null,original:null,ranges:null,rims:null,pieces:null}
+    const e={geo,mat,bricks,name,count:0,start:0,end:0,mesh:null,growing:null,original:null,ranges:null,rims:null,pieces:null}
     if(!show&&!loose&&mat!==shadow&&geo.index.count>=144)e.ranges=faceRanges(e,!!name)
     return e
   }
@@ -88,35 +88,44 @@ export function paint(stage,show=false){
     }
     return entry
   }
-  function instance(e,m,pose=m){
-    if(projection&&!projectPart(e,pose,projection))return
+  // 同じ型が一斉に来ても、描画用メッシュを作り直すのは型ごとに1フレーム1回。
+  // 既存の枠に入る間は GPU に渡す行列へ直接書く。
+  function instance(e,m){
     if(!e.count)active.push(e)
-    if(!e.mesh||e.count>=e.mesh.instanceMatrix.count){
-      const o=e.mesh
-      e.mesh=new T.InstancedMesh(e.geo,e.mat,Math.max(4,e.count*2))
-      if(e.name)e.mesh.name=e.name
-      e.mesh.matrixAutoUpdate=false
-      e.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-      if(o){
-        e.mesh.instanceMatrix.array.set(o.instanceMatrix.array)
-        root.remove(o);o.dispose()
-      }
-      e.mesh.frustumCulled=false
-      root.add(e.mesh)
+    const slot=e.count++
+    if(e.mesh&&slot<e.mesh.instanceMatrix.count){e.mesh.setMatrixAt(slot,m);return}
+    if(!e.growing||slot*16===e.growing.length){
+      const buf=new Float32Array(Math.max(4,slot*2)*16)
+      if(slot)buf.set(e.growing||e.mesh.instanceMatrix.array)
+      e.growing=buf
     }
-    e.mesh.setMatrixAt(e.count++,m)
+    m.toArray(e.growing,slot*16)
+  }
+  function grow(e){
+    if(e.mesh){root.remove(e.mesh);e.mesh.dispose()}
+    const mesh=e.mesh=new T.InstancedMesh(e.geo,e.mat,e.growing.length/16)
+    if(e.name)mesh.name=e.name
+    mesh.matrixAutoUpdate=false
+    mesh.instanceMatrix.array=e.growing
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    mesh.frustumCulled=false
+    root.add(mesh)
+    e.growing=null
+  }
+  function outlineFor(e,style){
+    const rims=e.rims??={}
+    return rims[style]??=record(geometry(outline(e.geo,style),e.geo.attributes.normal),glow,null,'outline/'+style)
+  }
+  function prepare(key,build,style){
+    const e=cache(key,build)
+    if(style)outlineFor(e,style)
+    if(e.bricks)pieces(key)
   }
   function place(key,build,m){
-    const e=cache(key,build)
-    instance(e,m)
-    if(edge){
-      const rims=e.rims??={}
-      if(!rims[edge]){
-        const rim=rims[edge]=record(geometry(outline(e.geo,edge),e.geo.attributes.normal),glow,null,'outline/'+edge)
-        entries.set('rim/'+edge+'/'+key,rim)
-      }
-      instance(rims[edge],rimMatrix.multiplyMatrices(back,m),m)
-    }
+    const e=cache(key,build),rim=edge&&outlineFor(e,edge)
+    const visible=projection?projectPart(e,m,projection,rim):rim?3:1
+    if(visible&1)instance(e,m)
+    if(visible&2)instance(rim,rimMatrix.multiplyMatrices(back,m))
     if(trace){
       const i=trace.count++,part=trace.parts[i]??={matrix:new T.Matrix4()}
       part.key=key;part.matrix.copy(m)
@@ -167,6 +176,7 @@ export function paint(stage,show=false){
     // 一度出会ったすべての模型を毎フレーム走査しない。
     for(const e of last)if(!e.count)e.mesh.visible=false
     for(const e of active){
+      if(e.growing)grow(e)
       e.mesh.visible=true
       e.mesh.count=e.count
       const buf=e.mesh.instanceMatrix
@@ -205,5 +215,9 @@ export function paint(stage,show=false){
       return {key:id,center:low.lerp(high,.5)}
     })
   }
-  return {at,add,shade,rig,flush,matte,scenery,rimPlane,watch,pieces,loose:(id,m)=>instance(entries.get(id),m),offset:m=>{parent=m}}
+  function loose(id,m){
+    const e=entries.get(id)
+    if(!projection||projectPart(e,m,projection))instance(e,m)
+  }
+  return {at,add,shade,rig,flush,matte,scenery,rimPlane,watch,pieces,loose,prepare,offset:m=>{parent=m}}
 }

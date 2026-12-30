@@ -6,7 +6,7 @@ import {gardens} from './gardens.js'
 import {shoreline} from './coast.js'
 import {districtBases} from './districts.js'
 import {bridges} from './harbor.js'
-import {trailsOnField} from './verge.js'
+import {trailSteps} from './verge.js'
 import {ground} from './voxel.js'
 import {terrainBands} from './visibility.js'
 import {Shape,gear,TAU,front,both,ink,navy,brass,oak,lemon,ivory,mint,aqua,gold,red} from './shape.js'
@@ -191,11 +191,31 @@ function backdrop(s,x,z,b,angle){
     }
   }
 }
-export function buildField(scene,m,paint){
+export function buildField(scene,m,paint,plan=fieldPlan(scene,m,paint)){
+  while(!plan.ready)plan.step()
+  return plan.attach()
+}
+
+// 途中の地形はシーンに追加しない。シード変更時には途中の配列も完成後の模型も破棄できる。
+export function fieldPlan(scene,m,paint){
+  const steps=assemble(scene,m,paint)
+  let world
+  return {
+    get ready(){return !!world},
+    step(){
+      if(!world)world=steps.next().value
+      return !!world
+    },
+    attach(){scene.add(world.group);return world},
+    discard(){steps.return();world?.dispose()}
+  }
+}
+function* assemble(scene,m,paint){
   const group=new T.Group(),props=[],{W,H,cx,cy,tile,biome}=m
   const {chunk,build}=terrainBands()
   const done=new Uint8Array(tile.length)
   for(let z=0;z<H;z++)for(let x=0;x<W;x++){
+    if(!x&&z%8===0)yield
     const i=x+z*W
     if(done[i]||!tile[i])continue
     const ok=j=>!done[j]&&tile[j]&&biome[j]===biome[i]
@@ -216,12 +236,17 @@ export function buildField(scene,m,paint){
   const roads=new Shape(.144,24)
   const pond=crossing(m), accents=details(m)
   if(pond)shore(chunk(pond.x,pond.y),pond.x-cx,pond.y-cy)
-  trailsOnField(m,chunk,pond)
+  yield* trailSteps(m,chunk,pond)
+  yield
   heather(m,chunk,pond)
-  const farms=gardens(m,chunk,pond)
+  yield
+  const farms=yield* gardens(m,chunk,pond)
   bridges(m,chunk)
-  const sea=shoreline(m,chunk)
+  yield
+  const sea=yield* shoreline(m,chunk)
+  yield
   districtBases(m,chunk)
+  yield
   // 中央は手入れした芝生と、玄関を囲む回転盤。
   roads.cyl(0,-.045,0,8.48,.142,'bd7738')
   roads.cyl(0,.029,0,8.26,.021,'b0d969')
@@ -233,10 +258,13 @@ export function buildField(scene,m,paint){
   plaza(roads)
   // 岬の海側に地域の目印。中央には囲いを置かず、どこからでも横切れる。
   for(const c of m.capes??[]){
+    yield
     const b=['','lava','ice','jungle','ruins'].indexOf(c.biome)
     backdrop(chunk(c.x,c.y),c.x-cx,c.y-cy,b,Math.atan2(c.sx,c.sy))
   }
+  let n=0
   for(const p of m.props){
+    if(n++%128===0)yield
     if(p.k==='home'||p.k==='core')continue
     const x=p.x-cx,z=p.y-cy
     if(p.k==='flower'||p.k==='tuft'){
@@ -252,8 +280,8 @@ export function buildField(scene,m,paint){
     const cluster=p.chip!=null&&noise(m.seed+381,p.x*.107,p.y*.107)>.466
     props.push({x,z,type,cluster,chip:p.chip,scale:.78+p.v*.43,angle:cluster?0:p.v*TAU,res:p.res})
   }
-  const windowOnField=build(group,paint.scenery,roads)
-  scene.add(group)
+  yield
+  const windowOnField=yield* build(group,paint.scenery,roads)
   return {
     group,props,sea,windowOnField,toWorld:(x,y)=>[x-cx,y-cy],toTile:(x,z)=>[x+cx,z+cy],
     dispose(){scene.remove(group);for(const child of group.children)child.geometry.dispose()}

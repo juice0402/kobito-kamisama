@@ -105,18 +105,19 @@ function terrace(s,x,z,v,k){
     }
   }
 }
-export function gardens(m,chunk,pond){
+export function* gardens(m,chunk,pond){
   const {W,H,cx,cy,tile,biome,seed}=m
   if(!m.mills?.length)return []
-  for(const q of m.mills)ribbon(m,q,chunk)
-  const farms=[]
+  for(const q of m.mills){ribbon(m,q,chunk);yield}
+  const farms=[],obstacles=m.coves.concat(m.ports)
   for(let x=3;x<W-3;x+=2)for(let y=3;y<H-3;y+=2){
+    if(y===3&&x%4===3)yield
     const k=x+y*W,b=biome[k],v=hash(seed+573,x,y)
     if(tile[k]!==1||v>.39||[1,-1,W,-W].some(i=>tile[k+i]!==1))continue
-    if(m.mills.some(q=>hypot(x-q.x,y-q.y)<5)||m.coves.concat(m.ports).some(p=>hypot(x-p.x,y-p.y)<3.3))continue
+    if(m.mills.some(q=>hypot(x-q.x,y-q.y)<5)||obstacles.some(p=>abs(x-p.x)<3.3&&abs(y-p.y)<3.3&&hypot(x-p.x,y-p.y)<3.3))continue
     if(pond&&abs(x-pond.x)<4&&abs(y-pond.y)<2.9)continue
     if(!b&&v<.236&&farms.length<12&&farms.every(p=>hypot(p.x-x,p.y-y)>8)&&
-      !m.blocks.some(p=>hypot(p.x-x,p.y-y)<2+p.r)&&[2,-2,2*W,-2*W].every(i=>tile[k+i]===1)){
+      !m.blocks.some(p=>abs(x-p.x)<2+p.r&&abs(y-p.y)<2+p.r&&hypot(p.x-x,p.y-y)<2+p.r)&&[2,-2,2*W,-2*W].every(i=>tile[k+i]===1)){
       fieldGarden(chunk(x,y),x-cx,y-cy,v/.236)
       farms.push({x,y})
     }else if(v<.24)terrace(chunk(x,y),x-cx,y-cy,v*4,b)

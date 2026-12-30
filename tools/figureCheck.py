@@ -35,6 +35,7 @@ async def check_workshop_background(page, base, ok):
 
 async def check_figures(page, base, ok):
     subprocess.run(['node', 'tools/figureCheck.mjs'], cwd=Path(__file__).resolve().parent.parent, check=True)
+    subprocess.run(['node', 'tools/prepareCheck.mjs'], cwd=Path(__file__).resolve().parent.parent, check=True)
     subprocess.run(['node', 'tools/renderBudget.mjs'], cwd=Path(__file__).resolve().parent.parent, check=True)
     await check_workshop_background(page,base,ok)
     await page.set_viewport_size(dict(width=390, height=844))

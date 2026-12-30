@@ -18,12 +18,13 @@ import {paint} from './batch.js'
 import {TAU,both,gear,ink,red,gold,ivory,aqua,mint,lemon} from './shape.js'
 import {actionParts,field,fight} from './duel.js'
 import {flight} from '../royalMoves.js'
-import {buildField,grove,resource} from './field.js'
+import {buildField,fieldPlan,grove,resource} from './field.js'
 import {hatches} from './harbor.js'
 import {festival,outfit} from './festival.js'
 import {baseSigns} from './base.js'
 import {hero,pal,footRing} from './cast.js'
-import {boot,mitten,soldier,runner,key,leader,dress,wild} from './toys.js'
+import {boot,mitten,key,dress,wild} from './toys.js'
+import {bodyFor,reserveArmy} from './army.js'
 import {castle,hands,flag,gunBase,turret,trap,facility} from './workshop.js'
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
 const {min,max,hypot,sin,cos,abs,atan2,PI}=Math
@@ -45,6 +46,7 @@ const plank=s=>{
 export function figureView(stage,S,k){
   const p=paint(stage),kings=[],cache=new Map(),guns=new Map()
   const draft=blueprint(stage.scene),showtime=celebration(p),pieces=breakup(p)
+  const reserve=typeof requestAnimationFrame==='function'?reserveArmy(p):null
   const parts=[],rays=[],free=[]
   let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,patrolling=[],seen=0,animals=0,stress=0
   const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
@@ -66,8 +68,10 @@ export function figureView(stage,S,k){
     midZ=(high.z+low.z)*.5
   }
   const cover=(x,z,r)=>!sky&&abs(nearX-x)<r&&z>nearZ&&z-nearZ<r*2.28
-  const build=m=>(world=buildField(stage.scene,m,p))
+  const plan=m=>fieldPlan(stage.scene,m,p)
+  const build=(m,job)=>(world=buildField(stage.scene,m,p,job))
   function reset(){
+    reserve?.reset()
     cx=S.map.cx;cy=S.map.cy
     cache.clear();guns.clear();parts.length=rays.length=0
     seen=animals=0;castleScale=1
@@ -189,19 +193,24 @@ export function figureView(stage,S,k){
     const x=e.x-cx,z=e.y-cy,cap=e.cap,boss=e.kind===2
     if(sky&&!cap&&!boss)return
     seen++
-    const [nx,ny]=sim.at(e.r,max(0,e.p-.85))
     const a=sim.s.trip,w=boss&&a.warning
-    const angle=e.duel?.face??(w?atan2(w.x-e.x,w.y-e.y):boss?atan2(sim.s.run.heroX-e.x,sim.s.run.heroY-e.y):e.face??atan2(nx-e.x,ny-e.y))
+    // 道を離れた兵の向きは既に決まっている。未設定の時にだけ道の接線を求める。
+    let angle=e.duel?.face??(w?atan2(w.x-e.x,w.y-e.y):boss?atan2(sim.s.run.heroX-e.x,sim.s.run.heroY-e.y):e.face)
+    if(angle==null){
+      const [nx,ny]=sim.at(e.r,max(0,e.p-.85))
+      angle=atan2(nx-e.x,ny-e.y)
+    }
     let q=cache.get(e.id)
     if(!q){
       q={angle,hp:e.hp,hit:0,phase:e.id*1.16,impact:a.impact?.id,slam:0,cap,boss,material:toyOf[e.kind]?.material}
+      if(!boss)q.body=bodyFor(e.kind,cap,e.style)
       cache.set(e.id,q)
     }
     q.x=x;q.z=z;q.shown=true
     if(e.hp<q.hp)q.hit=.154
     q.hp=e.hp;q.hit=max(0,q.hit-dt)
     if(w?.move)q.angle=angle
-    else if(!boss||!q.slam||e.freeze)q.angle=approach(q.angle,angle,dt*11)
+    else if(q.angle!==angle&&(!boss||!q.slam||e.freeze))q.angle=approach(q.angle,angle,dt*11)
     if(!e.freeze)q.phase+=dt*(boss?3.9+2*(e.duel?.pace||0):e.sprint>0?19:e.kind===1?12:e.march?11:8)
     if(!local(x,z))return
     const sz=(sky?1.55:1)*(boss?.696:cap?1.285:e.child?.581:e.kind===1?.837:.873)
@@ -212,26 +221,26 @@ export function figureView(stage,S,k){
     const push=Number.isFinite(e.push)?e.push:q.angle+PI
     const f=reduced?.matches?0:flight(w),spin=w?.move===7?TAU*f:0
     const y=.066+(boss?showtime.lift(e)+(w?.move===2?2.36*sin(PI*f):0):hop+lift),snap=showtime.hit(e)
-    p.at(x+sin(push)*q.hit,y,z+cos(push)*q.hit,q.angle+spin,sz,e.tell?-.32:e.sprint>0?.28:0,
+    p.at(q.hit?x+sin(push)*q.hit:x,y,q.hit?z+cos(push)*q.hit:z,q.angle+spin,sz,e.tell?-.32:e.sprint>0?.28:0,
       q.hit*1.03+(cap?.weak?.11*sin(t*17):0),1+q.hit+snap,1-q.hit-snap,1+q.hit+snap)
     if(boss){
       fight(p,kings,sim,e,q,showtime,sky,sz,dt,t,reduced?.matches)
       if(a.opening)p.add('weakSpot',b=>gear(b,0,0,0,.53,mint),0,3.494,.948,0,1.06+.13*sin(t*9),-.7,t*2)
       if(e.hp<=e.max*TUNE.bossRage)p.add('halo',halo,0,.073,0,0,2.64+.21*sin(10*t))
     }else{
-      const style=e.style||(e.kind===3?'guard':e.kind===1?'spring':'soldier')
-      const soldierLike=['soldier','medic','guard'].includes(style)
+      const body=q.body
       pieces.track(e.id,sky?'map':cap?'captain':'enemy',x,z)
-      if(cap){
-        p.add('officer'+e.kind,b=>leader(b,e.kind))
-        dress(p,e,t)
-      }else p.add('army'+style,b=>soldierLike?soldier(b,style):runner(b,style))
+      p.add(body.id,body.build)
+      if(cap)dress(p,e,t)
       if(e.event||e.air||e.sack)outfit(p,sim,e,reduced?.matches?0:t)
-      if(e.kind!==8)for(const i of both){
-        p.add('boot',boot,i*.145,.135+max(0,i*cos(q.phase))*.081,.045+i*swing*.117)
-        if(cap||soldierLike)p.add('mitten',mitten,i*(cap?.388:.33),.509,0,0,1,i*swing*.634)
+      if(e.kind!==8){
+        const step=cos(q.phase)
+        for(const i of both){
+          p.add('boot',boot,i*.145,.135+max(0,i*step)*.081,.045+i*swing*.117)
+          if(cap||body.arms)p.add('mitten',mitten,i*(cap?.388:.33),.509,0,0,1,i*swing*.634)
+        }
       }
-      if(e.kind===4||style==='mouse'||(!cap&&soldierLike))p.add('key',key,0,.507,-.424,0,cap?1.4:.92,0,q.phase*.48)
+      if(body.wind)p.add('key',key,0,.507,-.424,0,cap?1.4:.92,0,q.phase*.48)
       actionParts(p,e,reduced?.matches?0:t)
       if(cap)crank(p,sim,e,reduced?.matches?0:t)
       p.watch()
@@ -341,6 +350,7 @@ export function figureView(stage,S,k){
     if(lastSky!==sky){parts.length=rays.length=0;cache.clear();lastSky=sky}
     windowOnField(stage.cam)
     p.rimPlane()
+    if(!s.phase)reserve?.next(sim.waves[s.wave],sky)
     seen=animals=0
     pieces.start(s,sky)
     showtime.start(sim,dt,sky,S.map)
@@ -373,6 +383,6 @@ export function figureView(stage,S,k){
     showtime.finish(dt,sky)
     machines(sim);pieces.finish(dt);fx(s);p.flush()
   }
-  return {build,reset,draw,loadTest:n=>{stress=min(64,max(0,n|0))},
+  return {build,plan,reset,draw,loadTest:n=>{stress=min(64,max(0,n|0))},
     count:()=>({patrolling,enemies:seen,wild:animals,parts:parts.length,loose:pieces.count(),rays:rays.length,turrets:guns.size,stress})}
 }

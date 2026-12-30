@@ -74,6 +74,7 @@ export function createViews(stage, el, TUNE) {
     V.view = view; const [w, h] = size();
     const r = h < 540 ? Math.min(88, Math.round(h * .15)) : 88;
     el.parentElement.style.setProperty('--r', r + 'px');
+    if(!V.map)return; // ホームでは画面サイズとスティックの寸法だけが必要
     const top = px('--top-h') + px('--st'), bot = px('--bot-h') + px('--sb');
     if (view === 'kami') {
       overview(w,h,top,bot);

@@ -1,6 +1,13 @@
 # 日替わり、入力、島の戻し、地図の再現。再出撃では同じ地形でも戦闘を最初から作る。
 async def check_seed(pg, ok):
-    ok(await pg.evaluate('__k.S.world===null'), 'ホームで地形の模型を先に作っている')
+    ok(await pg.evaluate('__k.S.world===null && __k.S.map===null && __k.sim===null'), 'ホームで戦場を先に作っている')
+    ok(await pg.evaluate('''!performance.getEntriesByType("resource").some(e=>
+        /[/](simView|worldView|voxbatch)[.]js$/.test(e.name))'''), '標準の起動で旧描画を取得')
+    await pg.click('#btnPrep')
+    await pg.click('[data-open="hero"]')
+    await pg.click('#workDone')
+    await pg.click('#workDone')
+    ok(await pg.evaluate('__k.sim===null && __k.S.map===null'), '編成だけで戦場を生成')
     await pg.click('#playMenu')
     await pg.click('#islandCard > summary')
     await pg.click('.postGuide summary')

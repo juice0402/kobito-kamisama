@@ -30,19 +30,20 @@ function stack(b,v,k){
   b(.553,-.193,.416,.231,.105,.243,c)
 }
 
-export function shoreline(m,chunk){
+export function* shoreline(m,chunk){
   // 波と船は岬を生成する通常の島だけ。単体の地形部品や小さな調整用マップには海を増設しない。
   if(!m.capes?.length)return null
   const {W,H,cx,cy,tile,biome,seed}=m
   const land=(x,y)=>x>=0&&x<W&&y>=0&&y<H&&tile[x+y*W]
   // 端の区画と同じメッシュを使う。遠い沖の大きな色面から描く。
   const pick=(x,y)=>chunk(max(0,min(x,W-1)),max(0,min(y,H-1)))
-  const swell=[],boats=[],out=[]
+  const swell=[],boats=[],out=[],directions=[[0,-1],[0,1],[1,0],[-1,0]]
   for(let y=-6;y<H+6;y++)for(let x=-6;x<W+6;x++){
+    if(x===-6&&y%6===0)yield
     if(land(x,y))continue
     const u=x-cx,v=y-cy,s=pick(x,y),h=hash(seed+721,x,y)
     let count=0,k=0,ax=0,ay=0
-    for(const [dx,dy] of [[0,-1],[0,1],[1,0],[-1,0]]){
+    for(const [dx,dy] of directions){
       if(!land(x+dx,y+dy))continue
       count++;k=biome[x+dx+(y+dy)*W];ax=dx;ay=dy
     }

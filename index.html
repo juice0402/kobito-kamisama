@@ -5,7 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>トイボックス大作戦</title>
 <meta name="theme-color" content="#102c47">
+<link rel="modulepreload" href="assets/three.887e3381.js">
 <link rel="modulepreload" href="game/main.js">
+<script>
+  // ホームの背景だけを画面に合わせて先読み。出撃の直リンクには不要。
+  if(!new URLSearchParams(location.search).get('scene')){
+    const link=document.createElement('link');
+    link.rel='preload';link.as='image';
+    link.href=innerWidth/innerHeight<.91?'game/art/atelier.webp':'game/art/atelierWide.webp';
+    document.head.append(link);
+  }
+</script>
 <link rel="stylesheet" href="game/style.css">
 <link rel="stylesheet" href="game/workshop.css">
 <link rel="stylesheet" href="game/role.css">

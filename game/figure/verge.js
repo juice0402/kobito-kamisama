@@ -25,9 +25,10 @@ function block(s,x,y,z,w,h,d,c){
 }
 // 同じ値が続く1/4マスを長方形にまとめる。12マスの区画はまたがない（画面の外の区画を描かないため）。
 // wide・deep を false にすると、その向きには伸ばさない（壁の面は1列ずつ）。
-function rects(key,width,height,emit,wide=true,deep=true){
+function* rects(key,width,height,emit,wide=true,deep=true){
   const done=new Uint8Array(key.length),span=12*grid
   for(let i=0;i<height;i++)for(let k=0;k<width;k++){
+    if(!k&&i&&i%64===0)yield
     const at=i*width+k,v=key[at]
     if(!v||done[at])continue
     const right=wide?Math.min(width,k-k%span+span):k+1
@@ -62,27 +63,34 @@ function sprout(s,x,z,b,v){
 
 // 先に近い側の線分を決める。角の内側や合流部で重なった面を描かない。
 export function trailsOnField(m,chunk,pond){
+  for(const _ of trailSteps(m,chunk,pond)){} // 同期で作る点検・見本用
+}
+export function* trailSteps(m,chunk,pond){
   const {W,H,cx,cy,seed}=m
   const width=W*grid,height=H*grid
   const dist=new Float32Array(width*height).fill(8)
   const lane=new Uint8Array(width*height)
   const rise=new Uint8Array(width*height)
   const tone=new Uint8Array(width*height),hue=new Uint8Array(width*height)
-  for(const [r,{pts}] of m.roads.entries())for(let j=1;j<pts.length;j++){
-    const [a,b]=pts[j-1],[u,v]=pts[j],dx=u-a,dz=v-b
-    const x0=Math.max(0,Math.floor((Math.min(a,u)-2)*grid))
-    const z0=Math.max(0,Math.floor((Math.min(b,v)-2)*grid))
-    const x1=Math.min(width,(Math.max(a,u)+2)*grid)
-    const z1=Math.min(height,(Math.max(b,v)+2)*grid)
-    for(let i=z0;i<z1;i++)for(let k=x0;k<x1;k++){
-      const x=(k+.5)*step-a,z=(i+.5)*step-b
-      const t=Math.min(1,Math.max(0,(x*dx+z*dz)/(dx*dx+dz*dz)))
-      const d=Math.hypot(x-t*dx,z-t*dz)-(r<4?1.19:.76)
-      const index=i*width+k
-      if(d<dist[index]){dist[index]=d;lane[index]=r<4?1:4}
+  for(const [r,{pts}] of m.roads.entries()){
+    yield
+    for(let j=1;j<pts.length;j++){
+      const [a,b]=pts[j-1],[u,v]=pts[j],dx=u-a,dz=v-b
+      const x0=Math.max(0,Math.floor((Math.min(a,u)-2)*grid))
+      const z0=Math.max(0,Math.floor((Math.min(b,v)-2)*grid))
+      const x1=Math.min(width,(Math.max(a,u)+2)*grid)
+      const z1=Math.min(height,(Math.max(b,v)+2)*grid)
+      for(let i=z0;i<z1;i++)for(let k=x0;k<x1;k++){
+        const x=(k+.5)*step-a,z=(i+.5)*step-b
+        const t=Math.min(1,Math.max(0,(x*dx+z*dz)/(dx*dx+dz*dz)))
+        const d=Math.hypot(x-t*dx,z-t*dz)-(r<4?1.19:.76)
+        const index=i*width+k
+        if(d<dist[index]){dist[index]=d;lane[index]=r<4?1:4}
+      }
     }
   }
   for(let i=0;i<height;i++){
+    if(i%24===0)yield
     for(let k=0;k<width;k++){
       const index=i*width+k, x=(k+.5)*step,z=(i+.5)*step
       if(dist[index]<.62){
@@ -114,11 +122,13 @@ export function trailsOnField(m,chunk,pond){
     }
   }
   // 道の土は色ごとに長方形へ。
-  rects(tone,width,height,(k,i,w,d,v)=>
+  yield
+  yield* rects(tone,width,height,(k,i,w,d,v)=>
     patch(chunk((k+.5)*step,(i+.5)*step),k*step-cx,i*step-cy,w*step,d*step,.008,dirt[v]))
 
   // ふちの草地。底と、隣に隠れる面、カメラに映らない北・西の壁は作らない。内陸には段差を出さない。
   // 同じ高さ・同じ色が続く間は1枚にまとめる。
+  yield
   const top=new Uint8Array(rise.length),south=new Uint8Array(rise.length),east=new Uint8Array(rise.length)
   for(let i=0;i<rise.length;i++){
     if(!rise[i])continue
@@ -135,14 +145,17 @@ export function trailsOnField(m,chunk,pond){
     const other=v-own
     return other?other*.043:-.022
   }
-  rects(top,width,height,(k,i,w,d,v)=>
+  yield
+  yield* rects(top,width,height,(k,i,w,d,v)=>
     patch(chunk((k+.5)*step,(i+.5)*step),k*step-cx,i*step-cy,w*step,d*step,level(v),banks[v>>2][0]))
-  rects(south,width,height,(k,i,w,d,v)=>{
+  yield
+  yield* rects(south,width,height,(k,i,w,d,v)=>{
     const own=v-(v+1)%2,h=level(own),l=foot(v,own)
     const x=k*step-cx,u=x+w*step,z=(i+1)*step-cy
     chunk((k+.5)*step,(i+.5)*step).quad([x,l,z],[u,l,z],[u,h,z],[x,h,z],banks[own>>2][0],[0,0,1],.82)
   },true,false)
-  rects(east,width,height,(k,i,w,d,v)=>{
+  yield
+  yield* rects(east,width,height,(k,i,w,d,v)=>{
     const own=v-(v+1)%2,h=level(own),l=foot(v,own)
     const x=(k+1)*step-cx,z=i*step-cy,t=z+d*step
     chunk((k+.5)*step,(i+.5)*step).quad([x,l,t],[x,l,z],[x,h,z],[x,h,t],banks[own>>2][0],[1,0,0],.82)

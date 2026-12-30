@@ -27,8 +27,8 @@ export function seedChoice(value,random=Math.random){
   return {get number(){return number;},get fixed(){return fixed;},get last(){return last;},select,roll,preview,launch,played};
 }
 
-function paintMap(el,n){
-  const m=makeMap(n),ctx=el.getContext('2d');
+function paintMap(el,m){
+  const ctx=el.getContext('2d');
   if(!ctx)return;
   el.width=m.W;el.height=m.H;
   const atlas=['#85ce87','#e7825a','#d7f4ff','#31a777','#eca872'];
@@ -39,7 +39,11 @@ function paintMap(el,n){
     ctx.fillRect(i%m.W,Math.floor(i/m.W),1,1);
   }
 }
-export function mountSeedMenu(choice){
+export function mountSeedMenu(choice,loader){
+  if(loader){
+    for(const b of document.querySelectorAll('[data-home]'))b.addEventListener('click',loader.cancel);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)loader.cancel();});
+  }
   const el=id=>document.getElementById(id);
   const input=el('seedInput'),note=el('seedNote'),panel=el('islandCard');
   // 戦場では説明を重ねない。必要な人だけ出撃前に効果を確認できる。
@@ -73,7 +77,8 @@ export function mountSeedMenu(choice){
     const deck=timetable(n)[0].pair;
     el('firstPost').textContent=deck.map(i=>cargo[i][0]).join(' と ');
     el('firstHint').textContent=deck.map(i=>cargo[i][1]).join(' ／ ');
-    if(drawn!==n){paintMap(el('seedMap'),n);drawn=n;}
+    const pending=loader?.preview(n);
+    if(drawn!==n){paintMap(el('seedMap'),pending??makeMap(n));drawn=n;}
   };
   const select=n=>{
     if(!choice.select(n)){

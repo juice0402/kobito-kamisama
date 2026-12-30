@@ -95,9 +95,11 @@ export function mountWorkshop(S,getSim,act,reset,toast){
   const kami=()=>S.playing&&S.view==='kami';
   function render(force=false,bought){
     if(!dialog.open&&!force)return;
-    const sim=getSim(),s=sim.s,a=s.trip,r=s.run,prep=editing;
-    if(s.phase&&!prep){dialog.close();return;}
+    const prep=editing;
     if(prep&&!force)return;
+    // 編成は保存中の装備だけで開ける。試合の開始前は sim がない。
+    const sim=prep?null:getSim(),s=sim?.s,a=s?.trip,r=s?.run;
+    if(!prep&&(!s||s.phase)){dialog.close();return;}
     if(tuning){
       if(!S.playing||S.view!=='kobito'||!sim.economy.home()){dialog.close();return;}
       const sig=[r.coins,...a.ranks].join();
@@ -112,7 +114,7 @@ export function mountWorkshop(S,getSim,act,reset,toast){
       gear.update(sim,bought);
       return;
     }
-    const sig=[s.wave,s.cores,a.arena,s.res,r.coins,r.perks,r.faith,r.choice,r.bless,Math.ceil(r.lock),Math.ceil(r.shield),r.draw,
+    const sig=prep?null:[s.wave,s.cores,a.arena,s.res,r.coins,r.perks,r.faith,r.choice,r.bless,Math.ceil(r.lock),Math.ceil(r.shield),r.draw,
       Math.ceil(r.ask),r.guns,r.traps,r.trapCd.map(Math.ceil),a.route,r.stock,r.freight,r.stations.map(f=>[f.x,f.y,f.level,f.mod]),s.turrets.length,a.rigs.map(f=>f.level),r.belts,sim.economy.home(),a.hand].join();
     if(!force&&sig===last)return;
     last=sig;
@@ -143,13 +145,14 @@ export function mountWorkshop(S,getSim,act,reset,toast){
   $('openSets').onclick=()=>{loadout.select(tab,{open:'sets'});render(true);turnKit(1);};
   body.onclick=e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;
-    const d=b.dataset,sim=getSim(),r=sim.s.run;
+    const d=b.dataset;
     if(editing){
       const before=loadout.picking();
       loadout.select(tab,d);render(true);
       if(d.turn||before!==loadout.picking())turnKit(d.turn?Number(d.turn):before?-1:1);
       return;
     }
+    const sim=getSim(),r=sim.s.run;
     if(tuning){
       const slot=Number(d.rank);
       if(sim.trip.grow(slot))render(false,slot);

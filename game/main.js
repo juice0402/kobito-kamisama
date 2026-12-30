@@ -3,7 +3,7 @@
 import { T, createStage } from '../engine/core.js';
 import { figureView } from './figure/stage.js';
 import { meter } from './figure/meter.js';
-import { createVoxBatch } from '../engine/voxbatch.js';
+import {islandLoader} from './figure/prepare.js';
 import { mountStick, mountPlacement, feet } from './controls.js';
 import { createPace } from '../engine/pace.js';
 import { daylight } from './figure/daylight.js';
@@ -12,8 +12,7 @@ import { TUNE, TUNE_ROWS } from './data/tune.js';
 import { NET } from './data/net.js';
 import { t } from './data/text.js';
 import {seedChoice,mountSeedMenu} from './seedMenu.js';
-import { makeMap, walkable } from './mapgen.js';
-import { buildWorld } from './worldView.js';
+import { walkable } from './mapgen.js';
 import { createKobito } from './kobito.js';
 import { createViews } from './views.js';
 import { makePin } from './models.js';
@@ -24,7 +23,6 @@ import {rendezvous} from './rendezvous.js';
 import { mountPair } from './pair.js';
 import { drillSeed } from './coop.js';
 import { createSim } from './sim.js';
-import { createSimView } from './simView.js';
 
 import { mountWorkshop, setup } from './workshop.js';
 import { DEFAULT_HAND, validHand, GOD, pageCards } from './data/builds.js';
@@ -37,11 +35,15 @@ let deckReady=false,seq=0, lastPin=-9;
 const $ = id => document.getElementById(id);
 const stageEl = $('stage'), q = new URLSearchParams(location.search);
 const figures=q.get('art')!=='classic';
+// 比較用の旧描画だけ別に読む。普段の起動ではこの依存先を取得しない。
+const classic=figures?null:await Promise.all([
+  import('../engine/voxbatch.js'),import('./worldView.js'),import('./simView.js')
+]);
 stageEl.parentElement.classList.toggle('figures',figures);
 const stage = createStage(stageEl, { sea: figures?0x54bbcc:0x2f7fc1 });
 let drawn=0;
 const readout=q.get('perf')==='1'?meter(stage.renderer):null;
-const vb = figures?null:createVoxBatch(stage.scene), pace = createPace(stage.renderer, { adapt: true });
+const vb = figures?null:classic[0].createVoxBatch(stage.scene), pace = createPace(stage.renderer, { adapt: true });
 const views = createViews(stage, stageEl, TUNE);
 const islands=seedChoice(q.get('seed'));
 
@@ -51,9 +53,11 @@ let sent = { t: 0, x: 0, y: 0, m: 0 }, sim = null, st = { t: -9, sig: '' }, hudS
 const host = () => S.solo || S.role === 'kobito';   // 世界を 動かす 端末（ソロ・こびと役）。神さま役は 写し
 const kobito = createKobito(stage.scene, () => S.map, () => S.world, figures);
 const pin = makePin(stage.scene), kpos = new T.Vector3(), arrow = $('pinArrow');
-const simView = figures?figureView(stage,S,kobito):createSimView(stage.scene, () => S.world);
+const simView = figures?figureView(stage,S,kobito):classic[2].createSimView(stage.scene, () => S.world);
 const hours = figures ? daylight(stage) : null;
 
+const loader=islandLoader(TUNE,figures?simView:null,()=>S.world,
+  ()=>!S.playing&&!document.hidden&&!$('playPanel').hidden);
 let round=0;
 function newWorld(seed,run) {
   room.reset(); S.coopRun=run;
@@ -61,18 +65,13 @@ function newWorld(seed,run) {
   work.close(); deckReady=false;seq=0;lastPin=-9;S.page=0;S.from=null;S.ask=null;
   if(S.drill){seed=drillSeed;S.practice=true;}
   S.seed = seed; S.card = -1; S.cores = 0; ui.reset();
-  const terrain={W:TUNE.mapW,H:TUNE.mapH,roadWidth:TUNE.roadWidth,roadBend:TUNE.roadBend,density:TUNE.density};
-  S.map=makeMap(seed,terrain);
-  // ホームの編成には計算だけ必要。地形の模型は出撃時に作り、同じ島の再戦だけで再利用。
-  // 木の破壊や設備などは毎試合作り直す sim 側にあり、模型には保存しない。
-  const terrainKey=figures?JSON.stringify([seed,terrain]):null;
-  if(!figures||S.world?.terrainKey!==terrainKey){
+  const {map,plan,key}=loader.take(seed);
+  S.map=map;
+  // 下見の地図は1回だけ使う。同じ島の再戦でも使い回すのは静物の模型だけ。
+  if(!figures||S.world?.terrainKey!==key){
     S.world?.dispose();
-    S.world=figures?null:buildWorld(stage.scene,S.map);
-    if(figures&&S.playing){
-      S.world=simView.build(S.map);
-      S.world.terrainKey=terrainKey;
-    }
+    S.world=figures?simView.build(map,plan):classic[1].buildWorld(stage.scene,map);
+    if(figures)S.world.terrainKey=key;
   }
 
   const build=S.solo || !host() ? {...setup,bless:profile.bless,drill:S.drill} : {...setup,god:0,hand:DEFAULT_HAND,drill:S.drill};
@@ -85,7 +84,7 @@ function newWorld(seed,run) {
   sim=createSim(S.map,TUNE,build); simView.reset(sim); st = { t: -9, sig: '' }; hudSig = '';
   if(sim.coop.spawn)S.map.spawn=sim.coop.spawn;
   views.setMap(S.map);
-  if(S.world){kobito.reset();kobito.equip(sim.s.run.pets);}
+  kobito.reset();kobito.equip(sim.s.run.pets);
   pin.visible=false;S.pin=null;setView(S.view);
   if(S.playing&&!S.practice)islands.played(seed);
 }
@@ -295,7 +294,7 @@ window.addEventListener('resize', () => setView(S.view));
 const remap = () => { if (S.solo) newWorld(S.practice?S.seed:islands.launch()); else pair.restart(); };   // ふたりの 間は ホストだけ（部屋が 新しい タネを 配る）
 mountTunePanel({
   btn: $('tuneBtn'), tune: TUNE, rows: TUNE_ROWS, label: 'トイボックス大作戦・調整', toast: ui.toast,
-  onChange: k => { if (['mapW', 'mapH', 'roadBend', 'density', '*'].includes(k)) { if (S.solo) newWorld(S.seed); } else setView(S.view); },
+  onChange: k => { if (['mapW', 'mapH', 'roadBend', 'density', '*'].includes(k)) { if(S.solo&&S.playing)newWorld(S.seed);else loader.cancel(); } else setView(S.view); },
   actions: [[t('remap'), remap], [t('devView'), () => { if (S.solo) setView(S.view === 'kami' ? 'kobito' : 'kami'); }]],
 });
 
@@ -304,8 +303,8 @@ function practice(){
   ui.start('solo');
 }
 $('btnDrill').onclick=practice;
-mountSeedMenu(islands);
-if(!['solo','map','kami','coop'].includes(sceneName))newWorld(S.seed);
+mountSeedMenu(islands,loader);
+if(!['solo','map','kami','coop'].includes(sceneName)){room.reset();setView(S.view);}
 if(sceneName==='coop'){
   if(['1','2','3'].includes(q.get('test')))$('drillMode').value=q.get('test');
   practice();

@@ -13,7 +13,7 @@ export function terrainBands(){
     if(!rows.has(row))rows.set(row,new Shape())
     return rows.get(row)
   }
-  function build(group,material,plaza){
+  function* build(group,material,plaza){
     const bands=[]
     function add(shapes){
       // 先に必要な長さだけ数え、元の区画から転送用の配列に直接書き込む。
@@ -71,6 +71,7 @@ export function terrainBands(){
     for(const rows of columns.values()){
       add([...rows.keys()].sort((a,b)=>a-b).map(key=>rows.get(key)))
       rows.clear()
+      yield
     }
     columns.clear()
     add([plaza])
@@ -120,27 +121,38 @@ export function faceRanges(e,reverse=false){
   return ends
 }
 
-// 正射影での模型の横・縦軸を使い、外接球が画面にかすりもしない部品だけを除く。
-// 投影された2軸の外積は各面の表裏。1つの型の全個体を含めるよう範囲を広げる。
-export function projectPart(entry,pose,m){
-  const a=pose.elements,s=entry.geo.boundingSphere
+// 輪郭は視線に沿って移動するので、画面上の軸と面の向きは本体と共通。
+// 輪郭だけ画面端に残る場合があるため、外接球は別に判定する。
+function overlaps(s,u0,v0,ux,uy,uz,vx,vy,vz){
+  if(!s)return true
+  const {x,y,z}=s.center,r2=s.radius*s.radius
+  const u=abs(u0+ux*x+uy*y+uz*z)-1.002
+  if(u>0&&u*u>r2*(ux*ux+uy*uy+uz*uz))return false
+  const v=abs(v0+vx*x+vy*y+vz*z)-1.002
+  return v<=0||v*v<=r2*(vx*vx+vy*vy+vz*vz)
+}
+function include(entry,first,last){
+  entry.start=entry.count?min(entry.start,first):first
+  entry.end=entry.count?max(entry.end,last):last
+}
+// 戻り値の下位ビットは本体、次のビットは縁。
+export function projectPart(entry,pose,m,rim){
+  const a=pose.elements
   const u0=m[0]*a[12]+m[8]*a[14]+m[12],v0=m[1]*a[12]+m[5]*a[13]+m[9]*a[14]+m[13]
+  let visible=rim?3:1
   const inside=abs(u0)<1&&abs(v0)<1
-  if(inside&&!entry.ranges)return true
+  if(inside&&!entry.ranges)return visible
   const ux=m[0]*a[0]+m[8]*a[2],uy=m[0]*a[4]+m[8]*a[6],uz=m[0]*a[8]+m[8]*a[10]
   const vx=m[1]*a[0]+m[5]*a[1]+m[9]*a[2],vy=m[1]*a[4]+m[5]*a[5]+m[9]*a[6],vz=m[1]*a[8]+m[5]*a[9]+m[9]*a[10]
-  if(!inside&&s){
-    const {x,y,z}=s.center,r2=s.radius*s.radius
-    const u=abs(u0+ux*x+uy*y+uz*z)-1.002
-    if(u>0&&u*u>r2*(ux*ux+uy*uy+uz*uz))return false
-    const v=abs(v0+vx*x+vy*y+vz*z)-1.002
-    if(v>0&&v*v>r2*(vx*vx+vy*vy+vz*vz))return false
+  if(!inside){
+    if(!overlaps(entry.geo.boundingSphere,u0,v0,ux,uy,uz,vx,vy,vz))visible&=2
+    if(rim&&!overlaps(rim.geo.boundingSphere,u0,v0,ux,uy,uz,vx,vy,vz))visible&=1
   }
-  if(entry.ranges){
+  if(visible&&entry.ranges){
     const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx
     const first=x<0?0:z>0?1:2,last=y<0?6:z<0?5:x>0?4:3
-    entry.start=entry.count?min(entry.start,first):first
-    entry.end=entry.count?max(entry.end,last):last
+    if(visible&1)include(entry,first,last)
+    if(visible&2)include(rim,first,last)
   }
-  return true
+  return visible
 }
