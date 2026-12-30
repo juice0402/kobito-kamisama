@@ -111,7 +111,7 @@ for(const lane of [0,1,2,3])for(const beaver of [true,false])for(const god of [0
   const map=makeMap(7),sim=trip(map,lane,0,{pets:beaver?[0,1]:[1,3],god});
   const copy=trip(map,(lane+1)%4),{first:p,s}=sim,o={...map.spawn};
   const before=JSON.stringify(s.farm.camps);
-  assert(sim.trip.choose((lane+1)%4)&&sim.trip.choose(lane));
+  assert.equal(sim.trip.lane(),sim.enemyRoad+lane);
   assert.equal(JSON.stringify(s.farm.camps),before);
   const n=sim.resNodes[p.index],den=s.farm.camps[0],pig=s.farm.camps[1];
   const cost=screws(sim.industry.cost(5));

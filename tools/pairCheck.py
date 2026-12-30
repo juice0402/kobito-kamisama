@@ -76,6 +76,14 @@ async def main():
                 await pg.wait_for_function('life.textContent==="7/10" && hpFill.style.width==="70%"',timeout=8000)
             await A.evaluate('() => {__k.sim.s.hp=10}')
             await B.wait_for_function('life.textContent==="10/10"',timeout=8000)
+            await A.evaluate('__k.sim.s.run.earned=__k.sim.s.run.coins=112')
+            await A.click('#upgradeBtn')
+            ok(not await B.is_visible('#upgradeBtn'),'オペレーターにパイロットの強化は出さない')
+            for _ in range(4):
+                await A.click('[data-rank="1"]')
+            await A.click('[data-rank="4"]')
+            await B.wait_for_function('__k.sim.s.trip.ranks.join()==="0,4,0,0,1,0" && __k.sim.s.run.spent===112 && !__k.sim.s.run.coins',timeout=8000)
+            await A.click('#workDone')
             # 初打の産地。個体位置と未納品のネジは共有在庫へ出さない。
             intro = await A.evaluate("""() => {
               const a=__k.sim,p=a.first;
@@ -159,6 +167,7 @@ async def main():
             await B.wait_for_function('window.__k.sim.s.turrets[0]?.up && __k.sim.s.run.bless===1 && window.__k.sim.s.wave === 1', timeout=8000)   # 世界の ようすも もどる
             ok(await B.evaluate('__k.sim.s.run.coins')==coins, '再接続時にコインがずれた')
             await B.wait_for_function(farm_ok,timeout=8000)
+            ok(await B.evaluate('__k.sim.s.trip.ranks.join()==="0,4,0,0,1,0"'),'復帰後もLv.5とLv.2の2枠を保持')
             ok(await B.evaluate('__k.sim.snap().j')==intro,'復帰後の初期方面と発見済みの産地')
             ok(await B.evaluate('__k.sim.snap().life[0]')==deadline,'復帰後も同じタレットの期限')
             # こびとの足元の罠。未攻略の別の道を選び、転送中の消費を避ける。
@@ -190,6 +199,22 @@ async def main():
                 await pg.wait_for_function('__k.sim.s.run.freight===1&&__k.sim.s.res[2]===0&&__k.sim.s.run.stations[0].mod===1',timeout=8000)
             await B.click('#workDone')
             print('FINISH PAIR OK')
+            # 初期方面と違う箱へ。相手にもその場にいるボスと、撤退時の傷が届く。
+            i = await A.evaluate("""() => {
+              const {sim,kobito}=__k,i=(sim.s.first.lane+2)%4;
+              const {x,y}=sim.posts.posts[i];
+              Object.assign(kobito,{x,y});
+              return i;
+            }""")
+            await B.wait_for_function(f'__k.sim.s.trip.arena==={i} && __k.sim.s.enemies.some(e=>e.kind===2 && e.r===__k.sim.enemyRoad+{i})',timeout=12000)
+            await A.evaluate("""() => {
+              const e=__k.sim.s.enemies.find(e=>e.kind===2);
+              e.hp=e.max/2;
+              __k.kobito.reset();
+            }""")
+            await B.wait_for_function(f'__k.sim.s.trip.arena===-1 && __k.sim.posts.damage({i})>0',timeout=8000)
+            ok(await A.evaluate('__k.sim.snap().o')==await B.evaluate('__k.sim.snap().o'),'離脱した箱・保存した傷と回復開始時刻の一致')
+            print('STRONGHOLD PAIR OK')
             # ホストが 地図を 変える → 2人とも 新しい 地図
             await A.evaluate('__k.sim.s.phase=1')
             await B.click('#endRetry'); await A.click('#endRetry'); await B.wait_for_function(f'window.__k.S.seed !== {sa[0]}'); ok(await A.evaluate('__k.S.seed') == await B.evaluate('__k.S.seed'), 'やり直しの 地図が 同じ')

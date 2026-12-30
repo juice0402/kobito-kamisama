@@ -15,13 +15,9 @@ function vent(s){
 }
 
 // 目の前で開く箱の近くから出た個体だけ。視点の切替では出現を繰り返さない。
-export function entrance(sim,elapsed){
-  const s=sim.s,w=sim.waves[s.wave-1]
-  if(!w?.boss||w.area!==s.cores||s.left>=0||s.phase||s.enemies.some(e=>e.kind===2))return false
-  // 操作側は実際の残り、俯瞰の受信側では既知の隊の間隔から直前の短い揺れを描く。
-  if(s.queue)return s.queue<=2&&s.gap+(s.queue-1)*w.gap<=1.22
-  const delay=(w.units.length-1)*w.gap+(w.split?TUNE.reserveGap-w.gap:0)
-  return elapsed>=delay-1.22&&elapsed<=delay+.8
+export function entrance(sim){
+  const {s}=sim
+  return !s.phase&&s.trip.arena>=0&&s.trip.arrival>s.t&&!s.enemies.some(e=>e.kind===2)
 }
 
 export function celebration(p){
@@ -37,7 +33,7 @@ export function celebration(p){
       for(const o of s.ev)if(o.k==='link'&&sim.coop.mode>1){linked=s.relay.target;linkTime=0}
       if(boss&&lastId!==boss.id){
         const start=map.roads[boss.r].pts.length-1
-        age=boss.p>start-.65?0:2
+        age=boss.p>start-.65||s.trip.arena>=0&&s.t-s.trip.arrival<.32?0:2
         lastId=boss.id
       }
       if(boss&&age<.36&&age+dt>=.36)landing={x:boss.x-map.cx,z:boss.y-map.cy}

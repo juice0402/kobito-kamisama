@@ -1,4 +1,6 @@
 // 数字の表（調整はここだけ直す。?dev=1 の調整パネルでためせる）
+// 配列の添字はLv.1からの強化回数。4回目で最大のLv.5。
+const rankPrices=[7,14,28,56];
 export const TUNE = {
   // 野良おもちゃ。通常6、加護6、大型は同時1。時間は秒。
   wildHp:[3,10,10,9,7,8,16,15,12,15,15,14,64,15,43],
@@ -34,7 +36,7 @@ export const TUNE = {
   mobileMax:3, mobileLife:20, blockMax:3, blockDamage:.48, blockInterval:1.65, blockRange:3.9,
   gunStats:[[.72,.39,4.9],[2.4,1.55,4.6],[1.25,1.05,4.6],[1,.72,5],[.48,.34,3.7],[2.2,1.5,7],[1.1,1.32,5.1],[3,1.86,8]],
   dropDelay:.45, breakTime:8, trapWait:13, trapDmg:5, petRange:4.8, petAtk:1.1,
-  homeShop:6, rankPrices:[7,29,79], evolvePrice:32, rewards:[2,6,18],
+  homeShop:6, rankPrices, rankMax:rankPrices.length, customAt:3, rewards:[2,6,18],
   stash:999, workshopMax:12, auraRadius:5.8, blessingWait:5, barrierWait:14, faithStep:18, faithAdd:17,
   giftTime:21, signalWait:4, signalTime:6, moveWait:4, transferTime:2.8,
   rigIntervals:[5,3.5,2.5,2,1.5], rigPrices:[2,3,4,6], rigFuel:40, rigBackup:5, scrapHits:3,
@@ -51,10 +53,15 @@ export const TUNE = {
   turretMax: 24,     // 置ける数
   trapCost: 2, trapMax: 12, trapPush: 4, trapRadius: 1.6,
   boltCost: 3, boltRadius: 3, stun: 3, boltDmg: 4,
-  runnerSpeed: 1.45, bossSpeed: .75, bossHp: 30, bossGrowth: 6,
+  // 四隅の番人。出現位置は箱から道に沿った節点数、接近と離脱は番人からの距離。
+  bossStand:4.5, bossWake:7.5, bossLeave:10, bossEntrance:1.1,
+  bossGrace:35, bossRecovery:.01, bossHp:[700,1900,2360,2700],
+  // ボスの装甲への通りやすさ。Lv.3で本来の威力。設備の攻撃やスペシャルはそのまま通る。
+  bossHit:[.43,.72,1,1,1],
+  runnerSpeed:1.45,
   turtleCd: 1.2,
   // 出発準備・旅の中だけの成長
-  runnerBoost: .24, minerBoost: .7, strideBonus: .12,
+  runnerBoost: .24, minerBoost: .7,
   buddyCarry: 1,
   upgradeCost: 2, upgradeRadius: 1.9, upgradeDamage: 1, upgradeRange: .85,
   lampCost: 4, lampMax: 3, lampRange: 4.5,
@@ -72,17 +79,18 @@ export const TUNE = {
   capLimit:3, capReach:1.6, pinRadius:2.25, disarmTime:1.8, comboTime:2.6,
   specialRadius:3.8, telegraph:1.25, effectTime:1.6, towerGrace:2.5, burstDamage:3,
   boostSpeed:1.34, inkSpeed:.62, windup:3.6, trainSpeed:2.2, maxCalls:2,
-  bossRage:.5, rageSpeed:1.08, rageReach:.55,
+  bossRage:.5, rageReach:.55,
   // 敵の波とホーム
   homeHp: 10,        // ホームの体力
+  raidLead: 6,        // 道と箱で次の方向を予告する秒数
   firstWave: 35,     // 最初の波までの秒
-  // 地域ごとの中隊数を抽選。後半は頭数を増やし、隊内の間隔と撃破後の猶予を短くする
-  squadsMin: 4, squadsMax: 7,    // 最後の1隊は巨人を護衛
-  waveBase: 4, waveAdd: 1,       // 基本人数・地域ごとの増員
-  spawnGap: 1.55, gapDrop: .23,  // 隊内の間隔・地域ごとの短縮（秒）
-  waveGap: 47, waveDrop: 6,      // 次の隊までの上限・地域ごとの短縮（秒）
+  // トイベースへの襲撃は討伐数と切り離す。10分以降も防衛を続ければ延長できる。
+  pressureAt:[140,285,435,570,675],
+  waveBase: 4, waveAdd: 1,       // 基本人数・時間帯ごとの増員
+  spawnGap: 1.55, gapDrop: .23,  // 隊内の間隔・時間帯ごとの短縮（秒）
+  waveGap: 47, waveDrop: 7,      // 次の隊までの上限・時間帯ごとの短縮（秒）
   restBonus: 4, regroup: 10, regroupDrop: 2,   // 早く倒したときの次の隊までの秒数
-  areaBreak: 16,                 // 巨人の隊を倒して次の地域に移る猶予
+  waveFloor:12, overTime:35,    // 最短間隔と最終帯の耐久増加の間隔（秒）
   reserveGap: 5,                 // 増援の後続が来るまで（秒）
   armorSpeed: .78, armorHp: 2,   // 重装兵の移動・体力倍率
   enemyHp: 3,        // 敵の体力

@@ -64,14 +64,13 @@ assert.equal(JSON.stringify(sim.snap()),before)
 s.run.stations.push({x:5,y:7,id:4,level:2})
 assert.deepEqual(planAt(sim,1,5.1,7),{card:4,x:5,y:7,level:3})
 assert.deepEqual(planAt(sim,27,12,7,{x:5,y:7}),{card:4,x:12,y:7,level:2})
-s.trip.hero=7;s.trip.ranks[8]=1
+s.trip.hero=7;s.trip.ranks[2]=1
 assert.equal(sim.arsenal.trapDelay(),TUNE.trapWait*.55/1.2)
 
-s.wave=sim.waves.findIndex(w=>w.boss)+1
-s.left=-1;s.queue=1;s.gap=.52
+s.trip.arena=0;s.trip.arrival=s.t+.52
 assert(entrance(sim,0))
 const e={id:9,r:0,p:m.roads[0].pts.length-1,kind:2,x:m.cx,y:m.cy,max:100,hp:30}
-s.enemies=[e];s.queue=0
+s.enemies=[e];s.trip.arrival=s.t
 assert(!entrance(sim,0))
 let dust=0,vents=0,scatter=0
 const fx=celebration({
@@ -138,16 +137,14 @@ import {skillArc} from '../game/skillArc.js'
       }
     }
   }
-  const spec=defaultBuild(),a=createSim(m,TUNE,spec),b=createSim(m,TUNE,spec)
+  const spec={...defaultBuild(),guns:[0,3],traps:[2,1]},a=createSim(m,TUNE,spec),b=createSim(m,TUNE,spec)
   const B=a.arsenal,r=a.s.run,base=JSON.stringify(spec)
-  assert(B.equip('guns',1,3)&&B.equip('traps',0,2))
-  assert(!B.equip('guns',0,3)&&!B.equip('traps',1,2)&&!B.equip('guns',-1,3)&&!B.equip('pets',1,2))
+  assert(!('equip' in B))
   assert(!B.drop(...a.at(a.enemyRoad,11),1))
   assert(!B.drop(...a.at(a.enemyRoad,17),0))
   assert(!B.trap(0,...a.at(a.enemyRoad,14)))
   assert(!B.trap(1,...a.at(a.enemyRoad,20)))
-  assert(B.equip('guns',1,4))
-  assert(!B.equip('traps',0,3)&&r.trapCd[0]>0)
+  assert(r.trapCd[0]>0&&r.trapCd[1]>0)
   assert.deepEqual(a.s.turrets.map(t=>t.type),[4,1])
   assert.deepEqual(a.s.traps.map(t=>t.kind),[2,1])
   assert.equal(JSON.stringify(spec),base)
@@ -155,9 +152,7 @@ import {skillArc} from '../game/skillArc.js'
   assert.deepEqual(b.s.run.guns,r.guns)
   assert.deepEqual(b.s.run.traps,r.traps)
   assert.deepEqual(b.s.run.trapCd,r.trapCd)
-  r.heroX+=20
-  assert(!B.equip('guns',1,6))
-  r.heroX-=20;a.s.phase=1
-  assert(!B.equip('guns',1,6))
+  assert.deepEqual(r.guns,spec.guns)
+  assert.deepEqual(r.traps,spec.traps)
   console.log('ARC OK 110 sizes, four skills, workshop, sync')
 }

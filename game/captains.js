@@ -88,7 +88,17 @@ export function captains(sim,map,T) {
     magnet(e){
       for(const t of s.turrets) if(distance(t,e)<radius) jam(t,e,T.effectTime);
       for(const o of close(e)) if(o.kind===3 || spec(o)?.material==='tin') {
-        o.p+=(e.p-o.p)*.45;[o.x,o.y]=sim.at(o.r,o.p);o.hp-=2;expose(o);
+        // ほかの道の点番号は使えない。画面を共有する中隊長は一瞬の吸引を0.7マス以内に収める。
+        if(o.r===e.r){
+          const pull=(e.p-o.p)*.45;
+          let p=o.p+pull,[x,y]=sim.at(o.r,p);
+          if(o.cap){
+            const gap=Math.hypot(x-o.x,y-o.y);
+            if(gap>.7){p=o.p+pull*.7/gap;[x,y]=sim.at(o.r,p);}
+          }
+          o.p=p;o.x=x;o.y=y;
+        }
+        o.hp-=2;expose(o);
       }
     },
     drum(e){for (const o of close(e)) o.haste=true;},

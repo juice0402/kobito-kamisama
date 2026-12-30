@@ -182,7 +182,7 @@ export function fieldHints(g,screen,ring,S) {
         const x=cx+(i?.6:-.8)*k*1.3;
         dot(x+Math.sin(p*5)*5,cy-4.42*k-p*25,4+7*p,4+6*p,'rgba(255,249,219,'+(.64-.64*p)+')');
       }
-      if(s.trip.ranks.some((_,i)=>sim.economy.price(i)<=r.coins)){
+      if(!sim.economy.home()&&sim.economy.affordable()){
         const [x,y]=screen(home.x,home.y+.53);
         dot(x,y,29,11,'#ffe04d42');star(x+12,y-5,5+Math.sin(t*5)*2,'#fff99c');
       }
@@ -309,7 +309,25 @@ export function fieldHints(g,screen,ring,S) {
       for(const e of s.enemies)if(e.tell)tell(e);
       // 巣が見えない間は一番近い場所へ短い足跡。危険な時は帰路を優先。
       const danger=r.alert===2&&r.sector===1;
-      if((!quiet&&nearest&&shortest>3.8&&(!sim.first||s.wave)||danger)&&!s.trip.warning){
+      const incoming=sim.raids.warning();
+      if(incoming&&s.wave&&!danger&&!warning&&!r.request){
+        // 画面外の進路へだけ、従来の足跡の代わりに道と同じ色の山形を置く。
+        const [a,b]=screen(r.heroX,r.heroY,.55);
+        let prev=null;
+        for(let i=0;i<4;i++)if(incoming&(1<<i)){
+          const [x,y]=screen(...sim.at(sim.enemyRoad+i,12));
+          if(x>18&&x<W-18&&y>90&&y<H-210)continue;
+          const angle=Math.atan2(y-b,x-a);
+          const distance=prev!==null&&Math.cos(prev-angle)>.91?85:58;
+          prev=angle;
+          g.save();g.translate(a,b);g.rotate(angle);g.translate(distance,0);
+          g.lineCap='round';g.lineJoin='round';g.beginPath();
+          g.moveTo(-3,-7);g.lineTo(4,0);g.lineTo(-3,7);
+          g.lineWidth=7;g.strokeStyle='#432b24da';g.stroke();
+          g.lineWidth=3.5;g.strokeStyle='#ffb348';g.stroke();g.restore();
+        }
+      }
+      if((!incoming&&!quiet&&nearest&&shortest>3.8&&(!sim.first||s.wave)||danger)&&!s.trip.warning){
         const goal=danger?home:nearest;
         const d=Math.hypot(goal.x-r.heroX,goal.y-r.heroY)||1;
         for(let i=0;i<4;i++){

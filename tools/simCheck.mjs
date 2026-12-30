@@ -1,3 +1,8 @@
+import './strongholdCheck.mjs';
+import {patrol} from './patrol.mjs';
+import './raidCheck.mjs';
+import './upgradeCheck.mjs';
+import './levelCheck.mjs';
 import './finishCheck.mjs';
 import './routeCheck.mjs';
 import './toyCheck.mjs';
@@ -17,16 +22,17 @@ const counts = new Set(), types = new Set(), durations = [];
 for (let seed = 1; seed <= 40; seed++) {
   const map = makeMap(seed);
   const { waves } = createSim(map, TUNE);
-  counts.add(waves.length);
+  counts.add(waves.map(w=>w.units.length).join());
   ok(JSON.stringify(waves) === JSON.stringify(createSim(map,TUNE).waves), '同じ地図で中隊の抽選が違う');
   ok(waves.every((w,i) => !i || w.team !== waves[i-1].team), '同じ中隊が連続');
   for (const w of waves) types.add(w.team);
   for (let a = 0; a < 4; a++) {
     const group = waves.filter(w => w.area === a);
-    ok(group.length >= TUNE.squadsMin && group.length <= TUNE.squadsMax, '中隊数が範囲外');
-    ok(group.at(-1).boss && group.flatMap(w => w.units).filter(k => k === 2).length === 1, '巨人の数・順序');
+    ok(group.length > 0, '時間帯ごとに中隊を用意');
+    ok(!group.some(w=>w.units.includes(2)), '拠点への襲撃にボスが混ざった');
   }
-  ok(waves.at(-1).gap < waves[0].gap && waves.at(-1).units.length >= waves[0].units.length, '終盤の出現密度');
+  const density=area=>waves.filter(w=>w.area===area).reduce((n,w)=>n+w.units.length/w.gap,0)/waves.filter(w=>w.area===area).length;
+  ok(density(3)>density(0)&&waves.at(-1).gap<waves[0].gap,'終盤の出現密度');
 }
 ok(counts.size > 1 && types.size === 4, '中隊の種類と回数が変わらない');
 
@@ -61,7 +67,7 @@ for (const seed of [7, 123, 4242, 11]) {
 
   const sample = createSim(map,TUNE), copy = createSim(map,TUNE);
   sample.s.res[0] = 6;
-  const trap = road[14];
+  const trap = map.roads[sample.trip.lane()].pts[14];
   sample.s.run.trapSlot=1;
   ok(!sample.build(...trap,2) && sample.s.res[0] === 4, tag+'ばねの設置');
   ok(copy.load(sample.snap()) && copy.s.run.trapSlot===1 && copy.s.traps.length === 1, tag+'使用枠と罠の同期');
@@ -72,8 +78,8 @@ for (const seed of [7, 123, 4242, 11]) {
   ok(copy.load(mid) && copy.s.wave === sample.s.wave && !copy.s.enemies.length && copy.s.run.alert>0, tag+'兵の位置は伏せて交戦状態を復元');
   ok(!copy.load({...mid,e:[100,0]}) && !copy.load({...mid,e:null}),tag+'中隊の不正な列');
   const fast = createSim(map, TUNE), slow = createSim(map, TUNE);
-  run(slow, TUNE.firstWave + 20 + TUNE.restBonus, () => k);
-  run(fast, TUNE.firstWave + 20 + TUNE.restBonus, () => k, () => {
+  run(slow, TUNE.firstWave + 30 + TUNE.restBonus, () => k);
+  run(fast, TUNE.firstWave + 30 + TUNE.restBonus, () => k, () => {
     for (const e of fast.s.enemies) e.hp = 0;
   });
   ok(fast.s.wave >= 2 && slow.s.wave === 1, tag+'早期撃破で次の波が早まらない');
@@ -81,31 +87,34 @@ for (const seed of [7, 123, 4242, 11]) {
   ok(copy.load(sample.snap()) && !copy.s.enemies.length && copy.s.trip.bolt,tag+'雷の同期');
   run(sample,43,()=>k);
   ok(!sample.s.traps.length && sample.build(...trap,26) === 'unavailable',tag+'罠消費・未編成拒否');
-  // 4. 砲台を ならべると 勝てる・写しが そろう
-  for (const r of map.roads.filter(r=>r.to.startsWith('boss'))) {
-    for (const i of [9,12,15,18,21]) sim.build(...r.pts[i]);
-  }
-  const mir = createSim(map, TUNE); let worst = 0, big = 0, shots = 0;
-  const seen = new Set(), arrived = [];
-  run(sim, 1200, () => k, () => {
-    for (const e of sim.s.enemies) if (!e.child && !seen.has(e.id)) {
-      seen.add(e.id); arrived.push([e.r, e.kind]);
+  // 4. ネズミを狩り、採取と納品で工場と防衛を整え、歩いて4地域を攻略。
+  sim=createSim(map,TUNE);
+  const mir=createSim(map,TUNE),order=[0,1,2,3].map(i=>(i+seed)%4);
+  let worst=0,big=0,shots=0;
+  const arrived=[],seen=new Set();
+  patrol(sim,map,order,{sample:({s},frame)=>{
+    for(const e of s.enemies)if(e.kind===2&&!seen.has(e.id)){
+      seen.add(e.id);arrived.push(e.r-sim.enemyRoad);
     }
-    shots += sim.s.shots.length;
-    if (Math.round(sim.s.t * 20) % 5 === 0) {
-      const raw = JSON.stringify(sim.snap()); big = Math.max(big, raw.length + 12);
-      ok(mir.load(JSON.parse(raw)), tag + '写しが 受けとれない');
+    shots+=s.shots.length;
+    if(frame%5===0){
+      const raw=JSON.stringify(sim.snap());
+      big=Math.max(big,Buffer.byteLength(raw)+12);
+      ok(mir.load(JSON.parse(raw)),tag+'写しが受けとれない '+s.t);
+      mir.s.ev.length=0;
     }
     mir.mirror(.05);
-    for (const e of mir.s.enemies) { const o = sim.s.enemies.find(x => x.id === e.id); if (o) worst = Math.max(worst, Math.hypot(o.x - e.x, o.y - e.y)); }
-  });
-  mir.load(JSON.parse(JSON.stringify(sim.snap())));   // おわった あとの 便り
-  ok(sim.s.phase === 2, tag + '砲台を ならべても 勝てない（体力 ' + sim.s.hp + '・波 ' + sim.s.wave + '）');
+    for(const e of mir.s.enemies){
+      const o=s.enemies.find(x=>x.id===e.id);
+      if(o)worst=Math.max(worst,Math.hypot(o.x-e.x,o.y-e.y));
+    }
+  }});
+  ok(mir.load(JSON.parse(JSON.stringify(sim.snap()))),tag+'終了の写し');
+  ok(sim.s.phase===2,tag+'防衛と遠征で攻略できない（耐久 '+sim.s.hp+'・襲撃 '+sim.s.wave+'）');
   console.log(tag,sim.s.t.toFixed(1),'秒',sim.s.cores,'地域');
   durations.push(sim.s.t);
-  ok(sim.s.cores === 4 && mir.s.cores === 4 && sim.s.wave === sim.waves.length,tag+'全中隊と4地域の攻略');
-  const planned = sim.waves.flatMap(w => w.units.map(kind => [sim.enemyRoad + w.area, kind]));
-  ok(JSON.stringify(arrived) === JSON.stringify(planned),tag+'実際の出現順と中隊の予定が違う');
+  ok(sim.s.cores===4&&mir.s.cores===4&&sim.s.wave>3,tag+'襲撃と4地域の攻略');
+  ok(arrived.join()===order.join(),tag+'到着した順にボス戦が始まらない');
   ok(shots > 20, tag + '砲台が 撃たない');
   ok(mir.s.phase === 2 && mir.s.turrets.length === sim.s.turrets.length && mir.s.hp === sim.s.hp, tag + '写しの 結果が ちがう');
   ok(worst < 1, tag + '写しの 敵が ずれる（' + worst.toFixed(2) + 'マス）');
@@ -113,7 +122,7 @@ for (const seed of [7, 123, 4242, 11]) {
   // 5. こわれた 便りは 受けない
   ok(!mir.load({ a: [1, 2], e: [], tw: [], p: [], b: [] }) && !mir.load({ a: 'x' }) && !mir.load({ a: [0, 0, 1, 1, 1, 0, 0, 0, 0], e: ['a'], tw: [], p: [], b: [] }), tag + 'こわれた 便りを 受けた');
 }
-ok(Math.max(...durations) - Math.min(...durations) > 60, '引きによる時間の差が小さい');
+ok(new Set(durations.map(Math.round)).size>1 && durations.every(t=>t>=420&&t<=900),'攻略時間の範囲とばらつき');
 
 
 import {checkFarm} from './farmCheck.mjs';
@@ -153,13 +162,14 @@ checkCaptains(ok);
   const n=sim.resNodes.find(n=>n.res==='wood');
   ok(!sim.build(n.x,n.y,5) && sim.build(n.x,n.y,5)==='rigExists','採掘機の設置と重複');
   run(sim,20,()=>ctx);ok(s.deposits[0]>0,'採掘機からビーバーを経由して納品');
-  ok(A.choose(3) && a.route[0]===3,'地域を選択');
+  const first=s.first.lane;
+  ok(!A.choose&&a.route[0]===first,'事前の順番指定はない');
   s.left=0;sim.step(.05,ctx);
-  ok(s.enemies[0].r===sim.enemyRoad+3 && !A.choose(3) && A.choose(2) && a.route[1]===2,'開戦後は次地域を選択');
+  ok(s.enemies[0].r===sim.enemyRoad+first && a.arena===-1,'初動の道で襲撃しボスは待機');
   const copy=createSim(map,T), m=sim.snap();
   ok(copy.load(m) && JSON.stringify(copy.snap().v)===JSON.stringify(m.v),'装備、成長、設備、順番が一致');
   m.v[2]=[1,1,2,3];
-  ok(!copy.load(m) && copy.s.trip.route[0]===3,'壊れた順序は反映しない');
+  ok(!copy.load(m) && copy.s.trip.route[0]===first,'壊れた順序は反映しない');
   for(const mode of ['dodge','shield','hit','repeat','bolt','lava','jungle','ruins']) {
     const copy=createSim(map,T),sim=createSim(map,T),s=sim.s,a=s.trip, id=sim.regions.indexOf(['lava','jungle','ruins'].includes(mode)?mode:'ice');
     const r=sim.enemyRoad+id, [x,y]=sim.at(r,21), local={...ctx,kx:x,ky:y};
@@ -183,36 +193,16 @@ checkCaptains(ok);
   }
 }
 
-// 任意のバランス計測。鉄の採掘開始を8.5秒後と仮定し、納品された鉄で各道5基を順番に建てる。
-// 実際の指操作と全体図の減速は含めない。時間は勝利した地図のみ。
-if (process.argv.includes('--balance')) {
-  const times = [], peaks = [0,0,0,0], samples = [0,0,0,0];
-  for (let seed = 1; seed <= 200; seed++) {
-    const map = makeMap(seed), sim = createSim(map,TUNE), s = sim.s;
-    const iron = sim.veins.find(v => v.res === 1);
-    const sites = map.roads.filter(r => r.to.startsWith('boss')).flatMap(r => [9,12,15,18,21].map(i => r.pts[i]));
-    let next = 0;
-    const peak = [0,0,0,0];
-    for (let i = 0; i < 24000 && !s.phase; i++) {
-      const p = i > 170 ? iron : map.spawn;
-      if (p === iron) sim.mine(p.x,p.y);
-      sim.step(.05, {kx:p.x,ky:p.y,bx:p.x,by:p.y});
-      if (s.res[1] >= TUNE.turretCost && sites.length && i >= next) {
-        sim.build(...sites.shift()); next = i + 50;
-      }
-      if (s.wave) {
-        const a = sim.waves[s.wave-1].area;
-        peak[a] = Math.max(peak[a], s.enemies.length);
-      }
-      s.ev.length = 0;
-    }
-    ok(s.phase !== 0, '終了しない地図 '+seed);
-    if (s.phase === 2) times.push(s.t);
-    peak.forEach((v,i) => { if (v) { peaks[i] += v; samples[i]++; } });
+// 任意の長時間計測も地図を実際に歩いて比較する。
+if(process.argv.includes('--balance')){
+  const times=[];
+  for(let seed=1;seed<=24;seed++){
+    const map=makeMap(seed),sim=createSim(map,TUNE);
+    const result=patrol(sim,map,[0,1,2,3].map(i=>(i+seed)%4));
+    if(result.won)times.push(result.seconds);
   }
-  times.sort((a,b) => a-b);
-  console.log('勝利',times.length,'/200　最短・中央値・最長（秒）', [times[0],times[Math.floor(times.length/2)],times.at(-1)].map(Math.round));
-  console.log('各地域で同時に出た最多数の平均',peaks.map((p,i) => (p/samples[i]).toFixed(1)));
+  times.sort((a,b)=>a-b);
+  console.log('勝利',times.length,'/24　最短・中央値・最長（秒）',[times[0],times[times.length>>1],times.at(-1)]);
 }
 console.log(bad ? `しくみの 点検 NG：${bad}こ（${n}こ中）` : `しくみの 点検 OK（${n}こ）`);
 process.exit(bad ? 1 : 0);

@@ -35,14 +35,6 @@ export function trail(g,screen,ring,S){
       dot(x,y-1,3,1.8,lit?light:'#edb954',angle);
     }
   }
-  function badge(x,y){
-    g.save();g.translate(x,y);g.rotate(.7);
-    dot(0,0,13,13,navy);
-    g.strokeStyle=gold;g.lineWidth=4;g.lineCap='round';g.beginPath();
-    g.moveTo(0,7);g.lineTo(0,-3);g.stroke();
-    g.beginPath();g.arc(0,-6,4,-.36,Math.PI+.36);g.stroke();
-    dot(0,7,1,1,navy);g.restore();
-  }
   function sky(sim,hero){
     const {s,industry:I}=sim,r=s.run,b=s.bv;
     // 使えるのは納品済みの共有在庫だけ。通常巣・個体情報・予測撃破は見ない。
@@ -63,7 +55,7 @@ export function trail(g,screen,ring,S){
     }
     if(!s.wave&&!s.turrets.some(t=>t.type===-1)){
       // 組み立て例は入口より先。道が変われば新しい方角だけが光る。
-      const [x,y]=sim.at(sim.trip.lane(),9);
+      const [x,y]=sim.at(sim.enemyRoad+s.first.lane,9);
       if((s.t<6||S.card===6)&&!sim.canBuild(x,y,6)){
         ring(x,y,1.05,light);
         if(!state.blocks){state.blocks=true;bounce('#rail [data-page="2"]');}
@@ -92,10 +84,6 @@ export function trail(g,screen,ring,S){
         dot(a,y,2,2,j<n||!n&&v.hits&&s.mineCd>.1?gold:'#7896a6');
       }
     }
-    if(E.home()&&!state.bought&&s.trip.ranks.some((_,i)=>E.price(i)<=r.coins)){
-      state.bought=true;state.shop=t+2.4;bounce('#wallet');
-    }
-    if(t<state.shop&&E.home())badge(...screen(sim.home.x,sim.home.y+1.25,1.05));
     if(s.wave>1)return;
     const carrying=screws(r.pouch);
     if(carrying){
@@ -104,15 +92,15 @@ export function trail(g,screen,ring,S){
       g.fillStyle=navy;g.font='bold 12px sans-serif';g.fillText(String(carrying),x+31,y+6);
     }
     if(r.alert===2&&r.sector===1)return;
-    const approaching=!s.wave&&s.left<=5||s.wave===1&&r.sector;
+    const approaching=!s.wave&&sim.raids.warning()||s.wave===1&&r.sector;
     if(approaching&&!s.trip.warning){
-      const lane=sim.trip.lane(),at=r.sector===1?6:11;
+      const lane=sim.enemyRoad+s.first.lane,at=r.sector===1?6:11;
       const [x,y]=sim.at(lane,at);
       if(!state.warn)state.warn=t+3;
       if(t<state.warn&&near({x,y})>3.6)steps(hero,{x,y},t,3);
       if(near({x,y})<8)ring(x,y,.83+.06*Math.sin(t*20),'#f1ab49bb');
     }else if(carrying&&!E.home())steps(hero,sim.home,t);
-    if(s.wave||s.left<=5)return;
+    if(s.wave||sim.raids.warning())return;
     if(!B.count()&&near(p.gate)<4.4){
       // 相棒の設備で塞がった場合は近くの空き地へ。判定は実際の足元と同じ。
       const pad=[p.gate,p.mouse,{x:p.mouse.x,y:p.mouse.y+1}].find(o=>!B.canDrop(o.x,o.y));

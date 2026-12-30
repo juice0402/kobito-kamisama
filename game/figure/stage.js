@@ -4,6 +4,7 @@ import {blueprint} from './blueprint.js'
 import {breakup,turretKey} from './breakup.js'
 import {landmark} from './scenery.js'
 import {T} from '../../engine/core.js'
+import {gunRank} from '../data/builds.js'
 import {TUNE} from '../data/tune.js'
 import {inCombat} from '../battleFocus.js'
 import {WILD} from '../data/farm.js'
@@ -40,7 +41,7 @@ export function figureView(stage,S,k){
   const parts=[],rays=[],free=[],lids=[0,0,0,0]
   let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,seen=0,animals=0,stress=0
   const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
-  let midX=0,midZ=0,castleScale=1,wave=-1,waveStart=0
+  let midX=0,midZ=0,castleScale=1
   const local=(x,z)=>sky||abs(x-midX)<rangeX&&abs(z-midZ)<rangeZ
   // 画面の対角を地面に戻す。海岸で追従が止まっても、見える方の木を消さない。
   function windowOnField(cam){
@@ -62,7 +63,7 @@ export function figureView(stage,S,k){
     cx=S.map.cx;cy=S.map.cy
     cache.clear();guns.clear();lids.fill(0);parts.length=rays.length=0
     seen=animals=0;castleScale=1
-    wave=-1;draft(null);S.blueprint=null;showtime.reset();pieces.reset()
+    draft(null);S.blueprint=null;showtime.reset();pieces.reset()
   }
   function puff(x,z,c,n=6,kind='spark'){
     if(!local(x,z))return
@@ -111,8 +112,8 @@ export function figureView(stage,S,k){
 
   function grounds(sim){
     const s=sim.s,m=S.map,lane=sim.trip.lane()
-    if(wave!==s.wave){wave=s.wave;waveStart=s.t}
-    const wind=entrance(sim,s.t-waveStart)
+    const paths=sim.raids.trails(),warn=sim.raids.warning()
+    const wind=entrance(sim)
     const nest=m.nodes[lane+1],rattle=wind&&!reduced?.matches ? .086*sin(t*35) : 0
     if(local(0,-1.3)){
       const tucked=cover(0,-1.3,2.58)
@@ -155,11 +156,11 @@ export function figureView(stage,S,k){
     }
     for(let i=0;i<4;i++){
       const n=m.nodes[i+1],x=n.x-cx,z=n.y-cy
-      const launch=lane===i&&s.left<0&&s.enemies.some(e=>e.kind===2&&e.p>m.roads[i].pts.length-3)
-      const open=launch||s.wave&&lane===i&&s.queue>0
-      const winding=sim.first&&!s.wave&&s.left<5&&sim.trip.lane()===i
+      const launch=s.trip.arena===i&&s.t>=s.trip.arrival&&s.t-s.trip.arrival<.86
+      const open=launch||!!(s.run.gates&(1<<i))
+      const winding=warn&(1<<i)
       const spring=wind&&lane===i
-      const target=spring?.224+rattle:open?1:winding?.17+.12*sin(t*14):0
+      const target=spring?.224+rattle:open?1:winding?.22:0
       lids[i]+=(target-lids[i])*min(1,dt*(launch?22:8))
       if(!local(x,z))continue
       const done=sim.trip.cleared(i),color=done?mint:region[['','lava','ice','jungle','ruins'].indexOf(n.biome)]
@@ -167,13 +168,17 @@ export function figureView(stage,S,k){
       p.at(x,.018,z,atan2(-x,-z),cover(x,z,1.4)?.55:sky?1.29:1,0,spring?rattle*.61:0)
       p.add('box'+color,b=>chest(b,color,false))
       p.add('lid'+color,b=>chest(b,color,true),0,1.128,-.878,0,1,-lids[i]*1.823)
-      if((open||spring)&&s.left===-1)p.add('halo',halo,0,1.317,0,0,1.93+.17*sin(9*t))
+      if(launch||spring)p.add('halo',halo,0,1.317,0,0,1.93+.17*sin(9*t))
       if(!done&&(!sky||open))for(let j=0;j<4;j++){
         const a=PI*j*.5+t*.57,u=(j*.238+t*.35)%1
         p.add('mote'+color,b=>b.cone(0,-.143,0,.227,.042,.286,color,5),
           2.45*sin(a),.293+u*1.71,2.45*cos(a),a,1.15*sin(PI*u),j+t*2,t)
       }
       if(done)p.add('flag',flag,0,2.027,0)
+      else if(s.trip.wounds[i]&&sim.posts.damage(i)>0){
+        p.at(x,sky?4.15:3.11,z,sky&&innerWidth>innerHeight?PI/2:0,sky?3.5:2.2)
+        p.add('hp',bar,0,0,0,0,1,0,0,max(.01,1-sim.posts.damage(i)/TUNE.bossHp[s.cores]),1,1)
+      }
     }
     for(const c of s.farm.camps){
       if(sky&&c.kind<6)continue
@@ -185,10 +190,10 @@ export function figureView(stage,S,k){
         for(let i=0;i<8;i++)b.ball(1.526*sin(i*PI/4),.051,1.51*cos(i*PI/4),.42,.147,.32,i%2?'ddd093':'eebb77',null,5)
       })
     }
-    if(!s.phase)for(let i=0;i<10;i++){
-      const r=6+i*3-(t*2)%3
-      if(r>m.roads[lane].pts.length-1)break
-      const [x,y]=sim.at(lane,r),[u,v]=sim.at(lane,r-.65)
+    for(let j=0;j<4;j++)if(paths&(1<<j))for(let i=0;i<10;i++){
+      const road=sim.enemyRoad+j,r=6+i*3-(reduced?.matches?0:(t*2)%3)
+      if(r>m.roads[road].pts.length-1)break
+      const [x,y]=sim.at(road,r),[u,v]=sim.at(road,r-.65)
       if(!local(x-cx,y-cy))continue
       p.at(x-cx,.085,y-cy,atan2(u-x,v-y),sky?1.87:1)
       p.add('route',mark)
@@ -207,7 +212,7 @@ export function figureView(stage,S,k){
     seen++
     const [nx,ny]=sim.at(e.r,max(0,e.p-.85))
     const a=sim.s.trip,w=boss&&a.warning
-    const angle=w?atan2(w.x-e.x,w.y-e.y):e.face??atan2(nx-e.x,ny-e.y)
+    const angle=w?atan2(w.x-e.x,w.y-e.y):boss?atan2(sim.s.run.heroX-e.x,sim.s.run.heroY-e.y):e.face??atan2(nx-e.x,ny-e.y)
     let q=cache.get(e.id)
     if(!q){
       q={angle,hp:e.hp,hit:0,phase:e.id*1.16,impact:a.impact?.id,slam:0,cap,boss,material:toyOf[e.kind]?.material}
@@ -335,9 +340,12 @@ export function figureView(stage,S,k){
       p.add('base'+type,b=>gunBase(b,type))
       p.add('gun'+type,b=>turret(b,type),0,type===-1?.559:.735,-r*.176,0,1,-r*.167,o.jam?.67:o.ink?-.3:0)
       p.watch()
-      if(o.up||type>0&&(s.trip.ranks[4]||s.trip.ranks[5]))p.add('halo',halo,0,.331,0,0,.689)
-      if(type>0&&s.run.branch===3)for(const i of both)
+      const rank=type>0?gunRank(s,type-1):0
+      if(o.up||rank)p.add('halo',halo,0,.331,0,0,.689)
+      if(rank>=TUNE.customAt)for(const i of both)
         p.add('wing',b=>b.box(0,0,0,.156,.383,.582,lemon,.073),i*.405,.749,-.126,0,1,-.38,-i*.219)
+      if(rank===TUNE.rankMax)for(const i of both)
+        p.add('wingTip',b=>b.box(0,0,0,.172,.12,.593,ivory,.043),i*.459,.98,-.218,0,1,-.38,-i*.219)
       if(r>.26)p.add('flash',b=>lit(b,'fff5a3'),0,.882,type===8?1.131:.864,0,r*.429)
       // 残り5秒で台座の目盛りが一つずつ外れる。照準につられて回さない。
       const left=o.expires-s.t

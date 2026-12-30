@@ -1,3 +1,4 @@
+import {TUNE} from './data/tune.js';
 import {targetRings,groundSlam,counter} from './finishView.js';
 import {combatFocus} from './battleFocus.js';
 import {signalRing,silhouettes} from './fieldMarks.js';
@@ -70,7 +71,7 @@ export function battleFx(canvas,S,views) {
     ring(x,y,3-2*f,'#fffadc');
   }
   // 地上では足跡・蒸気と短い演出が動く。全体図の再出現秒は毎秒だけ更新。
-  const sweeping=sim=>S.view!=='kami'||sim.s.farm.big;
+  const sweeping=sim=>S.view!=='kami'||sim.s.farm.big||sim.s.trip.arena>=0;
   return (sim,dt)=>{
     const {trip:a}=sim.s;
     if (current!==sim) {
@@ -100,7 +101,7 @@ export function battleFx(canvas,S,views) {
     const r=sim.s.run;
     if(!sweeping(sim)&&!r.request&&!a.warning&&!a.opening&&!flashes.length&&!hasCaptain&&!r.belts.length&&!r.stations.length&&!r.alert&&!a.rigs.length){
       const [x,y]=screen(r.heroX,r.heroY);
-      const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),cores,a.route,S.card,S.page,sim.s.res,sim.s.first.found,r.pouch,sim.s.bv.st,sim.s.turrets.length,Math.floor(sim.s.t),sim.s.farm.engaged,sim.s.farm.until].join();
+      const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),cores,a.route,sim.raids.warning(),S.card,S.page,sim.s.res,sim.s.first.found,r.pouch,sim.s.bv.st,sim.s.turrets.length,Math.floor(sim.s.t),sim.s.farm.engaged,sim.s.farm.until].join();
       if(idle===key)return;
       idle=key;
     }else idle=null;
@@ -158,7 +159,7 @@ export function toyClicks() {
     if(ctx?.state!=='running'||document.hidden)return;
     const link=s.ev.some(e=>e.k==='link');
     if(link||s.ev.some(e=>e.k==='open'))ping(ctx,link);
-    if(!s.wave&&s.left<=5&&warned!==s){warned=s;ratchet(ctx,noise,'box');}
+    if(!s.wave&&s.left<=TUNE.raidLead&&warned!==s){warned=s;ratchet(ctx,noise,'box');}
     const a=s.trip;
     if(battle===s){
       if(a.warning&&!pending)ratchet(ctx,noise,'box');

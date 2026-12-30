@@ -120,7 +120,7 @@ export function industry(sim,map,T) {
         e.hp-=Math.round(T.boltDmg*boost);e.freeze=Math.max(e.freeze,T.stun);
       }
       if(id===19)e.freeze=Math.max(e.freeze,T.stun*boost);
-      if(id===24) {
+      if(id===24&&e.kind!==2) {
         e.p=Math.min(map.roads[e.r].pts.length-1,e.p+T.trapPush*boost);
         [e.x,e.y]=sim.at(e.r,e.p);
       }

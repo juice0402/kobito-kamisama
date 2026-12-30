@@ -154,15 +154,16 @@ function makeTurret(parent,type) {
 export function createSimView(scene, getWorld) {
   const root = new T.Group(); scene.add(root);
   const enemies = new Map(), traps = [], route = [];
-  // 進路は地面に沿わせ、直近の攻撃だけ赤く点滅
-  for (let i=0;i<10;i++) {
+  // 2方向でも点滅させず、進路と最終区間をそれぞれ示す。
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  for (let i=0;i<20;i++) {
     const arrow = new T.Group();
     for (const side of [-1,1]) {
       bx(arrow,.18,.05,.45,.13*side,.06,0,0xff8127).rotation.y = -side*Math.PI/4;
     }
     root.add(arrow); route.push(arrow);
   }
-  const danger = bx(root,1.6,.06,1.6,0,.11,0,0xff3d46); let turrets = [], piles = [], rays = [], puffs = [];
+  const danger = [0,1].map(()=>bx(root,1.6,.06,1.6,0,.11,0,0xff3d46)); let turrets = [], piles = [], rays = [], puffs = [];
   const cargo = new T.Group(); root.add(cargo);
   const cargoBox = [0, 1, 2].map(i => bx(cargo, .24, .2, .24, 0, .68 + i * .2, -.06, 0xffffff, null, true));
   const rayMat = new T.MeshBasicMaterial({ color: 0xfff2a0, transparent: true, opacity: .95, depthWrite: false });
@@ -269,16 +270,22 @@ export function createSimView(scene, getWorld) {
     for(const t of s.run.stations)show(t.id,t,t.level);
     for(const f of s.trip.rigs)show(5,sim.resNodes[f.node],f.level);
     while(fixtures.length>index)root.remove(fixtures.pop());
-    const lane = sim.trip.lane();
-    route.forEach((dot,i) => {
-      dot.visible = !s.phase;
-      const p = 6+i*3-(s.t*2)%3, [x,y] = sim.at(lane,p), [nx,ny] = sim.at(lane,p-.6);
-      at(dot,x,y); dot.rotation.y = Math.atan2(nx-x,ny-y);
-      dot.scale.setScalar(overview ? 1.85 : 1);
-    });
-    const close = overview ? (s.run.sector===1?{r:lane}:null) : s.enemies.find(e=>e.p<8);
-    danger.visible = !!close && s.t%1<.65;
-    if (close) at(danger,...sim.at(close.r,4));
+    const paths=sim.raids.trails();
+    let track=0;
+    for(let j=0;j<4&&track<2;j++)if(paths&(1<<j)){
+      const lane=sim.enemyRoad+j, tile=danger[track];
+      tile.visible=sim.raids.sector(j)===1;
+      if(tile.visible)at(tile,...sim.at(lane,4));
+      for(let i=0;i<10;i++){
+        const dot=route[track*10+i], p=6+i*3-(reduced?.matches?0:(s.t*2)%3);
+        const [x,y]=sim.at(lane,p), [nx,ny]=sim.at(lane,p-.6);
+        dot.visible=true;at(dot,x,y);dot.rotation.y=Math.atan2(nx-x,ny-y);
+        dot.scale.setScalar(overview?1.85:1);
+      }
+      track++;
+    }
+    for(let i=track;i<2;i++)danger[i].visible=false;
+    for(let i=track*10;i<route.length;i++)route[i].visible=false;
     // 敵
     const seen = new Set();
     for (const e of s.enemies) {

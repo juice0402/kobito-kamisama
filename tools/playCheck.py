@@ -6,6 +6,7 @@ import asyncio, functools, http.server, pathlib, sys, threading
 from playwright.async_api import async_playwright
 from roomCheck import check_room, check_loadout, check_result_layout
 from finishCheck import check_finish
+from strongholdCheck import check_strongholds
 from routeCheck import check_route
 from figureCheck import check_figures
 from polishCheck import check_polish, arc_layout
@@ -197,16 +198,21 @@ async def main():
         await check_loadout(pg,ok)
         await pg.click('#playMenu')
         await pg.click('#btnSolo')
+        route=await pg.evaluate('__k.sim.s.trip.route.join()')
         ok(await pg.evaluate('''() => { const {s,regions}=__k.sim, a=s.trip;
-          return a.hero===1 && s.run.guns[1]===2 && a.hand[3]===10 && s.run.god===3 && a.route.join()==='0,1,2,3'; }'''), '出発時の人選・手札・旧設定より地図の順番を優先')
+          return a.hero===1 && s.run.guns[1]===2 && a.hand[3]===10 && s.run.god===3 && a.route.join()==='1,2,3,0'; }'''), '出発時の人選・手札・旧設定よりタネ7の抽選を優先')
         await pg.evaluate('__k.sim.s.run.coins=7')
-        await pg.click('#wallet')
+        await pg.click('#upgradeBtn')
         stopped=await pg.evaluate('__k.sim.s.t')
         await pg.click('[data-rank="0"]')
+        ok(stopped==await pg.evaluate('__k.sim.s.t'),'ソロの強化中は時間停止')
+        await pg.click('#workDone')
+        await pg.click('#wallet')
+        stopped=await pg.evaluate('__k.sim.s.t')
         await pg.click('[data-tab="2"]')
         ok(not await pg.locator('#workBody [data-region]').count() and '攻略順' not in await pg.inner_text('#workBody'),'作戦に順番の指定なし')
-        ok(await pg.evaluate('''() => { const {s,regions}=__k.sim;
-          return s.trip.ranks[0]===1 && s.trip.route.join()==='0,1,2,3' && s.run.coins===0; }''') and stopped==await pg.evaluate('__k.sim.s.t'), '作戦中の停止・強化・地域の維持')
+        ok(await pg.evaluate('''order => { const {s}=__k.sim;
+          return s.trip.ranks[0]===1 && s.trip.route.join()===order && s.run.coins===0; }''',route) and stopped==await pg.evaluate('__k.sim.s.t'), '作戦中の停止・強化・地域の維持')
         await pg.click('#workDone')
         ok(await pg.is_visible('#stick') and await pg.is_visible('#acts') and not await pg.is_visible('#cards'), 'こびとの 画面の わくが 出ない')
         await gestures(pg,ok)
@@ -243,7 +249,7 @@ async def main():
         await pg.click('#backBtn'); ok(await pg.is_visible('#stick'), 'こびとの 画面に もどれない')
         await pg.click('#wallet')
         await pg.click('[data-tab="1"]')
-        ok(await pg.locator('[data-socket]').count()==4 and await pg.evaluate('!__k.sim.s.traps.length'),'装備変更に4枠を表示')
+        ok(not await pg.locator('[data-socket],[data-replace],[data-rank]').count() and await pg.evaluate('!__k.sim.s.traps.length'),'保護・回収と強化を分離')
         await pg.click('#workDone')
         await pg.click('#ask')
         ok(await pg.evaluate('__k.S.ask===0 && !workshop.open'),'合図は字をえらばず、すぐ場所えらびになる')
@@ -317,6 +323,29 @@ async def main():
         await pg.wait_for_function("halos().every(Boolean)", timeout=8000)
         await pg.evaluate("__k.sim.s.cores=1")
         await pg.wait_for_function("halos().every((lit,i)=>lit===(i!==__k.sim.s.trip.route[0]))",timeout=8000)
+        # 挟撃の両方を予告する。全体図には通常兵を個別に出さない。
+        await pg.evaluate("""() => {
+          const {s,waves}=__k.sim;
+          s.wave=waves.findIndex(w=>w.flank!=null);
+          s.left=5;
+          window.warnedRoads=__k.sim.raids.warning();
+        }""")
+        await pg.wait_for_function("""() => {
+          const k=__k,g=battleFx.getContext('2d');
+          return k.S.map.roads.slice(0,4).filter((_,i)=>warnedRoads&(1<<i)).filter(road=>{
+            const [x,z]=k.S.world.toWorld(...road.pts[16]);
+            const [u,v]=k.views.C.project({x,y:.06,z});
+            const [r,gold,b,a]=g.getImageData(Math.round(u),Math.round(v),1,1).data;
+            return a>120&&r>gold&&gold>b;
+          }).length===2;
+        }""",timeout=8000)
+        await pg.evaluate("""() => {
+          const k=__k,c={kx:0,ky:0,bx:0,by:0};
+          for(let i=0;i<400&&(!k.sim.s.enemies.length||k.sim.s.queue);i++)k.sim.step(.05,c);
+        }""")
+        await pg.wait_for_function("""() => __k.sim.raids.trails()===warnedRoads &&
+            new Set(__k.sim.s.enemies.map(e=>e.r)).size===2 &&
+            __k.simView.count().enemies===__k.sim.s.enemies.filter(e=>e.cap).length""",timeout=8000)
         await pg.evaluate("__k.newWorld(5)")
         # 全体図で中隊長の印をタップ。全モデルが描画され、札なしで弱点が開く。
         for kind in range(4,14):
@@ -356,6 +385,7 @@ async def main():
         await check_figures(pg,base,ok)
         await check_route(pg,base,ok)
         await check_finish(pg,base,ok)
+        await check_strongholds(pg,base,ok)
         await check_polish(pg,base,ok)
         await pg.close(); await b.close()
     srv.shutdown()

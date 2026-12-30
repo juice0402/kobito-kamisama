@@ -22,7 +22,7 @@ export const toyOf=Object.fromEntries(toys.map(t=>[t.kind,t]));
 export function deal(waves,random) {
   let last=[];
   waves.forEach((w,index)=>{
-    const count=!index ? 0 : w.boss ? (w.area>=2?1:0) : w.area>=2 || (w.area===1 && index%2) ? 2:1;
+    const count=!index ? 0 : w.area>=2 || (w.area===1 && index%2) ? 2:1;
     const take=[];
     while (take.length<count) {
       const pool=toys.filter(t=>t.area<=w.area && !last.includes(t.kind) && !take.includes(t.kind) &&
