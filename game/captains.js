@@ -91,7 +91,11 @@ export function captains(sim,map,T) {
       for(const t of s.turrets) if(distance(t,e)<radius) jam(t,e,T.effectTime);
       for(const o of close(e)) if(o.kind===3 || spec(o)?.material==='tin') {
         // ほかの道の点番号は使えない。画面を共有する中隊長は一瞬の吸引を0.7マス以内に収める。
-        if(e.field||o.field)sim.roam.pull(o,e,.65);
+        // 磁気嵐では連続吸引も重なる。隊長は一瞬で引かず、次の数フレームに分ける。
+        if(e.field||o.field){
+          if(o.cap)o.tug={from:e,left:.65};
+          else sim.roam.pull(o,e,.65);
+        }
         else if(o.r===e.r){
           const pull=(e.p-o.p)*.45;
           let p=o.p+pull,[x,y]=sim.at(o.r,p);

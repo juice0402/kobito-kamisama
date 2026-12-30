@@ -71,7 +71,7 @@ export function roaming(sim,map,T,stops){
     e.next=null;update(e);
   }
   function pull(e,to,n){
-    if(!e.field)set(e,mark(e));
+    if(!e.field)set(e,path().open(e.x,e.y)?e:mark(e));
     path().move(e,to.x-e.x,to.y-e.y,Math.min(n,distance(e,to)));
     e.next=null;update(e);
   }

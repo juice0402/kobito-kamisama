@@ -173,6 +173,11 @@ export function createSim(map, T, setup={}) {
     sim.events.tick(dt,pilot);
     for (const e of s.enemies) {
       if (e.hp <= 0) continue;
+      if(e.tug){
+        const {from,left}=e.tug,n=Math.min(dt*1.65,left);
+        if(from.hp>0)field.pull(e,from,n);
+        if((e.tug.left-=n)<=0||from.hp<=0)e.tug=null;
+      }
       if(e.slow>0)e.slow=Math.max(0,e.slow-dt);
       if (e.freeze > 0) { e.freeze = Math.max(0,e.freeze-dt); continue; }
       if(e.kind!==BOSS){
