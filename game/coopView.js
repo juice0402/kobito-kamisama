@@ -20,6 +20,7 @@ export function cue(g,sim,screen,ring,S){
     g.restore();
   }
   if(sim.raids.warning()||r.request||r.alert===2||S.ask!=null||s.enemies.some(e=>e.kind===2))return;
+  if(sky)return; // 全体図に方向の矢印は出さない
   const den=coop.drill && s.t>=35&&s.t<43 && s.farm.camps.find(c=>c.kind===6&&!c.back);
   if(!den && (s.relay.rest<=s.t||r.alert||s.farm.engaged))return;
   const dist=p=>Math.hypot(r.heroX-p.x,r.heroY-p.y);

@@ -41,10 +41,11 @@
  background:#16293e;
  box-shadow:inset 0 0 0 1px #172940,inset 0 0 0 3px var(--ring),0 3px #0b1b30,0 4px 5px #0b1b3066
 }
-#acts .gun.poor{--ring:#d2bb85}
-#acts .snare.poor{--ring:#89bfb7}
+/* 置けないときも、タレット＝黄・罠＝ミントの色は残す（4つとも紺になると見分けられない）。 */
+#acts .gun.poor{--ring:#e2c577;--face:#c9a04a;--face2:#94702c}
+#acts .snare.poor{--ring:#8fd3c6;--face:#63b3a2;--face2:#2f7f76}
 #acts .act.poor:after{
- background:repeating-linear-gradient(135deg,#ffffff12 0 4px,transparent 4px 8px),linear-gradient(#41627d,#1f3754);
+ background:repeating-linear-gradient(135deg,#0c1f3340 0 5px,transparent 5px 10px),linear-gradient(var(--face),var(--face2));
  box-shadow:0 2px #0b1b30,inset 0 2px 4px #0c233a96
 }
 #acts .act.poor b{color:#dbe6ef}
