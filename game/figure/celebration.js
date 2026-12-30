@@ -14,7 +14,7 @@ function vent(s){
   s.box(0,-.033,.279,.212,.132,.071,gold)
 }
 
-// 目の前で開く箱の近くから出た個体だけ。視点の切替では出現を繰り返さない。
+// 見つかってから交戦までの短い間。巡回するボスに出現の跳躍を付けない。
 export function entrance(sim){
   const {s}=sim
   return !s.phase&&s.trip.arena>=0&&s.trip.arrival>s.t&&!s.enemies.some(e=>e.kind===2)
@@ -34,6 +34,7 @@ export function celebration(p){
       if(boss&&lastId!==boss.id){
         const start=map.roads[boss.r].pts.length-1
         age=boss.p>start-.65||s.trip.arena>=0&&s.t-s.trip.arrival<.32?0:2
+        if(boss.duel)age=2
         lastId=boss.id
       }
       if(boss&&age<.36&&age+dt>=.36)landing={x:boss.x-map.cx,z:boss.y-map.cy}

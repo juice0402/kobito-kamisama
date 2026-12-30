@@ -83,6 +83,7 @@ export function mountRoom({renderer,S,setup,work,ui}){
     result=S.round;
     const n=S.practice?0:profile.reward(S.round,s);
     stats='攻略 '+s.cores+'/4　'+pad(s.t/60)+'分'+pad(s.t%60)+'秒　コイン '+(s.run.coins+s.run.spent);
+    if(!S.practice)stats+='　シード '+S.seed;
     if(S.drill){
       $('endH').textContent=s.phase===2?'防衛成功！':'もう一度挑戦！';
       stats='トイベースの被害　'+(TUNE.homeHp-s.hp);

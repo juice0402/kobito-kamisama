@@ -95,7 +95,8 @@ async def check_loadout(pg,ok):
     # 以前の順序指定を持つセットも、装備だけはそのまま使える。
     await pg.evaluate("""async()=>{
         const {setup}=await import('./game/workshop.js');
-        setup.order=[...__k.sim.regions].reverse();
+        const {BOSS_BIOMES}=await import('./game/mapgen.js');
+        setup.order=[...BOSS_BIOMES].reverse();
     }""")
     await pg.click('[data-open="hero"]')
     await pg.click('[data-hero="1"]')

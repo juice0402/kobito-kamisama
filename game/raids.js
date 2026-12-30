@@ -17,7 +17,7 @@ export function firstRoads(seed,regions,setup){
 export const pressure=(T,t)=>T.pressureAt.reduce((v,at)=>v+Number(t>=at),0);
 export const interval=(T,t)=>Math.max(T.waveFloor,T.waveGap-pressure(T,t)*T.waveDrop);
 
-// 箱の候補と挟撃の抽選を分離。出発の直前まで、その時点の未攻略の箱に割り当て直せる。
+// 地域の候補と挟撃の抽選を分離。出発の直前まで、その時点の未攻略の地域に割り当て直せる。
 function plan(waves,seed){
   const random=rnd32(seed^0x43c196ab);
   let last=0,prior=-2;
@@ -32,7 +32,7 @@ function plan(waves,seed){
   }
 }
 
-export function raids(sim,T){
+export function raids(sim,T,map){
   const {s,waves,enemyRoad,coop}=sim;
   if(!coop.drill)plan(waves,sim.seed);
   function paths(w,route=s.trip.route,cores=s.cores){
@@ -49,12 +49,28 @@ export function raids(sim,T){
     const list=w.departure||paths(w);
     return enemyRoad+list[Number(list.length>1&&index>=w.turn)];
   }
+  // 一つの地域が複数の地形とつながる。予告と出発で必ず同じ扉を引く。
+  function port(w,i){
+    if(!w?.doors||coop.drill)return;
+    const slot=w.doors[i];
+    if(!slot)return;
+    return map.ports.find(p=>p.i===i&&p.slot===slot);
+  }
+  const doors=[...map.ports,...map.nodes.slice(1,5).map(({x,y},i)=>({x,y,i,slot:0}))];
+  function opening(p){
+    const matches=w=>p.slot?port(w,p.i)===p:!port(w,p.i);
+    if(s.phase||coop.drill||sim.trip.cleared(p.i))return 0;
+    const bit=1<<p.i;
+    if((s.run.gates&bit)&&matches(waves[s.wave-1]))return 1;
+    if((warning()&bit)&&matches(waves[s.wave]))return 1-s.left/T.raidLead;
+    return 0;
+  }
   function begin(w){
     w.departure=paths(w);
     s.run.gates=bits(w.departure);
   }
   function close(i){
-    // 箱を閉じた道では出発前の後続だけ取り消す。進軍済みの兵はそのまま。
+    // ボスを倒した地域では出発前の後続だけ取り消す。進軍済みの兵はそのまま。
     s.run.gates&=~(1<<i);
     if(!s.run.gates)s.queue=0;
     if(s.left<T.raidLead&&s.cores<4)s.left=T.raidLead;
@@ -84,5 +100,5 @@ export function raids(sim,T){
     if(coop.drill)return 1<<(sim.trip.lane()-enemyRoad);
     return active()|(!s.wave?mask(waves[0]):warning());
   }
-  sim.raids={road,mask,sector,begin,close,validGates,warning,trails};
+  sim.raids={doors,port,opening,road,mask,sector,begin,close,validGates,warning,trails};
 }

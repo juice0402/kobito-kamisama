@@ -4,6 +4,7 @@
 いる物:  Python の playwright（chromium）"""
 import asyncio, functools, http.server, pathlib, sys, threading
 from playwright.async_api import async_playwright
+from seedCheck import check_seed
 from roomCheck import check_room, check_loadout, check_result_layout
 from finishCheck import check_finish
 from strongholdCheck import check_strongholds
@@ -194,6 +195,7 @@ async def main():
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
         await pg.goto(base + '?seed=7&dev=1'); await pg.wait_for_function('window.__boot')
         ok(await pg.is_visible('#title'), 'タイトルが 出ない')
+        await check_seed(pg,ok)
         await check_room(pg,ok)
         await check_loadout(pg,ok)
         await pg.click('#playMenu')
@@ -311,18 +313,13 @@ async def main():
         except Exception: pass
         ok(not await pg.is_visible('#endBox') and await pg.evaluate('window.__k.sim.s.phase') == 0 and await pg.evaluate('window.__k.simView.count().turrets') == 0, '「もう一度」で 新しく ならない')
         await pg.goto(base + '?scene=map&seed=5&dev=1'); await pg.wait_for_function('window.__boot')
-        # 進路が通らない側の縁で、コアを壊すとその地域の光だけ消えることを確認。
-        await pg.evaluate("""() => {
-          const k=__k, g=battleFx.getContext('2d');
-          window.halos=()=>k.S.map.nodes.filter(n=>n.kind==='boss').map(n=>{
-            const [x,z]=k.S.world.toWorld(n.x+n.dir[0]*n.rad*.57,n.y+n.dir[1]*n.rad*.57);
-            const [u,v]=k.views.C.project({x,y:.06,z});
-            return g.getImageData(Math.round(u),Math.round(v),1,1).data[3]>25;
-          });
-        }""")
-        await pg.wait_for_function("halos().every(Boolean)", timeout=8000)
+        # 上空で未攻略の4体が巡回し、倒した地域からのみ姿が消える。
+        await pg.evaluate('window.patrol=()=>__k.simView.count().patrolling')
+        await pg.wait_for_function("patrol()?.length===4",timeout=8000)
+        await pg.evaluate('window.before=__k.sim.posts.look(0)')
+        await pg.wait_for_function("()=>{const b=__k.sim.posts.look(0);return Math.hypot(b.x-before.x,b.y-before.y)>.3}",timeout=8000)
         await pg.evaluate("__k.sim.s.cores=1")
-        await pg.wait_for_function("halos().every((lit,i)=>lit===(i!==__k.sim.s.trip.route[0]))",timeout=8000)
+        await pg.wait_for_function("patrol().length===3&&!patrol().includes(__k.sim.s.trip.route[0])",timeout=8000)
         # 挟撃の両方を予告する。全体図には通常兵を個別に出さない。
         await pg.evaluate("""() => {
           const {s,waves}=__k.sim;

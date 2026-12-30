@@ -8,11 +8,11 @@ function step(sim,p=map.spawn,n=1){
   for(let t=0;t<n;t++)sim.step(.05,{kx:p.x,ky:p.y,bx:p.x,by:p.y,tx:0,ty:0});
 }
 function encounter(sim,i){
-  const p=sim.posts.posts[i];
+  const p=sim.posts.look(i);
   step(sim,p,24);
   assert.equal(sim.s.trip.arena,i);
   const e=boss(sim);
-  assert(e&&e.r===p.r);
+  assert(e&&e.r===sim.enemyRoad+i);
   return e;
 }
 function all(a){
@@ -43,7 +43,7 @@ for(const order of all([0,1,2,3])){
     assert.equal(copy.s.phase,s.phase);
     assert.equal(copy.s.cores,s.cores);
     assert(!boss(copy));
-    // その箱に居続けても二度目は出ない。
+    // その地域に居続けても二度目は出ない。
     step(sim,p,24);
     assert(!boss(sim));
     for(const w of sim.waves)assert(!(sim.raids.mask(w)&(1<<i)));
@@ -58,9 +58,9 @@ for(const order of all([0,1,2,3])){
   assert(!boss(sim));
   let e=encounter(sim,i);
   e.hp-=350;
-  step(sim,{x:p.x+T.bossLeave-.1,y:p.y});
+  step(sim,map.capes[i],100);
   assert.equal(boss(sim),e);
-  step(sim);
+  step(sim,map.spawn);
   assert(!boss(sim)&&!s.trip.warning&&!s.cores&&!s.run.coins);
   assert(!s.ev.some(e=>e.k==='die'||e.k==='core'));
   assert.equal(P.damage(i),350);
@@ -73,7 +73,7 @@ for(const order of all([0,1,2,3])){
     assert.deepEqual(guest.snap(),before);
   }
   step(sim,map.spawn,20*28);
-  step(sim,p);
+  step(sim,P.look(i));
   assert(!boss(sim)&&guest.load(sim.snap()));
   assert.equal(guest.posts.damage(i),350);
   e=encounter(sim,i);
@@ -89,7 +89,7 @@ for(const order of all([0,1,2,3])){
   assert(Math.abs(P.damage(i)-280)<.01);
   assert(guest.load(sim.snap()));
   assert(Math.abs(guest.posts.damage(i)-280)<1);
-  // 傷を残したまま別の箱を先に撃破。次の相手の最大体力と回復速度を混同しない。
+  // 傷を残したまま別の地域を先に撃破。次の相手の最大体力と回復速度を混同しない。
   encounter(sim,1).hp=0;step(sim,P.posts[1]);
   e=encounter(sim,i);
   assert.equal(e.max,T.bossHp[1]);

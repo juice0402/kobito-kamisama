@@ -1,12 +1,15 @@
 // トイベースが字のかわりに知らせる（しょーくん 12/30）。広場の4本のランプを使う。
 // ・ボスを倒すたびに、倒した順に1本ずつ、その地域の色の旗が立って灯がともる（4本そろうと勝ち）
-// ・次の襲撃が来る少し前（raids.warning＝道の予告と同じ時間）は、4本のランプがオレンジに点滅する
+// ・次の襲撃が来る少し前（raids.warning＝道の予告と同じ時間）は、4本のランプがゆっくり明るくなる
+import {specials} from '../data/surprises.js'
 import {region} from './field.js'
 const posts=[[-2.511,2.321],[2.511,2.321],[-2.511,-2.321],[2.511,-2.321]]
 const biomes=['','lava','ice','jungle','ruins']
-const {sin,abs}=Math
+const {sin}=Math
+const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
 export function baseSigns(p,sim,m,t,sky){
-  const s=sim.s,alarm=!s.phase&&!sim.coop.drill&&sim.raids.warning()
+  const urgent=sim.life?.surge.mode>=2
+  const s=sim.s,alarm=!s.phase&&!sim.coop.drill&&(urgent||sim.raids.warning())
   posts.forEach(([x,z],i)=>{
     const won=!sim.coop.drill&&i<s.cores
     if(!won&&!alarm)return
@@ -21,8 +24,9 @@ export function baseSigns(p,sim,m,t,sky){
       p.add('wonLamp'+color,b=>{b.lit=true;b.ball(0,.718,0,.39,.48,.39,color)})
     }
     if(alarm){
-      const beat=abs(sin(t*6))
-      p.add('alarmLamp',b=>{b.lit=true;b.ball(0,0,0,.5,.6,.5,'ff8a2a')},0,.718,0,0,.8+.5*beat)
+      const beat=reduced?.matches?.6:.5+.5*sin(t*3)
+      const glow=urgent?'f13842':sim.events.age()<0?specials[s.show.id][2]:'ff8a2a'
+      p.add('alarmLamp'+glow,b=>{b.lit=true;b.ball(0,0,0,.5,.6,.5,glow)},0,.718,0,0,.8+.5*beat)
       p.add('alarmRing',b=>{b.lit=true;b.ring(0,0,0,.62,.06,'ffb04a',null,16)},0,.07,0,0,.7+.9*beat)
     }
   })

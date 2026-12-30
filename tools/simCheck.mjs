@@ -1,6 +1,14 @@
+import './fieldLifeCheck.mjs';
+import './landscapeCheck.mjs';
+import './itineraryCheck.mjs';
+import './headlandCheck.mjs';
 import './strongholdCheck.mjs';
+import './combatCheck.mjs';
 import {patrol} from './patrol.mjs';
 import './raidCheck.mjs';
+import './encounterCheck.mjs';
+import './roamCheck.mjs';
+import './islandCheck.mjs';
 import './upgradeCheck.mjs';
 import './levelCheck.mjs';
 import './finishCheck.mjs';
@@ -102,6 +110,13 @@ for (const seed of [7, 123, 4242, 11]) {
       big=Math.max(big,Buffer.byteLength(raw)+12);
       ok(mir.load(JSON.parse(raw)),tag+'写しが受けとれない '+s.t);
       mir.s.ev.length=0;
+      // オペレーターは写しに映る巻き上げ状態を見てから2秒後に1度だけ介入。
+      // 建設だけの場合も fieldLifeBalance で全順を比較する。
+      const alert=mir.life.surge;
+      if(alert.mode===2&&alert.end-mir.s.t<=TUNE.breachWind-2){
+        const v=mir.s.enemies.find(e=>e.id===alert.id);
+        if(v)sim.captains.tap(v.x,v.y,v.id);
+      }
     }
     mir.mirror(.05);
     for(const e of mir.s.enemies){

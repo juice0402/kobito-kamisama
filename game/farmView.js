@@ -1,6 +1,7 @@
 // 野良の模型は近くにいる分だけ。巣・バフ・報酬・湯気は判定から独立した端末内の演出。
 import {T,bx} from '../engine/core.js';
 import {nearestCamp,campSpot} from './fieldMarks.js';
+import {danger} from './finishView.js';
 import {coinFx} from './coinFx.js';
 
 import {WILD,MOUSE,PIG,BLADE,CRAB,HELI,VAN,RED,BLUE,CAT,GREEN,BEAR,RABBIT,REX,TRAIN,UFO} from './data/farm.js';
@@ -218,8 +219,8 @@ export function fieldHints(g,screen,ring,S) {
     const tell=e=>{
       if(!e.tell)return;
       const w=e.tell;
-      ring(w.x,w.y,w.r,'#b12132');g.fillStyle='#ff443d36';g.fill();
-      ring(w.x,w.y,w.r*.88,'#ffcb69',1-w.left/(e.style?.9:sim.farm.tellTime));
+      danger(g,[w],screen,1-w.left/(e.style?.9:sim.farm.tellTime));
+      ring(w.x,w.y,w.r*.88,'#fff4e7',1-w.left/(e.style?.9:sim.farm.tellTime));
     };
     const camp=c=>{
       const k=c.kind,big=k>=REX,spec=k>=RED,rest=c.back>t, def=WILD[k];

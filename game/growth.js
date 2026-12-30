@@ -21,6 +21,7 @@ export function buddyStrike(T,pet,rank,t,e,targets,hit,slow,at,damage){
     (pet===4&&(e.kind===5||e.wild===HELI||e.wild===UFO))||pet===6;
   const push=o=>{
     if(o.kind===2||o.wild!==undefined)return;
+    if(at.push)return at.push(o,.65);
     o.p=Math.min(at.end(o.r),o.p+.65);
     [o.x,o.y]=at.position(o.r,o.p);
   };

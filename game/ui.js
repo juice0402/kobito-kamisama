@@ -15,7 +15,6 @@ export function mountUi(h) {
   press($('btnSolo'), () => U.start('solo'));
   press($('btnPeek'), () => U.start('peek'));
   press($('btnPair'), () => h.onPair());
-  press($('btnRemap'), () => h.onRemap());
   press($('mapBtn'), () => h.onMap());
   press($('backBtn'), () => h.onBack());
   press($('homeBtn'), () => { if (h.onTitle() !== false) app.classList.add('title'); });
@@ -82,7 +81,6 @@ export function mountUi(h) {
       c.setAttribute('aria-pressed', i === S.card);
     });
   };
-  U.seed = n => { $('seedN').textContent = n; };
   U.toast = msg => {
     toastEl.textContent = msg; toastEl.classList.add('on'); clearTimeout(toastT);
     toastT = setTimeout(() => toastEl.classList.remove('on'), 1800);

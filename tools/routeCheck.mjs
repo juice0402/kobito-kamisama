@@ -54,7 +54,8 @@ for(let seed=1;seed<=1000;seed++){
     if(d<=3.7)short[lane]++;
     const a=trip(m,lane,4),camps=a.s.farm.camps;
     assert.equal(a.first,p);
-    assert.equal(camps.length,12);
+    assert.equal(camps.filter(c=>!c.cape).length,12);
+    assert.equal(camps.filter(c=>c.cape).length,m.capes.length);
     assert.equal(gap(camps[0].toys[0],lead),0);
     assert.equal(gap(camps[1].toys[0],piglet),0);
     assert.equal(a.vein(entry.x,entry.y).node,index);

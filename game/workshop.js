@@ -46,8 +46,8 @@ function strategy(sim,kami){
     note(t('captainHelp'))+title('作戦メモ　'+s.cores+'/'+regions.length)+
     note('左右のネジは建設に。上下のゼンマイ工房で歯車を集めて上位設備を作ろう。')+
     note(biome?boss+' ・ '+hint+' 回避か落雷で反撃のチャンス。':
-      '四隅の好きな箱に近づいてボスに挑もう。主力をLv.3まで育てると装甲に威力が通るよ。')+
-    note('ボスから離れて'+TUNE.bossGrace+'秒後に少しずつ回復。倒した箱からは襲撃が止まるよ。')+
+      '四隅を歩くボスに挑もう。主力をLv.3まで育てて、背後から近づくと有利だよ。')+
+    note('ボスが追うのをやめて'+TUNE.bossGrace+'秒後に少しずつ回復。倒した地域からの襲撃は止まるよ。')+
     note('金色の道が次の襲撃。時間がたつほど激しくなるよ。ボス戦でも拠点を守ろう。カードを外すとピンを置けるよ。');
 }
 const purse=s=>'<div class="purse">コイン '+s.run.coins+'　ネジ '+screws(s.res)+'　歯車 '+gears(s.res)+'</div>';
@@ -95,9 +95,11 @@ export function mountWorkshop(S,getSim,act,reset,toast){
   const kami=()=>S.playing&&S.view==='kami';
   function render(force=false,bought){
     if(!dialog.open&&!force)return;
-    const sim=getSim(),s=sim.s,a=s.trip,r=s.run,prep=editing;
-    if(s.phase&&!prep){dialog.close();return;}
+    const prep=editing;
     if(prep&&!force)return;
+    // 編成は保存中の装備だけで開ける。試合の開始前は sim がない。
+    const sim=prep?null:getSim(),s=sim?.s,a=s?.trip,r=s?.run;
+    if(!prep&&(!s||s.phase)){dialog.close();return;}
     if(tuning){
       if(!S.playing||S.view!=='kobito'||!sim.economy.home()){dialog.close();return;}
       const sig=[r.coins,...a.ranks].join();
@@ -112,7 +114,7 @@ export function mountWorkshop(S,getSim,act,reset,toast){
       gear.update(sim,bought);
       return;
     }
-    const sig=[s.wave,s.cores,a.arena,s.res,r.coins,r.perks,r.faith,r.choice,r.bless,Math.ceil(r.lock),Math.ceil(r.shield),r.draw,
+    const sig=prep?null:[s.wave,s.cores,a.arena,s.res,r.coins,r.perks,r.faith,r.choice,r.bless,Math.ceil(r.lock),Math.ceil(r.shield),r.draw,
       Math.ceil(r.ask),r.guns,r.traps,r.trapCd.map(Math.ceil),a.route,r.stock,r.freight,r.stations.map(f=>[f.x,f.y,f.level,f.mod]),s.turrets.length,a.rigs.map(f=>f.level),r.belts,sim.economy.home(),a.hand].join();
     if(!force&&sig===last)return;
     last=sig;
@@ -143,13 +145,14 @@ export function mountWorkshop(S,getSim,act,reset,toast){
   $('openSets').onclick=()=>{loadout.select(tab,{open:'sets'});render(true);turnKit(1);};
   body.onclick=e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;
-    const d=b.dataset,sim=getSim(),r=sim.s.run;
+    const d=b.dataset;
     if(editing){
       const before=loadout.picking();
       loadout.select(tab,d);render(true);
       if(d.turn||before!==loadout.picking())turnKit(d.turn?Number(d.turn):before?-1:1);
       return;
     }
+    const sim=getSim(),r=sim.s.run;
     if(tuning){
       const slot=Number(d.rank);
       if(sim.trip.grow(slot))render(false,slot);

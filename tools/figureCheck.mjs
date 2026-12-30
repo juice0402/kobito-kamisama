@@ -13,6 +13,7 @@ import {hero} from '../game/figure/cast.js'
 import {soldier,mitten,boot,key,leader,dress} from '../game/figure/toys.js'
 import {turret,gunBase} from '../game/figure/workshop.js'
 import {figureView} from '../game/figure/stage.js'
+import {timetable} from '../game/itinerary.js'
 import {createSim} from '../game/sim.js'
 import {makeMap} from '../game/mapgen.js'
 import {TUNE} from '../game/data/tune.js'
@@ -94,6 +95,78 @@ assert.equal(JSON.stringify(sim.snap()),before)
 s.farm.big={kind:12,cold:true,toys:[{x:4,y:4,slot:0,hp:1,max:1}]}
 view.draw(sim,.05,null,true)
 assert.equal(view.count().wild,1)
+// 本物の箱の開閉、4体の関節、8攻撃の予告から着地まで。視点切替で模型を使い回す。
+globalThis.innerWidth=390;globalThis.innerHeight=844
+view.loadTest(0)
+function frame(run,sky){
+  S.time+=.05
+  view.draw(run,.05,null,sky)
+  scene.traverseVisible(o=>{
+    if(o.isInstancedMesh)assert(o.instanceMatrix.array.subarray(0,o.count*16).every(Number.isFinite))
+  })
+}
+// 同じ描画器で全12種の投下、連携、帰り便を見比べる。
+{
+  const run=createSim(map,TUNE),a=run.s
+  view.reset()
+  for(let j=0;j<6;j++){
+    // 表の実時刻に合わせる。固定秒のスナップで着地後を飛ばさない。
+    a.t=timetable(map.seed)[j].at+.75
+    run.life.mail.tick(.05,map.spawn)
+    const v=run.life.mail.live
+    assert(v)
+    frame(run,false);frame(run,true)
+    a.t+=2;run.arsenal.add(v.spots[0],-1)
+    run.life.mail.tick(.05,v.spots[1]);assert(v.duo)
+    a.t+=2;frame(run,true);frame(run,false)
+    a.t+=2.15;run.life.mail.tick(.05,map.spawn);frame(run,true)
+  }
+  view.reset()
+}
+for(const e of s.enemies)if(e.cap)e.cap.time=.4
+frame(sim,false)
+for(const e of s.enemies)if(e.cap)e.cap.active=.91
+frame(sim,false)
+for(let i=0;i<4;i++){
+  const run=createSim(map,TUNE),p=run.posts.look(i)
+  view.reset()
+  Object.assign(k,{x:p.x,y:p.y})
+  for(let j=0;j<220;j++){
+    run.step(.05,{kx:p.x,ky:p.y,bx:p.x,by:p.y})
+    if(j%11===0||j%11===1)frame(run,j%11===1)
+  }
+  assert.equal(run.s.trip.impact.move,5+['ruins','ice','jungle','lava'].indexOf(run.regions[i]))
+}
+{
+  const run=createSim(map,TUNE)
+  view.reset()
+  run.s.t=TUNE.roverFirst
+  run.life.tick(.05,run.home)
+  const q=run.life.scout.camp.toys[0]
+  Object.assign(k,{x:q.x,y:q.y})
+  frame(run,false)
+  const n=map.ridges[1]
+  Object.assign(k,{x:n.x,y:n.y})
+  frame(run,false)
+  run.life.crash([{...n,r:1}])
+  frame(run,false);frame(run,true)
+  run.life.tick(.05,k)
+  frame(run,false)
+  const site=run.resNodes[0]
+  run.s.res.fill(20)
+  assert.equal(run.build(site.x,site.y,5),'')
+  const p=run.roam.mark({x:site.x+1.6,y:site.y})
+  const e={id:run.s.id++,r:run.enemyRoad,kind:13,hp:35,max:35,freeze:0,...p}
+  run.captains.attach(e);run.roam.leave(e);run.s.enemies.push(e)
+  Object.assign(k,{x:e.x,y:e.y})
+  run.s.t=150
+  for(let j=1;j<=3;j++){
+    run.life.surge.tick()
+    assert.equal(run.life.surge.mode,j)
+    frame(run,false);frame(run,true)
+    run.s.t=run.life.surge.end
+  }
+}
 S.world.dispose()
 console.log('FIGURE OK')
 

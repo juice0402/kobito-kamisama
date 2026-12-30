@@ -1,5 +1,10 @@
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
-import {celebration,entrance} from './celebration.js'
+import {thicket} from './gardens.js'
+import {tide} from './coast.js'
+import {airmailView} from './airmail.js'
+import {runDistricts} from './districts.js'
+import {outdoor,crank,clockBunny} from './fieldLife.js'
+import {celebration} from './celebration.js'
 import {blueprint} from './blueprint.js'
 import {breakup,turretKey} from './breakup.js'
 import {landmark} from './scenery.js'
@@ -11,14 +16,16 @@ import {WILD} from '../data/farm.js'
 import {toyOf} from '../data/captains.js'
 import {paint} from './batch.js'
 import {TAU,both,gear,ink,red,gold,ivory,aqua,mint,lemon} from './shape.js'
-import {makeRoyal} from './regents.js'
-import {royalId} from '../royals.js'
-import {buildField,grove,resource,region} from './field.js'
+import {actionParts,field,fight} from './duel.js'
+import {flight} from '../royalMoves.js'
+import {buildField,fieldPlan,grove,resource} from './field.js'
+import {hatches} from './harbor.js'
+import {festival,outfit} from './festival.js'
 import {baseSigns} from './base.js'
 import {hero,pal,footRing} from './cast.js'
-import {boot,mitten,soldier,runner,key,leader,dress,wild} from './toys.js'
-import {castle,hands,flag,chest,gunBase,turret,trap,facility} from './workshop.js'
-
+import {boot,mitten,key,dress,wild} from './toys.js'
+import {bodyFor,reserveArmy} from './army.js'
+import {castle,hands,flag,gunBase,turret,trap,facility} from './workshop.js'
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
 const {min,max,hypot,sin,cos,abs,atan2,PI}=Math
 const approach=(a,b,r)=>a+atan2(sin(b-a),cos(b-a))*min(1,r)
@@ -39,15 +46,17 @@ const plank=s=>{
 export function figureView(stage,S,k){
   const p=paint(stage),kings=[],cache=new Map(),guns=new Map()
   const draft=blueprint(stage.scene),showtime=celebration(p),pieces=breakup(p)
-  const parts=[],rays=[],free=[],lids=[0,0,0,0]
-  let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,seen=0,animals=0,stress=0
+  const reserve=typeof requestAnimationFrame==='function'?reserveArmy(p):null
+  const parts=[],rays=[],free=[]
+  let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,patrolling=[],seen=0,animals=0,stress=0
   const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
   let midX=0,midZ=0,castleScale=1
   const local=(x,z)=>sky||abs(x-midX)<rangeX&&abs(z-midZ)<rangeZ
   // 画面の対角を地面に戻す。海岸で追従が止まっても、見える方の木を消さない。
   function windowOnField(cam){
-    if(sky)return
     cam.updateMatrixWorld()
+    world.windowOnField(cam)
+    if(sky)return
     ray.set(0,0,-1).transformDirection(cam.matrixWorld)
     if(Math.abs(ray.y)<.001){midX=nearX;midZ=nearZ;rangeX=rangeZ=Infinity;return}
     low.set(-1,-1,0).unproject(cam)
@@ -59,10 +68,12 @@ export function figureView(stage,S,k){
     midZ=(high.z+low.z)*.5
   }
   const cover=(x,z,r)=>!sky&&abs(nearX-x)<r&&z>nearZ&&z-nearZ<r*2.28
-  const build=m=>(world=buildField(stage.scene,m,p))
+  const plan=m=>fieldPlan(stage.scene,m,p)
+  const build=(m,job)=>(world=buildField(stage.scene,m,p,job))
   function reset(){
+    reserve?.reset()
     cx=S.map.cx;cy=S.map.cy
-    cache.clear();guns.clear();lids.fill(0);parts.length=rays.length=0
+    cache.clear();guns.clear();parts.length=rays.length=0
     seen=animals=0;castleScale=1
     draft(null);S.blueprint=null;showtime.reset();pieces.reset()
   }
@@ -79,6 +90,7 @@ export function figureView(stage,S,k){
     for(const e of s.ev){
       const x=e.x-cx,z=e.y-cy
       if(e.k==='build')puff(x,z,mint,9)
+      if(e.k==='splinter'&&!sky&&!reduced?.matches)puff(x,z,'cf8b5b',quiet?2:6,'nut')
       if(e.k==='hurt')puff(x,z,red,13)
       if(e.k==='dep'&&(!sky||!e.wild)||!sky&&['pop','hit','pulse','fix'].includes(e.k))puff(x,z,lemon,4)
       if(!sky&&!quiet&&e.k==='wild')puff(x,z,WILD[e.id][1],3,e.id===10?'cotton':'nut')
@@ -110,12 +122,9 @@ export function figureView(stage,S,k){
     }
     s.ev.length=0
   }
-
   function grounds(sim){
-    const s=sim.s,m=S.map,lane=sim.trip.lane()
-    const paths=sim.raids.trails(),warn=sim.raids.warning()
-    const wind=entrance(sim)
-    const nest=m.nodes[lane+1],rattle=wind&&!reduced?.matches ? .086*sin(t*35) : 0
+    const s=sim.s,m=S.map,paths=sim.raids.trails()
+
     if(local(0,-1.3)){
       const tucked=cover(0,-1.3,2.58)
       castleScale+=(1-castleScale-(tucked?.62:0))*min(1,dt*14)
@@ -137,7 +146,7 @@ export function figureView(stage,S,k){
       }
     }
     for(const o of world.props){
-      if(!local(o.x,o.z))continue
+      if(!local(o.x,o.z)||sim.life.gone(o.chip))continue
       if(o.kind){
         const size=o.scale*(cover(o.x,o.z,1.31)?.38:1)
         if(!sky)p.shade(o.x,o.z,1.08*size)
@@ -150,36 +159,10 @@ export function figureView(stage,S,k){
       if(!sky||o.res)p.shade(o.x,o.z,.812*scale)
       const dig=rare&&!sky&&hypot(o.x-nearX,o.z-nearZ)<TUNE.mineReach
       const twist=dig?max(0,s.mineCd/TUNE.mineCd):0
-      const tremble=rattle&&hypot(o.x+cx-nest.x,o.z+cy-nest.y)<6?rattle:0
-      p.at(o.x,.014+twist*.23+abs(tremble),o.z,rare?.29+twist*1.38:o.angle,scale,0,tremble)
+      p.at(o.x,.014+twist*.23,o.z,rare?.29+twist*1.38:o.angle,scale)
       if(rare)p.add('res'+type,b=>resource(b,type))
+      else if(o.cluster&&!sky)p.add('propBush'+type,b=>{grove(b,type);thicket(b,type)})
       else p.add('prop'+type,b=>grove(b,type))
-    }
-    for(let i=0;i<4;i++){
-      const n=m.nodes[i+1],x=n.x-cx,z=n.y-cy
-      const launch=s.trip.arena===i&&s.t>=s.trip.arrival&&s.t-s.trip.arrival<.86
-      const open=launch||!!(s.run.gates&(1<<i))
-      const winding=warn&(1<<i)
-      const spring=wind&&lane===i
-      const target=spring?.224+rattle:open?1:winding?.22:0
-      lids[i]+=(target-lids[i])*min(1,dt*(launch?22:8))
-      if(!local(x,z))continue
-      const done=sim.trip.cleared(i),color=done?mint:region[['','lava','ice','jungle','ruins'].indexOf(n.biome)]
-      p.shade(x,z,1.97)
-      p.at(x,.018,z,atan2(-x,-z),cover(x,z,1.4)?.55:sky?1.29:1,0,spring?rattle*.61:0)
-      p.add('box'+color,b=>chest(b,color,false))
-      p.add('lid'+color,b=>chest(b,color,true),0,1.128,-.878,0,1,-lids[i]*1.823)
-      if(launch||spring)p.add('halo',halo,0,1.317,0,0,1.93+.17*sin(9*t))
-      if(!done&&(!sky||open))for(let j=0;j<4;j++){
-        const a=PI*j*.5+t*.57,u=(j*.238+t*.35)%1
-        p.add('mote'+color,b=>b.cone(0,-.143,0,.227,.042,.286,color,5),
-          2.45*sin(a),.293+u*1.71,2.45*cos(a),a,1.15*sin(PI*u),j+t*2,t)
-      }
-      if(done)p.add('flag',flag,0,2.027,0)
-      else if(s.trip.wounds[i]&&sim.posts.damage(i)>0){
-        p.at(x,sky?4.15:3.11,z,sky&&innerWidth>innerHeight?PI/2:0,sky?3.5:2.2)
-        p.add('hp',bar,0,0,0,0,1,0,0,max(.01,1-sim.posts.damage(i)/TUNE.bossHp[s.cores]),1,1)
-      }
     }
     for(const c of s.farm.camps){
       if(sky&&c.kind<6)continue
@@ -206,62 +189,60 @@ export function figureView(stage,S,k){
       for(let j=0;j<s.piles[i];j++)p.add('res'+n.res,b=>resource(b,n.res),j%3*.503-.503,.245*Math.floor(j/3),0,0,.487)
     })
   }
-
   function army(sim,e){
     const x=e.x-cx,z=e.y-cy,cap=e.cap,boss=e.kind===2
     if(sky&&!cap&&!boss)return
     seen++
-    const [nx,ny]=sim.at(e.r,max(0,e.p-.85))
     const a=sim.s.trip,w=boss&&a.warning
-    const angle=w?atan2(w.x-e.x,w.y-e.y):boss?atan2(sim.s.run.heroX-e.x,sim.s.run.heroY-e.y):e.face??atan2(nx-e.x,ny-e.y)
+    // 道を離れた兵の向きは既に決まっている。未設定の時にだけ道の接線を求める。
+    let angle=e.duel?.face??(w?atan2(w.x-e.x,w.y-e.y):boss?atan2(sim.s.run.heroX-e.x,sim.s.run.heroY-e.y):e.face)
+    if(angle==null){
+      const [nx,ny]=sim.at(e.r,max(0,e.p-.85))
+      angle=atan2(nx-e.x,ny-e.y)
+    }
     let q=cache.get(e.id)
     if(!q){
       q={angle,hp:e.hp,hit:0,phase:e.id*1.16,impact:a.impact?.id,slam:0,cap,boss,material:toyOf[e.kind]?.material}
+      if(!boss)q.body=bodyFor(e.kind,cap,e.style)
       cache.set(e.id,q)
     }
     q.x=x;q.z=z;q.shown=true
     if(e.hp<q.hp)q.hit=.154
     q.hp=e.hp;q.hit=max(0,q.hit-dt)
-    if(!boss||!q.slam||e.freeze)q.angle=approach(q.angle,angle,dt*11)
-    if(!e.freeze)q.phase+=dt*(boss?4.7:e.kind===1?12:8)
+    if(w?.move)q.angle=angle
+    else if(q.angle!==angle&&(!boss||!q.slam||e.freeze))q.angle=approach(q.angle,angle,dt*11)
+    if(!e.freeze)q.phase+=dt*(boss?3.9+2*(e.duel?.pace||0):e.sprint>0?19:e.kind===1?12:e.march?11:8)
     if(!local(x,z))return
     const sz=(sky?1.55:1)*(boss?.696:cap?1.285:e.child?.581:e.kind===1?.837:.873)
     p.shade(x,z,(boss?2.014:.724)*sz)
     if(e.dig){p.at(x,.045,z,q.angle);p.add('dig',ridge);return}
     const swing=sin(q.phase),hop=e.leap>0?.87*sin(e.leap/.94*PI):.073*abs(swing)
-    const lift=e.kind===5&&!cap?.broken?.62+.122*sin(4*t):0
+    const lift=e.air>0?2.9*e.air/sim.events.drop:e.kind===5&&!cap?.broken?.62+.122*sin(4*t):0
     const push=Number.isFinite(e.push)?e.push:q.angle+PI
-    const y=.066+(boss?showtime.lift(e):hop+lift),snap=showtime.hit(e)
-    p.at(x+sin(push)*q.hit,y,z+cos(push)*q.hit,q.angle,sz,e.tell?-.32:0,
+    const f=reduced?.matches?0:flight(w),spin=w?.move===7?TAU*f:0
+    const y=.066+(boss?showtime.lift(e)+(w?.move===2?2.36*sin(PI*f):0):hop+lift),snap=showtime.hit(e)
+    p.at(q.hit?x+sin(push)*q.hit:x,y,q.hit?z+cos(push)*q.hit:z,q.angle+spin,sz,e.tell?-.32:e.sprint>0?.28:0,
       q.hit*1.03+(cap?.weak?.11*sin(t*17):0),1+q.hit+snap,1-q.hit-snap,1+q.hit+snap)
     if(boss){
-      const id=royalId(sim.regions[e.r-sim.enemyRoad]),slot=id*2+Number(sky)
-      const model=kings[slot]??=makeRoyal(id,sky)
-      if(a.impact?.id!==q.impact){q.slam=.645;q.impact=a.impact?.id}
-      // 振りかぶりは予告の間だけ。雷で中断されたら着弾モーションも止める。
-      if(e.freeze)q.slam=0
-      const action=w?.644*(1-w.left/w.duration):q.slam
-      model.pose(t,q.phase,e.freeze?0:1,action||0,0)
-      if(q.slam>0&&(q.slam+=dt)>1.21)q.slam=0
-      p.watch(sky?'map':'boss')
-      p.rig('royal'+slot,model)
-      p.watch()
-      showtime.armor(e,q,slot,model,sz,dt)
+      fight(p,kings,sim,e,q,showtime,sky,sz,dt,t,reduced?.matches)
       if(a.opening)p.add('weakSpot',b=>gear(b,0,0,0,.53,mint),0,3.494,.948,0,1.06+.13*sin(t*9),-.7,t*2)
       if(e.hp<=e.max*TUNE.bossRage)p.add('halo',halo,0,.073,0,0,2.64+.21*sin(10*t))
     }else{
-      const style=e.style||(e.kind===3?'guard':e.kind===1?'spring':'soldier')
-      const soldierLike=['soldier','medic','guard'].includes(style)
+      const body=q.body
       pieces.track(e.id,sky?'map':cap?'captain':'enemy',x,z)
-      if(cap){
-        p.add('officer'+e.kind,b=>leader(b,e.kind))
-        dress(p,e,t)
-      }else p.add('army'+style,b=>soldierLike?soldier(b,style):runner(b,style))
-      if(e.kind!==8)for(const i of both){
-        p.add('boot',boot,i*.145,.135+max(0,i*cos(q.phase))*.081,.045+i*swing*.117)
-        if(cap||soldierLike)p.add('mitten',mitten,i*(cap?.388:.33),.509,0,0,1,i*swing*.634)
+      p.add(body.id,body.build)
+      if(cap)dress(p,e,t)
+      if(e.event||e.air||e.sack)outfit(p,sim,e,reduced?.matches?0:t)
+      if(e.kind!==8){
+        const step=cos(q.phase)
+        for(const i of both){
+          p.add('boot',boot,i*.145,.135+max(0,i*step)*.081,.045+i*swing*.117)
+          if(cap||body.arms)p.add('mitten',mitten,i*(cap?.388:.33),.509,0,0,1,i*swing*.634)
+        }
       }
-      if(e.kind===4||style==='mouse'||(!cap&&soldierLike))p.add('key',key,0,.507,-.424,0,cap?1.4:.92,0,q.phase*.48)
+      if(body.wind)p.add('key',key,0,.507,-.424,0,cap?1.4:.92,0,q.phase*.48)
+      actionParts(p,e,reduced?.matches?0:t)
+      if(cap)crank(p,sim,e,reduced?.matches?0:t)
       p.watch()
     }
     if(e.freeze)p.add('frozen',b=>b.ring(0,0,0,.7,.082,aqua),0,.245,0,0,boss?2.65:1)
@@ -270,7 +251,6 @@ export function figureView(stage,S,k){
       p.add('hp',bar,0,0,0,0,1,0,0,max(.01,e.hp/e.max),1,1)
     }
   }
-
   function wildlife(c){
     for(const e of c.toys){
       const x=e.x-cx,z=e.y-cy,id=c.kind
@@ -284,12 +264,14 @@ export function figureView(stage,S,k){
       }
       animals++
       const scale=(id===12?1.68:id>=13?1.3:e.scout&&!e.fleeing?.83:id===0?.68:id>=6?1.08:.9)*(sky?1.62:1)
+      const hop=(e.rover||e.flee)&&!e.freeze&&!reduced?.matches?.27*abs(sin(t*10)):0
       const hit=e.hit||0,flying=id===4||id===14
       p.shade(x,z,.824*scale)
-      p.at(x,.07+(flying?.82:.08)+sin(8*t+id)*.076,z,e.face||0,scale,e.tell?-.29:0,
+      p.at(x,.07+hop+(flying?.82:.08)+sin(8*t+id)*.076,z,e.face||0,scale,e.tell?-.29:0,
         e.freeze?.24:.061*sin(7*t),1+hit,1-hit,1+hit)
       pieces.track(e,'wild',x,z)
       p.add('wild'+id+'-'+(id===13&&e.slot?1:0),b=>wild(b,id,e.slot))
+      if(e.rover)clockBunny(p,reduced?.matches?0:t)
       if(id===4)p.add('rotor',rotor,0,1.19,0,t*19)
       if(!id)p.add('key',key,0,.453,-.398,0,1,0,t*4)
       p.watch()
@@ -298,7 +280,6 @@ export function figureView(stage,S,k){
       }
     }
   }
-
   function machines(sim){
     const s=sim.s
     const show=(id,o,level,working=true)=>{
@@ -320,7 +301,7 @@ export function figureView(stage,S,k){
         }
       }
     }
-    for(const rig of s.trip.rigs)show(5,sim.resNodes[rig.node],rig.level,s.run.stock[rig.node]>0||rig.level>=5)
+    for(const rig of s.trip.rigs)show(5,sim.resNodes[rig.node],rig.level,!sim.life.surge.jammed(rig.node)&&(s.run.stock[rig.node]>0||rig.level>=5))
     for(const f of s.run.stations)show(f.id,f,f.level)
     for(const o of s.traps){
       p.at(o.x-cx,.053,o.y-cy);p.add('trap'+o.kind,b=>trap(b,o.kind||0))
@@ -369,13 +350,21 @@ export function figureView(stage,S,k){
     if(lastSky!==sky){parts.length=rays.length=0;cache.clear();lastSky=sky}
     windowOnField(stage.cam)
     p.rimPlane()
+    if(!s.phase)reserve?.next(sim.waves[s.wave],sky)
     seen=animals=0
     pieces.start(s,sky)
     showtime.start(sim,dt,sky,S.map)
-    grounds(sim)
+    grounds(sim);hatches(p,sim,S.map,local)
+    tide(p,world.sea,local,sky,t,reduced?.matches)
+    runDistricts(p,sim,S.map,local,sky,reduced?.matches)
+    airmailView(p,sim,S.map,local,sky,reduced?.matches,midX,midZ)
+    outdoor(p,sim,S.map,local,sky,reduced?.matches)
+    patrolling=field(p,kings,sim,S.map,sky,local,t,reduced?.matches,bar)
+    festival(p,sim,cx,cy,local,reduced?.matches?0:t)
     footRing(p,nearX,nearZ,t,sky);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)
     if(!sky)for(const c of s.farm.camps)wildlife(c)
+    if(!sky)wildlife(sim.life.scout.camp)
     if(s.farm.big)wildlife(s.farm.big)
     for(const q of cache.values())q.shown=false
     for(const e of s.enemies)army(sim,e)
@@ -394,6 +383,6 @@ export function figureView(stage,S,k){
     showtime.finish(dt,sky)
     machines(sim);pieces.finish(dt);fx(s);p.flush()
   }
-  return {build,reset,draw,loadTest:n=>{stress=min(64,max(0,n|0))},
-    count:()=>({enemies:seen,wild:animals,parts:parts.length,loose:pieces.count(),rays:rays.length,turrets:guns.size,stress})}
+  return {build,plan,reset,draw,loadTest:n=>{stress=min(64,max(0,n|0))},
+    count:()=>({patrolling,enemies:seen,wild:animals,parts:parts.length,loose:pieces.count(),rays:rays.length,turrets:guns.size,stress})}
 }

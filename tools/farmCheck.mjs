@@ -14,7 +14,7 @@ export function checkFarm(ok) {
       step(sim,typeof p==='function'?p(i):p);sim.s.ev.length=0;
     }
   };
-  ok(NET.ver==='k20','四隅の交戦と独立した襲撃の通信版');
+  ok(NET.ver==='k26','空の差し入れの通信版');
   const starts=new Set();
   for(const [W,H] of [[36,56],[48,80],[T.mapW,T.mapH],[64,110]])for(let seed=1;seed<=40;seed++){
     const m=makeMap(seed,{W,H}),a=createSim(m,T),b=createSim(m,T),c=a.s.farm.camps;

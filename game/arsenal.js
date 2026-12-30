@@ -55,7 +55,8 @@ export function arsenal(sim,map,T) {
     (block?r.blocks:r.bag).push(ready(retire(index)));
     return true;
   };
-  B.canDrop=(x,y)=>s.phase?'bEnd':B.count()>=B.limit()&&!B.next()?'locked':I.spot({x,y});
+  const canDrop=(x,y,spot)=>s.phase?'bEnd':B.count()>=B.limit()&&!B.next()?'locked':spot??I.spot({x,y});
+  B.canDrop=(x,y)=>canDrop(x,y);
   B.drop=(x,y,slot=r.active)=>{
     if(!num(slot,2))return 'bEnd';
     const why=B.canDrop(x,y);
@@ -65,13 +66,17 @@ export function arsenal(sim,map,T) {
     B.add({x,y},r.guns[slot]+1);
     s.ev.push({k:'build',x,y}); return '';
   };
-  B.canTrap=(slot,x,y)=>{
+  const canTrap=(slot,x,y,spot)=>{
     if(!num(slot,2)||s.phase)return 'bEnd';
     if(r.trapCd[slot]>0)return 'wait';
     if(s.traps.length>=T.trapMax)return 'bTrapMax';
-    const p={x,y},why=I.spot(p);
-    if(why)return why;
-    return I.road(p)||sim.farm.near(p)?'':'bRoad';
+    return spot??I.spot({x,y});
+  };
+  B.canTrap=(slot,x,y)=>canTrap(slot,x,y);
+  // 4ボタンは同じ足場を共有。実際に押したときは改めて現在の位置を判定する。
+  B.atFeet=(x,y)=>{
+    const spot=I.spot({x,y});
+    return {blocked:canDrop(x,y,spot),trapBlocked:[canTrap(0,x,y,spot),canTrap(1,x,y,spot)]};
   };
   B.trapDelay=(slot=0)=>T.trapWait*(a.hero===7?.55:1)/(1+.2*a.ranks[TRAP_SLOT+slot]);
   B.trap=(slot,x,y)=>{
@@ -85,11 +90,13 @@ export function arsenal(sim,map,T) {
   };
   const freeze=(e,n)=>{e.slow=Math.max(e.slow||0,n);};
   B.trigger=(t,e)=>{
+    sim.life.mail.trap(t);
     const slot=t.pilot?r.traps.indexOf(t.kind):-1;
     const rank=slot<0?0:a.ranks[TRAP_SLOT+slot];
     const power=trapPower(T,t.kind,rank,(a.hero===10?.45:0)+.25*I.aura(10,t),a.hero===6);
-    if(e.wild!==undefined)return sim.farm.trap(t,e,power);
     const {scale,radius,impact,special}=power;
+    if(t.kind===1)sim.life.crash([{...t,r:Math.max(1.5,radius||0)}]);
+    if(e.wild!==undefined)return sim.farm.trap(t,e,power);
     C.spring(e);
     for(const o of s.enemies){
       if(o!==e&&(!radius||distance(o,t)>=radius))continue;
@@ -97,8 +104,7 @@ export function arsenal(sim,map,T) {
       // ボスを延々と足止めできないよう、制御時間と押し戻しには上限を持たせる。
       const control=o.kind===2?Math.min(1.1,scale):scale;
       if(!t.kind&&o.kind!==2){
-        o.p=Math.min(map.roads[o.r].pts.length-1,o.p+T.trapPush*control);
-        [o.x,o.y]=sim.at(o.r,o.p);
+        sim.roam.push(o,T.trapPush*control);
       }else if(t.kind===2)o.freeze=Math.max(o.freeze,T.stun*control);
       else if(t.kind===3)freeze(o,5*control);
     }
@@ -107,10 +113,12 @@ export function arsenal(sim,map,T) {
   const target=(t,range,prefer)=>{
     let best=null,score=Infinity;
     for(const e of targets) {
-      if(e.dig||e.hp<=0||distance(e,t)>range)continue;
+      if(e.dig||e.hp<=0||Math.abs(e.x-t.x)>range||Math.abs(e.y-t.y)>range)continue;
+      const d=distance(e,t);
+      if(d>range)continue;
       // 道で拠点を守る塔は進軍を優先。道外で投下した砲台と仲間は狩りを優先。
       const exposed=e.style==='mole'&&e.used&&e.freeze>0;
-      const rank=exposed?-110:(e.wild!==undefined?((t.type<=0||t.keep)?60:3)+distance(t,e):e.p)-(prefer?.(e)?100:0);
+      const rank=exposed?-110:(e.wild!==undefined?((t.type<=0||t.keep)?60:3)+d:e.p)-(prefer?.(e)?100:0);
       if(rank<score){best=e;score=rank;}
     }
     return best;
@@ -119,25 +127,37 @@ export function arsenal(sim,map,T) {
     if(e.dig||e.hp<=0)return;
     if(e.kind===2){
       if(a.opening>0)dmg*=T.openingBonus;
+      if(e.duel&&!a.opening&&!e.freeze){
+        const dot=Math.sin(e.duel.face)*(t.x-e.x)+Math.cos(e.duel.face)*(t.y-e.y);
+        // 盾は正面だけ。囲んで反対側のゼンマイを狙える。
+        if(a.warning?.move===1&&dot>0)dmg*=.54;
+        if(dot<-.38&&a.warning)dmg*=1.32;
+      }
       if(mobile(t))dmg*=T.bossHit[gunRank(s,t.type-1)];
     }
     if(e.wild!==undefined)sim.farm.strike(e,t,dmg);
-    else e.hp=Math.round((e.hp-C.damage(e,t,dmg))*100)/100;
+    else e.hp=Math.round((e.hp-C.damage(e,t,dmg)*sim.life.surge.cover(e,t))*100)/100;
     e.push=Math.atan2(e.x-from.x,e.y-from.y);
     if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y});
   }
   const attack=(t,dt)=>{
     if(t.broken>0){
-      const speed=1+(sim.farm.active(BLUE)?1:0)+.7*I.aura(16,t)+I.aura(26,t)+.4*r.perks[4];
+      const speed=1+(sim.life.mail.law===4?.7:0)+(sim.farm.active(BLUE)?1:0)+.7*I.aura(16,t)+I.aura(26,t)+.4*r.perks[4];
       t.broken=Math.max(0,t.broken-dt*speed);return;
     }
     if(t.jam>0)return;
-    t.cd=Math.max(0,t.cd-dt*(t.ink?.5:1));
-    const personal=mobile(t), index=t.type-1;
-    const [dmg,cd,reach]=personal?T.gunStats[index]:basic(t)?[T.blockDamage,T.blockInterval,T.blockRange]:
-      [T.turretDmg+(t.up?T.upgradeDamage:0),T.turretCd,T.turretRange+(t.up?T.upgradeRange:0)];
+    t.cd=Math.max(0,t.cd-dt*(t.ink?.5:1)*sim.events.reload(t));
+    if(!targets.length)return;
+    const personal=mobile(t),index=t.type-1;
+    let dmg,cd,reach;
+    if(personal)[dmg,cd,reach]=T.gunStats[index];
+    else if(basic(t)){dmg=T.blockDamage;cd=T.blockInterval;reach=T.blockRange;}
+    else{
+      dmg=T.turretDmg+(t.up?T.upgradeDamage:0);cd=T.turretCd;
+      reach=T.turretRange+(t.up?T.upgradeRange:0);
+    }
     const rank=personal?gunRank(s,index):0,custom=rank>=T.customAt;
-    const range=reach+(custom?(index===5?2:index===4?.8:0):0)+(personal?I.aura(9,t)*2+(a.hero===9&&distance(t,sim.home)<=T.guardRadius?2:0):0);
+    const range=sim.events.range(t,reach+(custom?(index===5?2:index===4?.8:0):0)+(personal?I.aura(9,t)*2+(a.hero===9&&distance(t,sim.home)<=T.guardRadius?2:0):0));
     const e=target(t,range,index===7?o=>o.cap?.weak:null);
     if(!e)return;
     t.a=Math.atan2(e.x-t.x,e.y-t.y);
@@ -166,6 +186,8 @@ export function arsenal(sim,map,T) {
         hit(t,o,amount*.8,prev);seen.push(o);prev=o;
       }
     }
+    // 追加の判定があるのは範囲・氷の特殊強化・扇形・貫通だけ。
+    if(index!==1&&!(index===3&&custom)&&index!==4&&index!==5)return;
     const spread=1+big*.34+(a.hero===6?.4:0);
     const dx=Math.sin(t.a),dy=Math.cos(t.a);
     for(const o of targets) {
@@ -173,13 +195,16 @@ export function arsenal(sim,map,T) {
       const x=o.x-t.x,y=o.y-t.y,along=x*dx+y*dy;
       if(custom&&index===3&&distance(o,e)<2.4){hit(t,o,amount*.45,e);freeze(o,1.8);}
       else if(index===1 && distance(o,e)<=(custom?3.65:2.5)*spread)hit(t,o,amount*.85,e);
-      else if(index===4 && along>distance(o,t)*(custom?.4:.7) && distance(o,t)<=range*spread)hit(t,o,amount);
+      else if(index===4&&along>0){
+        const d=distance(o,t);
+        if(along>d*(custom?.4:.7)&&d<=range*spread)hit(t,o,amount);
+      }
       else if(index===5&&along>0&&along<=range&&Math.abs(x*dy-y*dx)<(custom?1.5:.85))hit(t,o,amount*.8);
     }
   };
   // 戦闘オトモは追従中の実際の位置から、それぞれ自動で戦う。
   const petCd=[0,0,0];
-  const roads={position:(r,p)=>sim.at(r,p),end:i=>map.roads[i].pts.length-1};
+  const roads={push:(e,d)=>sim.roam.push(e,d),position:(r,p)=>sim.at(r,p),end:i=>map.roads[i].pts.length-1};
   function companions(dt,ctx){
     r.pets.forEach((pet,i)=>{
       if(!pet || (petCd[i]-=dt)>0)return;

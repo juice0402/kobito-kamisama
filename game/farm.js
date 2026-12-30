@@ -9,6 +9,8 @@ const tenth=n=>Math.round(n*10);
 const land=(m,x,y)=>m.tile[Math.round(y)*m.W+Math.round(x)]===TILE.land;
 function habitats(m) {
   const random=rnd32(m.seed^0x34cde);
+  // 外周の増築で既存の巣や初動の抽選をずらさない。
+  const meadow=(x,y)=>land(m,x,y)&&!m.outer?.[y*m.W+x];
   const near=[],far=[],all=[],chosen=[];
   const order=base=>{
     const list=[];
@@ -24,8 +26,9 @@ function habitats(m) {
     for(let y=Math.max(0,Math.floor(b.y-4));y<=Math.min(m.H-1,b.y+4);y++)
       if((x-b.x)**2+(y-b.y)**2<(b.r+1.4)**2)blocked[y*m.W+x]=1;
   for(let y=2;y<m.H-2;y++)for(let x=2;x<m.W-2;x++) {
-    if(blocked[y*m.W+x]||!land(m,x,y)||!land(m,x-1,y)||!land(m,x+1,y)||!land(m,x,y-1)||!land(m,x,y+1))continue;
+    if(blocked[y*m.W+x]||!meadow(x,y)||!meadow(x-1,y)||!meadow(x+1,y)||!meadow(x,y-1)||!meadow(x,y+1))continue;
     const p={x,y}, d=distance(p,m.spawn);
+    if(m.capes?.some(c=>distance(c,p)<5))continue;
     if(d<6.8||distance(p,m.nodes[0])<6.4)continue;
     all.push(p);
     if(d<=11)near.push(p);
@@ -54,9 +57,14 @@ function habitats(m) {
 export function farm(sim,map,T,setup){
   const {s,economy:E}=sim,r=s.run,F=sim.farm={};
   const pool=habitats(map),{camps,events,first}=pool;
+  if(!setup.drill&&map.mills?.length)pool.all=pool.all.filter(p=>map.mills.every(q=>(p.x-q.x)**2+(p.y-q.y)**2>=8));
   const lane=s.trip.route[0];
   sim.first=setup.drill?null:arrange(map,pool,lane);
   s.first={lane,found:0};
+  // 岬の4匹も同じ仕組みで狩る。強化の残り時間は同種の巣と共通、再出現は巣ごと。
+  if(!setup.drill)for(const p of map.capes||[]){
+    camps.push({x:p.x,y:p.y,kind:p.kind,cape:true,cycle:0,back:0,toys:[],angle:p.i*1.43});
+  }
   const f=s.farm={camps,until:Array(6).fill(0),big:null,next:T.eventFirst,round:0,power:0,engaged:false};
   const special=camps.filter(c=>c.kind>=RED);
   F.active=kind=>f.until[kind-RED]>s.t;
@@ -75,14 +83,15 @@ export function farm(sim,map,T,setup){
     for(const c of camps)engage(c,p);
     if(f.big)engage(f.big,p);
   };
+  const landscape=setup.drill?map.blocks:map.blocks.concat(map.ridges||[]);
   const free=(c,x,y,cross=false)=>{
     const cell=map.tile[Math.round(y)*map.W+Math.round(x)];
     return (cell===TILE.land||cross&&cell===TILE.road)&&
-      !c.blocks.some(b=>(x-b.x)**2+(y-b.y)**2<(b.r+.29)**2);
+      !c.blocks.some(b=>!sim.life?.gone(b.chip)&&(x-b.x)**2+(y-b.y)**2<(b.r+.29)**2);
   };
   function spawn(c) {
     c.cycle++;c.back=0;c.engaged=0;c.born=s.t;c.angle+=2.4;
-    c.blocks=map.blocks.filter(b=>distance(b,c)<5);
+    c.blocks=landscape.filter(b=>distance(b,c)<5);
     const n=c.kind===MOUSE||c.kind===TRAIN?3:1;
     c.toys=Array.from({length:n},(_,i)=>{
       const a=c.angle+i*tau/n,hp=T.wildHp[c.kind];
@@ -108,6 +117,11 @@ export function farm(sim,map,T,setup){
   function impact(e,w,p){
     if(distance(w,p)<w.r)sim.trip.hinder(p,T.wildLock);
     for(const t of s.turrets)if(distance(w,t)<w.r)stun(t,T.wildLock);
+    if(!sim.coop.drill)for(const o of s.enemies){
+      if(o.hp<=0||o.dig||o.air||distance(o,w)>w.r)continue;
+      o.freeze=Math.max(o.freeze,o.kind===2?.75:1.5);
+      o.hp-=o.kind===2?9:4;
+    }
     if(e.wild===BLADE||e.wild===GREEN) {
       e.rush=.7;e.face=Math.atan2(w.x-e.x,w.y-e.y);
     }
@@ -145,6 +159,9 @@ export function farm(sim,map,T,setup){
     if(near&&d<3.5&&(k===MOUSE||k===PIG||k===CAT)){
       dx=e.x-p.x;dy=e.y-p.y;speed=k===MOUSE?3.7:3;
     }
+    if(e.flee&&e.fright>s.t){
+      dx=e.x-e.flee.x;dy=e.y-e.flee.y;speed=3.87;
+    }else e.flee=null;
     const route=escape(sim.first,c,e,near,d,s.t);
     if(route)({dx,dy,speed}=route);
     if(e.rush>0){e.rush-=dt;dx=Math.sin(e.face);dy=Math.cos(e.face);speed=6;}
@@ -164,7 +181,7 @@ export function farm(sim,map,T,setup){
       spawn(c);
     }
     const d=distance(c,p);
-    if(d>13){
+    if(d>13&&!(c.awake>s.t)){
       if(!c.cold)for(const e of c.toys){e.tell=null;e.rush=0;e.freeze=e.slow=e.hit=0;}
       c.cold=true;c.idle=0;return;
     } // 遠方は時刻のみ。近づいたときに巡回を再開。
@@ -270,7 +287,7 @@ export function farm(sim,map,T,setup){
     if(f.big)settle(f.big);
     F.targets.length=0;
   };
-  // 通信は絶対時刻、6つの巣、任意の大型1か所だけ。通常個体もバフ個体も座標は送らない。
+  // 通信は絶対時刻、強化の巣、任意の大型1か所だけ。通常個体もバフ個体も座標は送らない。
   F.snap=()=>{
     const b=f.big,e=b?.toys[0],w=e?.tell;
     return [f.power,+f.engaged,...f.until.map(tenth),...special.map(c=>tenth(c.back)),

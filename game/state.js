@@ -1,7 +1,9 @@
-// k20。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
+// k26。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {validPair,validHand,HERO,GOD,GRACE,PET_SLOT,PERK,equipment} from './data/builds.js';
+import {royalState} from './royalState.js';
 import {routeAt} from './firstRoute.js';
+import {specials,EXPRESS,DROP,THIEF} from './data/surprises.js';
 import {num} from './economy.js';
 
 const ten=n=>Math.round(n*10), pos=o=>ten(o.x)*2048+ten(o.y);
@@ -17,23 +19,63 @@ const flags=t=>((t.type||0)+1)+16*(+!!t.up+2*(+!!t.flash+2*ten(t.broken||0)))+81
 
 export function state(sim,map,T){
   const {s,waves,resNodes,captains:C}=sim,a=s.trip,r=s.run;
+  const royals=royalState(sim,map,pos,xy,T);
   let synced=false, lastTime=-1;
   sim.resume=()=>{synced=false;};
+  // q は出来事の起点と、道を離れた隊長だけ。[見える列の添字,座標,向き,状態]。
+  function show(visible){
+    const p=s.show;
+    const q=p.id?[p.id,clock(p.start),pos(p)]:[0];
+    visible.forEach((e,i)=>{
+      if(!e.cap||!e.field)return;
+      const angle=Math.round((Math.PI+(e.charge?.angle??e.face))*100);
+      const flags=(e.event||0)+16*+!!e.lead+32*(e.sack||0)+128*(e.charge?e.charge.wait?1:2:0);
+      q.push(i,pos(e),angle,flags+512*ten(e.air||0));
+    });
+    return q;
+  }
+  function validShow(q,en,time){
+    if(!list(q)||!num(q[0],specials.length)||q.length>3+4*T.capLimit)return false;
+    const n=q[0]?3:1;
+    if(n===3&&(!point(q[2])||q[1]<0||q[1]>time+ten(T.raidLead)+1||q[1]<time-ten(T.showTime)-1))return false;
+    if(q.length<n||(q.length-n)%4)return false;
+    let prev=-1;
+    for(let i=n;i<q.length;i+=4){
+      const j=q[i],flags=q[i+3],id=flags%16,kind=en[j*7+5];
+      if(!num(j,en.length/7)||j<=prev||kind<4||!point(q[i+1])||!num(q[i+2],630)||
+          !num(flags,512*(ten(T.dropTime)+1))||!num(id,specials.length)||
+          flags&16&&specials[id]?.[1][0]!==kind||
+          flags&96&&(id!==THIEF||kind!==12)||flags&384&&(id!==EXPRESS||kind!==8||(flags&384)===384)||
+          flags>=512&&id!==DROP)return false;
+      prev=j;
+    }
+    return true;
+  }
+  function readShow(q){
+    s.show=q[0]?{id:q[0],start:q[1]/10,...xy(q[2])}:{id:0,start:0,x:0,y:0};
+    for(let i=q[0]?3:1;i<q.length;i+=4){
+      const e=s.enemies[q[i]],f=q[i+3],angle=q[i+2]/100-Math.PI;
+      Object.assign(e,xy(q[i+1]),{field:true,event:f%16,lead:!!(f&16),face:angle,
+        sack:(f>>5)&3,air:(f>>9)/10,charge:f&384?{angle,wait:!!(f&128)}:null});
+      e.predict=.13;
+      e.v=e.freeze||e.air||e.charge?.wait?0:e.charge?3.25:T.enemySpeed*C.scale(e)*sim.events.pace(e);
+    }
+  }
   sim.snap=()=>{
     // 兵と分裂した子の位置・数・個別効果は出さない。隊長の添字も送信用の列で引き直す。
     const visible=s.enemies.filter(e=>e.kind===2||e.cap);
     const w=a.warning,p=r.request,b=s.bv,z=s.relay;
     return {
-      k:'st',seed:map.seed,o:sim.posts.snap(),d:r.fronts|(r.gates<<8),j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
+      k:'st',seed:map.seed,am:sim.life.mail.pack(pos,clock),lf:sim.life.pack(),ml:sim.life.mills.pack(),bz:royals.info(visible),ro:sim.posts.roam.pack(pos),o:sim.posts.snap(),d:r.fronts|(r.gates<<8),j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
       z:[z.clear,z.first,ten(z.born),z.serial,z.target,pos(z),ten(z.time),z.track,ten(z.rest)],
       v:[[a.hero,ten(a.grace),ten(a.ice),ten(a.cooldown),a.serial,ten(a.opening)],
         [...a.hand],[...a.route],[...a.ranks],a.rigs.flatMap(f=>[f.node,f.level,ten(f.left)]),
-        w?[pos(w),ten(w.r),ten(w.left),ten(w.duration),w.form??0]:[],event(a.bolt),a.impact?[...event(a.impact),a.impact.form??0,ten(a.impact.r??T.strikeRadius)]:[]],
+        royals.warning(w),event(a.bolt),royals.impact(a.impact)],
       u:[keys.map(k=>r[k]),timers.map(k=>ten(r[k])),[...r.pets],[...r.guns],[...r.traps],
         [...r.perks],[...(r.choice||[])],[...r.pouch],r.trapCd.map(ten),[...r.stock],[...r.belts],
         r.stations.flatMap(f=>[pos(f),f.id*4+f.level+128*(f.mod||0)]),p?[pos(p),ten(p.left),+p.done]:[],
         r.bag.map(ten),r.blocks.map(ten),[ten(r.heroX),ten(r.heroY)]],
-      c:C.snap(visible), e:visible.flatMap(e=>[e.id,e.r,ten(e.p),Math.max(1,Math.round(e.hp*100)),e.max,e.kind,ten(e.freeze)]),
+      q:show(visible),c:C.snap(visible), e:visible.flatMap(e=>[e.id,e.r,ten(e.p),Math.max(1,Math.round(e.hp*100)),e.max,e.kind,ten(e.freeze)]),
       tw:s.turrets.flatMap(t=>[pos(t),flags(t)]),
       // tw のうちプレイヤーが置いたタレットだけ。残り時間にすると待機時も毎回差分になる。
       life:s.turrets.filter(t=>t.type>0).map(t=>clock(t.expires)),
@@ -56,9 +98,9 @@ export function state(sim,map,T){
         !sim.farm.valid(m.f,A[0])||stats.length!==6||!num(stats[0],HERO.length)||!validHand(hand)||!validPair(route,4,4)||
         ranks.length!==PET_SLOT+pets.length||ranks.some(v=>!num(v,T.rankMax+1))||stats.slice(1).some(n=>n<0)||
         rigs.length%3||rigs.length>6||!rigs.every((v,i)=>i%3===0?basic(v):i%3===1?v>0&&v<=5:v>=0)||
-        (hit.length&&(hit.length!==5||!num(hit[4],8)||hit[2]>hit[3]||!point(hit[0])||hit[1]<=0||hit[3]<=0||hit[2]<0))||
+        (hit.length&&(![5,10].includes(hit.length)||!num(hit[4],8)||hit[2]>hit[3]||!point(hit[0])||hit[1]<=0||hit[3]<=0||hit[2]<0))||
         (bolt.length&&(bolt.length!==2||!point(bolt[1])))||
-        (impact.length&&(impact.length!==4||!point(impact[1])||!num(impact[2],8)||impact[3]<=0)))return;
+        (impact.length&&(![4,8].includes(impact.length)||!point(impact[1])||!num(impact[2],8)||impact[3]<=0)))return;
     // 下8ビットは4方向の進軍区間、上4ビットは出撃中の箱。兵の頭数・座標は送らない。
     if(!num(m.d,4096))return;
     const fronts=m.d&255,gates=m.d>>8;
@@ -84,7 +126,8 @@ export function state(sim,map,T){
     if(en.length%7||en.length>7*(1+T.capLimit)||tw.length%2||tw.length>2*(T.turretMax+T.mobileMax+4+T.blockMax)||
        tr.length>T.trapMax||!tr.every(n=>point(Math.floor(n/8))&&(n%8<4||traps.includes(n%4)))||
        !tw.every((n,i)=>i%2?n>=0&&n%16<=9:point(n))||!C.valid(m.c,en,tw.length/2))return;
-    if(!sim.posts.valid(m.o,route,A[9],A[0],en))return;
+    if(!sim.life.mail.valid(m.am,A[0],point,xy)||!sim.life.mills.valid(m.ml,A[0]))return;
+    if(!sim.life.valid(m.lf,en,A[0],rigs)||!validShow(m.q,en,A[0])||!sim.posts.valid(m.o,route,A[9],A[0],en)||!royals.valid(m,en,point))return;
     const mobileCount=tw.reduce((n,v,i)=>n+Number(i%2===1&&v%16>1),0);
     if(mobileCount>T.mobileMax+4||!list(m.life,mobileCount)||
        m.life.some(end=>end<A[0]||end>A[0]+ten(T.mobileLife)))return;
@@ -139,7 +182,7 @@ export function state(sim,map,T){
       for(const e of old.values())if(e.cap&&!s.enemies.some(v=>v.id===e.id))
         s.ev.push({k:'die',id:e.id,x:e.x,y:e.y,kind:e.kind});
     }
-    C.load(m.c);s.piles=[...m.p];
+    sim.life.mail.load(m.am,xy);sim.life.mills.load(m.ml);sim.life.load(m.lf);royals.load(m);C.load(m.c);readShow(m.q);s.piles=[...m.p];
     if(recent)for(const e of s.enemies)if(e.cap?.who && e.cap.weak>T.comboTime-.55 &&
        !old.get(e.id)?.cap?.who)s.ev.push({k:'open',x:e.x,y:e.y});
     const o=s.bv, far=Math.hypot(b[1]/10-o.x,b[2]/10-o.y)>5||!o.st;

@@ -34,8 +34,9 @@ export function createKobito(scene, getMap, getView, figures=false) {
 
   const free = (x, y) => {
     const m = getMap();
-    for (const [a, b] of [[R, 0], [-R, 0], [0, R], [0, -R]]) if (!walkable(m, Math.round(x + a), Math.round(y + b))) return false;
-    return true;
+    const tx=Math.round(x),ty=Math.round(y);
+    return walkable(m,Math.round(x+R),ty)&&walkable(m,Math.round(x-R),ty)&&
+      walkable(m,tx,Math.round(y+R))&&walkable(m,tx,Math.round(y-R));
   };
   const place = (o, x, y, face) => { const [X, Z] = getView().toWorld(x, y); o.position.set(X, 0, Z); o.rotation.y = face; };
 
@@ -48,15 +49,17 @@ export function createKobito(scene, getMap, getView, figures=false) {
 
 
   // dx・dy：歩きたい 向き（長さ 1 まで）
-  K.step = (dt, dx, dy, speed) => {
+  K.step = (dt, dx, dy, speed, blocks=getMap().blocks) => {
     const L = Math.hypot(dx, dy), go = L > .01;
     K.walking = go && speed > 0;
     if (go) {
       const sx = dx / L * speed * dt, sy = dy / L * speed * dt;
       if (free(K.x + sx, K.y)) K.x += sx;
       if (free(K.x, K.y + sy)) K.y += sy;
-      for (const b of getMap().blocks) {   // 丸い 物からは 外へ おし出す（ひっかからずに すべる）
-        const ox = K.x - b.x, oy = K.y - b.y, d = Math.hypot(ox, oy), min = b.r + R;
+      for (const b of blocks) {   // 丸い 物からは 外へ おし出す（ひっかからずに すべる）
+        const ox=K.x-b.x,oy=K.y-b.y,min=b.r+R;
+        if(Math.abs(ox)>=min||Math.abs(oy)>=min)continue;
+        const d=Math.hypot(ox,oy);
         if (d < min && d > 1e-4) { const nx = K.x + ox / d * (min - d), ny = K.y + oy / d * (min - d); if (free(nx, ny)) { K.x = nx; K.y = ny; } }
       }
       let a = Math.atan2(dx, dy) - K.face; a = Math.atan2(Math.sin(a), Math.cos(a)); K.face += a * Math.min(1, dt * 14);

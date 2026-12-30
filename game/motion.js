@@ -159,9 +159,9 @@ export function mountMotion(){
   const watch=(el,key)=>{if(el)observer.observe(el,{attributes:true,attributeFilter:[key]})};
   watch($('app'),'class');watch($('title'),'data-page');watch($('workshop'),'open');
   for(const el of document.querySelectorAll('#pair,#pRoom,.pjoin,#meeting,#leaveAsk,#endBox'))watch(el,'hidden');
-  document.querySelector('#playPanel details')?.addEventListener('toggle',e=>{
-    if(e.target.open)enter($('btnPeek'),0,-8,0,155);
-    fade($('playPanel').querySelector('summary'),.55);
+  for(const panel of document.querySelectorAll('#playPanel .cream>details'))panel.addEventListener('toggle',e=>{
+    if(e.target.open)enter(panel.querySelector('.seedTray')||$('btnPeek'),0,-8,0,155);
+    fade(panel.querySelector('summary'),.55);
   });
   document.addEventListener('visibilitychange',stop);
   window.addEventListener('pagehide',stop);

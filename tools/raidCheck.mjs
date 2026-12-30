@@ -29,6 +29,9 @@ for(let seed=1;seed<=256;seed++){
   for(const post of sim.posts.posts)assert(!sim.arsenal.canTrap(1,post.x,post.y),'罠の置き場 '+seed+' '+post.r);
   if(seed>24)continue;
   const copy=createSim(map,T);
+  // 暴走特急は出現した瞬間の味方も倒す。出発時点で数え、衝突後の生存数と区別する。
+  const departures=[],attach=sim.captains.attach;
+  sim.captains.attach=e=>{departures.push(e);return attach(e);};
   assert.deepEqual(copy.s.trip.route,s.trip.route);
   for(const w of waves.slice(0,18)){
     s.t=w.at-T.raidLead-.08;
@@ -42,9 +45,10 @@ for(let seed=1;seed<=256;seed++){
     s.left=.04;
     let actual=0,count=0;
     for(let n=0;n<600;n++){
-      const next=s.id;
+      departures.length=0;
       sim.step(.05,ctx);
-      for(const e of s.enemies)if(e.id>=next&&!e.child){
+      for(const e of departures)if(!e.child){
+        assert.equal(e.kind,w.units[count]);
         assert.notEqual(e.kind,2);
         actual|=1<<(e.r-enemyRoad);
         count++;

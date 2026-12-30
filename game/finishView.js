@@ -4,40 +4,49 @@ import {cargoKey,express} from './mods.js';
 import {TUNE} from './data/tune.js';
 
 const cream='#fff6d8',mint='#8ffadd',navy='#162841',gold='#ffd45a';
-const hues=['#ffbc34','#9fe7ff','#bbf856','#ff8152'];
-export function targetRings(g,w,screen,ring){
-  const progress=1-w.left/w.duration;
+const hues=['#eb9b80','#9fe7ff','#98e8a7','#ff8152'];
+// 同じ向きの楕円をひとつのパスにする。重なる所でも透明度を足さない。
+export function danger(g,areas,screen,progress,soft=false){
   g.save();
-  for(const o of zones(w)){
-    ring(o.x,o.y,o.r,'#ac122f');
-    g.fillStyle='rgba(238,30,59,'+(.21+progress*.2)+')';g.fill();
-    ring(o.x,o.y,o.r,cream,progress);
-    ring(o.x,o.y,o.r*.85,'#ff4a46');
+  g.beginPath();
+  for(const {x,y,r} of areas){
+    const [u,v]=screen(x,y),[p,q]=screen(x+r,y),[i,j]=screen(x,y+r);
+    const a=Math.hypot(p-u,i-u),b=Math.hypot(q-v,j-v);
+    g.moveTo(u+a,v);g.ellipse(u,v,a,b,0,0,2*Math.PI);
   }
+  g.fillStyle='rgba(218,12,48,'+((soft?.085:.226)+progress*(soft?.095:.187))+')';
+  g.fill();
+  if(areas.length===1){g.lineWidth=2;g.strokeStyle='#b5243f';g.stroke();}
   g.restore();
+}
+export function targetRings(g,w,screen,ring){
+  const progress=Math.min(1,1-w.left/w.duration);
+  danger(g,zones(w),screen,progress);
+  const r=Math.min(.67,w.r*.59);
+  const v=w.move===8?1.85:0;
+  // 複線の間は安全。時計も左右の線路の上にだけ載せる。
+  for(const d of v?[-v,v]:[0]){
+    const x=w.x+(d?d*Math.cos(w.ang):0),y=w.y-(d?d*Math.sin(w.ang):0);
+    ring(x,y,r,'#942039');ring(x,y,r,cream,progress);
+  }
 }
 export function groundSlam(g,f,screen,ring){
   const tint=hues[f.form%4],u=1-f.t;
-  for(const o of zones(f)){
-    ring(o.x,o.y,o.r*(.35+.65*u),tint);
+  const spots=zones(f),step=Math.max(1,Math.ceil(spots.length/8));
+  for(let k=0;k<spots.length;k+=step){
+    const o=spots[k];
     const [x,y]=screen(o.x,o.y);
     g.fillStyle=tint;
-    for(let j=0;j<6;j++){
-      const a=j*Math.PI/3;
-      g.fillRect(x+Math.cos(a)*u*38-2,y+Math.sin(a)*u*27-2-48*u*f.t,4,6);
+    for(let j=0;j<5;j++){
+      const a=j*Math.PI*.4;
+      g.fillRect(x+Math.cos(a)*u*34-2,y+Math.sin(a)*u*25-2-46*u*f.t,4,6);
     }
   }
 }
 export function counter(g,e,opening,screen,ring,sky){
-  g.save();
   const q=opening/TUNE.openingTime;
   ring(e.x,e.y,sky?2.53:1.86,navy);
   ring(e.x,e.y,sky?2.53:1.86,mint,q);
-  const [x,y]=screen(e.x,e.y);
-  g.fillStyle=mint;g.strokeStyle=navy;g.lineWidth=4;
-  g.font='bold 14px sans-serif';g.textAlign='center';
-  g.strokeText('反撃',x,y+18);g.fillText('反撃',x,y+18);
-  g.restore();
 }
 // 直近の引き取り時刻から荷箱の位置を算出。描画完了による再納品はしない。
 export function parcel(g,s,i,path,sky,screen){

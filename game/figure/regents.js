@@ -41,16 +41,16 @@ function teddy(b,h,paw,boot,far){
     h.ball(.389*sin(a),1.381,.389*cos(a),.13,.13,.13,ivory,null,6)
   }
 }
-function dinosaur(b,h,paw,boot,far){
+function dinosaur(b,h,paw,boot,far,tail,jaw){
   b.box(0,-.015,0,2.29,2.025,1.876,teal,.374)
   b.box(0,-.054,.816,1.692,1.649,.573,lemon,.24)
   for(let j=0;j<3;j++){
     b.box(0,-.478+j*.39,1.092,1.276,.069,.052,brass)
-    b.box(0,-.377-j*.105,-1.14-j*.491,1.36-j*.372,1.029-j*.212,.978,teal,.161)
-    b.cone(0,.246-j*.224,-1.201-j*.504,.736-j*.107,.039,.865-j*.175,red,5,[-.383,0,0])
+    tail.box(0,-.377-j*.105,-.24-j*.491,1.36-j*.372,1.029-j*.212,.978,teal,.161)
+    tail.cone(0,.246-j*.224,-.301-j*.504,.736-j*.107,.039,.865-j*.175,red,5,[-.383,0,0])
   }
   h.box(0,.09,-.037,2.305,1.526,1.789,mint,.339)
-  h.box(0,-.455,.85,1.932,.476,1.326,ivory,.18)
+  jaw.box(0,0,.59,1.932,.476,1.326,ivory,.18)
   h.box(0,-.241,1.013,1.975,.269,1.267,ink,.101)
   h.box(0,.112,1.079,2.113,.763,1.252,'6fd734',.242)
   for(const i of both){
@@ -117,25 +117,32 @@ export function makeRoyal(id,far=false){
   const body=joint(root,0,1.463,0),head=joint(body,0,train?.307:1.184,train?1.421:.054)
   const hand=block(),foot=block()
   const sculpt=[teddy,dinosaur,engine][id-1]
-  sculpt(body.g,head.g,hand,foot,far)
+  const tail=id===2&&joint(body,0,0,-.9),jaw=id===2&&joint(head,0,-.455,.26)
+  sculpt(body.g,head.g,hand,foot,far,tail?.g,jaw?.g)
   const arms=both.map(i=>joint(body,i*(train?1.255:1.272),train?-.719:.178,train?.617:.211,hand))
   const feet=train?[joint(root,0,.513,0,foot)]:both.map(i=>joint(root,i*.615,.463,.042,foot))
   const rear=train?both.map(i=>joint(body,i*1.255,-.719,-.852,hand)):[]
   const rotor=joint(body,0,train?.645:.14,train?-1.634:-1.145)
   gear(rotor.g,0,0,0,.424,gold,far?5:9)
   rotor.rotation.y=PI
-  function pose(t,phase,gait,action,yaw){
+  function pose(t,phase,gait,action,yaw,move=0,f=0){
     const swing=sin(phase)*gait,wind=sin(PI*Math.min(1,action/.675))
     const impact=max(0,sin(PI*Math.min(1,(action-.591)/.61)))
     root.rotation.y=yaw
     body.position.y=1.463+(train?.028:.091)*abs(swing)+wind*.159-impact*.187
     body.rotation.set(impact*.218-wind*.205,train?0:swing*.127,swing*(train?.03:.073))
     head.rotation.set(.048*sin(t*3)+impact*.315,-swing*.061,-swing*.038)
+    if(tail){
+      tail.rotation.y=.34*swing+(move===7?wind*1.09-f*.73:0)
+      jaw.rotation.x=.069+.053*swing+(move===3?.58*wind:.31*impact)
+      if(move===3){head.rotation.x+=wind*.51;body.rotation.x+=.24*wind+.19*f}
+    }
+    if(move===2)body.position.y-=.41*wind
     rotor.rotation.z=-t*2.26
     for(let j=0;j<2;j++){
       const i=j*2-1
       if(train){
-        arms[j].rotation.x=rear[j].rotation.x=phase*1.32
+        arms[j].rotation.x=rear[j].rotation.x=phase*1.32+f*12.57
       }else{
         feet[j].position.set(i*.615,.463+max(0,cos(phase)*i)*gait*.246,.042+i*swing*.284)
         arms[j].rotation.set(swing*i*.442-wind*1.76+impact*.328,0,i*(.261+wind*.326))

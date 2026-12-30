@@ -29,7 +29,10 @@ for(let seed=1;seed<=seeds;seed++){
       if((stay-=dt)<=0){
         const pick=random();
         stay=random()*6;
-        if(pick<.4){
+        const mail=host.life.mail.live;
+        if(pick<.54&&mail&&!mail.chosen)goal={...mail.spots[i%2]};
+        else if(pick<.105&&map.mills.length)goal=map.mills[Math.floor(random()*map.mills.length)];
+        else if(pick<.4){
           const post=posts[Math.floor(random()*4)];
           goal={x:post.x+(random()-.5)*14,y:post.y+(random()-.5)*14};
         }else if(pick<.7)goal={x:home.x+(random()-.5)*8,y:home.y+(random()-.5)*8};
@@ -56,6 +59,11 @@ for(let seed=1;seed<=seeds;seed++){
         if(rich&&random()<.2){host.s.run.coins+=30;host.s.run.earned+=30;}
         if(host.trip.grow(Math.floor(random()*8)))tally.upgrades++;
       }else if(act<.105)host.economy.ask(x,y);
+      // オペレーターに実際に届いた位置でタップ。追跡・突進中や遅れて届いた時も試す。
+      else if(act<.117){
+        const captain=guest.s.enemies.find(e=>e.id===guest.life.surge.id)||guest.s.enemies.find(e=>e.cap);
+        if(captain)host.captains.tap(captain.x,captain.y,captain.id);
+      }
       const boss=host.s.enemies.some(e=>e.kind===2);
       if(boss&&!fighting)tally.fights++;
       if(!boss&&fighting&&host.s.trip.wounds.some(Boolean))tally.retreats++;
@@ -77,7 +85,18 @@ for(let seed=1;seed<=seeds;seed++){
     else if(a&&Math.abs(a.hp-b.hp)>.011)note('ボスの体力がちがう',[seed,i,a.hp,b.hp]);
     // 傷の回復は時計を 0.1秒に丸めて送るので、その間に回復する分（1秒に最大 27）はずれてよい。
     for(let j=0;j<4;j++)if(Math.abs(host.posts.damage(j)-guest.posts.damage(j))>3)
-      note('箱の傷がちがう',[seed,i,j,host.posts.damage(j),guest.posts.damage(j)]);
+      note('地域の傷がちがう',[seed,i,j,host.posts.damage(j),guest.posts.damage(j)]);
+    if(String(guest.snap().am)!==String(host.snap().am))note('差し入れがちがう',[seed,i]);
+    if(String(guest.life.mills.pack())!==String(host.life.mills.pack()))note('浜の仕掛けの期限がちがう',[seed,i]);
+    if(String(guest.life.pack())!==String(host.life.pack()))note('破壊状態・突撃がちがう',[seed,i,host.life.pack(),guest.life.pack()]);
+    if(String(guest.snap().ro)!==String(host.snap().ro))note('帰還地点と時刻がちがう',[seed,i]);
+    for(let j=0;j<4;j++)if(!host.trip.cleared(j)){
+      const a=host.posts.look(j),b=guest.posts.look(j);
+      if(Math.hypot(a.x-b.x,a.y-b.y)>.25)note('巡回中の位置がちがう',[seed,i,j,a,b]);
+    }
+    if(String(guest.snap().bz)!==String(host.snap().bz)||String(guest.snap().v[5])!==String(host.snap().v[5]))
+      note('ボスの動きと予告がちがう',[seed,i]);
+    if(String(guest.snap().q)!==String(host.snap().q))note('特殊襲撃と隊長の位置がちがう',[seed,i]);
     if(host.s.cores!==guest.s.cores||host.s.phase!==guest.s.phase||host.s.hp!==guest.s.hp)note('進みぐあいがちがう',[seed,i]);
     if(String(host.s.trip.ranks)!==String(guest.s.trip.ranks))note('強化がちがう',[seed,i,host.s.trip.ranks,guest.s.trip.ranks]);
     if(host.s.turrets.length!==guest.s.turrets.length||host.s.traps.length!==guest.s.traps.length)note('砲台か罠の数がちがう',[seed,i]);

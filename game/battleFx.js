@@ -8,41 +8,9 @@ import {cue,stars,ping} from './coopView.js';
 import { fieldHints } from './farmView.js';
 import { terrainFx } from './supportView.js';
 import { captainSignals } from './captainView.js';
-// 地域の外周ににじむ光。攻撃の赤い実線や残り時間とは違う、切れ目のある柔らかい印。
-const glow={ice:'#c2fdff',lava:'#ffca6b',jungle:'#ebff93',ruins:'#f7d4ff'};
-function crest(color){
-  const tile=document.createElement('canvas');
-  tile.width=tile.height=256;
-  const g=tile.getContext('2d');
-  g.translate(128,128);
-  const haze=g.createRadialGradient(0,0,64,0,0,128);
-  haze.addColorStop(0,color+'00');haze.addColorStop(.63,color+'42');
-  haze.addColorStop(.77,color+'80');haze.addColorStop(1,color+'00');
-  g.fillStyle=haze;
-  for(let i=0;i<4;i++){
-    g.rotate(Math.PI/2);
-    g.beginPath();g.moveTo(0,0);g.arc(0,0,128,.11,Math.PI/2-.11);g.fill();
-    g.fillStyle=color+'dc';g.beginPath();
-    g.moveTo(100,0);g.lineTo(113,-8);g.lineTo(126,0);g.lineTo(113,8);g.fill();
-    g.fillStyle=haze;
-  }
-  return tile;
-}
 export function battleFx(canvas,S,views) {
   const g=canvas.getContext('2d');
-  const halos=new Map();
-  let sites=[];
-  function drawSites(sim){
-    sites.forEach((n,i)=>{
-      if(sim.trip.cleared(i))return;
-      const [x,y]=screen(n.x,n.y);
-      const [ax,ay]=screen(n.x+n.rad,n.y), [bx,by]=screen(n.x,n.y+n.rad);
-      const w=Math.hypot(ax-x,bx-x), h=Math.hypot(ay-y,by-y);
-      if(x+w<0||x-w>canvas.width||y+h<0||y-h>canvas.height)return;
-      if(!halos.has(n.biome))halos.set(n.biome,crest(glow[n.biome]));
-      g.drawImage(halos.get(n.biome),x-w,y-h,2*w,2*h);
-    });
-  }
+  let lastBoss;
   let current, idle, bolts=0, impacts=0, flashes=[], cores=0;
   const screen=(x,y,height=.06)=>{
     const [X,Z]=S.world.toWorld(x,y);
@@ -76,15 +44,15 @@ export function battleFx(canvas,S,views) {
     const {trip:a}=sim.s;
     if (current!==sim) {
       current=sim; idle=null; bolts=impacts=cores=0; flashes=[];
-      sites=S.map.nodes.filter(n=>n.kind==='boss');
+      lastBoss=null;
     }
     if (a.bolt && a.bolt.id!==bolts) { bolts=a.bolt.id; flashes.push({...a.bolt,bolt:true,t:1}); }
     if (a.impact && a.impact.id!==impacts) { impacts=a.impact.id; flashes.push({...a.impact,t:1}); }
     if (sim.s.cores>cores) {
       cores=sim.s.cores;
-      const node=sites[a.route[cores-1]];
-      flashes.push({x:node.x,y:node.y,core:true,t:1});
+      if(lastBoss)flashes.push({x:lastBoss.x,y:lastBoss.y,core:true,t:1});
     }
+    lastBoss=sim.s.enemies.find(e=>e.kind===2);
     if(sim.coop.mode>1)for(const ev of sim.s.ev)if(ev.k==='link')flashes.push({...ev,t:1});
     const hasCaptain=sim.s.enemies.some(e=>e.cap);
     S.labels=null;
@@ -107,7 +75,6 @@ export function battleFx(canvas,S,views) {
     }else idle=null;
     g.clearRect(0,0,canvas.width,canvas.height);
     S.markBoxes=silhouettes(sim.s,screen,S.view==='kami');
-    drawSites(sim);
     terrainFx(g,sim,screen,ring,S);
     // 全体図には道しるべを出さない。地上の道の矢印（襲撃が来る道の予告）は残す。
     if(S.view!=='kami')route(sim);
