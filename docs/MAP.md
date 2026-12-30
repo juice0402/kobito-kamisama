@@ -39,6 +39,7 @@
 - game/figure/field.js は地形・道・木・資源。workshop.js は城とおもちゃ箱・砲台・罠・設備。voxel.js は積み木の露出面を長方形にまとめ、同じ段数の型を再利用。shape.js は面・法線・頂点色、batch.js は静物の区画分け、可動部品の InstancedMesh と接地影。
 - game/figure/verge.js は道ばたの土・草・段差（絵だけ・判定には書かない）。**地面の物は、映らない面を作らない**：戦場のカメラは南の上（縦）か東の上（横長の全体図）から見るだけなので、底・北・西の面は置かない（voxel.js の ground()・field.js の岸と草花も同じ）。同じ色が続く1/4マスは長方形にまとめ、12マスの区画はまたがない。カメラの向きを足すときは ground() と verge.js・field.js の岸を直す。
 - 重さ（12/30・タネ7・390×844）：地形の三角形 73,332 → 47,718（−35%・うち道ばた 46,762 → 25,402）。1こまに描く三角形は 地上 68,278 → 50,266・全体図 114,446 → 88,832（島を広げる前の main は 51,724・89,394）。見た目は3つのタネ×縦・横・iPad の126枚で1ピクセルも変わらない。node tools/check.mjs が道ばたの上限（30,000）と面の向きを見る。
+- 重さ（12/30 #11 のあと・タネ7・390×844・敵24体の混戦）：1こま 91,556 三角形・105 回の描画（#11 の前は 79,868・76）。ふえた分はほぼ敵のふちどり（outline.js＝敵の模型と同じ数の面をもう1回描く・24体で 約19,000 三角形と 26 回）。動かない地形は field.js の seen() が底・北・西を向いた面を自動で落とす（53,042 → 49,528・126枚で1ピクセルも同じ）＝地形に物を足すときに面の向きを気にしなくてよい。実機で重いときは、まずふちどりを見る。
 - ?scene=solo&seed=7&perf=1 で地上、?scene=map&seed=7&perf=1 で俯瞰。game/figure/meter.js が毎秒の描画枚数、直近の描画回数と三角形数を出す。旧模型を比べるときは &art=classic を足す。
 - ホームは game/figure/showcase.js の台座・主役・バディを毎回描き、部屋は画面比に合う静止画1枚を使う。tools/room/blocks.py は積み木と塗装、toys.py は小物、build.py は部屋・カメラ・光。背景を直したらリポジトリの根で Blender 4.3 の `blender --factory-startup -b -t 8 --python-exit-code 1 -P tools/room/build.py -- tall` と末尾を `wide` にしたものを実行する。game/art/atelier.webp と atelierWide.webp を更新。外部素材は不要。試しに見る場合は末尾に `--preview` を足すと tools/out/ に小さい PNG を出す。
 - node tools/figureCheck.mjs で読み込み順と画角、tools/figureCheck.py（playCheck から実行）で WebGL の縦横切り替えとテクスチャ数を点検。WebGL 非対応の展示用描画はひとり試遊版だけ。

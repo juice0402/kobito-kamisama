@@ -236,10 +236,11 @@ function drawArrow() {
       const [kx, ky] = views.C.project(kobito.model.position), a = Math.atan2(sy - ky, sx - kx);
       const x = Math.max(pad, Math.min(w - pad, sx)), y = Math.max(top, Math.min(h - bot, sy));
       arrow.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`; arrow.style.setProperty('--a', (a * 180 / Math.PI + 90).toFixed(0) + 'deg');
-      arrow.hidden = false; return;
+      if (arrow.hidden) arrow.hidden = false;
+      return;
     }
   }
-  arrow.hidden = true;
+  if (!arrow.hidden) arrow.hidden = true;   // 毎こま同じ値を書かない
 }
 
 function frame(now) {

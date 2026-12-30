@@ -78,7 +78,8 @@ export function mountRoles(S,getSim,ui,reset) {
       }
     }
     const m=sim.s.run.request;
-    request.hidden=!S.playing||!m;
+    const quiet=!S.playing||!m;
+    if(request.hidden!==quiet)request.hidden=quiet; // 毎こま同じ値を書かない
     if(!m||!S.playing)return;
     const sky=S.view==='kami';
     const screen=(a,b,y=.06)=>{
