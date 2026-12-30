@@ -152,7 +152,8 @@ if(process.argv.includes('--walk')){
       const step=(dt=.05)=>{
         a.mine(k.x,k.y)
         a.step(dt,{kx:k.x,ky:k.y,bx:k.x,by:k.y,tx:-100,ty:-100})
-        if(b.wave===1&&b.shots.some(v=>v.x===pad.x&&v.y===pad.y)&&!hit)hit=b.t
+        if(b.wave===1&&!hit&&b.shots.some(v=>v.x===pad.x&&v.y===pad.y&&
+          b.enemies.some(e=>Math.hypot(v.ex-e.x,v.ey-e.y)<.1)))hit=b.t
         b.ev.length=0
       }
       const go=to=>{
@@ -189,7 +190,17 @@ if(process.argv.includes('--walk')){
       while(screws(b.res)<2&&b.t<35)step()
       if(screws(b.res)>=2&&b.t<T.firstWave)s.deliver++
       if(a.trip.grow(0))s.spent++
-      while(b.t<69&&b.wave<=1&&!b.phase)step()
+      // ファームで使った砲は20秒で分解。初隊の出現後、同じ場所に強化済みの砲を再投下。
+      while(!b.wave&&b.t<69&&!b.phase)step()
+      assert(!a.arsenal.count()&&b.trip.ranks[0]===1)
+      go(p.gate)
+      while(b.t<69&&b.wave<=1&&!b.phase){
+        if(!a.arsenal.count()){
+          if(a.arsenal.drop(+k.x.toFixed(1),+k.y.toFixed(1)))err('redeploy',[i,p.lane])
+          pad=b.turrets[0]
+        }
+        step()
+      }
       if(hit>0)s.hits[p.lane]++
       s.health+=b.hp;s.count++
     }
