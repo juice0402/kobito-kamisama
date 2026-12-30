@@ -140,6 +140,7 @@
 
 ## 確かめの道具
 - node tools/simCheck.mjs：しくみ（掘る・運ぶ・砲台・波・勝ち負け・写しが そろう・便りの 大きさ）→「しくみの 点検 OK」
+- node tools/chaosCheck.mjs [タネの数] [--rich]：でたらめな操作（ボスに近づく・逃げる・また挑む・置く・罠・回収・保護・強化）で、パイロットとオペレーターの同期を回す。落ちない・便りが断られない・1,900字より小さい・ボスと進みぐあいと強化がそろう →「でたらめ同期の点検 OK」（12タネで約2秒・PR ごとに GitHub でも回る）。通信（state.js・stronghold.js・raids.js）をさわったら回す。新しい操作を足したら、この道具にも1行足す
 - node tools/simCheck.mjs --balance は24地図の攻略時間を試算。
 - tools/raidCheck.mjs と tools/strongholdCheck.mjs は simCheck から実行。襲撃、予告、撤退と再戦、各箱の閉鎖、復帰、破損した知らせを検査。node tools/runBalance.mjs 24 3 orders は24通りの訪問順で実際に戦い、状態を復元して照合。
 - tools/economyCheck.mjs は simCheck から実行。tools/patrol.mjs は地形と障害物を避けて移動し、初期装備で狩り・採取・防衛・買い物・現地戦を行う。時間はゲーム内の秒数。人の操作時間、通信遅延、ソロの全体図での減速は含まない。
