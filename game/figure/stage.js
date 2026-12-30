@@ -1,6 +1,7 @@
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
 import {thicket} from './gardens.js'
 import {tide} from './coast.js'
+import {airmailView} from './airmail.js'
 import {runDistricts} from './districts.js'
 import {outdoor,crank,clockBunny} from './fieldLife.js'
 import {celebration} from './celebration.js'
@@ -345,6 +346,7 @@ export function figureView(stage,S,k){
     grounds(sim);hatches(p,sim,S.map,local)
     tide(p,world.sea,local,sky,t,reduced?.matches)
     runDistricts(p,sim,S.map,local,sky,reduced?.matches)
+    airmailView(p,sim,S.map,local,sky,reduced?.matches,midX,midZ)
     outdoor(p,sim,S.map,local,sky,reduced?.matches)
     patrolling=field(p,kings,sim,S.map,sky,local,t,reduced?.matches,bar)
     festival(p,sim,cx,cy,local,reduced?.matches?0:t)

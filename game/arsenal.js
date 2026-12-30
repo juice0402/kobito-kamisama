@@ -83,6 +83,7 @@ export function arsenal(sim,map,T) {
   };
   const freeze=(e,n)=>{e.slow=Math.max(e.slow||0,n);};
   B.trigger=(t,e)=>{
+    sim.life.mail.trap(t);
     const slot=t.pilot?r.traps.indexOf(t.kind):-1;
     const rank=slot<0?0:a.ranks[TRAP_SLOT+slot];
     const power=trapPower(T,t.kind,rank,(a.hero===10?.45:0)+.25*I.aura(10,t),a.hero===6);
@@ -132,7 +133,7 @@ export function arsenal(sim,map,T) {
   }
   const attack=(t,dt)=>{
     if(t.broken>0){
-      const speed=1+(sim.farm.active(BLUE)?1:0)+.7*I.aura(16,t)+I.aura(26,t)+.4*r.perks[4];
+      const speed=1+(sim.life.mail.law===4?.7:0)+(sim.farm.active(BLUE)?1:0)+.7*I.aura(16,t)+I.aura(26,t)+.4*r.perks[4];
       t.broken=Math.max(0,t.broken-dt*speed);return;
     }
     if(t.jam>0)return;

@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="game/loadout.css">
 <link rel="stylesheet" href="game/motion.css">
 <link rel="stylesheet" href="game/upgrades.css">
+<link rel="stylesheet" href="game/seedMenu.css">
 </head>
 <body>
 <div id="app" class="title v-kobito">
@@ -108,14 +109,29 @@
     <section id="playPanel" class="drawer" hidden>
       <header><h2>あそぶ</h2><button class="sq" data-home aria-label="閉じる">×</button></header>
       <div class="cream">
+        <details id="islandCard">
+          <summary>
+            <canvas id="seedMap" width="56" height="92" aria-hidden="true"></canvas>
+            <span class="islandInfo"><small><span id="seedMode"></span>　シード <b id="seedN"></b></small>
+              <strong id="seedName"></strong><span id="seedTip"></span></span>
+            <span class="editIsland">変更</span>
+          </summary>
+          <div class="seedTray">
+            <div class="seedActions"><button id="btnRemap">おまかせ</button><button id="dailyIsland">今日の島</button><button id="lastIsland">前の島</button></div>
+            <form id="seedForm"><input id="seedInput" aria-label="島のシード" autocomplete="off" inputmode="numeric" enterkeyhint="go">
+              <button class="yes" type="submit">決定</button><button type="button" id="copySeed">番号コピー</button></form>
+            <small id="seedNote" role="status"></small>
+            <div class="postTip"><strong>最初の便　<span id="firstPost"></span></strong>
+              <div id="firstHint"></div>近づいた方をその場で使い、もう片方は拠点へ。近くに味方の攻撃塔かつみき砲があると両方使えるよ。</div>
+          </div>
+        </details>
         <button id="btnSolo" class="ticket"><em class="pic a5"></em><span data-t="solo"></span></button>
         <button id="btnPair" class="ticket"><span class="duo"><em class="pic a5"></em><em class="pic a6"></em></span><span data-t="pair"></span></button>
         <div class="drill"><button class="yes" id="btnDrill">▶ 90秒の練習</button>
           <select id="drillMode" aria-label="90秒の練習方法"><option value="3">連携＋準備</option><option value="2">連携のみ</option><option value="1">従来の隊列</option></select>
         </div>
-        <details><summary>練習・地図</summary>
+        <details id="extraPractice"><summary>練習・地図</summary>
           <button id="btnPeek" data-t="peek"></button>
-          <div class="seed"><span data-t="seed"></span><b id="seedN"></b><button id="btnRemap" data-t="remap"></button></div>
         </details>
       </div>
     </section>

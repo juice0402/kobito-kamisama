@@ -1,4 +1,4 @@
-// k23。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
+// k26。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {validPair,validHand,HERO,GOD,GRACE,PET_SLOT,PERK,equipment} from './data/builds.js';
 import {royalState} from './royalState.js';
@@ -66,7 +66,7 @@ export function state(sim,map,T){
     const visible=s.enemies.filter(e=>e.kind===2||e.cap);
     const w=a.warning,p=r.request,b=s.bv,z=s.relay;
     return {
-      k:'st',seed:map.seed,lf:sim.life.pack(),ml:sim.life.mills.pack(),bz:royals.info(visible),ro:sim.posts.roam.pack(pos),o:sim.posts.snap(),d:r.fronts|(r.gates<<8),j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
+      k:'st',seed:map.seed,am:sim.life.mail.pack(pos,clock),lf:sim.life.pack(),ml:sim.life.mills.pack(),bz:royals.info(visible),ro:sim.posts.roam.pack(pos),o:sim.posts.snap(),d:r.fronts|(r.gates<<8),j:s.first.lane+4*s.first.found,f:sim.farm.snap(),a:[clock(s.t),s.phase,s.hp,s.wave,ten(s.left),...s.res,s.cores,...s.deposits],
       z:[z.clear,z.first,ten(z.born),z.serial,z.target,pos(z),ten(z.time),z.track,ten(z.rest)],
       v:[[a.hero,ten(a.grace),ten(a.ice),ten(a.cooldown),a.serial,ten(a.opening)],
         [...a.hand],[...a.route],[...a.ranks],a.rigs.flatMap(f=>[f.node,f.level,ten(f.left)]),
@@ -126,7 +126,7 @@ export function state(sim,map,T){
     if(en.length%7||en.length>7*(1+T.capLimit)||tw.length%2||tw.length>2*(T.turretMax+T.mobileMax+4+T.blockMax)||
        tr.length>T.trapMax||!tr.every(n=>point(Math.floor(n/8))&&(n%8<4||traps.includes(n%4)))||
        !tw.every((n,i)=>i%2?n>=0&&n%16<=9:point(n))||!C.valid(m.c,en,tw.length/2))return;
-    if(!sim.life.mills.valid(m.ml,A[0]))return;
+    if(!sim.life.mail.valid(m.am,A[0],point,xy)||!sim.life.mills.valid(m.ml,A[0]))return;
     if(!sim.life.valid(m.lf,en,A[0],rigs)||!validShow(m.q,en,A[0])||!sim.posts.valid(m.o,route,A[9],A[0],en)||!royals.valid(m,en,point))return;
     const mobileCount=tw.reduce((n,v,i)=>n+Number(i%2===1&&v%16>1),0);
     if(mobileCount>T.mobileMax+4||!list(m.life,mobileCount)||
@@ -182,7 +182,7 @@ export function state(sim,map,T){
       for(const e of old.values())if(e.cap&&!s.enemies.some(v=>v.id===e.id))
         s.ev.push({k:'die',id:e.id,x:e.x,y:e.y,kind:e.kind});
     }
-    sim.life.mills.load(m.ml);sim.life.load(m.lf);royals.load(m);C.load(m.c);readShow(m.q);s.piles=[...m.p];
+    sim.life.mail.load(m.am,xy);sim.life.mills.load(m.ml);sim.life.load(m.lf);royals.load(m);C.load(m.c);readShow(m.q);s.piles=[...m.p];
     if(recent)for(const e of s.enemies)if(e.cap?.who && e.cap.weak>T.comboTime-.55 &&
        !old.get(e.id)?.cap?.who)s.ev.push({k:'open',x:e.x,y:e.y});
     const o=s.bv, far=Math.hypot(b[1]/10-o.x,b[2]/10-o.y)>5||!o.st;

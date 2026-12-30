@@ -6,7 +6,7 @@
 - ゲームの正式な呼び名と決定は docs/PLAN.md。以下の作業メモには旧称と通信の識別子も残る。kobito はパイロット、kami はオペレーター。
 - game/toyRoom.js と game/toyRoom.css がホーム、あそぶ、ショップ、設定と結果。game/workshop.js は編成とワークベンチの入口。game/loadout.js と game/loadout.css は出発前の2役の編成。?scene=prep で直接開き、枠ごとに候補を6件ずつ表示。game/rendezvous.js が既存の部屋の中で準備と再戦の合意を扱う。
 - 絵はぜんぶコードから作る（AI の絵・外の素材は置かない＝しょーくん 12/29）。おもちゃ部屋の背景は game/figure/roomArt.js（窓、机、棚を立体で組んだ縦横の静止画）、結果の画面の空と丘は game/toyRoom.css の .final .hill、メニュー絵は game/art/menu.webp（4列×2行・tools/voxelSheet.mjs --menu で模型から焼く・並びは同ファイルの MENU と .a0〜.a7）。game/figure/showcase.js は戦場と同じ造形の展示。game/figurines.js が回転、拡大と図録の操作。game/data/collection.js の並びに合わせたサムネイルが game/art/catalog.webp（10列）。項目追加時は模型と一覧の順をそろえる。
-- game/profile.js が端末のメダル、解放、発見とマイセットを toybox.room.1 に保存。従来の編成保存は別途維持。game/materials.js が産地別の4枠をネジ、歯車として合算。game/data/net.js は k25（入江・床扉・特殊襲撃と自由に移動する中隊長・ボスの巡回、追跡と帰還、岬の巣）。準備、役割交代、初期サポート、ヘルメットの番号も両端末で同じ版を使う。
+- game/profile.js が端末のメダル、解放、発見とマイセットを toybox.room.1 に保存。従来の編成保存は別途維持。game/materials.js が産地別の4枠をネジ、歯車として合算。game/data/net.js は k26（入江・床扉・特殊襲撃と自由に移動する中隊長・ボスの巡回、追跡と帰還、岬の巣）。準備、役割交代、初期サポート、ヘルメットの番号も両端末で同じ版を使う。
 - tools/toyCheck.mjs は simCheck.mjs から、tools/roomCheck.py は playCheck.py から動く。ふたりの準備・再戦・役割交代は tools/pairCheck.py。
 
 ## 最初の遠征から防衛まで（Toybox-First-Route）
@@ -80,11 +80,11 @@
 - game/pair.js：部屋の画面（作る・コードで入る・QR・役・はじめる・出る前の確かめ）と、ゲームの間のつなぎ（start・stop・mate・resync）。招待は「この住所＋?room=コード」
 - game/data/net.js：通信の数字（NET）。**送る中身を変えたら NET.ver を上げる**（ちがう版どうしは同じ部屋に入れない）
 - game/qr.js：QR を作る計算だけ（world-reroll から写した）
-- 世界の知らせ（link.world、2000字まで）は下の k25 の節を参照。送信間隔は NET.stHz、静かなときは NET.stIdle 秒。
+- 世界の知らせ（link.world、2000字まで）は下の k26 の節を参照。送信間隔は NET.stHz、静かなときは NET.stIdle 秒。
 - server/（kobito-api＝Cloudflare Workers＋Durable Objects）：src/logic.js＝部屋のきまり（計算だけ・席2つ・合鍵で同じ席にもどる・役はいつもちがう・はじめるのはホスト・30分だれもいなければ消す・部屋を作る回数の上限）／src/room.js＝部屋1つ（つなぎは休める形・ping は部屋を起こさずに答える・位置と知らせは読まずに保存せずに通すだけ）／src/index.js＝入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかは試しのページ）／test/＝きまりのテスト
 - 2台でためすページ：https://kobito-api.juice-juice-0402.workers.dev （main に入ると .github/workflows/server.yml が出す。リポジトリの Secrets＝CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID が要る）
 
-## 出発と戦闘（NET.ver は k25）
+## 出発と戦闘（NET.ver は k26）
 - game/data/builds.js はこびと・神さま・装備・カードの台帳。ID は配列順。game/workshop.js、workshop.css が出発準備と旅の中のメニュー。編成は kobito.workshop.build.1 に保存。旧編成とマイセットの order は互換用に残し、出発時に適用しない。ソロの作戦中は停止、加護・信仰の選択中は進行。ふたりのときは常に進む。
 - game/roleUi.js と role.css は役別の表示と手札の棚。手札は設備6＋奇跡2。5枚ずつ戦闘・支援・基本の3段。つみき砲・採掘機・ベルト・強化・移設・ばね罠は全員共通。強化は対象を指で押したときに費用を表示。game/supportView.js は設備の模型、砂ぼこり、ベルト。
 - game/statusEffects.js はトイベースの耐久値の下にサポート・ワイルドトイの効果をまとめる。常時は絵のみ、時間制はゲーム内の残り秒数を併記。2種類の追い風は同じ絵に集約し、パイロットはタップで説明を確認できる。頭上の文字と輪は表示しない。
@@ -128,7 +128,15 @@
 - game/landscape.js は陸続きの浜に桟橋と踏み板を決定。sim.life.mills が足元と時刻を確認し、地上側だけで効果を確定。game/figure/districts.js が四つの建物と可動部、coast.js が海と岸、gardens.js が畑・木立と地域の地面を担当。game/views.js は桟橋が画面外に隠れないよう端の余白を確保。
 - node tools/landscapeCheck.mjs で100地図、岬から踏み板までの経路と効果、再使用・再戦・同期を点検。simCheck からも実行。
 
-## ふたりの同期（NET.ver は k25）
+## 島のシードと空の差し入れ
+
+- game/seedMenu.js・seedMenu.css はプレビュー、数字1〜999999999、日替わり、日本時間の同一日付で共通のシード、再挑戦。前の島の番号だけをメモリに持ち、端末セーブは増やさない。通常のふたりも出発時に割り振った run を照合し、同じタネで再戦しても前の試合の st / cmd / hand は受けない。
+- game/itinerary.js は気候・便の時刻と荷物。game/airmail.js は着地できる足場、選択、応援、帰り便の迎撃と救援。game/fieldLife.js から呼ぶ。game/figure/airmail.js の模型・動き・天気は計算を変えない。game/arsenal.js は修理と罠、game/sim.js は手掘りと分裂前の中隊長の追撃。
+- node tools/itineraryCheck.mjs と tools/seedCheck.py は通常の仕組み・画面の点検から実行。tools/figureCheck.mjs で全便の模型、tools/pairCheck.py で交代後の選択、tools/chaosCheck.mjs でランダムな受取を検査。
+
+## ふたりの同期（NET.ver は k26）
+
+- st.am は通常 [救援済み便番号、未使用なら0]。配達中だけ続けて便番号、2地点の圧縮座標、状態（下位2ビットは未選択0・選択1/2、4が連携、8が浮き輪）、受取時刻と拠点での作動時刻（各×10、未作動0）。荷物と初動の時刻・色はタネから復元。写しでは報酬・ダメージ・修理を繰り返さない。
 
 - st.ml は北西・北東・南西・南東の4か所の再使用時刻×10。未使用は0。地形と可動部はタネと時刻から再現する。chaosCheck で踏み板へ向かう操作と時刻の一致を検査。
 

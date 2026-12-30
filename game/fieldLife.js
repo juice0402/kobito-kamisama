@@ -1,5 +1,6 @@
 // 自然物は地図の並びで番号を付け、倒れた物だけを30個ずつまとめる。
 // 同じ地図を使って試合をやり直せるように、当たり判定の変更は試合に閉じる。
+import {airmail} from './airmail.js';
 import {workshopSites} from './landscape.js';
 import {gap} from './royalPath.js';
 import {wanderer} from './wanderer.js';
@@ -48,6 +49,7 @@ export function fieldLife(sim,map,T){
   // 各地域で最初に崩れた一列に埋もれていた扇風機。帰還に使うか今拾うかを選べる。
   const fans=life.fans=[];
   life.mills=workshopSites(sim,map,T);
+  life.mail=airmail(sim,map,T);
   const cleared=(site,has)=>map.ridges.find(q=>q.site===site&&has(q.chip)&&q.middle);
   let spent=0;
   function reveal(){
@@ -69,7 +71,7 @@ export function fieldLife(sim,map,T){
     for(const b of flora)if(!gone(b.chip)&&(b.site==null?hit(b,b.r+.13):rows.has(b.site))){
       bits[Math.floor(b.chip/30)]|=1<<b.chip%30;changed=true;sound(b,'splinter');
     }
-    if(changed){update();reveal();}
+    if(changed){update();reveal();life.mail.fallen();}
     if(!force)return;
     for(const c of s.farm.camps)for(const e of c.toys){
       if(e.hp<=0||!hit(e,.3))continue;
@@ -151,6 +153,7 @@ export function fieldLife(sim,map,T){
   life.tick=(dt,p)=>{
     if(disabled)return;
     life.mills.tick(dt,p);
+    life.mail.tick(dt,p);
     for(const fan of fans)if(gap(fan,p)<1.12){
       spent|=1<<fan.site;
       s.run.wind=Math.max(s.run.wind,T.miracleTime);

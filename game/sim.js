@@ -89,6 +89,7 @@ export function createSim(map, T, setup={}) {
       const n=Math.min(amount,T.pileMax-s.piles[v.node],v.res<2&&!scrap?r.stock[v.node]:amount);
       if(v.res<2&&!scrap) r.stock[v.node]-=n;
       s.piles[v.node]+=n;
+      if(n)sim.life.mail.mined(v);
     }
     s.ev.push({ k: pop ? 'pop' : 'hit', x: v.x, y: v.y, res: v.res });
     return v;
@@ -199,7 +200,7 @@ export function createSim(map, T, setup={}) {
       if (e.kind!==BOSS && e.p <= stops[e.r]) { e.arrived=true; e.hp = 0; s.hp = Math.max(0, s.hp - 1); s.ev.push({ k: 'hurt', x: e.x, y: e.y }); }
     }
     sim.arsenal.tick(dt,ctx);
-    sim.trip.tick(dt,ctx);sim.life.finish();sim.farm.finish();C.finish();
+    sim.trip.tick(dt,ctx);sim.life.finish();sim.farm.finish();sim.life.mail.stars();C.finish();
     for (const e of s.enemies) if (e.kind === BOSS && e.hp <= 0 && s.hp) {
       sim.posts.defeat(e);
     }

@@ -11,6 +11,7 @@ import { isDev, sceneName, mountTunePanel } from '../engine/tunepanel.js';
 import { TUNE, TUNE_ROWS } from './data/tune.js';
 import { NET } from './data/net.js';
 import { t } from './data/text.js';
+import {seedChoice,mountSeedMenu} from './seedMenu.js';
 import { makeMap, walkable } from './mapgen.js';
 import { buildWorld } from './worldView.js';
 import { createKobito } from './kobito.js';
@@ -42,10 +43,10 @@ let drawn=0;
 const readout=q.get('perf')==='1'?meter(stage.renderer):null;
 const vb = figures?null:createVoxBatch(stage.scene), pace = createPace(stage.renderer, { adapt: true });
 const views = createViews(stage, stageEl, TUNE);
-const randSeed = () => Math.floor(Math.random() * 99999) + 1;
+const islands=seedChoice(q.get('seed'));
 
 // S：いまの ようす。role＝この 端末の 役（'kobito'・'kami'）／view＝いま 映している 視点／solo＝1人（false＝ふたりの 部屋）
-const S = { figures, seed: +q.get('seed') || randSeed(), map: null, world: null, role: 'kobito', view: 'kobito', solo: true, playing: false, time: 0, cores: 0, wood: 0, iron: 0, card: -1, pin: null };
+const S = { figures, seed: islands.number, map: null, world: null, role: 'kobito', view: 'kobito', solo: true, playing: false, time: 0, cores: 0, wood: 0, iron: 0, card: -1, pin: null };
 let sent = { t: 0, x: 0, y: 0, m: 0 }, sim = null, st = { t: -9, sig: '' }, hudSig = '';
 const host = () => S.solo || S.role === 'kobito';   // 世界を 動かす 端末（ソロ・こびと役）。神さま役は 写し
 const kobito = createKobito(stage.scene, () => S.map, () => S.world, figures);
@@ -75,7 +76,7 @@ function newWorld(seed,run) {
   sim=createSim(S.map,TUNE,build); simView.reset(sim); st = { t: -9, sig: '' }; hudSig = '';
   if(sim.coop.spawn)S.map.spawn=sim.coop.spawn;
   views.setMap(S.map); kobito.reset(); kobito.equip(sim.s.run.pets); pin.visible = false; S.pin = null; setView(S.view);
-  ui.seed(seed);
+  if(S.playing&&!S.practice)islands.played(seed);
 }
 
 function setView(view) {
@@ -120,9 +121,9 @@ function sendState(force) {
   st.checked=S.time;
   const {run:r,trip:a}=sim.s;
   const m=sim.snap(),busy=m.e.length||m.b[0]||sim.s.farm.big||r.request;
-  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.z,m.j,m.d,m.q,m.o,r.pouch,m.tw,m.life,m.p,m.f,r.guns,r.traps,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,a.route]);
+  const sig=JSON.stringify([m.a.slice(1,4),m.a.slice(5),m.z,m.j,m.d,m.q,m.o,m.am,r.pouch,m.tw,m.life,m.p,m.f,r.guns,r.traps,r.trapSlot,m.tr,m.v[0],a.ranks,r.alert,r.sector,r.coins,r.faith,r.spent,a.route]);
   if (!force && S.time - st.t < (busy || sig !== st.sig ? 1 / NET.stHz : NET.stIdle)) return;
-  st.t = S.time; st.sig = sig; pair.sendWorld({...m,skin:S.skin,...(S.drill?{run:S.coopRun}:{})});
+  st.t = S.time; st.sig = sig; pair.sendWorld({...m,skin:S.skin,run:S.coopRun});
 }
 function hud() {
   const s = sim.s, local = S.playing && S.view === 'kobito' && host();
@@ -152,14 +153,14 @@ function hud() {
 }
 
 const toTitle = () => {
-  if(S.drill){S.drill=0;S.seed=S.menuSeed||randSeed();ui.seed(S.seed)}
+  if(S.drill){S.drill=0;S.seed=S.menuSeed||islands.number}
   meeting.leave(); room.home(); work.close(); S.playing = false; S.solo = true; S.role = 'kobito'; setView('kobito'); };
 const ui = mountUi({
   onSolo: () => {
     S.practice=false; S.solo = true; S.role = 'kobito'; S.playing = true; S.view='kobito';
-    newWorld(S.drill||q.has('seed')?S.seed:randSeed());
+    newWorld(S.drill?drillSeed:islands.launch());
   },
-  onPeek: () => { S.practice=true; S.solo = true; S.role = 'kami'; S.playing = true; S.view='kami'; newWorld(S.seed); },
+  onPeek: () => { S.practice=true; S.solo = true; S.role = 'kami'; S.playing = true; S.view='kami'; newWorld(islands.number); },
   onPair: () => pair.open(),
   onMap: () => setView('kami'),
   onBack: () => setView('kobito'),
@@ -167,7 +168,6 @@ const ui = mountUi({
     if (!S.solo && pair.inRun()) { pair.askLeave(); return false; }   // ふたりの 間は 確かめてから 出る
     toTitle();
   },
-  onRemap: () => newWorld(S.seed % 100000 + 1),
   onCard: i => { S.from=null; S.card = S.card === i ? -1 : i; ui.view(S); },
   onRetry: () => S.solo?remap():meeting.vote(1),
 });
@@ -184,7 +184,7 @@ const sendPos = force => {
 // いまの ようすを 送り直す（こびと役＝位置・神さま役＝ピン）
 const resync = () => { if(S.role==='kami')sim.resume(); if (S.role === 'kobito') { sendPos(true); sendState(true); } else { pair.sendWorld({k:'hand',run:S.coopRun,seed:S.seed,hand:setup.hand,god:setup.god,bless:profile.bless}); if (S.pin) pair.sendWorld({ k: 'pin', x: S.pin.x, y: S.pin.y }); } };
 const pair = mountPair({
-  newSeed: randSeed,
+  newSeed: () => S.drill||+$('roomDrill').value?drillSeed:islands.launch(),
   start: (...args)=>meeting.arrive(...args),
   stop: () => { toTitle(); ui.home(); },   // 部屋を なくした（わけは 部屋の 画面に 出る）
   left: () => { toTitle(); ui.home(); },
@@ -193,7 +193,7 @@ const pair = mountPair({
   pos: m => { if (S.role === 'kami' && [m.x, m.y, m.f].every(Number.isFinite)) kobito.net = { x: m.x, y: m.y, f: m.f, m: m.m ? 1 : 0 }; },
   world: m => {
     if(meeting.receive(m))return;
-    if(S.drill && ['st','cmd','hand'].includes(m.k) && m.run!==S.coopRun)return;
+    if(['st','cmd','hand'].includes(m.k) && m.run!==S.coopRun)return;
     if (m.k === 'pin') placePin(+m.x, +m.y, true);
     else if (m.k === 'st') { if (S.role==='kami' && m.seed===S.seed && sim.load(m)){if(num(m.skin,3))S.skin=m.skin;seq=Math.max(seq,sim.s.run.served)} }
     else if (m.k==='hand' && host() && m.seed===S.seed && !deckReady && validHand(m.hand) && num(m.god,GOD.length)) {
@@ -283,7 +283,7 @@ function frame(now) {
 }
 
 window.addEventListener('resize', () => setView(S.view));
-const remap = () => { if (S.solo) newWorld(S.seed % 100000 + 1); else pair.restart(); };   // ふたりの 間は ホストだけ（部屋が 新しい タネを 配る）
+const remap = () => { if (S.solo) newWorld(S.practice?S.seed:islands.launch()); else pair.restart(); };   // ふたりの 間は ホストだけ（部屋が 新しい タネを 配る）
 mountTunePanel({
   btn: $('tuneBtn'), tune: TUNE, rows: TUNE_ROWS, label: 'トイボックス大作戦・調整', toast: ui.toast,
   onChange: k => { if (['mapW', 'mapH', 'roadBend', 'density', '*'].includes(k)) { if (S.solo) newWorld(S.seed); } else setView(S.view); },
@@ -295,6 +295,7 @@ function practice(){
   ui.start('solo');
 }
 $('btnDrill').onclick=practice;
+mountSeedMenu(islands);
 newWorld(S.seed);
 if(sceneName==='coop'){
   if(['1','2','3'].includes(q.get('test')))$('drillMode').value=q.get('test');

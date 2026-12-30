@@ -1,5 +1,6 @@
 import './fieldLifeCheck.mjs';
 import './landscapeCheck.mjs';
+import './itineraryCheck.mjs';
 import './headlandCheck.mjs';
 import './strongholdCheck.mjs';
 import './combatCheck.mjs';

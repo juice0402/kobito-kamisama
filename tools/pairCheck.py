@@ -240,6 +240,17 @@ async def main():
             for pg in (A,B):
                 await pg.wait_for_function('__k.sim.s.turrets.length===1 && __k.sim.s.turrets[0].type===-1 && !__k.sim.snap().life.length',timeout=8000)
             print('TURRET PAIR OK 20s, reconnect, role swap')
+            await B.evaluate('''() => {
+              const {sim,kobito:k}=__k
+              const step=()=>sim.step(.05,{kx:k.x,ky:k.y,bx:k.x,by:k.y})
+              for(let j=0;j<1800&&!sim.life.mail.live;j++)step()
+              const v=sim.life.mail.live
+              for(let j=0;j<40&&sim.s.t<v.at+1.85;j++)step()
+              k.x=v.spots[1].x;k.y=v.spots[1].y;step()
+            }''')
+            await A.wait_for_function('__k.sim.life.mail.live?.chosen>0',timeout=8000)
+            ok(await A.evaluate('__k.sim.snap().am.slice(1,6)')==await B.evaluate('__k.sim.snap().am.slice(1,6)'), '帰り便の出発位置と選んだ荷物')
+            print('AIRMAIL PAIR OK')
             await B.evaluate('__k.sim.s.hp=6')
             await A.wait_for_function('__k.sim.s.hp===6')
             ok(await A.is_visible('#cards') and await B.is_visible('#stick'),'部屋を保って役割交代')

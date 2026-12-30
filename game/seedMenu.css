@@ -1,0 +1,48 @@
+/* ひとり・ふたりで同じ搭乗券。地図は地形計算から描いた小さな見本。 */
+#islandCard{
+ background:#112e49;color:#fff8e9;border-radius:17px;margin:0 0 14px;
+ box-shadow:0 3px #082239;text-align:left;overflow:hidden;letter-spacing:0
+}
+#islandCard summary{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;
+ padding:10px 12px;list-style:none;line-height:1.38;touch-action:manipulation;
+ background:linear-gradient(113deg,#23496a,transparent 70%),radial-gradient(#fff1 1px,transparent 1px) 0 0/10px 10px
+}
+#islandCard summary::-webkit-details-marker{display:none}
+#seedMap{height:65px;width:auto;border:2px solid #fff8dc;border-radius:7px;image-rendering:pixelated;transform:rotate(-5deg);box-shadow:0 2px 4px #061f37}
+.islandInfo{display:grid;gap:1px;font-size:clamp(12px,3.6vw,14px)}
+.islandInfo small{font-size:12px;color:#c7e2fa;font-variant-numeric:tabular-nums}
+#seedMode{color:#94e2ca}
+#seedName{color:#fff8e8;font-size:clamp(16px,4.7vw,21px)}
+#seedName:before{content:"";display:inline-block;width:.59em;height:.59em;border-radius:3px;transform:rotate(12deg);background:var(--accent);margin-right:6px}
+.editIsland{padding:7px 9px;border-radius:12px;background:#ffd45a;box-shadow:0 2px #b98226;color:#112e49;font-size:14px}
+#islandCard[open] .editIsland{background:#aff1da;box-shadow:0 2px #369384}
+#islandCard[open] .editIsland{font-size:0}
+#islandCard[open] .editIsland:after{content:"閉じる";font-size:13px}
+.seedTray{border-top:1px dashed #6d8aa2;padding:10px 10px 12px}
+.seedActions,#seedForm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#seedForm{margin:10px 0 8px;grid-template-columns:minmax(0,1fr) auto auto}
+#seedInput{color:#102943;background:#fff;min-width:0;width:100%;border:2px solid #9adcd4;border-radius:11px;padding:4px 8px;
+ font:800 16px system-ui;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+#seedInput::placeholder{font-size:13px}
+#app #islandCard button{font-size:clamp(13px,3.5vw,16px);padding:6px 9px;min-height:44px;white-space:nowrap}
+#app #islandCard #copySeed{background:var(--pilot)}
+#seedNote{font-size:12px;color:#bdede4}
+.postTip{margin-top:8px;padding:9px 10px;border-radius:10px;background:#0b2238;color:#d4e0ee;font-size:12px;font-weight:600;line-height:1.55}
+.postTip strong{display:block;color:#ffdb71;font-size:14px}
+#firstHint{margin:3px 0;color:white}
+@media(max-width:359px){
+ #islandCard summary{padding:8px;gap:7px}
+ .editIsland{padding:7px 6px}
+ #seedMap{height:58px}
+ #app #islandCard button{padding:5px 7px}
+ .seedTray{padding:8px}
+}
+@media(max-height:640px) and (orientation:portrait){
+ #app #playPanel header{min-height:46px;padding-block:2px}
+ #app #playPanel .ticket{min-height:67px;padding:0}
+ #playPanel .ticket .pic{height:60px}
+ #playPanel .cream{padding-top:8px}
+ #playPanel .drill{margin-top:10px}
+ #islandCard{margin-bottom:10px}
+}

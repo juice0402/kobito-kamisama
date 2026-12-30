@@ -13,6 +13,7 @@ import {hero} from '../game/figure/cast.js'
 import {soldier,mitten,boot,key,leader,dress} from '../game/figure/toys.js'
 import {turret,gunBase} from '../game/figure/workshop.js'
 import {figureView} from '../game/figure/stage.js'
+import {timetable} from '../game/itinerary.js'
 import {createSim} from '../game/sim.js'
 import {makeMap} from '../game/mapgen.js'
 import {TUNE} from '../game/data/tune.js'
@@ -103,6 +104,24 @@ function frame(run,sky){
   scene.traverseVisible(o=>{
     if(o.isInstancedMesh)assert(o.instanceMatrix.array.subarray(0,o.count*16).every(Number.isFinite))
   })
+}
+// 同じ描画器で全12種の投下、連携、帰り便を見比べる。
+{
+  const run=createSim(map,TUNE),a=run.s
+  view.reset()
+  for(let j=0;j<6;j++){
+    // 表の実時刻に合わせる。固定秒のスナップで着地後を飛ばさない。
+    a.t=timetable(map.seed)[j].at+.75
+    run.life.mail.tick(.05,map.spawn)
+    const v=run.life.mail.live
+    assert(v)
+    frame(run,false);frame(run,true)
+    a.t+=2;run.arsenal.add(v.spots[0],-1)
+    run.life.mail.tick(.05,v.spots[1]);assert(v.duo)
+    a.t+=2;frame(run,true);frame(run,false)
+    a.t+=2.15;run.life.mail.tick(.05,map.spawn);frame(run,true)
+  }
+  view.reset()
 }
 for(const e of s.enemies)if(e.cap)e.cap.time=.4
 frame(sim,false)

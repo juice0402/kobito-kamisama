@@ -7,7 +7,7 @@ export function rendezvous({pair,S,ui,work,room,launch,sync}){
   const role=()=>swap?(base==='kami'?'kobito':'kami'):base;
   const tell=()=>pair.sendWorld({k:'ready',seed,run,drill:S.drill||0,swap,yes:mine,active:+S.playing});
   function show(){
-    document.querySelector('#meeting .hill span').textContent=S.drill?'90秒・'+drillTitles[S.drill]:'防衛ごっこ';
+    document.querySelector('#meeting .hill span').textContent=S.drill?'90秒・'+drillTitles[S.drill]:'島のシード '+seed;
     if(!known)document.querySelector('#meeting .hill span').textContent='作戦を確認中…';
     $('ready').disabled=!known;
     const pilot=role()==='kobito';

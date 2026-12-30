@@ -4,6 +4,7 @@
 いる物:  Python の playwright（chromium）"""
 import asyncio, functools, http.server, pathlib, sys, threading
 from playwright.async_api import async_playwright
+from seedCheck import check_seed
 from roomCheck import check_room, check_loadout, check_result_layout
 from finishCheck import check_finish
 from strongholdCheck import check_strongholds
@@ -194,6 +195,7 @@ async def main():
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
         await pg.goto(base + '?seed=7&dev=1'); await pg.wait_for_function('window.__boot')
         ok(await pg.is_visible('#title'), 'タイトルが 出ない')
+        await check_seed(pg,ok)
         await check_room(pg,ok)
         await check_loadout(pg,ok)
         await pg.click('#playMenu')
