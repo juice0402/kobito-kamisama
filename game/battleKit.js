@@ -1,42 +1,63 @@
-// 戦闘用の4枠。選択中の枠はこの画面にだけ置き、出発前の編成やマイセットは変えない。
-import {GUN,TRAP} from './data/builds.js';
-import {modelArt} from './icons.js';
+// 出撃した順で枠を固定する。協力中に報酬が入っても指の下のボタンは作り直さない。
+import {GUN,TRAP,PET,TRAP_SLOT,PET_SLOT} from './data/builds.js';
+import {TUNE} from './data/tune.js';
+import {variants} from './mods.js';
+import {modelArt,paintIcons} from './icons.js';
 
-const icon=(data,id)=>'<i data-art="'+modelArt(data,id)+'"></i>';
-export function battleKit(){
-  let opened=null;
-  const close=()=>opened=null;
-  function select(sim,d){
-    if(d.socket){
-      const [group,pos]=d.socket.split('-'),slot=Number(pos);
-      opened=opened?.key===d.socket?null:{group,slot,key:d.socket};
-    }else if(d.replace!=null&&opened){
-      sim.arsenal.equip(opened.group,opened.slot,Number(d.replace));
-      close();
+const trapEffect=['押し戻し','爆発力','停止時間','減速時間'];
+const coin='<i data-art="coin"></i>';
+function effect(data,id,rank){
+  if(data===PET)return id===0?'運ぶ量と速さアップ':'攻撃力アップ';
+  if(data===TRAP)return trapEffect[id]+'アップ・待ち時間短縮';
+  if(rank+1===TUNE.customAt)return '次で '+variants[id][0]+' 解放';
+  if(rank>=TUNE.customAt)return variants[id][0]+'・威力と連射アップ';
+  return '威力と連射アップ';
+}
+
+export function battleKit(dialog,body){
+  let rows=[],balance,notice;
+  function open(sim,solo){
+    const r=sim.s.run;
+    dialog.querySelector('#workTitle').innerHTML='装備強化<span class="funds">'+coin+'<b></b></span>';
+    balance=dialog.querySelector('.funds b');
+    const groups=[[GUN,r.guns,0,'タレット'],[TRAP,r.traps,TRAP_SLOT,'罠'],[PET,r.pets,PET_SLOT,'バディ']];
+    const slots=groups.flatMap(([data,ids,first,category])=>
+      ids.map((id,i)=>({data,id,slot:first+i,category,name:data[id][0]})));
+    body.innerHTML=(!solo?'<div class="inAction">協力プレイ中は時間が進みます</div>':'')+
+      '<div class="rankList">'+slots.map(({data,id,slot,category,name})=>
+        '<div class="rankItem" data-kind="'+category+'">'+
+        '<div class="rankToy"><i data-art="'+modelArt(data,id)+'"></i><small>'+category+'</small></div>'+
+        '<div class="rankInfo"><b>'+name+'</b><span class="level"></span><small></small></div>'+
+        '<button type="button" data-rank="'+slot+'"><span></span><strong>'+coin+'<b></b></strong></button></div>'
+      ).join('')+'</div><span class="rankNotice" role="status"></span>';
+    notice=body.querySelector('.rankNotice');
+    rows=slots.map((item,i)=>{
+      const row=body.querySelectorAll('.rankItem')[i],key=row.querySelector('button');
+      return {...item,row,key,level:row.querySelector('.level'),effect:row.querySelector('.rankInfo small'),
+        cost:key.querySelector('b'),action:key.querySelector('span')};
+    });
+    paintIcons(dialog);
+  }
+  function update(sim,bought){
+    const {s,economy:E}=sim,coins=s.run.coins;
+    balance.textContent=coins;
+    for(const {row,key,level,effect:hint,cost,action,slot,name,data,id} of rows){
+      const rank=s.trip.ranks[slot],price=E.price(slot),max=price===undefined;
+      const shortage=price-coins;
+      level.textContent='Lv.'+(rank+1)+(max?'':' → '+(rank+2));
+      hint.textContent=effect(data,id,rank);
+      key.disabled=max||shortage>0;
+      cost.textContent=price??'';
+      cost.parentElement.hidden=max;
+      action.textContent=max?'最大':shortage>0?'あと'+shortage:'強化';
+      key.setAttribute('aria-label',name+' '+level.textContent+(max?' 最大':' '+price+'コインで強化'+
+        (shortage>0?' あと'+shortage+'コイン':'')));
+      if(slot===bought){
+        notice.textContent=name+'がレベル'+(rank+1)+'になりました。残り'+coins+'コイン';
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          row.querySelector('.rankToy i').animate([{transform:'translateY(0)'},{transform:'translateY(-4px) scale(1.1)'},{transform:'none'}],210);
+      }
     }
   }
-  function render(sim){
-    const r=sim.s.run,near=sim.economy.home();
-    if(!near)close();
-    function pair(group,name,data){
-      const buttons=r[group].map((id,i)=>{
-        const key=group+'-'+i,cool=group==='traps'&&Math.ceil(r.trapCd[i]);
-        const lock=!near||cool;
-        const label=name+(i?'右':'左')+'　'+data[id][0]+(cool?'　残り'+cool+'秒':'');
-        return '<button data-socket="'+key+'" aria-expanded="'+(opened?.key===key)+'" aria-label="'+label+'"'+
-          (lock?' disabled':'')+'>'+icon(data,id)+'<b>'+(cool?cool+'秒':data[id][0])+'</b></button>';
-      }).join('');
-      return '<section class="'+group+'"><strong>'+name+'</strong><div>'+buttons+'</div></section>';
-    }
-    let html='<div class="fieldKit">'+pair('guns','タレット',GUN)+pair('traps','罠',TRAP)+'</div>';
-    if(!opened)return html+'<p>'+(near?'変更する装備をタップ。交換は今回の出撃だけ有効。':'トイベースの近くで装備を変更できます。')+'</p>';
-    const {group,slot}=opened,data=group==='guns'?GUN:TRAP;
-    const candidates=data.map(([name,desc],id)=>{
-      const here=r[group][slot]===id,used=r[group].includes(id);
-      return '<button data-replace="'+id+'" aria-pressed="'+here+'"'+(used?' disabled':'')+'>'+
-        icon(data,id)+'<b>'+name+'</b><small>'+(used?(here?'装備中':'もう一方に装備中'):desc)+'</small></button>';
-    }).join('');
-    return html+'<h3>'+data[r[group][slot]][0]+'を交換</h3><div class="pick wide">'+candidates+'</div>';
-  }
-  return {select,render,close};
+  return {open,update};
 }

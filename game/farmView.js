@@ -182,7 +182,7 @@ export function fieldHints(g,screen,ring,S) {
         const x=cx+(i?.6:-.8)*k*1.3;
         dot(x+Math.sin(p*5)*5,cy-4.42*k-p*25,4+7*p,4+6*p,'rgba(255,249,219,'+(.64-.64*p)+')');
       }
-      if(s.trip.ranks.some((_,i)=>sim.economy.price(i)<=r.coins)){
+      if(!sim.economy.home()&&sim.economy.affordable()){
         const [x,y]=screen(home.x,home.y+.53);
         dot(x,y,29,11,'#ffe04d42');star(x+12,y-5,5+Math.sin(t*5)*2,'#fff99c');
       }

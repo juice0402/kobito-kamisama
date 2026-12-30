@@ -59,8 +59,8 @@ for(let id=0;id<4;id++)for(const rage of [true,false]){
   hit.trip.clear();assert(!hit.s.trip.opening);
 }
 // 同じ標的を使い砲種固有の強化だけ比較する。バディは射程外。
-function volley(type,branch,opening=0){
-  const sim=make(),s=sim.s;
+function volley(type,rank,opening=0){
+  const sim=make({guns:[type,(type+1)%8]}),s=sim.s;
   const add=(x,y,i)=>s.enemies.push({id:i,p:i+1,kind:2,hp:100,max:100,x:20+x,y:40+y,freeze:0});
   add(0,2,0);
   if(type===1)add(3.1,2,1);
@@ -69,7 +69,7 @@ function volley(type,branch,opening=0){
   if(type===4)add(2.4,2,1);
   if(type===5)add(1.25,3,1);
   s.trip.opening=opening;
-  s.run.branch=branch;
+  s.trip.ranks[0]=rank;
   sim.arsenal.add({x:20,y:40},type+1);
   s.turrets[0].cd=0;
   sim.arsenal.tick(.05,{kx:0,ky:0});
@@ -81,8 +81,8 @@ assert(volley(7,3,1)>volley(7,3)*2);
 {
   const sim=make({hero:10,god:9}),s=sim.s,r=s.run;
   Object.assign(r,{heroX:sim.home.x,heroY:sim.home.y,earned:100,coins:100});
-  assert(!sim.economy.evolve(3));
-  assert(sim.trip.grow(4)&&sim.trip.grow(4)&&sim.economy.evolve(3)&&!sim.economy.evolve(2));
+  for(let i=0;i<T.customAt;i++)assert(sim.trip.grow(0));
+  assert.equal(s.trip.ranks[0],T.customAt);
   assert.equal(r.coins+r.spent,100);
   const n=sim.resNodes.findIndex(o=>o.res==='iron'),p=sim.resNodes[n];
   r.stations.push({x:p.x,y:p.y,id:11,level:2},{x:p.x+1,y:p.y,id:12,level:3});
@@ -105,16 +105,16 @@ assert(volley(7,3,1)>volley(7,3)*2);
   const copy=mirror(sim);
   assert(copy.industry.cheer(p)&&copy.s.run.freight===1);
   reject(sim,m=>m.u[11][1]+=256);
-  reject(sim,m=>m.u[0][17]=2);
-  reject(sim,m=>m.u[0][18]=1e6);
-  reject(sim,m=>m.u[0][8]=4);
+  reject(sim,m=>m.u[0][16]=2);
+  reject(sim,m=>m.u[0][17]=1e6);
+  reject(sim,m=>m.v[3][0]=T.rankMax+1);
   for(let i=0;i<300;i++){s.t+=.1;sim.industry.tick(.1);}
   const count=8+T.rigFuel-r.stock[n]-s.piles[n];
   assert.equal(s.deposits[1],Math.floor(count*1.75));
   assert.equal(gears(s.res),1);
   mirror(sim);
   const fresh=make();
-  assert(!fresh.s.run.freight&&!fresh.s.run.branch&&!fresh.s.run.stations.length);
+  assert(!fresh.s.run.freight&&!fresh.s.trip.ranks.some(Boolean)&&!fresh.s.run.stations.length);
 }
 {
   let raw;

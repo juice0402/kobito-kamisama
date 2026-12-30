@@ -1,0 +1,92 @@
+/* 拠点にいる間だけ。スティックの当たり判定と円弧は動かさない。 */
+#upgradeBtn{
+  position:absolute;z-index:3;left:50%;translate:-50% 0;bottom:calc(var(--base) + 2 * var(--r) + 12px);
+  display:none;align-items:center;justify-content:center;gap:5px;
+  padding:0 18px 1px 11px;min-height:46px;white-space:nowrap;
+  color:#19324b;background:linear-gradient(#fffcef,#ffe8b2);
+  border:2px solid #fff6ce;border-radius:18px;font-size:16px;font-weight:900;
+  box-shadow:inset 0 -3px #b87e302e,0 0 0 2px #162b42,0 4px #97652f,0 6px #152e45,0 7px 9px #12273d50;
+}
+.v-kobito:not(.title) #upgradeBtn{display:flex}
+#upgradeBtn.ready{background:linear-gradient(#ffe993,#ffd45a 45%,#ffbd37);border-color:#fff3b2}
+#upgradeBtn i{display:block;width:29px;height:29px;filter:drop-shadow(0 1px #7b592b)}
+#upgradeBtn:active{transform:translateY(2px)}
+@media(prefers-reduced-motion:no-preference){
+  #upgradeBtn{animation:raiseTools .18s ease-out both}
+  @keyframes raiseTools{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+}
+
+/* 編成時と同じ模型を、出撃時と同じ順で並べる。 */
+#workshop.tuning{
+ --padX:clamp(7px,2.6vw,14px);--gap:clamp(5px,1dvh,9px);
+ --high:clamp(58px,9.4dvh,83px);
+ width:min(95vw,456px);max-height:calc(100dvh - var(--st) - var(--sb) - 16px);
+ border:3px solid #172d46;border-radius:23px;color:#fffaf0;
+ background:linear-gradient(155deg,#20425a,#102941 70%);box-shadow:0 0 0 2px #91e6d6,0 7px 0 #0a1927,0 10px 28px #051b2e80;
+ font-variant-numeric:tabular-nums
+}
+#workshop.tuning::backdrop{background:#071928ad}
+#workshop.tuning header{
+ padding:9px var(--padX);background:#153149;border:0;gap:10px
+}
+#workshop.tuning #workTitle{
+ display:flex;gap:10px;align-items:center;flex:1;white-space:nowrap;
+ font-size:clamp(17px,5vw,21px);letter-spacing:.025em;text-shadow:none
+}
+.tuning .funds,.rankItem strong{display:flex;align-items:center;justify-content:center;gap:3px}
+.tuning .funds{
+ margin-left:auto;min-width:64px;padding:4px 10px 4px 6px;
+ border-radius:16px;background:#091f34;color:#ffd45a;font-size:17px;box-shadow:inset 0 2px 3px #001326
+}
+.tuning .funds i{width:24px}
+#workshop.tuning #workDone{
+ border:1px solid #87abbf;border-radius:14px;box-shadow:0 3px #071d32,inset 0 2px #ffffff20;
+ background:#305570;color:white;font-size:14px
+}
+#workshop.tuning #workBody{padding:var(--gap) var(--padX) calc(var(--gap) + 4px)}
+.inAction{color:#ffd995;text-align:center;font-size:12px;margin-bottom:5px}
+.rankList{display:grid;gap:var(--gap)}
+.rankItem{
+ --paper:#fff6d9;--accent:#ffd45a;--shade:#613607;
+ display:grid;grid-template-columns:calc(var(--high) - 6px) minmax(0,1fr) clamp(68px,20vw,88px);
+ align-items:center;gap:clamp(5px,2vw,10px);min-height:var(--high);padding:3px 8px 3px 3px;
+ border-radius:16px;background:linear-gradient(120deg,#fffefa,var(--paper));color:#17324a;
+ box-shadow:inset 0 -3px #1c344714,0 3px 0 #081f34
+}
+.rankItem[data-kind="罠"]{--paper:#e0f6ff;--accent:#a0dfff;--shade:#123e66}
+.rankItem[data-kind="バディ"]{--paper:#defff3;--accent:#83ebd0;--shade:#104539}
+.rankToy{position:relative;display:grid;place-items:center;height:calc(var(--high) - 7px);border-radius:13px;background:var(--accent)}
+.rankToy i{width:calc(var(--high) - 19px);margin-top:-10px;filter:drop-shadow(0 2px 1px #132e4e47)}
+#workshop .rankToy small{position:absolute;bottom:1px;font-size:10px;color:var(--shade)}
+.rankInfo{line-height:1.35}
+.rankInfo b{font-size:clamp(15px,4.2vw,18px);white-space:nowrap}
+.rankInfo .level{margin-inline-start:6px;color:#12645e;font-size:clamp(12px,3.6vw,15px);white-space:nowrap}
+#workshop .rankInfo small{display:block;font-size:clamp(11px,3.2vw,13px);margin-top:3px;color:#475e72}
+#workshop .rankItem button{
+ background:linear-gradient(#ffec91,#ffd45a 45%,#ffbc35);color:#482703;border:1.5px solid #c28013;
+ border-radius:13px;box-shadow:0 3px #975011,inset 0 2px #fffa97;min-height:clamp(45px,6.5dvh,55px);
+ font-size:14px;line-height:1.12;padding:2px;margin-bottom:3px;gap:1px
+}
+.rankItem strong{font-size:16px}
+.rankItem strong i{width:19px}
+#workshop.tuning .rankItem button:disabled{
+ opacity:1;color:#38536b;background:#e4edf2;border-color:#b6c9d3;box-shadow:0 2px #a3b6bf,inset 0 2px #fffa
+}
+.rankItem button:disabled span{font-size:12px}
+.rankNotice{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+@media(max-width:370px),(max-height:600px){
+ #workshop.tuning{--padX:6px;--gap:5px;--high:56px}
+ #workshop.tuning header{padding-block:5px}
+ .rankItem{gap:5px;padding-right:5px;grid-template-columns:50px minmax(0,1fr) 65px}
+ .rankInfo b{font-size:14px}
+ .rankInfo .level{font-size:12px;margin-inline-start:4px}
+ #workshop .rankInfo small{font-size:10.5px;margin-top:2px}
+}
+@media(max-height:525px) and (min-width:540px){
+ #workshop.tuning{width:min(96vw,782px);--padX:5px;--gap:5px}
+ #workshop.tuning #workBody{padding-top:2px}
+ .rankList{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rankItem{grid-template-columns:49px minmax(0,1fr) 60px}
+ #workshop.tuning header{padding-inline:12px}
+ .tuning .funds{margin-left:0}
+}

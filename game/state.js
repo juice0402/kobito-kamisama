@@ -1,6 +1,6 @@
-// k17。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
+// k18。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
-import {validPair,validHand,HERO,GOD,GRACE,GEAR,PERK,equipment} from './data/builds.js';
+import {validPair,validHand,HERO,GOD,GRACE,PET_SLOT,PERK,equipment} from './data/builds.js';
 import {routeAt} from './firstRoute.js';
 import {num} from './economy.js';
 
@@ -12,7 +12,7 @@ const list=(x,n)=>Array.isArray(x)&&x.every(Number.isSafeInteger)&&(n===undefine
 const event=e=>e?[e.id,pos(e)]:[];
 const read=v=>v.length?{id:v[0],...xy(v[1])}:null;
 const timers=['lock','shield','wind','miracle','ask','move','gift','ship'];
-const keys=['coins','earned','spent','faith','draw','god','bless','active','branch','alert','sector','served','paid','chosen','bonusWood','bonusIron','trapSlot','freight','cargo0','cargo1'];
+const keys=['coins','earned','spent','faith','draw','god','bless','active','alert','sector','served','paid','chosen','bonusWood','bonusIron','trapSlot','freight','cargo0','cargo1'];
 const flags=t=>((t.type||0)+1)+16*(+!!t.up+2*(+!!t.flash+2*ten(t.broken||0)))+8192*Math.round((t.a+Math.PI)*5);
 
 export function state(sim,map,T){
@@ -37,7 +37,7 @@ export function state(sim,map,T){
       tw:s.turrets.flatMap(t=>[pos(t),flags(t)]),
       // tw のうちプレイヤーが置いたタレットだけ。残り時間にすると待機時も毎回差分になる。
       life:s.turrets.filter(t=>t.type>0).map(t=>clock(t.expires)),
-      tr:s.traps.map(t=>pos(t)*4+(t.kind||0)),p:[...s.piles],b:[b.st,ten(b.x),ten(b.y),b.carry,b.res,Math.round(b.f*100)]
+      tr:s.traps.map(t=>pos(t)*8+(t.pilot?4:0)+(t.kind||0)),p:[...s.piles],b:[b.st,ten(b.x),ten(b.y),b.carry,b.res,Math.round(b.f*100)]
     };
   };
   const point=p=>p>=0&&p%2048<map.H*10&&Math.floor(p/2048)<map.W*10;
@@ -54,7 +54,7 @@ export function state(sim,map,T){
     if(!num(A[1],3)||!num(A[3],waves.length+1)||!num(A[9],5)||!num(b[0],4)||!num(b[4],4)||
         A.slice(5).some(v=>v<0)||!num(A[2],T.homeHp+1)||m.p.some(v=>!num(v,T.pileMax+1))||
         !sim.farm.valid(m.f,A[0])||stats.length!==6||!num(stats[0],HERO.length)||!validHand(hand)||!validPair(route,4,4)||
-        ranks.length!==GEAR.length||ranks.some(v=>!num(v,4))||stats.slice(1).some(n=>n<0)||
+        ranks.length!==PET_SLOT+pets.length||ranks.some(v=>!num(v,T.rankMax+1))||stats.slice(1).some(n=>n<0)||
         rigs.length%3||rigs.length>6||!rigs.every((v,i)=>i%3===0?basic(v):i%3===1?v>0&&v<=5:v>=0)||
         (hit.length&&(hit.length!==5||!num(hit[4],8)||hit[2]>hit[3]||!point(hit[0])||hit[1]<=0||hit[3]<=0||hit[2]<0))||
         (bolt.length&&(bolt.length!==2||!point(bolt[1])))||
@@ -72,7 +72,7 @@ export function state(sim,map,T){
     if(nearest!==get('sector')||!!nearest!==!!get('alert'))return;
     if(values.length!==keys.length||values.some(x=>x<0)||time.length!==timers.length||
        !num(get('bonusWood'),1000)||!num(get('bonusIron'),1000)||!num(get('god'),GOD.length)||!num(get('bless'),GRACE.length)||!num(get('active'),2)||!num(get('trapSlot'),2)||
-       !num(get('alert'),3)||!num(get('sector'),4)||!num(get('branch'),4)||!num(get('draw'),7)||
+       !num(get('alert'),3)||!num(get('sector'),4)||!num(get('draw'),7)||
        !validPair(pets,8,stats[0]===5?3:2)||!validPair(guns,8)||!validPair(traps,4)||
        perks.length!==PERK.length||perks.some(v=>!num(v,4))||choice.length&&!validPair(choice,PERK.length,3)||
        pouch.length!==4||cd.length!==2||stock.length!==resNodes.length||!belts.every(basic)||belts.length>2||
@@ -82,7 +82,7 @@ export function state(sim,map,T){
        ask.length&&(ask.length!==3||!point(ask[0])||!num(ask[1],1e4))||
        bag.length>T.mobileMax+4||blocks.length>T.blockMax||where.length!==2)return;
     if(en.length%7||en.length>7*(1+T.capLimit)||tw.length%2||tw.length>2*(T.turretMax+T.mobileMax+4+T.blockMax)||
-       tr.length>T.trapMax||!tr.every(n=>point(Math.floor(n/4)))||
+       tr.length>T.trapMax||!tr.every(n=>point(Math.floor(n/8))&&(n%8<4||traps.includes(n%4)))||
        !tw.every((n,i)=>i%2?n>=0&&n%16<=9:point(n))||!C.valid(m.c,en,tw.length/2))return;
     const mobileCount=tw.reduce((n,v,i)=>n+Number(i%2===1&&v%16>1),0);
     if(mobileCount>T.mobileMax+4||!list(m.life,mobileCount)||
@@ -112,7 +112,7 @@ export function state(sim,map,T){
       bag:bag.map(n=>n/10),blocks:blocks.map(n=>n/10),heroX:where[0]/10,heroY:where[1]/10});
     r.stations=Array.from({length:stations.length/2},(_,i)=>({...xy(stations[i*2]),id:(stations[i*2+1]%128)>>2,mod:stations[i*2+1]>>7,level:stations[i*2+1]%4}));
     r.request=ask.length?{...xy(ask[0]),left:ask[1]/10,done:!!ask[2]}:null;
-    s.traps=tr.map(v=>({...xy(Math.floor(v/4)),kind:v%4}));
+    s.traps=tr.map(v=>({...xy(Math.floor(v/8)),kind:v%4,pilot:!!(v&4)}));
     const old=new Map(s.enemies.map(e=>[e.id,e]));
     s.enemies=[];
     for(let i=0;i<en.length;i+=7){

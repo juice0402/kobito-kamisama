@@ -1,6 +1,6 @@
 import {battleKit} from './battleKit.js';
 import {royalId,royals} from './royals.js';
-import {variants,express,specs} from './mods.js';
+import {express,specs} from './mods.js';
 // 出発前の選択だけをこの端末に覚える。資源・育成・戦闘結果は持ち越さない。
 import {createLoadout} from './loadout.js';
 import {turnKit} from './motion.js';
@@ -8,7 +8,7 @@ import { toyOf } from './data/captains.js';
 import { t } from './data/text.js';
 import { paintIcons,modelArt } from './icons.js';
 import { TUNE } from './data/tune.js';
-import { GUN,GRACE,GEAR,PERK,CARDS,defaultBuild } from './data/builds.js';
+import { GUN,GRACE,PERK,CARDS,defaultBuild } from './data/builds.js';
 
 import {profile,validSide} from './profile.js';
 import {screws,gears,priceText} from './materials.js';
@@ -49,21 +49,9 @@ function strategy(sim,kami){
     note('金色の道が次の襲撃。途中からは二手に分かれるよ。全体図の砂ぼこりで進み具合を見よう。カードを外すとピンを置けるよ。');
 }
 const purse=s=>'<div class="purse">コイン '+s.run.coins+'　ネジ '+screws(s.res)+'　歯車 '+gears(s.res)+'</div>';
-function shop(sim){
-  const {s,economy:E}=sim,r=s.run,a=s.trip,near=E.home();
-  return purse(s)+title(near?'ワークベンチで装備を強化':'トイベースの近くで購入できます')+
-    row(GEAR.map(([label,hint,art],i)=>{
-      const price=E.price(i);
-      return btn('data-rank="'+i+'"',label+' '+a.ranks[i],hint+' '+(price?'●'+price:'最大'),art,false,!near||!price||r.coins<price);
-    }))+title('レンチ Lv.2 で分岐進化')+row(['連射を加速','弾丸が貫通','専用カスタム'].map((name,i)=>
-      btn('data-evolve="'+(i+1)+'"',name,r.branch===i+1?'進化済み':'●'+TUNE.evolvePrice,'upgrade',r.branch===i+1,
-        !near||!!r.branch||a.ranks[4]<2||r.coins<TUNE.evolvePrice)))+
-    (!r.branch||r.branch===3?title('専用カスタムの効果')+r.guns.map(i=>note(GUN[i][0]+' → '+variants[i].join(' ・ '))).join(''):'')+
-    note('装備とコインは今回の出発だけ有効。');
-}
-function kit(sim,gear) {
+function kit(sim) {
   const B=sim.arsenal;
-  return gear.render(sim)+title('タレットの保護　'+B.count()+'/'+B.limit())+note('タレットは保護中も'+TUNE.mobileLife+'秒で分解。上限では保護していない古い順に入替。トイベースから'+TUNE.guardRadius+'マス以内は自動保護。')+
+  return title('タレットの保護　'+B.count()+'/'+B.limit())+note('タレットは保護中も'+TUNE.mobileLife+'秒で分解。上限では保護していない古い順に入替。トイベースから'+TUNE.guardRadius+'マス以内は自動保護。')+
     row(B.units().map((t,i)=>btn('data-keep="'+i+'"',GUN[t.type-1][0]+' '+(i+1),
       t.keep?'保護中 ・ 外す':B.next()===t?'次の回収 ・ 保護':'保護する',t.keep?'shield':modelArt(GUN,t.type-1),t.keep)))+
     btn('data-recall','保護していない砲台を回収','古い順','return',false,!B.next())+
@@ -99,21 +87,35 @@ function facilities(sim){
 }
 export function mountWorkshop(S,getSim,act,reset,toast){
   const dialog=$('workshop'),body=$('workBody'),tabs=$('workTabs');
-  let last='',tab=0,editing=false,after;
+  let last='',tab=0,editing=false,tuning=false,after;
   const save=()=>{profile.save();try{localStorage.setItem(key,JSON.stringify(setup));}catch{toast('今回の画面だけで使用します');}};
-  const loadout=createLoadout(setup,save),gear=battleKit();
+  const loadout=createLoadout(setup,save),gear=battleKit(dialog,body);
   const kami=()=>S.playing&&S.view==='kami';
-  function render(force=false){
+  function render(force=false,bought){
     if(!dialog.open&&!force)return;
     const sim=getSim(),s=sim.s,a=s.trip,r=s.run,prep=editing;
     if(s.phase&&!prep){dialog.close();return;}
     if(prep&&!force)return;
+    if(tuning){
+      if(!S.playing||S.view!=='kobito'||!sim.economy.home()){dialog.close();return;}
+      const sig=[r.coins,...a.ranks].join();
+      if(!force&&sig===last)return;
+      last=sig;
+      if(force){
+        $('workDone').textContent='戻る';
+        $('openSets').hidden=tabs.hidden=true;
+        tabs.replaceChildren();
+        gear.open(sim,S.solo);
+      }
+      gear.update(sim,bought);
+      return;
+    }
     const sig=[s.wave,s.cores,s.res,r.coins,r.perks,r.faith,r.choice,r.bless,Math.ceil(r.lock),Math.ceil(r.shield),r.draw,
-      Math.ceil(r.ask),r.guns,r.traps,r.trapCd.map(Math.ceil),a.route,a.ranks,r.branch,r.stock,r.freight,r.stations.map(f=>[f.x,f.y,f.level,f.mod]),s.turrets.length,a.rigs.map(f=>f.level),r.belts,sim.economy.home(),a.hand].join();
+      Math.ceil(r.ask),r.guns,r.traps,r.trapCd.map(Math.ceil),a.route,r.stock,r.freight,r.stations.map(f=>[f.x,f.y,f.level,f.mod]),s.turrets.length,a.rigs.map(f=>f.level),r.belts,sim.economy.home(),a.hand].join();
     if(!force&&sig===last)return;
     last=sig;
     const screen=prep?loadout.view(tab):null,picking=prep&&loadout.picking();
-    const labels=prep?['パイロット','オペレーター']:kami()?['サポート','設備','作戦']:['ワークベンチ','装備変更','作戦'];
+    const labels=prep?['パイロット','オペレーター']:kami()?['サポート','設備','作戦']:['保護・回収','作戦'];
     $('workTitle').textContent=prep?screen.title:kami()?'オペレーターの支援':'パイロットの作戦';
     $('workDone').textContent=prep?screen.done:'戻る';
     dialog.classList.toggle('prepare',prep);
@@ -122,17 +124,18 @@ export function mountWorkshop(S,getSim,act,reset,toast){
     dialog.classList.toggle('picking',picking);
     $('openSets').hidden=!prep||picking;
     tabs.hidden=picking;
-    tabs.innerHTML=labels.map((label,i)=>btn('data-tab="'+i+'"',label,'','',i===tab)).join('');
+    const offset=prep||kami()?0:1;
+    tabs.innerHTML=labels.map((label,i)=>btn('data-tab="'+(i+offset)+'"',label,'','',i+offset===tab)).join('');
     const y=dialog.scrollTop;
     body.innerHTML=prep?screen.html:tab===2?strategy(sim,kami()):
-      kami()?(tab?facilities(sim):blessings(sim)):(tab?kit(sim,gear):shop(sim));
+      kami()?(tab?facilities(sim):blessings(sim)):kit(sim);
     if(!prep&&!paused()&&(!kami()||tab!==0))body.innerHTML=note(t('active'))+body.innerHTML;
     paintIcons(body);dialog.scrollTop=y;
   }
   tabs.onclick=e=>{
     const b=e.target.closest('[data-tab]');if(!b)return;
     const dir=Math.sign(+b.dataset.tab-tab);
-    gear.close();tab=+b.dataset.tab;render(true);dialog.scrollTop=body.scrollTop=0;
+    tab=+b.dataset.tab;render(true);dialog.scrollTop=body.scrollTop=0;
     turnKit(dir);
   };
   $('openSets').onclick=()=>{loadout.select(tab,{open:'sets'});render(true);turnKit(1);};
@@ -145,27 +148,35 @@ export function mountWorkshop(S,getSim,act,reset,toast){
       if(d.turn||before!==loadout.picking())turnKit(d.turn?Number(d.turn):before?-1:1);
       return;
     }
+    if(tuning){
+      const slot=Number(d.rank);
+      if(sim.trip.grow(slot))render(false,slot);
+      return;
+    }
     if(kami()){
       if(d.mod!==undefined)act('god',[5,...d.mod.split('-').map(Number)]);
       else if(d.express!==undefined)act('god',[6,+d.express]);
       else if(d.perk!==undefined)act('god',[2,+d.perk,r.draw]);
       else if(d.bless!==undefined)act('god',[1,+d.bless]);
       else if(d.block!==undefined)act('god',[3]);
-    }else if(d.rank!==undefined)sim.trip.grow(+d.rank);
-    else if(d.evolve!==undefined)sim.economy.evolve(+d.evolve);
-    else if(d.keep!==undefined)sim.arsenal.protect(+d.keep);
+    }else if(d.keep!==undefined)sim.arsenal.protect(+d.keep);
     else if(d.recall!==undefined)sim.arsenal.recall(false);
-    else if(tab===1)gear.select(sim,d);
     render(true);
   };
-  function show(i=0,prep=false,done){
+  function show(i=0,prep=false,done,upgrade=false){
     if(dialog.open||(!prep&&S.playing&&getSim().s.phase))return;
-    editing=prep;after=done;
-    reset();loadout.back();gear.close();tab=i;
+    editing=prep;after=done;tuning=upgrade;
+    dialog.classList.toggle('tuning',tuning);
+    dialog.classList.remove('prepare','picking');
+    dialog.dataset.tab=i;
+    reset();loadout.back();tab=i;
     dialog.showModal();render(true);dialog.scrollTop=body.scrollTop=0;
   }
   $('btnPrep').onclick=()=>show(0,true);
-  $('wallet').onclick=()=>show();
+  $('wallet').onclick=()=>show(1);
+  $('upgradeBtn').onclick=()=>{
+    if(S.playing&&S.view==='kobito'&&S.ask==null&&getSim().economy.home())show(0,false,null,true);
+  };
   $('grace').onclick=()=>show();
   $('ask').onclick=()=>{
     if(S.ask!=null){S.ask=null;toast(t('cancel'));}

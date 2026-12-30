@@ -107,7 +107,7 @@ export function createSim(map, T, setup={}) {
     if (s.phase || s.mineCd > 0) return null;
     const v = sim.vein(kx, ky); if (!v) return null;
     if(v.node<2)s.first.found|=1<<v.node;
-    s.mineCd = T.mineCd * (a.hero===2 ? T.minerBoost : 1)/(1+E.bonus(3)*.4+.22*a.ranks[6]); v.hits++;
+    s.mineCd = T.mineCd * (a.hero===2 ? T.minerBoost : 1)/(1+E.bonus(3)*.4); v.hits++;
     // 枯渇後も時間をかけて手で端材を拾える。採掘機だけで再生産するにはLv.5が必要。
     const scrap=v.res<2 && !r.stock[v.node];
     const pop = v.hits % (T.mineHits*(scrap?T.scrapHits:1))===0 && s.piles[v.node]<T.pileMax;
@@ -131,7 +131,7 @@ export function createSim(map, T, setup={}) {
   const fullest = () => { let k = -1; s.piles.forEach((n, i) => { if (n > 0 && (k < 0 || n > s.piles[k])) k = i; }); return k; };
   function beaver(dt, ctx) {
     if(!r.pets.includes(0))return;
-    const b=s.bv, speed=T.beaverSpeed*E.speed()*(1+.25*E.bonus(4)+.1*a.ranks[7]);
+    const b=s.bv, speed=T.beaverSpeed*E.speed()*(1+.25*E.bonus(4)+.1*E.beaverRank());
     if (b.st === 0) { b.x = ctx.bx; b.y = ctx.by; const k = fullest(); if (k >= 0) { b.st = 1; b.node = k; } return; }
     if (b.st === 1) {
       const n = resNodes[b.node];

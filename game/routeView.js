@@ -35,14 +35,6 @@ export function trail(g,screen,ring,S){
       dot(x,y-1,3,1.8,lit?light:'#edb954',angle);
     }
   }
-  function badge(x,y){
-    g.save();g.translate(x,y);g.rotate(.7);
-    dot(0,0,13,13,navy);
-    g.strokeStyle=gold;g.lineWidth=4;g.lineCap='round';g.beginPath();
-    g.moveTo(0,7);g.lineTo(0,-3);g.stroke();
-    g.beginPath();g.arc(0,-6,4,-.36,Math.PI+.36);g.stroke();
-    dot(0,7,1,1,navy);g.restore();
-  }
   function sky(sim,hero){
     const {s,industry:I}=sim,r=s.run,b=s.bv;
     // 使えるのは納品済みの共有在庫だけ。通常巣・個体情報・予測撃破は見ない。
@@ -92,10 +84,6 @@ export function trail(g,screen,ring,S){
         dot(a,y,2,2,j<n||!n&&v.hits&&s.mineCd>.1?gold:'#7896a6');
       }
     }
-    if(E.home()&&!state.bought&&s.trip.ranks.some((_,i)=>E.price(i)<=r.coins)){
-      state.bought=true;state.shop=t+2.4;bounce('#wallet');
-    }
-    if(t<state.shop&&E.home())badge(...screen(sim.home.x,sim.home.y+1.25,1.05));
     if(s.wave>1)return;
     const carrying=screws(r.pouch);
     if(carrying){

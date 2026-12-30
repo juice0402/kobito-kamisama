@@ -2,7 +2,7 @@
 // 手動回収と上限時の入替で、装填・故障・妨害の残り時間は同じ枠に引き継ぐ。
 import {RED,BLUE,BEAR,HELI,UFO} from './data/farm.js';
 import {distance,num} from './economy.js';
-import {GUN,TRAP} from './data/builds.js';
+import {TRAP_SLOT,PET_SLOT,gunRank} from './data/builds.js';
 const mobile=t=>t.type>0;
 const basic=t=>t.type===-1;
 const ready=t=>Math.max(t.cd||0,t.broken||0,t.jam||0);
@@ -11,7 +11,7 @@ export function arsenal(sim,map,T) {
   const {s,industry:I,captains:C,economy:E}=sim,a=s.trip,r=s.run,B=sim.arsenal={};
   const extras=[];
   const counts=pred=>s.turrets.filter(pred).length;
-  B.limit=()=>T.mobileMax+(a.hero===3?1:0)+a.ranks[3];
+  B.limit=()=>T.mobileMax+(a.hero===3?1:0);
   B.count=()=>counts(mobile);
   B.units=()=>s.turrets.filter(mobile);
   B.next=()=>B.units().find(t=>!t.keep);
@@ -55,14 +55,6 @@ export function arsenal(sim,map,T) {
     return true;
   };
   B.canDrop=(x,y)=>s.phase?'bEnd':B.count()>=B.limit()&&!B.next()?'locked':I.spot({x,y});
-  // 交換できるのは基地の2枠ずつ。設置済みの型、砲の保護と装填、罠の残り時間はそのまま。
-  B.equip=(group,slot,id)=>{
-    const data=group==='guns'?GUN:group==='traps'?TRAP:null;
-    if(!data||!num(slot,2)||!num(id,data.length)||s.phase||!E.home()||r[group].includes(id))return false;
-    if(group==='traps'&&r.trapCd[slot]>0)return false;
-    r[group][slot]=id;
-    return true;
-  };
   B.drop=(x,y,slot=r.active)=>{
     if(!num(slot,2))return 'bEnd';
     const why=B.canDrop(x,y);
@@ -80,19 +72,20 @@ export function arsenal(sim,map,T) {
     if(why)return why;
     return I.road(p)||sim.farm.near(p)?'':'bRoad';
   };
-  B.trapDelay=()=>T.trapWait*(a.hero===7?.55:1)/(1+.2*a.ranks[8]);
+  B.trapDelay=(slot=0)=>T.trapWait*(a.hero===7?.55:1)/(1+.2*a.ranks[TRAP_SLOT+slot]);
   B.trap=(slot,x,y)=>{
     const why=B.canTrap(slot,x,y);
     if(why)return why;
     sim.farm.action({x,y});
     r.trapSlot=slot;
-    s.traps.push({x,y,kind:r.traps[slot]});
+    s.traps.push({x,y,kind:r.traps[slot],pilot:true});
     s.ev.push({k:'build',x,y});
-    r.trapCd[slot]=B.trapDelay();return '';
+    r.trapCd[slot]=B.trapDelay(slot);return '';
   };
   const freeze=(e,n)=>{e.slow=Math.max(e.slow||0,n);};
   B.trigger=(t,e)=>{
-    const scale=1+(a.hero===10?.45:0)+.3*a.ranks[8]+.25*I.aura(10,t);
+    const slot=t.pilot?r.traps.indexOf(t.kind):-1;
+    const scale=1+(a.hero===10?.45:0)+(slot<0?0:.3*a.ranks[TRAP_SLOT+slot])+.25*I.aura(10,t);
     if(e.wild!==undefined)return sim.farm.trap(t,e,T.trapDmg*scale);
     C.spring(e);
     if(!t.kind){
@@ -133,7 +126,7 @@ export function arsenal(sim,map,T) {
     const personal=mobile(t), index=t.type-1;
     const [dmg,cd,reach]=personal?T.gunStats[index]:basic(t)?[T.blockDamage,T.blockInterval,T.blockRange]:
       [T.turretDmg+(t.up?T.upgradeDamage:0),T.turretCd,T.turretRange+(t.up?T.upgradeRange:0)];
-    const custom=r.branch===3&&personal;
+    const rank=personal?gunRank(s,index):0,custom=rank>=T.customAt;
     const range=reach+(custom?(index===5?2:index===4?.8:0):0)+(personal?I.aura(9,t)*2+(a.hero===9&&distance(t,sim.home)<=T.guardRadius?2:0):0);
     const e=target(t,range,index===7?o=>o.cap?.weak:null);
     if(!e)return;
@@ -143,8 +136,8 @@ export function arsenal(sim,map,T) {
     t.cd=cd;t.flash=.24;
     if(!personal){hit(t,e,dmg);return;}
     const big=I.aura(15,t),fast=I.aura(7,t),strong=I.aura(8,t);
-    t.cd/=Math.min(3,1+(sim.farm.active(RED)?T.farmRate:0)+fast*.45+.22*a.ranks[5]+.28*E.bonus(1)+(r.branch===1?.4:0)+(I.cheer(t)?.26:0));
-    amount*=Math.min(3,1+s.farm.power*T.farmPower+strong*.38+big*.22+.24*a.ranks[4]+(r.god===6?.2:0));
+    t.cd/=Math.min(3,1+(sim.farm.active(RED)?T.farmRate:0)+fast*.45+.09*rank+.28*E.bonus(1)+(I.cheer(t)?.26:0));
+    amount*=(1+.14*rank)*Math.min(3,1+s.farm.power*T.farmPower+strong*.38+big*.22+(r.god===6?.2:0));
     if(index===7 && (e.cap?.weak||e.weak||(e.kind===2&&a.opening)))amount*=custom?3:2;
     if(custom&&index===7)amount*=1.15;
     hit(t,e,amount);
@@ -169,7 +162,7 @@ export function arsenal(sim,map,T) {
       if(custom&&index===3&&distance(o,e)<2.4){hit(t,o,amount*.45,e);freeze(o,1.8);}
       else if(index===1 && distance(o,e)<=(custom?3.65:2.5)*spread)hit(t,o,amount*.85,e);
       else if(index===4 && along>distance(o,t)*(custom?.4:.7) && distance(o,t)<=range*spread)hit(t,o,amount);
-      else if((index===5||r.branch===2)&&along>0&&along<=range&&Math.abs(x*dy-y*dx)<(custom?1.5:.85))hit(t,o,amount*.8);
+      else if(index===5&&along>0&&along<=range&&Math.abs(x*dy-y*dx)<(custom?1.5:.85))hit(t,o,amount*.8);
     }
   };
   // 戦闘オトモは追従中の実際の位置から、それぞれ自動で戦う。
@@ -182,7 +175,7 @@ export function arsenal(sim,map,T) {
       const e=target(t,range,pet===4?o=>o.kind===5||o.wild===HELI||o.wild===UFO:pet===3?o=>o.cap?.weak||o.weak:null);
       if(!e)return;
       const buff=1+I.aura(10,t)*.4+E.bonus(4)*.33+(r.god===6?.2:0);
-      const power=T.petAtk*(sim.farm.active(BEAR)?2:1)*buff*(1+a.ranks[7]*.42);
+      const power=T.petAtk*(sim.farm.active(BEAR)?2:1)*buff*(1+a.ranks[PET_SLOT+i]*.3);
       petCd[i]=(pet===1?T.turtleCd:1.55)/buff;
       if(pet===2)freeze(e,1.8);
       if(pet===5&&e.kind!==2&&e.wild===undefined){

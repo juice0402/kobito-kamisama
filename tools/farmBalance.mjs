@@ -35,7 +35,7 @@ function play(map,walk,plan){
   let first=0, wild=0,attempts=0;
   const step=()=>{
     sim.step(dt,context(p));wild+=s.ev.filter(e=>e.k==='wild').length;s.ev.length=0;
-    if(sim.trip.grow(4)&&!first)first=s.t;
+    if(sim.trip.grow(0)&&!first)first=s.t;
   };
   function go(goal){
     const path=walk(p,goal);

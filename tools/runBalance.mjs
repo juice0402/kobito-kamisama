@@ -19,7 +19,7 @@ for(let seed=1,runs=0;runs<n;seed++){
   if(orders&&seen.has(order))continue;
   seen.add(order);runs++;
   const veins=[1,0,2,3].map(id=>sim.veins.find(o=>o.res===id));
-  const buy=[4,5,3,4,5,7,3,4,5,7,7,1,1,8,8];
+  const buy=[0,1,0,5,0,1,3,4,0,1,2,5];
   let area=-1,peak=0,next=0,paths=0;
   // 画面の道しるべを見てつみき砲を移し、挟撃時には交互にタレットを置く。
   let lanes=[sim.trip.lane()],turn=0;
@@ -69,8 +69,7 @@ for(let seed=1,runs=0;runs<n;seed++){
         for(const index of [13,16,19,10,22,7,25])if(!B.drop(...pts[index])){turn++;break;}
       }
       invest(pts);
-      if(canEvolve())E.evolve(seed%2+1);
-      else if(buy.length && sim.trip.grow(buy[0]))buy.shift();
+      if(sim.trip.grow(buy[0]))buy.push(buy.shift());
       if(r.choice)E.pick(r.choice[0],r.draw);
       if(r.bless!==1)E.bless(1);
     }
@@ -80,6 +79,7 @@ for(let seed=1,runs=0;runs<n;seed++){
       const m=sim.snap();
       assert(guest.load(m),'復元失敗 '+seed+' '+s.t);
       assert.equal(guest.s.run.coins,r.coins);
+      assert.deepEqual(guest.s.trip.ranks,a.ranks);
       assert.equal(guest.s.phase,s.phase);
       assert.deepEqual(guest.s.res,s.res);
       assert.equal(r.earned,r.coins+r.spent);
@@ -89,7 +89,6 @@ for(let seed=1,runs=0;runs<n;seed++){
     }
     s.ev.length=0;guest.s.ev.length=0;
   }
-  function canEvolve(){return !r.branch && a.ranks[4]>=2;}
   assert(s.phase,'時間超過 '+seed);
   if(area<4)record();
   if(s.phase===2)times.push(s.t);

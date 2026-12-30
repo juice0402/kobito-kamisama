@@ -17,9 +17,7 @@
 .card.cooling i{filter:saturate(.2);opacity:.64}
 .v-kami #hint:not([hidden]){bottom:calc(var(--sb) + var(--deck) + 67px)}
 #wallet{pointer-events:auto;flex:none;color:var(--gold);font-size:16px;gap:1px}
-#wallet.atHome{background-image:var(--ribbon);color:#ffd677}
 #wallet i{width:25px}
-#wallet.atHome:after{content:'強化';font-size:10px;margin-left:3px}
 #request{pointer-events:none;position:absolute;transform:translate(-50%,-50%);background:#fa6c37;
   color:white;border:2px solid #fff2a0;text-shadow:0 1px #67211a;font-size:12px;box-shadow:var(--rim);
   min-width:26px;text-align:center;font-weight:900;font-size:15px;padding:4px 8px;border-radius:14px;z-index:2}
@@ -42,7 +40,6 @@
 }
 @media(max-width:380px){
  #wallet{padding:0 8px;font-size:14px}
- #wallet.atHome:after{display:none}
  #rail button{font-size:12px}
  #grace i{width:21px}
  .card small,.card.poor small{font-size:10px;letter-spacing:-.5px;padding-inline:0}

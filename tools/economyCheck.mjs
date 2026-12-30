@@ -119,9 +119,9 @@ export function checkEconomy(ok) {
     const sim=make(),{s,economy:E,trip:A}=sim,r=s.run;
     r.earned=r.coins=90;
     E.tick(.05,ctx(sim.resNodes[0]));
-    ok(!A.grow(4)&&!E.evolve(1)&&r.coins===90,'工房の外では買えない');
+    ok(!A.grow(0)&&!A.grow(4)&&r.coins===90,'工房の外では買えない');
     E.tick(.05,base);
-    ok(A.grow(4)&&A.grow(4)&&E.evolve(2)&&!E.evolve(1)&&r.coins+r.spent===90,'工房の分岐進化と支払');
+    ok(A.grow(4)&&A.grow(4)&&A.grow(1)&&!A.grow(6)&&r.spent===26&&r.coins+r.spent===90,'個別の強化と支払');
     ok(E.ask(map.spawn.x,map.spawn.y)&&!E.ask(map.spawn.x,map.spawn.y)&&E.bless(3)&&!E.bless(2)&&r.request.id===undefined&&!r.request.done,'印の合図・加護の切替待ち');
     E.fulfil();ok(r.faith===2,'二重達成なし');
     E.progress(16);
@@ -205,7 +205,7 @@ export function checkEconomy(ok) {
     const hidden=JSON.stringify(sim.snap());s.enemies[5].p+=.25;s.enemies[1].child=true;
     ok(hidden===JSON.stringify(sim.snap())&&!sim.snap().e.length&&r.alert,'雑魚・子を個別同期しない');
     for(const k of [2,6,7,12])put(sim,k,20,30);
-    a.ranks.fill(3);s.res.fill(999);
+    a.ranks.fill(T.rankMax);s.res.fill(999);
     for(let i=0;i<T.turretMax+B.limit()+T.blockMax;i++){
       B.add({x:12+i%10,y:22+Math.floor(i/10)},i<T.turretMax?0:i<T.turretMax+B.limit()?8:-1);
       Object.assign(s.turrets.at(-1),{jam:1.2,ink:true,a:2,broken:7});
@@ -215,7 +215,7 @@ export function checkEconomy(ok) {
     r.belts=[0,1];a.rigs=r.belts.map(node=>({node,level:5,left:1}));
     E.ask(23,42);E.progress(18);
     const bytes=Buffer.byteLength(JSON.stringify(sim.snap()));
-    console.log('混雑時の状態',bytes,'バイト（兵含め24体、固定砲34基、支援12、罠12、採掘機2）');
+    console.log('混雑時の状態',bytes,'バイト（兵含め24体、砲台'+s.turrets.length+'基、支援12、罠12、採掘機2）');
     ok(bytes<1900&&sim.snap().e.length===28,'送信サイズ・隊長3体とボスだけ');
     const mirror=copy(sim,'上限付近'), m=sim.snap();
     m.u[11].push(0);m.a[2]=0;

@@ -201,9 +201,13 @@ async def main():
         ok(await pg.evaluate('''() => { const {s,regions}=__k.sim, a=s.trip;
           return a.hero===1 && s.run.guns[1]===2 && a.hand[3]===10 && s.run.god===3 && a.route.join()==='1,2,3,0'; }'''), '出発時の人選・手札・旧設定よりタネ7の抽選を優先')
         await pg.evaluate('__k.sim.s.run.coins=7')
-        await pg.click('#wallet')
+        await pg.click('#upgradeBtn')
         stopped=await pg.evaluate('__k.sim.s.t')
         await pg.click('[data-rank="0"]')
+        ok(stopped==await pg.evaluate('__k.sim.s.t'),'ソロの強化中は時間停止')
+        await pg.click('#workDone')
+        await pg.click('#wallet')
+        stopped=await pg.evaluate('__k.sim.s.t')
         await pg.click('[data-tab="2"]')
         ok(not await pg.locator('#workBody [data-region]').count() and '攻略順' not in await pg.inner_text('#workBody'),'作戦に順番の指定なし')
         ok(await pg.evaluate('''order => { const {s}=__k.sim;
@@ -244,7 +248,7 @@ async def main():
         await pg.click('#backBtn'); ok(await pg.is_visible('#stick'), 'こびとの 画面に もどれない')
         await pg.click('#wallet')
         await pg.click('[data-tab="1"]')
-        ok(await pg.locator('[data-socket]').count()==4 and await pg.evaluate('!__k.sim.s.traps.length'),'装備変更に4枠を表示')
+        ok(not await pg.locator('[data-socket],[data-replace],[data-rank]').count() and await pg.evaluate('!__k.sim.s.traps.length'),'保護・回収と強化を分離')
         await pg.click('#workDone')
         await pg.click('#ask')
         ok(await pg.evaluate('__k.S.ask===0 && !workshop.open'),'合図は字をえらばず、すぐ場所えらびになる')

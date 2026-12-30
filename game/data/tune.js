@@ -34,7 +34,7 @@ export const TUNE = {
   mobileMax:3, mobileLife:20, blockMax:3, blockDamage:.48, blockInterval:1.65, blockRange:3.9,
   gunStats:[[.72,.39,4.9],[2.4,1.55,4.6],[1.25,1.05,4.6],[1,.72,5],[.48,.34,3.7],[2.2,1.5,7],[1.1,1.32,5.1],[3,1.86,8]],
   dropDelay:.45, breakTime:8, trapWait:13, trapDmg:5, petRange:4.8, petAtk:1.1,
-  homeShop:6, rankPrices:[7,29,79], evolvePrice:32, rewards:[2,6,18],
+  homeShop:6, rankCost:7, rankStep:5, rankMax:99, customAt:3, rewards:[2,6,18],
   stash:999, workshopMax:12, auraRadius:5.8, blessingWait:5, barrierWait:14, faithStep:18, faithAdd:17,
   giftTime:21, signalWait:4, signalTime:6, moveWait:4, transferTime:2.8,
   rigIntervals:[5,3.5,2.5,2,1.5], rigPrices:[2,3,4,6], rigFuel:40, rigBackup:5, scrapHits:3,
@@ -54,7 +54,7 @@ export const TUNE = {
   runnerSpeed: 1.45, bossSpeed: .75, bossHp: 30, bossGrowth: 6,
   turtleCd: 1.2,
   // 出発準備・旅の中だけの成長
-  runnerBoost: .24, minerBoost: .7, strideBonus: .12,
+  runnerBoost: .24, minerBoost: .7,
   buddyCarry: 1,
   upgradeCost: 2, upgradeRadius: 1.9, upgradeDamage: 1, upgradeRange: .85,
   lampCost: 4, lampMax: 3, lampRange: 4.5,

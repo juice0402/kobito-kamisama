@@ -4,6 +4,7 @@ import {blueprint} from './blueprint.js'
 import {breakup,turretKey} from './breakup.js'
 import {landmark} from './scenery.js'
 import {T} from '../../engine/core.js'
+import {gunRank} from '../data/builds.js'
 import {TUNE} from '../data/tune.js'
 import {inCombat} from '../battleFocus.js'
 import {WILD} from '../data/farm.js'
@@ -336,8 +337,9 @@ export function figureView(stage,S,k){
       p.add('base'+type,b=>gunBase(b,type))
       p.add('gun'+type,b=>turret(b,type),0,type===-1?.559:.735,-r*.176,0,1,-r*.167,o.jam?.67:o.ink?-.3:0)
       p.watch()
-      if(o.up||type>0&&(s.trip.ranks[4]||s.trip.ranks[5]))p.add('halo',halo,0,.331,0,0,.689)
-      if(type>0&&s.run.branch===3)for(const i of both)
+      const rank=type>0?gunRank(s,type-1):0
+      if(o.up||rank)p.add('halo',halo,0,.331,0,0,.689)
+      if(rank>=TUNE.customAt)for(const i of both)
         p.add('wing',b=>b.box(0,0,0,.156,.383,.582,lemon,.073),i*.405,.749,-.126,0,1,-.38,-i*.219)
       if(r>.26)p.add('flash',b=>lit(b,'fff5a3'),0,.882,type===8?1.131:.864,0,r*.429)
       // 残り5秒で台座の目盛りが一つずつ外れる。照準につられて回さない。

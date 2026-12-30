@@ -68,9 +68,9 @@ export function mountRoles(S,getSim,ui,reset) {
   function pin(sim,views){
     effects(sim.s,S.view==='kami');
     if(S.view==='kobito'){
-      const r=sim.s.run,delay=sim.arsenal.trapDelay();
+      const r=sim.s.run;
       for(let i=0;i<2;i++){
-        const left=r.trapCd[i];
+        const left=r.trapCd[i],delay=sim.arsenal.trapDelay(i);
         const mark=left>0?Math.max(0,Math.floor(120*(1-left/delay))):120;
         if(mark!==dial[i]){
           dial[i]=mark;traps[i].style.setProperty('--wound',mark*3+'deg');
@@ -92,7 +92,7 @@ export function mountRoles(S,getSim,ui,reset) {
     const bottom=(sky?$('rail'):$('stick')).getBoundingClientRect().top-28;
     const bar=$('statusBar').getBoundingClientRect();
     const boxes=S.markBoxes?.slice()??silhouettes(sim.s,screen,sky);
-    for(const id of ['effects','ask','mining']){
+    for(const id of ['effects','ask','mining','upgradeBtn']){
       const rect=$(id).getBoundingClientRect();
       if(rect.height)boxes.push({l:rect.left,t:rect.top,r:rect.right,b:rect.bottom,ui:true});
     }
@@ -114,10 +114,13 @@ export function mountRoles(S,getSim,ui,reset) {
     bless.style.setProperty('--faith',(r.draw===6?100:Math.min(100,r.faith*100/E.threshold()))+'%');
     $('baseHp').classList.toggle('threat',r.sector===1&&r.alert===2);
     const w=$('wallet');
-    w.classList.toggle('atHome',E.home());
+    const upgrade=$('upgradeBtn'),near=E.home();
+    const show=near&&S.playing&&S.view==='kobito'&&S.ask==null&&!s.phase;
+    if(upgrade.hidden===show)upgrade.hidden=!show;
+    if(show)upgrade.classList.toggle('ready',E.affordable());
     w.querySelector('b').textContent=r.coins;
-    w.setAttribute('aria-label','ワークベンチ コイン '+r.coins);
-    w.title=E.home()?'ワークベンチで強化':'トイベースに戻って強化';
+    w.setAttribute('aria-label','コイン '+r.coins+'　作戦を開く');
+    w.title='パイロットの作戦';
     if(r.coins>lastCoins){w.classList.remove('delivered');void w.offsetWidth;w.classList.add('delivered');}
     lastCoins=r.coins;
     const ask=$('ask'), aiming=S.ask!=null;

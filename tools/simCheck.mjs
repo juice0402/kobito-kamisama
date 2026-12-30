@@ -1,4 +1,5 @@
 import './raidCheck.mjs';
+import './upgradeCheck.mjs';
 import './finishCheck.mjs';
 import './routeCheck.mjs';
 import './toyCheck.mjs';

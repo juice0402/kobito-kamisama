@@ -1,20 +1,23 @@
 """仕上げで増えた選択肢と地域ごとの模型・攻撃予告。実機検証とは別。"""
 
 
+from upgradeCheck import check_upgrades
+
 async def check_finish(pg, base, ok):
+    await check_upgrades(pg,base,ok)
     await pg.set_viewport_size(dict(width=320, height=568))
     await pg.goto(base + '?scene=solo&seed=7&dev=1')
     await pg.wait_for_function('window.__boot && __k.S.playing')
     await pg.evaluate('''() => {
       const {sim}=__k,s=sim.s;
-      s.left=200;s.run.coins=s.run.earned=100;s.trip.ranks[4]=2;
+      s.left=200;s.run.coins=s.run.earned=100;s.trip.ranks[0]=2;
       s.res[2]=1;
       s.run.belts.push(sim.resNodes.findIndex(n=>n.res==='iron'));
       s.run.stations.push({x:sim.home.x+5,y:sim.home.y,id:7,level:3});
     }''')
-    await pg.click('#wallet')
-    await pg.click('[data-evolve="3"]', timeout=7000)
-    ok(await pg.evaluate('__k.sim.s.run.branch===3 && workBody.innerText.includes("双連装")'), '専用カスタム')
+    await pg.click('#upgradeBtn')
+    await pg.click('[data-rank="0"]', timeout=7000)
+    ok(await pg.evaluate('__k.sim.s.trip.ranks[0]===3 && workBody.innerText.includes("双連装")'), '専用効果はその枠だけ自動で発動')
     await pg.click('#workDone')
     await pg.evaluate('__k.setView("kami")')
     await pg.click('#grace')

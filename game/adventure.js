@@ -2,7 +2,7 @@ import {bossOrder} from './raids.js';
 import {royalId,zones} from './royals.js';
 // 1回の攻略で共有する選択、成長、建物、巨人戦。判定はこびと側だけが進める。
 import {RABBIT} from './data/farm.js';
-import {DEFAULT_HAND,validHand,GEAR} from './data/builds.js';
+import {DEFAULT_HAND,validHand} from './data/builds.js';
 
 
 
@@ -14,17 +14,17 @@ export function adventure(sim, map, T, setup) {
   const hero = setup.hero ?? 0;
   const route=bossOrder(map.seed,regions,setup);
   const a = s.trip = {
-    hero, hand:[...(validHand(setup.hand)?setup.hand:DEFAULT_HAND)], route, ranks:GEAR.map(()=>0),
+    hero, hand:[...(validHand(setup.hand)?setup.hand:DEFAULT_HAND)], route,
     grace:0, ice:0, opening:0,
     rigs:[], warning:null, cooldown:0, bolt:null, impact:null, serial:0
   };
   const A = sim.trip = {};
   // こびとにHPはない。予告を避け損ねると短時間だけ足と採取が鈍る。
-  A.speed = () => T.speed * (1+(a.hero===1?T.runnerBoost:0)+a.ranks[1]*T.strideBonus+
+  A.speed = () => T.speed * (1+(a.hero===1?T.runnerBoost:0)+
     (sim.farm.active(RABBIT)?.35:0)) * sim.economy.speed() * (1+.2*sim.economy.bonus(0)) * (a.ice ? T.iceFactor : 1);
   A.hinder=(p,seconds)=>{
     if(a.grace||sim.economy.guard(p)||sim.industry.aura(4,p))return;
-    a.ice=seconds/(1+(a.hero===0?.3:0)+a.ranks[0]*.4);
+    a.ice=seconds/(1+(a.hero===0?.3:0));
     s.mineCd=Math.max(s.mineCd,a.ice*.55);
     a.grace=a.ice+T.invincible;
   };
