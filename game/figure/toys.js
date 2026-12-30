@@ -77,7 +77,7 @@ export function leader(s,k){
     return
   }
   if(k===8){
-    car(s,c)
+    car(s,c,ivory)
     s.box(0,.832,-.188,.707,.631,.553,navy,.063)
     s.box(0,1.118,-.188,.837,.128,.648,brass,.056)
     s.cyl(0,.578,.398,.566,.439,c,front)
@@ -170,11 +170,11 @@ export function dress(p,e,t){
   const h=[.602,1.23,1.526,.457,1.018,.73,1.197,0,.871][k-4]
   p.add('tool'+k,s=>tool(s,k),k===9?.419:0,h+wave,z,k===9?t*9:0,taut?1+wave:1,k===4&&(c.weak||e.freeze)?1.37:0,k===10&&c.active?.92:0)
 }
-function car(s,c){
+function car(s,c,hub=lemon){
   s.box(0,.338,0,.811,.416,1.192,c,.089)
   for(const a of both)for(const b of both){
     s.cyl(.416*a,.277,b*.343,.391,.172,ink,side,0,8)
-    s.cyl(.503*a,.277,b*.343,.206,.039,lemon,side,0,6)
+    s.cyl(.503*a,.277,b*.343,.206,.039,hub,side,0,6)
   }
   eyes(s,.156,.382,.592,.094,false)
 }

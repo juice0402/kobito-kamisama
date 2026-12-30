@@ -14,6 +14,7 @@ import {TAU,both,gear,ink,red,gold,ivory,aqua,mint,lemon} from './shape.js'
 import {makeRoyal} from './regents.js'
 import {royalId} from '../royals.js'
 import {buildField,grove,resource,region} from './field.js'
+import {baseSigns} from './base.js'
 import {hero,pal,footRing} from './cast.js'
 import {boot,mitten,soldier,runner,key,leader,dress,wild} from './toys.js'
 import {castle,hands,flag,chest,gunBase,turret,trap,facility} from './workshop.js'
@@ -126,7 +127,7 @@ export function figureView(stage,S,k){
         p.shade(i*2.51,-2.31,.37)
       }
       p.at(0,.048,-1.3,0,scale)
-      p.add('castle',castle)
+      p.add('castle',castle);baseSigns(p,sim,m,t,sky)
       p.add('clock',hands,0,2.535,1.201,0,1,0,-t*.47)
       p.add('flag',flag,0,5.09,-.25,.201*sin(3*t))
       p.add('cog',cog,0,1.425,1.565,0,.757,0,t)

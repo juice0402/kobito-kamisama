@@ -43,6 +43,8 @@ export function paint(stage,show=false){
   }
   const matte=new T.MeshLambertMaterial({vertexColors:true})
   const scenery=show?matte:sceneryMaterial(matte)
+  // 木・岩・目印の小物は いつも落ちついた色に。資源・巣・ワイルドトイ・敵は あざやかなまま（しょーくん 12/30）。
+  const decor=show?matte:sceneryMaterial(matte,.4,scenery.userData.focus)
   const shadow=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false})
   const glow=new T.MeshBasicMaterial({vertexColors:true})
   const entries=new Map(), root=new T.Group(), base=new T.Group(), part=new T.Group()
@@ -69,8 +71,8 @@ export function paint(stage,show=false){
       const s=key==='castle'?new Shape(.153,18):show?new Shape(.071,16):new Shape()
       if(!show&&/^(army|officer|wild|gun|base)/.test(key))s.bricks=[]
       build(s)
-      const land=/^(prop|landmark|fence|nest)/.test(key)
-      entry={geo:geometry(s),mat:s.alpha?shadow:s.lit?glow:land?scenery:matte,count:0,bricks:s.bricks}
+      const land=/^(fence|nest)/.test(key),calm=/^(prop|landmark)/.test(key)
+      entry={geo:geometry(s),mat:s.alpha?shadow:s.lit?glow:calm?decor:land?scenery:matte,count:0,bricks:s.bricks}
       entries.set(key,entry)
     }
     return entry
