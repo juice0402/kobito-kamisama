@@ -1,4 +1,5 @@
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
+import {outdoor,crank,clockBunny} from './fieldLife.js'
 import {celebration} from './celebration.js'
 import {blueprint} from './blueprint.js'
 import {breakup,turretKey} from './breakup.js'
@@ -80,6 +81,7 @@ export function figureView(stage,S,k){
     for(const e of s.ev){
       const x=e.x-cx,z=e.y-cy
       if(e.k==='build')puff(x,z,mint,9)
+      if(e.k==='splinter'&&!sky&&!reduced?.matches)puff(x,z,'cf8b5b',quiet?2:6,'nut')
       if(e.k==='hurt')puff(x,z,red,13)
       if(e.k==='dep'&&(!sky||!e.wild)||!sky&&['pop','hit','pulse','fix'].includes(e.k))puff(x,z,lemon,4)
       if(!sky&&!quiet&&e.k==='wild')puff(x,z,WILD[e.id][1],3,e.id===10?'cotton':'nut')
@@ -135,7 +137,7 @@ export function figureView(stage,S,k){
       }
     }
     for(const o of world.props){
-      if(!local(o.x,o.z))continue
+      if(!local(o.x,o.z)||sim.life.gone(o.chip))continue
       if(o.kind){
         const size=o.scale*(cover(o.x,o.z,1.31)?.38:1)
         if(!sky)p.shade(o.x,o.z,1.08*size)
@@ -225,6 +227,7 @@ export function figureView(stage,S,k){
       }
       if(e.kind===4||style==='mouse'||(!cap&&soldierLike))p.add('key',key,0,.507,-.424,0,cap?1.4:.92,0,q.phase*.48)
       actionParts(p,e,reduced?.matches?0:t)
+      if(cap)crank(p,sim,e,reduced?.matches?0:t)
       p.watch()
     }
     if(e.freeze)p.add('frozen',b=>b.ring(0,0,0,.7,.082,aqua),0,.245,0,0,boss?2.65:1)
@@ -246,12 +249,14 @@ export function figureView(stage,S,k){
       }
       animals++
       const scale=(id===12?1.68:id>=13?1.3:e.scout&&!e.fleeing?.83:id===0?.68:id>=6?1.08:.9)*(sky?1.62:1)
+      const hop=(e.rover||e.flee)&&!e.freeze&&!reduced?.matches?.27*abs(sin(t*10)):0
       const hit=e.hit||0,flying=id===4||id===14
       p.shade(x,z,.824*scale)
-      p.at(x,.07+(flying?.82:.08)+sin(8*t+id)*.076,z,e.face||0,scale,e.tell?-.29:0,
+      p.at(x,.07+hop+(flying?.82:.08)+sin(8*t+id)*.076,z,e.face||0,scale,e.tell?-.29:0,
         e.freeze?.24:.061*sin(7*t),1+hit,1-hit,1+hit)
       pieces.track(e,'wild',x,z)
       p.add('wild'+id+'-'+(id===13&&e.slot?1:0),b=>wild(b,id,e.slot))
+      if(e.rover)clockBunny(p,reduced?.matches?0:t)
       if(id===4)p.add('rotor',rotor,0,1.19,0,t*19)
       if(!id)p.add('key',key,0,.453,-.398,0,1,0,t*4)
       p.watch()
@@ -281,7 +286,7 @@ export function figureView(stage,S,k){
         }
       }
     }
-    for(const rig of s.trip.rigs)show(5,sim.resNodes[rig.node],rig.level,s.run.stock[rig.node]>0||rig.level>=5)
+    for(const rig of s.trip.rigs)show(5,sim.resNodes[rig.node],rig.level,!sim.life.surge.jammed(rig.node)&&(s.run.stock[rig.node]>0||rig.level>=5))
     for(const f of s.run.stations)show(f.id,f,f.level)
     for(const o of s.traps){
       p.at(o.x-cx,.053,o.y-cy);p.add('trap'+o.kind,b=>trap(b,o.kind||0))
@@ -334,11 +339,13 @@ export function figureView(stage,S,k){
     pieces.start(s,sky)
     showtime.start(sim,dt,sky,S.map)
     grounds(sim);hatches(p,sim,S.map,local)
+    outdoor(p,sim,S.map,local,sky,reduced?.matches)
     patrolling=field(p,kings,sim,S.map,sky,local,t,reduced?.matches,bar)
     festival(p,sim,cx,cy,local,reduced?.matches?0:t)
     footRing(p,nearX,nearZ,t,sky);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)
     if(!sky)for(const c of s.farm.camps)wildlife(c)
+    if(!sky)wildlife(sim.life.scout.camp)
     if(s.farm.big)wildlife(s.farm.big)
     for(const q of cache.values())q.shown=false
     for(const e of s.enemies)army(sim,e)

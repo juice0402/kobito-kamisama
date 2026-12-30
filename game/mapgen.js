@@ -1,3 +1,4 @@
+import {scenery} from './fieldLife.js';
 import {headlands} from './headland.js';
 import {island} from './island.js';
 import {TUNE} from './data/tune.js';
@@ -136,6 +137,7 @@ export function makeMap(seed, o = {}) {
   // 旧ボスの箱があった中心も歩ける。地表の床扉に衝突判定は付けない。
   map.blocks=map.blocks.filter(b=>!bosses.some(n=>b.x===n.x&&b.y===n.y));
   headlands(map,TILE,BIOME,rnd32(seed^0x65c21));
+  scenery(map);
   return map;
 }
 

@@ -15,8 +15,15 @@ export function glide(e,w){
 }
 export function arenaMoves(sim,map,T){
   const {s}=sim,a=s.trip;
-  let terrain;
-  const nav=()=>terrain??=royalPath(map);
+  let terrain,revision=-1,trail;
+  const patrol=()=>trail??=royalPath({...map,blocks:sim.life.initial});
+  function nav(){
+    if(revision!==sim.life.revision){
+      revision=sim.life.revision;
+      terrain=revision?royalPath({...map,blocks:sim.life.blocks}):patrol();
+    }
+    return terrain;
+  }
   const legal=(i,p)=>sim.posts.roam.allowed(i,p)&&nav().free(p);
   function land(e,target=sim.home){
     e.duel={face:face(e,target),turn:0,pace:0,until:0};
@@ -92,6 +99,7 @@ export function arenaMoves(sim,map,T){
   }
   function strike(e,w){
     const areas=zones(w);
+    sim.life.crash(areas,5);
     // 可動のおもちゃは陣営を区別しない。巻き込みで隊長の大技も止まる。
     for(const o of s.enemies)if(o!==e&&o.hp>0&&!o.dig&&!o.air&&areas.some(p=>gap(p,o)<=p.r)){
       o.hp-=o.cap?6:9;
@@ -104,5 +112,5 @@ export function arenaMoves(sim,map,T){
       if(gap(w.from,w.to)<1.05){a.opening=T.openingTime;a.cooldown+=.48;}
     }
   }
-  return sim.duel={nav,land,follow,draw,strike};
+  return sim.duel={patrol,nav,land,follow,draw,strike};
 }

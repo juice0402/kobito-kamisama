@@ -64,7 +64,7 @@ export function industry(sim,map,T) {
     if(tile===TILE.plaza||tile===TILE.site&&!map.nodes.some(n=>n.kind==='boss'&&distance(n,p)>1.32&&distance(n,p)<5.45)) return 'bSite';
     for(const group of [s.turrets,s.traps,r.stations]) for(const t of group)
       if(t!==skip && distance(t,p)<T.turretGap) return 'bNear';
-    for(const b of map.blocks) if(distance(b,p)<b.r+.4) return 'bNear';
+    for(const b of sim.life.blocks) if(distance(b,p)<b.r+.4) return 'bNear';
     return '';
   };
   I.road=p=>map.tile[Math.round(p.y)*map.W+Math.round(p.x)]===TILE.road &&
@@ -112,7 +112,10 @@ export function industry(sim,map,T) {
     if(id===18){
       s.hp=Math.min(T.homeHp,s.hp+Math.round(2*boost));
     }
-    if(id===3)sim.farm.bolt(p,Math.round(T.boltDmg*boost));
+    if(id===3){
+      sim.farm.bolt(p,Math.round(T.boltDmg*boost));
+      sim.life.crash([{...p,r:T.boltRadius}]);
+    }
     if(id===20)r.wind=T.miracleTime*boost;
     if(id===25)a.grace=Math.max(a.grace,T.miracleTime*boost);
     for(const e of s.enemies) {
@@ -153,6 +156,7 @@ export function industry(sim,map,T) {
   // 採集→山→引き取りを分離。運搬を担当するのは、同じ束につき最初の1者だけ。
   I.tick=dt=>{
     for(const f of a.rigs){
+      if(sim.life.surge.jammed(f.node))continue;
       const n=origin(f.node), dry=r.stock[f.node]<=0;
       if(dry && f.level<5)continue;
       const slot=r.belts.indexOf(f.node), linked=slot>=0&&express(r,slot);

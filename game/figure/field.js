@@ -256,9 +256,9 @@ export function buildField(scene,m,paint){
       continue
     }
     const toy=accents.get(p)
-    if(toy){props.push({x,z,...toy});continue}
+    if(toy){props.push({x,z,chip:p.chip,...toy});continue}
     const type=p.res||p.k
-    props.push({x,z,type,scale:.78+p.v*.43,angle:p.v*TAU,res:p.res})
+    props.push({x,z,type,chip:p.chip,scale:.78+p.v*.43,angle:p.v*TAU,res:p.res})
   }
   for(const s of [...chunks.values(),roads])group.add(new T.Mesh(geometry(seen(s)),paint.scenery))
   scene.add(group)

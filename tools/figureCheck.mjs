@@ -118,6 +118,36 @@ for(let i=0;i<4;i++){
   }
   assert.equal(run.s.trip.impact.move,5+['ruins','ice','jungle','lava'].indexOf(run.regions[i]))
 }
+{
+  const run=createSim(map,TUNE)
+  view.reset()
+  run.s.t=TUNE.roverFirst
+  run.life.tick(.05,run.home)
+  const q=run.life.scout.camp.toys[0]
+  Object.assign(k,{x:q.x,y:q.y})
+  frame(run,false)
+  const n=map.ridges[1]
+  Object.assign(k,{x:n.x,y:n.y})
+  frame(run,false)
+  run.life.crash([{...n,r:1}])
+  frame(run,false);frame(run,true)
+  run.life.tick(.05,k)
+  frame(run,false)
+  const site=run.resNodes[0]
+  run.s.res.fill(20)
+  assert.equal(run.build(site.x,site.y,5),'')
+  const p=run.roam.mark({x:site.x+1.6,y:site.y})
+  const e={id:run.s.id++,r:run.enemyRoad,kind:13,hp:35,max:35,freeze:0,...p}
+  run.captains.attach(e);run.roam.leave(e);run.s.enemies.push(e)
+  Object.assign(k,{x:e.x,y:e.y})
+  run.s.t=150
+  for(let j=1;j<=3;j++){
+    run.life.surge.tick()
+    assert.equal(run.life.surge.mode,j)
+    frame(run,false);frame(run,true)
+    run.s.t=run.life.surge.end
+  }
+}
 S.world.dispose()
 console.log('FIGURE OK')
 

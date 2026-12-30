@@ -1,3 +1,4 @@
+import {fieldLife} from './fieldLife.js';
 // 世界の しくみ（計算だけ・three なし）：掘る・ビーバーが 運ぶ・砲台・敵の 波・ホームの 体力
 // 動かすのは こびと役の 端末（sim.step）。神さま役は 写し（sim.load で 受けて sim.mirror で なめらかに）
 // 位置は「マスの 数字」。相手に 送るのは 数字だけ（sim.snap）
@@ -66,6 +67,7 @@ export function createSim(map, T, setup={}) {
   strongholds(sim,map,T);
   const field=roaming(sim,map,T,stops);
   encounters(sim,map,T);
+  fieldLife(sim,map,T);
   const epos = e => { [e.x, e.y] = sim.at(e.r, e.p); };
 
   // ── 掘る ──
@@ -172,7 +174,7 @@ export function createSim(map, T, setup={}) {
     sim.posts.approach(ctx.kx,ctx.ky);
     sim.events.prepare();advanceWave(dt); C.tick(dt,ctx); co.delayDen?.(); sim.farm.tick(dt);
     const pilot={x:ctx.kx,y:ctx.ky};
-    sim.events.tick(dt,pilot);
+    sim.events.tick(dt,pilot);sim.life.tick(dt,pilot);
     for (const e of s.enemies) {
       if (e.hp <= 0) continue;
       if(e.tug){
@@ -182,11 +184,11 @@ export function createSim(map, T, setup={}) {
       }
       if(e.slow>0)e.slow=Math.max(0,e.slow-dt);
       if (e.freeze > 0) { e.freeze = Math.max(0,e.freeze-dt); continue; }
-      if(e.kind!==BOSS){
+      if(e.kind!==BOSS&&!sim.life.surge.lock(e)){
         const gait=e.cap?1:sim.platoon.behavior(e,dt,pilot);
         if(e.hp<=0)continue;
         const v=speed(e)*sim.events.pace(e)*gait;
-        if(gait&&e.field)field.step(e,e.dig?T.molePace:Math.min(3.3,v*1.17),dt,pilot);
+        if(gait&&e.field)field.step(e,e.dig?T.molePace:Math.min(4.2,Math.min(3.3,v*1.17)*sim.life.surge.pace(e)),dt,pilot);
         else if(gait)formation.step(e,v,dt);
       }
       if(e.air>0)continue;
@@ -197,7 +199,7 @@ export function createSim(map, T, setup={}) {
       if (e.kind!==BOSS && e.p <= stops[e.r]) { e.arrived=true; e.hp = 0; s.hp = Math.max(0, s.hp - 1); s.ev.push({ k: 'hurt', x: e.x, y: e.y }); }
     }
     sim.arsenal.tick(dt,ctx);
-    sim.trip.tick(dt,ctx);sim.farm.finish();C.finish();
+    sim.trip.tick(dt,ctx);sim.life.finish();sim.farm.finish();C.finish();
     for (const e of s.enemies) if (e.kind === BOSS && e.hp <= 0 && s.hp) {
       sim.posts.defeat(e);
     }
@@ -207,6 +209,7 @@ export function createSim(map, T, setup={}) {
       sim.events.finish(e);E.loot(e);
     }
     s.enemies = s.enemies.filter(e => e.hp > 0);
+    sim.life.surge.finish();
     E.danger();
     beaver(dt, ctx);
     if (s.hp <= 0) { s.phase = 1; s.ev.push({ k: 'lose' }); }

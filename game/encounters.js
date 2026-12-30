@@ -44,6 +44,7 @@ export function encounters(sim,map,T){
   // 迎えに行く、誘い込む、オペレーターが先に止める。近くの兵も追随する。
   function bait(e,p){
     if(e.cap&&!live(e))return;
+    if(e.scramble>s.t&&s.trip.arena>=0)return s.trip.warning||p;
     if(e.event===BAND&&!e.lead&&live(leader()))return leader();
     if(e.event===MAGNET&&e.lead&&s.turrets.length){
       const t=s.turrets.reduce((a,b)=>distance(a,e)<distance(b,e)?a:b);
@@ -141,6 +142,7 @@ export function encounters(sim,map,T){
     if(distance(p,e)<1.4)sim.trip.hinder(p,1.1);
     const victim=s.enemies.find(o=>o!==e&&o.hp>0&&distance(o,e)<1.45);
     if(victim)victim.hp-=victim.kind===2?65:12;
+    if(!moved)sim.life.crash([{...e,r:1}]);
     if(!moved||victim){e.charge=null;e.freeze=1.2;e.cap.active=0;e.hp-=3;pulse(e);}
   }
   function finish(e){

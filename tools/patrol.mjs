@@ -25,7 +25,14 @@ export function walker(map){
 // あらかじめ決めたテスト用の訪問順。ゲームに予約やコイン、特別な装備は渡さない。
 export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050}={}){
   const {s,arsenal:B,trip:A,posts,economy:E}=sim,r=s.run,a=s.trip;
-  const p={...map.spawn},path=walker(map),dt=.05;
+  const p={...map.spawn},dt=.05;
+  let revision=-1,walk;
+  const path=(...args)=>{
+    if(revision!==sim.life.revision){
+      revision=sim.life.revision;walk=walker({...map,blocks:sim.life.blocks});
+    }
+    return walk(...args);
+  };
   const fights=[],towers=[],nodes=[0,1].map(i=>sim.resNodes[i]);
   const visits=[],bosses=[],atHome=[0,5,3,2,1,4];
   const over=()=>s.phase||s.t>=limit;

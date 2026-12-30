@@ -58,7 +58,7 @@ for(let seed=1;seed<=seeds;seed++){
       }else if(act<.105)host.economy.ask(x,y);
       // オペレーターに実際に届いた位置でタップ。追跡・突進中や遅れて届いた時も試す。
       else if(act<.117){
-        const captain=guest.s.enemies.find(e=>e.cap);
+        const captain=guest.s.enemies.find(e=>e.id===guest.life.surge.id)||guest.s.enemies.find(e=>e.cap);
         if(captain)host.captains.tap(captain.x,captain.y,captain.id);
       }
       const boss=host.s.enemies.some(e=>e.kind===2);
@@ -83,6 +83,7 @@ for(let seed=1;seed<=seeds;seed++){
     // 傷の回復は時計を 0.1秒に丸めて送るので、その間に回復する分（1秒に最大 27）はずれてよい。
     for(let j=0;j<4;j++)if(Math.abs(host.posts.damage(j)-guest.posts.damage(j))>3)
       note('地域の傷がちがう',[seed,i,j,host.posts.damage(j),guest.posts.damage(j)]);
+    if(String(guest.life.pack())!==String(host.life.pack()))note('破壊状態・突撃がちがう',[seed,i,host.life.pack(),guest.life.pack()]);
     if(String(guest.snap().ro)!==String(host.snap().ro))note('帰還地点と時刻がちがう',[seed,i]);
     for(let j=0;j<4;j++)if(!host.trip.cleared(j)){
       const a=host.posts.look(j),b=guest.posts.look(j);

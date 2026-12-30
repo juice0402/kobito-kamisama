@@ -6,7 +6,7 @@
 - ゲームの正式な呼び名と決定は docs/PLAN.md。以下の作業メモには旧称と通信の識別子も残る。kobito はパイロット、kami はオペレーター。
 - game/toyRoom.js と game/toyRoom.css がホーム、あそぶ、ショップ、設定と結果。game/workshop.js は編成とワークベンチの入口。game/loadout.js と game/loadout.css は出発前の2役の編成。?scene=prep で直接開き、枠ごとに候補を6件ずつ表示。game/rendezvous.js が既存の部屋の中で準備と再戦の合意を扱う。
 - 絵はぜんぶコードから作る（AI の絵・外の素材は置かない＝しょーくん 12/29）。おもちゃ部屋の背景は game/figure/roomArt.js（窓、机、棚を立体で組んだ縦横の静止画）、結果の画面の空と丘は game/toyRoom.css の .final .hill、メニュー絵は game/art/menu.webp（4列×2行・tools/voxelSheet.mjs --menu で模型から焼く・並びは同ファイルの MENU と .a0〜.a7）。game/figure/showcase.js は戦場と同じ造形の展示。game/figurines.js が回転、拡大と図録の操作。game/data/collection.js の並びに合わせたサムネイルが game/art/catalog.webp（10列）。項目追加時は模型と一覧の順をそろえる。
-- game/profile.js が端末のメダル、解放、発見とマイセットを toybox.room.1 に保存。従来の編成保存は別途維持。game/materials.js が産地別の4枠をネジ、歯車として合算。game/data/net.js は k23（入江・床扉・特殊襲撃と自由に移動する中隊長・ボスの巡回、追跡と帰還、岬の巣）。準備、役割交代、初期サポート、ヘルメットの番号も両端末で同じ版を使う。
+- game/profile.js が端末のメダル、解放、発見とマイセットを toybox.room.1 に保存。従来の編成保存は別途維持。game/materials.js が産地別の4枠をネジ、歯車として合算。game/data/net.js は k24（入江・床扉・特殊襲撃と自由に移動する中隊長・ボスの巡回、追跡と帰還、岬の巣）。準備、役割交代、初期サポート、ヘルメットの番号も両端末で同じ版を使う。
 - tools/toyCheck.mjs は simCheck.mjs から、tools/roomCheck.py は playCheck.py から動く。ふたりの準備・再戦・役割交代は tools/pairCheck.py。
 
 ## 最初の遠征から防衛まで（Toybox-First-Route）
@@ -80,11 +80,11 @@
 - game/pair.js：部屋の画面（作る・コードで入る・QR・役・はじめる・出る前の確かめ）と、ゲームの間のつなぎ（start・stop・mate・resync）。招待は「この住所＋?room=コード」
 - game/data/net.js：通信の数字（NET）。**送る中身を変えたら NET.ver を上げる**（ちがう版どうしは同じ部屋に入れない）
 - game/qr.js：QR を作る計算だけ（world-reroll から写した）
-- 世界の知らせ（link.world、2000字まで）は下の k23 の節を参照。送信間隔は NET.stHz、静かなときは NET.stIdle 秒。
+- 世界の知らせ（link.world、2000字まで）は下の k24 の節を参照。送信間隔は NET.stHz、静かなときは NET.stIdle 秒。
 - server/（kobito-api＝Cloudflare Workers＋Durable Objects）：src/logic.js＝部屋のきまり（計算だけ・席2つ・合鍵で同じ席にもどる・役はいつもちがう・はじめるのはホスト・30分だれもいなければ消す・部屋を作る回数の上限）／src/room.js＝部屋1つ（つなぎは休める形・ping は部屋を起こさずに答える・位置と知らせは読まずに保存せずに通すだけ）／src/index.js＝入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかは試しのページ）／test/＝きまりのテスト
 - 2台でためすページ：https://kobito-api.juice-juice-0402.workers.dev （main に入ると .github/workflows/server.yml が出す。リポジトリの Secrets＝CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID が要る）
 
-## 出発と戦闘（NET.ver は k23）
+## 出発と戦闘（NET.ver は k24）
 - game/data/builds.js はこびと・神さま・装備・カードの台帳。ID は配列順。game/workshop.js、workshop.css が出発準備と旅の中のメニュー。編成は kobito.workshop.build.1 に保存。旧編成とマイセットの order は互換用に残し、出発時に適用しない。ソロの作戦中は停止、加護・信仰の選択中は進行。ふたりのときは常に進む。
 - game/roleUi.js と role.css は役別の表示と手札の棚。手札は設備6＋奇跡2。5枚ずつ戦闘・支援・基本の3段。つみき砲・採掘機・ベルト・強化・移設・ばね罠は全員共通。強化は対象を指で押したときに費用を表示。game/supportView.js は設備の模型、砂ぼこり、ベルト。
 - game/statusEffects.js はトイベースの耐久値の下にサポート・ワイルドトイの効果をまとめる。常時は絵のみ、時間制はゲーム内の残り秒数を併記。2種類の追い風は同じ絵に集約し、パイロットはタップで説明を確認できる。頭上の文字と輪は表示しない。
@@ -119,7 +119,15 @@
 - 第2地域以降、先頭の通常兵がときどきモグラに変わる。潜っている間は直接狙えない。こびとの足音、罠、支援設備への接近で一度だけ掘り出せる。見送ると工房前で浮上。神さまには既存の u の alert と sector で工房側の危険だけを知らせ、個別の位置や数は送らない。
 - tools/farmCheck.mjs は simCheck から実行。node tools/farmBalance.mjs 60 は序盤2分の方針比較と敵24体を補充する3分相当の負荷試験。移動速度は実装と同じで、障害物を避けるマス経路の概算。指の操作や実機の描画は測らない。
 
-## ふたりの同期（NET.ver は k23）
+## 島の変化と遠征中の防衛
+
+- game/fieldLife.js は地図ごとの自然物の番号と岩・倒木の列、試合ごとの破壊と扇風機、巣への来訪と乱入を担当。sim.life.blocks がその試合の通行と建築の基準。map.blocks は元のまま。roving.js の巡回と帰路は初期地形を使い、交戦中の移動と進軍は崩れた場所を通れる。
+- game/wanderer.js は時計ウサギの道・足跡・報酬。game/breach.js は進軍中の中隊長が工場へ向かう、巻く、突撃する3段階。game/figure/fieldLife.js は壊れる壁、扇風機、足跡と歯車、回るゼンマイの模型。
+- tools/fieldLifeCheck.mjs は simCheck から実行。node tools/fieldLifeBalance.mjs 24 --orders で同じ24順を建設のみと巻き上げ迎撃で比較。90秒の練習では新しい仕掛けを止める。
+
+## ふたりの同期（NET.ver は k24）
+
+- st.lf に自然物30個ごとの破壊ビット、使用済み扇風機の4ビット、中隊長ID、段階、工場の産地番号+1（集合時は0）、期限×10を送る。所属・時刻・壁と扇風機の整合を受信前に点検。時計ウサギや一般兵の座標は送らない。
 - 計算を確定するのはこびと役。神さまから pin（座標）、hand（地図のタネと手札8枚、神さまの番号。初回のみ）、cmd（seed、seq、op）。同じ出発で受理済みの番号は再実行しない。失敗は denied。op は [0,カード,x,y]（移設は元の座標2つも追加）、[1,加護]、[2,信仰の選択,抽選番号]、[3] つみき砲回収、[4,隊長ID,x,y]、[5,建設順,分岐1か2]、[6,ベルトの建設順]。地域選択はこびと役が行う。
 - game/royalState.js は現地ボスの bz [位置,向き,技の回数,速さ,追跡期限×10] または空配列を担当。ro は帰り道を起点に再現する地域ごとの [地域番号,位置,帰り始めた時刻×10] を最大4組。再戦時に取り除く。v[5] の予告は従来5値に技番号、始点、終点、角度、残りミリ秒を追加。v[7] の着弾には末尾のミリ秒以外の4値を追加。受信側は予告済みの動きだけを進める。操作形式の追加なし。
 - game/state.js が st の snap / load。seed を照合し、a は時刻・勝敗・工房・波・資源・進捗・納品累計、b はビーバー、p は産地の山。座標対は x と y を各10倍して丸め x×2048＋y にまとめる。tw は砲台の位置と種類・強化・発射・故障・向き。life は tw の type>0 だけを順に並べた分解時刻（ゲーム開始からの秒数×10）。時間の進行だけで送信頻度を増やさず、パイロット側が撤去を確定。tr は罠の座標×8＋持ち主（パイロット4、オペレーター0）＋種類。v[3] はタレット2・罠2・バディ2（調教師は3）の順の強化回数。u[0] から旧分岐番号を削除。u に選択中の罠の枠と両枠の再使用時間を含める。

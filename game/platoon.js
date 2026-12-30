@@ -21,6 +21,7 @@ export function platoon(sim,T){
       // かみつきを誘う。空振りすると背後の兵の足も止まる。
       for(const o of s.enemies)if(o!==e&&o.kind!==2&&distance(w,o)<w.r)o.freeze=Math.max(.7,o.freeze);
     }else{
+      sim.life.crash([w],3);
       for(const t of s.turrets)if(distance(w,t)<w.r)sim.farm.stun(t,1.35);
       for(const o of s.enemies)if(o!==e&&o.hp>0&&distance(w,o)<w.r){
         o.hp-=o.kind===2?26:5;

@@ -267,7 +267,7 @@ function frame(now) {
   }
   if (S.playing && S.role === 'kobito') {
     const v = S.view === 'kobito' ? stick.vec() : { x: 0, y: 0, m: 0 }, [dx, dy] = views.C.screenToWorldDir(v.x * v.m, v.y * v.m);
-    kobito.step(dt, dx, dy, sim.trip.speed());
+    kobito.step(dt, dx, dy, sim.trip.speed(),sim.life.blocks);
     if (!S.solo && S.time - sent.t >= 1 / NET.hz) sendPos(false);   // 歩いて いる 間だけ 送る（止まったら 1回 送って 休む）
   } else if (S.playing && !S.solo) kobito.stepRemote(dt);
   else kobito.draw(dt);

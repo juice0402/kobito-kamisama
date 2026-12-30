@@ -5,8 +5,14 @@ import {BEARS,DROP,THIEF,BAND,EXPRESS,SWEEP,MAGNET,CHEST} from './data/surprises
 
 export function roaming(sim,map,T,stops){
   const {s,home,enemyRoad}=sim;
-  let field;
-  const path=()=>field??=fieldPath(map,home);
+  let field,revision=-1;
+  function path(){
+    const life=sim.life;
+    if(!field||revision!==life.revision){
+      revision=life.revision;field=fieldPath({...map,blocks:life.blocks},home);
+    }
+    return field;
+  }
   const gates=map.roads.slice(enemyRoad,enemyRoad+4).map(({pts})=>({x:pts[10][0],y:pts[10][1]}));
   const nearest=(list,p)=>list.reduce((a,b)=>distance(a,p)<distance(b,p)?a:b);
   const update=e=>{
@@ -103,7 +109,10 @@ export function roaming(sim,map,T,stops){
     }
     if(distance(e,home)<10)e.gate=null;
     if(e.job&&(e.cap.weak||e.cap.broken)){e.job=null;e.next=null;}
-    if(!e.next)e.next=e.job?path().goal(e,e.job,5):path().goal(e,e.gate,1+gates.indexOf(e.gate));
+    if(!e.next){
+      const goal=e.job||sim.life.surge.target(e);
+      e.next=goal?path().goal(e,goal,5):path().goal(e,e.gate,1+gates.indexOf(e.gate));
+    }
     const q=e.next,dx=q.x-e.x,dy=q.y-e.y,d=Math.hypot(dx,dy);
     if(d>.001)e.face=Math.atan2(dx,dy);
     if(d<=speed*dt){e.x=q.x;e.y=q.y;e.next=null;}

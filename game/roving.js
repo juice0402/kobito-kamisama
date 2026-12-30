@@ -15,7 +15,7 @@ export function roving(sim,map,T){
   const leash=Math.hypot(map.W*.31,map.H*.24)+6;
   const allowed=(i,p,slack=0)=>gap(p,centers[i])<leash+slack&&gap(p,home)>T.bossDefense-2-slack;
   function route(start,targets){
-    const path=duel.nav();
+    const path=duel.patrol();
     let p=start,length=0;
     const legs=[];
     for(const end of targets){
@@ -28,7 +28,7 @@ export function roving(sim,map,T){
     return {legs,length};
   }
   function circuit(i){
-    const b=centers[i],nav=duel.nav();
+    const b=centers[i],nav=duel.patrol();
     const turn=hash(map.seed,i,61)<.5?1:-1;
     const way=[],cape=map.capes[i];
     // ひと回りに一度は岬の方へ大きく歩く。島ごとに折り返す位置と回る向きが違う。

@@ -86,8 +86,9 @@ export function arsenal(sim,map,T) {
     const slot=t.pilot?r.traps.indexOf(t.kind):-1;
     const rank=slot<0?0:a.ranks[TRAP_SLOT+slot];
     const power=trapPower(T,t.kind,rank,(a.hero===10?.45:0)+.25*I.aura(10,t),a.hero===6);
-    if(e.wild!==undefined)return sim.farm.trap(t,e,power);
     const {scale,radius,impact,special}=power;
+    if(t.kind===1)sim.life.crash([{...t,r:Math.max(1.5,radius||0)}]);
+    if(e.wild!==undefined)return sim.farm.trap(t,e,power);
     C.spring(e);
     for(const o of s.enemies){
       if(o!==e&&(!radius||distance(o,t)>=radius))continue;
@@ -125,7 +126,7 @@ export function arsenal(sim,map,T) {
       if(mobile(t))dmg*=T.bossHit[gunRank(s,t.type-1)];
     }
     if(e.wild!==undefined)sim.farm.strike(e,t,dmg);
-    else e.hp=Math.round((e.hp-C.damage(e,t,dmg))*100)/100;
+    else e.hp=Math.round((e.hp-C.damage(e,t,dmg)*sim.life.surge.cover(e,t))*100)/100;
     e.push=Math.atan2(e.x-from.x,e.y-from.y);
     if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y});
   }

@@ -48,14 +48,14 @@ export function createKobito(scene, getMap, getView, figures=false) {
 
 
   // dx・dy：歩きたい 向き（長さ 1 まで）
-  K.step = (dt, dx, dy, speed) => {
+  K.step = (dt, dx, dy, speed, blocks=getMap().blocks) => {
     const L = Math.hypot(dx, dy), go = L > .01;
     K.walking = go && speed > 0;
     if (go) {
       const sx = dx / L * speed * dt, sy = dy / L * speed * dt;
       if (free(K.x + sx, K.y)) K.x += sx;
       if (free(K.x, K.y + sy)) K.y += sy;
-      for (const b of getMap().blocks) {   // 丸い 物からは 外へ おし出す（ひっかからずに すべる）
+      for (const b of blocks) {   // 丸い 物からは 外へ おし出す（ひっかからずに すべる）
         const ox = K.x - b.x, oy = K.y - b.y, d = Math.hypot(ox, oy), min = b.r + R;
         if (d < min && d > 1e-4) { const nx = K.x + ox / d * (min - d), ny = K.y + oy / d * (min - d); if (free(nx, ny)) { K.x = nx; K.y = ny; } }
       }

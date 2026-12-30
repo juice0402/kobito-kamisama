@@ -82,14 +82,15 @@ export function farm(sim,map,T,setup){
     for(const c of camps)engage(c,p);
     if(f.big)engage(f.big,p);
   };
+  const landscape=setup.drill?map.blocks:map.blocks.concat(map.ridges||[]);
   const free=(c,x,y,cross=false)=>{
     const cell=map.tile[Math.round(y)*map.W+Math.round(x)];
     return (cell===TILE.land||cross&&cell===TILE.road)&&
-      !c.blocks.some(b=>(x-b.x)**2+(y-b.y)**2<(b.r+.29)**2);
+      !c.blocks.some(b=>!sim.life?.gone(b.chip)&&(x-b.x)**2+(y-b.y)**2<(b.r+.29)**2);
   };
   function spawn(c) {
     c.cycle++;c.back=0;c.engaged=0;c.born=s.t;c.angle+=2.4;
-    c.blocks=map.blocks.filter(b=>distance(b,c)<5);
+    c.blocks=landscape.filter(b=>distance(b,c)<5);
     const n=c.kind===MOUSE||c.kind===TRAIN?3:1;
     c.toys=Array.from({length:n},(_,i)=>{
       const a=c.angle+i*tau/n,hp=T.wildHp[c.kind];
@@ -115,6 +116,11 @@ export function farm(sim,map,T,setup){
   function impact(e,w,p){
     if(distance(w,p)<w.r)sim.trip.hinder(p,T.wildLock);
     for(const t of s.turrets)if(distance(w,t)<w.r)stun(t,T.wildLock);
+    if(!sim.coop.drill)for(const o of s.enemies){
+      if(o.hp<=0||o.dig||o.air||distance(o,w)>w.r)continue;
+      o.freeze=Math.max(o.freeze,o.kind===2?.75:1.5);
+      o.hp-=o.kind===2?9:4;
+    }
     if(e.wild===BLADE||e.wild===GREEN) {
       e.rush=.7;e.face=Math.atan2(w.x-e.x,w.y-e.y);
     }
@@ -152,6 +158,9 @@ export function farm(sim,map,T,setup){
     if(near&&d<3.5&&(k===MOUSE||k===PIG||k===CAT)){
       dx=e.x-p.x;dy=e.y-p.y;speed=k===MOUSE?3.7:3;
     }
+    if(e.flee&&e.fright>s.t){
+      dx=e.x-e.flee.x;dy=e.y-e.flee.y;speed=3.87;
+    }else e.flee=null;
     const route=escape(sim.first,c,e,near,d,s.t);
     if(route)({dx,dy,speed}=route);
     if(e.rush>0){e.rush-=dt;dx=Math.sin(e.face);dy=Math.cos(e.face);speed=6;}
@@ -171,7 +180,7 @@ export function farm(sim,map,T,setup){
       spawn(c);
     }
     const d=distance(c,p);
-    if(d>13){
+    if(d>13&&!(c.awake>s.t)){
       if(!c.cold)for(const e of c.toys){e.tell=null;e.rush=0;e.freeze=e.slow=e.hit=0;}
       c.cold=true;c.idle=0;return;
     } // 遠方は時刻のみ。近づいたときに巡回を再開。
