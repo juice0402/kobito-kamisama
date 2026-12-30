@@ -244,7 +244,13 @@ export function createSim(map, T, setup={}) {
         if(!c.broken&&!c.weak&&!e.freeze)c.time=Math.max(0,c.time-dt);
         c.active=Math.max(0,c.active-dt);
       }
-      e.p += (e.tp - e.p) * Math.min(1, dt * 6); if (e.freeze <= 0) e.tp -= speed(e)*dt; epos(e); }
+      // 道に沿う通常移動はそのまま進める。補間するのは受信時のずれだけ。
+      // 常に先頭を追いかける方式だと、磁石で機関車を引いた瞬間に遅れが重なる。
+      const travel=e.freeze>0?0:speed(e)*dt;
+      e.p+=(e.tp-e.p)*Math.min(1,dt*6)-travel;
+      e.tp-=travel;
+      epos(e);
+    }
     for(const t of s.turrets)t.flash=Math.max(0,t.flash-dt);
     for(const key of ['lock','miracle','wind','move','shield'])r[key]=Math.max(0,r[key]-dt);
     if(r.request && (r.request.left-=dt)<=0)r.request=null;

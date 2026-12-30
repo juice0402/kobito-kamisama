@@ -1,3 +1,4 @@
+import {TUNE} from './data/tune.js';
 import {targetRings,groundSlam,counter} from './finishView.js';
 import {combatFocus} from './battleFocus.js';
 import {signalRing,silhouettes} from './fieldMarks.js';
@@ -158,7 +159,7 @@ export function toyClicks() {
     if(ctx?.state!=='running'||document.hidden)return;
     const link=s.ev.some(e=>e.k==='link');
     if(link||s.ev.some(e=>e.k==='open'))ping(ctx,link);
-    if(!s.wave&&sim.raids.warning()&&warned!==s){warned=s;ratchet(ctx,noise,'box');}
+    if(!s.wave&&s.left<=TUNE.raidLead&&warned!==s){warned=s;ratchet(ctx,noise,'box');}
     const a=s.trip;
     if(battle===s){
       if(a.warning&&!pending)ratchet(ctx,noise,'box');
