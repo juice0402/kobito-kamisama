@@ -221,13 +221,15 @@ export function farm(sim,map,T,setup){
       e.leaked++;E.award(1,e);
     }
   };
-  F.trap=(t,e,n)=>{
+  F.trap=(t,e,scale)=>{
+    const n=T.trapDmg*scale;
     if(t.kind===1){
       for(const c of [...camps,f.big])if(c&&c.engaged>s.t)
         for(const o of c.toys)if(distance(o,t)<3)F.strike(o,t,n);
     }else{
       e.tell=null;e.wait=3;
-      if(t.kind===3)e.slow=5;else e.freeze=t.kind===2?T.stun:1.35;
+      if(t.kind===3)e.slow=Math.max(e.slow||0,5*scale);
+      else e.freeze=Math.max(e.freeze||0,t.kind===2?T.stun*scale:1.35);
       F.strike(e,t,n*.55);
     }
   };

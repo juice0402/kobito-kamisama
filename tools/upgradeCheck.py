@@ -61,4 +61,4 @@ async def check_upgrades(pg, base, ok):
     await pg.wait_for_function('!upgradeBtn.hidden')
     await pg.click('#mapBtn')
     await pg.wait_for_function('__k.S.view==="kami" && upgradeBtn.hidden')
-    print('UPGRADE UI OK 6/7 slots, 5 viewports, purchases, home, roles')
+    print('UPGRADE UI 6/7 slots, 5 viewports, purchases, home, roles')

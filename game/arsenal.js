@@ -86,7 +86,7 @@ export function arsenal(sim,map,T) {
   B.trigger=(t,e)=>{
     const slot=t.pilot?r.traps.indexOf(t.kind):-1;
     const scale=1+(a.hero===10?.45:0)+(slot<0?0:.3*a.ranks[TRAP_SLOT+slot])+.25*I.aura(10,t);
-    if(e.wild!==undefined)return sim.farm.trap(t,e,T.trapDmg*scale);
+    if(e.wild!==undefined)return sim.farm.trap(t,e,scale);
     C.spring(e);
     if(!t.kind){
       e.p=Math.min(map.roads[e.r].pts.length-1,e.p+T.trapPush*scale);

@@ -8,9 +8,9 @@ const trapEffect=['押し戻し','爆発力','停止時間','減速時間'];
 const coin='<i data-art="coin"></i>';
 function effect(data,id,rank){
   if(data===PET)return id===0?'運ぶ量と速さアップ':'攻撃力アップ';
-  if(data===TRAP)return trapEffect[id]+'アップ・待ち時間短縮';
+  if(data===TRAP)return trapEffect[id]+'↑　待ち時間↓';
   if(rank+1===TUNE.customAt)return '次で '+variants[id][0]+' 解放';
-  if(rank>=TUNE.customAt)return variants[id][0]+'・威力と連射アップ';
+  if(rank>=TUNE.customAt)return variants[id][0]+'・威力と連射↑';
   return '威力と連射アップ';
 }
 
@@ -31,8 +31,9 @@ export function battleKit(dialog,body){
         '<button type="button" data-rank="'+slot+'"><span></span><strong>'+coin+'<b></b></strong></button></div>'
       ).join('')+'</div><span class="rankNotice" role="status"></span>';
     notice=body.querySelector('.rankNotice');
+    const items=body.querySelectorAll('.rankItem');
     rows=slots.map((item,i)=>{
-      const row=body.querySelectorAll('.rankItem')[i],key=row.querySelector('button');
+      const row=items[i],key=row.querySelector('button');
       return {...item,row,key,level:row.querySelector('.level'),effect:row.querySelector('.rankInfo small'),
         cost:key.querySelector('b'),action:key.querySelector('span')};
     });

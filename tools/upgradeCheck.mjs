@@ -73,6 +73,8 @@ for(const id of [1,3]){
   B.trigger(sim.s.traps[1],e);assert.equal(e.p,p+T.trapPush);
   assert(sim.trip.grow(3));
   e.p=p;B.trigger(sim.s.traps[1],e);assert(e.p>p+T.trapPush);
+  const wild={x:e.x,y:e.y,wild:0,hp:100,face:0};
+  B.trigger(sim.s.traps[0],wild);assert(wild.freeze>T.stun);
   const operator={x:e.x,y:e.y,kind:0};
   e.p=p;B.trigger(operator,e);assert.equal(e.p,p+T.trapPush);
   sim.s.traps.push(operator);
@@ -90,6 +92,17 @@ for(const id of [1,3]){
     const bad=sim.snap();damage(bad);bad.a[2]=0;
     assert(!copy.load(bad));assert.equal(copy.s.hp,sim.s.hp);
   }
+}
+{
+  const sim=make({traps:[3,1]}),B=sim.arsenal,e=target(sim);
+  const wild={x:e.x,y:e.y,wild:0,hp:100,face:0};
+  const bait={x:e.x,y:e.y,kind:3,pilot:true},fireworks={...bait,kind:1};
+  assert(sim.trip.grow(2));
+  B.trigger(bait,wild);B.trigger(bait,e);
+  assert.equal(e.slow,wild.slow);assert(e.slow>5);
+  B.trigger(fireworks,e);assert.equal(e.hp,100-T.trapDmg);
+  assert(sim.trip.grow(3));
+  B.trigger(fireworks,e);assert(e.hp<100-2*T.trapDmg);
 }
 {
   const sim=make({}),{trip:A,economy:E,s}=sim,r=s.run;

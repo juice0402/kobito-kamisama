@@ -83,10 +83,12 @@
  #workshop .rankInfo small{font-size:10.5px;margin-top:2px}
 }
 @media(max-height:525px) and (min-width:540px){
- #workshop.tuning{width:min(96vw,782px);--padX:5px;--gap:5px}
- #workshop.tuning #workBody{padding-top:2px}
+ #workshop.tuning{width:min(96vw,782px);--padX:5px;--gap:4px;--high:clamp(50px,15dvh,56px)}
+ #workshop.tuning #workBody{padding-block:2px 6px}
  .rankList{grid-template-columns:repeat(2,minmax(0,1fr))}
- .rankItem{grid-template-columns:49px minmax(0,1fr) 60px}
- #workshop.tuning header{padding-inline:12px}
+ .rankItem{grid-template-columns:46px minmax(0,1fr) 60px;padding-block:2px}
+ #workshop.tuning .rankItem button{min-height:44px;margin-bottom:2px}
+ #workshop.tuning header{padding:3px 12px}
+ .inAction{margin-bottom:1px}
  .tuning .funds{margin-left:0}
 }
