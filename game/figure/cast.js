@@ -1,6 +1,6 @@
 // 表示の大きさによらず、部位の色・位置・可動域をそろえる。
 import {head,coat,foot,flipper,beaver,turtle} from './blocks.js'
-import {both,front,red,ink,navy,mint,gold,brass,oak,aqua,lemon,ivory,gear} from './shape.js'
+import {TAU,both,front,red,ink,navy,mint,gold,brass,oak,aqua,lemon,ivory,gear} from './shape.js'
 const {sin,abs,max}=Math
 const visor=[lemon,aqua,'ff567d',mint,'ff943b','c3a1fe',red,'6a85ad','d0ffa9','ff8547','e03850']
 export function eyes(s,x,y,z,r=.087,glint=true){
@@ -57,9 +57,36 @@ function badge(s,id){
 }
 // 自分の足元にはいつも白い輪。どのスキンでも、敵にかこまれても、自分の場所が分かる（戦場だけ）。
 const selfRing=s=>{s.lit=true;s.ring(0,0,0,.7,.075,'ffffff',null,20);s.ring(0,-.012,0,.79,.03,'17304f',null,20)}
-export function footRing(p,x,z,time,sky){
-  p.at(x,.064,z,time*.9,(sky?1.5:1.04)*(1+.04*sin(4*time)))
-  p.add('selfRing',selfRing)
+// 足が遅い間（ice＝のこり秒）は字を出さず、輪で知らせる：回るのをやめて少ししずみ、むらさきの粒になる。
+// もどるまでの間を、白い粒が手前から時計まわりにうめていく。うまり切ったら、ぽんと白い輪にもどる。
+export const RING_PIPS=12
+// 体にかくれないように、粒の輪はふだんの輪よりひとまわり外に置く。
+const selfRim=s=>{s.lit=true;s.ring(0,-.012,0,.97,.03,'17304f',null,20);s.ring(0,-.012,0,.73,.03,'17304f',null,20)}
+const pip=color=>s=>{s.lit=true;s.box(0,0,.85,.31,.15,.18,color)}
+const pipOn=pip('ffffff'),pipOff=pip('8d7be0')
+const slow={total:0,last:0,hit:-9,back:-9}
+const fade=(time,from,span)=>{const d=time-from;return d>=0&&d<span?1-d/span:0}
+export function footRing(p,x,z,time,sky,ice=0){
+  const size=sky?1.5:1.04
+  if(ice>slow.last+.05){slow.total=ice;slow.hit=time}
+  if(slow.last>0&&ice<=0)slow.back=time
+  slow.last=ice
+  if(ice<=0){
+    const pop=fade(time,slow.back,.28)
+    p.at(x,.064,z,time*.9,size*(1+.04*sin(4*time)+.16*pop*pop))
+    p.add('selfRing',selfRing)
+    return
+  }
+  const done=Math.min(1,Math.max(0,1-ice/Math.max(slow.total,ice)))*RING_PIPS
+  const full=Math.floor(done+1e-6),part=done-full
+  p.at(x,.064,z,0,size*(1+.2*fade(time,slow.hit,.22)))
+  p.add('selfRim',selfRim)
+  for(let i=0;i<RING_PIPS;i++){
+    const a=-i*TAU/RING_PIPS
+    if(i<full)p.add('selfPipOn',pipOn,0,0,0,a)
+    else if(i===full&&part>.2)p.add('selfPipOn',pipOn,0,0,0,a,.55+.45*part)
+    else p.add('selfPipOff',pipOff,0,0,0,a,.84)
+  }
 }
 export function hero(p,k,x,z,time,sky,id,skin=0){
   const w=sin(time*12)*k.moving, scale=sky?1.45:1.02
