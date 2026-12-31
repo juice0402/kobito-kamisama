@@ -220,6 +220,12 @@ for(const [w,h] of [[768,1024],[1024,768],[1024,1366],[1366,1024]]){
   r.set(false,x+1.1,y+1.1);r.frame()
   assert.notDeepEqual(version(),versions)
   checkField(r)
+  for(const angle of [28,54]){
+    r.v.C.setAngles(0,angle)
+    r.v.C.follow(r.k.model.position,1)
+    r.frame()
+    checkField(r)
+  }
   r.set(true,x,y);r.frame(true)
   const old=forest.geometry.drawRange.count
   const stable=version()

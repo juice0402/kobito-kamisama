@@ -1,6 +1,7 @@
 // 島の面は一度だけ作り、画面内にある面の番号のみを描く。
 // 境界まで動く間は同じ配列を GPU に残し、毎コマの書き込みを避ける。
 import {T} from '../../engine/core.js'
+import {TUNE} from '../data/tune.js'
 import {Shape} from './shape.js'
 import {mapDetail} from './overview.js'
 
@@ -16,6 +17,8 @@ export function terrainBands(){
   }
   function* build(group,material,plaza){
     const bands=[]
+    // 地上では正射影のため、Y を地面上の奥行きに直せば左右・前後の比較だけで済む。
+    const slope=1/Math.tan(TUNE.kobitoEl*Math.PI/180)
     function add(shapes,size){
       if(!size)return
       const g=new T.BufferGeometry(),bounds=[]
@@ -25,7 +28,7 @@ export function terrainBands(){
       g.setIndex(new Index(size*1.5,1).setUsage(T.DynamicDrawUsage))
       for(const name of ['position','normal','color'])g.setAttribute(name,new T.Float32BufferAttribute(size*3,3))
       const {position:{array:pos},normal:{array:nrm},color:{array:col}}=g.attributes
-      const flags=new Uint8Array(size/4)
+      const flags=new Uint8Array(size/4),box=new Float32Array(size)
       let cursor=0
       for(const part of shapes){
         const {pos:P,norm:N,col:C,ind}=part
@@ -34,24 +37,29 @@ export function terrainBands(){
         for(let i=0;i<ind.length;i+=6){
           const j=ind[i]*3,nx=N[j],ny=N[j+1],nz=N[j+2]
           if(nx===-1||ny===-1||nz===-1)continue
+          let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
           for(let a=j;a<j+12;a+=3){
             const x=P[a],y=P[a+1],z=P[a+2]
-            left=min(left,x);right=max(right,x);near=min(near,z);far=max(far,z)
+            const depth=z-slope*y
+            x0=min(x0,x);x1=max(x1,x);z0=min(z0,depth);z1=max(z1,depth)
             low=min(low,y);high=max(high,y)
             pos[cursor]=x;nrm[cursor]=N[a];col[cursor++]=C[a]
             pos[cursor]=y;nrm[cursor]=N[a+1];col[cursor++]=C[a+1]
             pos[cursor]=z;nrm[cursor]=N[a+2];col[cursor++]=C[a+2]
           }
+          const offset=cursor/3-4
+          box[offset]=x0;box[offset+1]=x1;box[offset+2]=z0;box[offset+3]=z1
+          left=min(left,x0);right=max(right,x1);near=min(near,z0);far=max(far,z1)
           // 南からは東の面が、東からは南の面が線になる。
           flags[cursor/12-1]=(nx===1?0:1)|(nz===1?0:2)|(mapDetail(pos,cursor-12)?4:0)
         }
-        if(cursor>start)bounds.push({left,right,near,far,low,high,start,end:cursor})
+        if(cursor>start)bounds.push({left,right,near,far,height:max(abs(low),abs(high)),start:start/3,end:cursor/3})
       }
       if(!cursor)return
       const mesh=new T.Mesh(g,material)
       mesh.frustumCulled=mesh.matrixAutoUpdate=false
       group.add(mesh)
-      bands.push({mesh,bounds,flags})
+      bands.push({mesh,bounds,flags,box})
     }
     let shapes=[],size=0
     function append(part){
@@ -92,30 +100,21 @@ export function terrainBands(){
       lastMap=valid?sky:undefined
       const axis=side?2:1
       const u=1.001+mx,v=1.001+my
-      for(const {mesh,bounds,flags} of bands){
-        const g=mesh.geometry,buf=g.index,idx=buf.array,P=g.attributes.position.array
+      const x0=ground?(-u-m[12])/m[0]:-Infinity,x1=ground?(u-m[12])/m[0]:Infinity
+      const z0=ground?(v-m[13])/m[9]:-Infinity,z1=ground?(-v-m[13])/m[9]:Infinity
+      // 調整画面で俯角を変えたときも高さに応じて余白を広げ、見切れを防ぐ。
+      const tilt=ground?abs(slope+m[5]/m[9]):0
+      for(const {mesh,bounds,flags,box} of bands){
+        const g=mesh.geometry,buf=g.index,idx=buf.array
         let k=0
         for(const b of bounds){
-          let edge=false
-          if(ground){
-            const l=m[0]*b.left+m[12],r=m[0]*b.right+m[12]
-            const high=m[5]*b.high+m[9]*b.near+m[13],low=m[5]*b.low+m[9]*b.far+m[13]
-            if(r< -u||l>u||high< -v||low>v)continue
-            edge=l< -u||r>u||high>v||low< -v
-          }
-          for(let j=b.start;j<b.end;j+=12){
-            const f=flags[j/12]
+          const margin=b.height*tilt,near=z0-margin,far=z1+margin
+          if(b.right<x0||b.left>x1||b.far<near||b.near>far)continue
+          const edge=b.left<x0||b.right>x1||b.near<near||b.far>far
+          for(let a=b.start;a<b.end;a+=4){
+            const f=flags[a>>2]
             if(!(f&axis)||sky&&(f&4))continue
-            if(edge){
-              // 端にかかる区画だけ、四隅の投影を調べる。橋や枝のはみ出しも残す。
-              let outside=15
-              for(let a=j;a<j+12&&outside;a+=3){
-                const x=m[0]*P[a]+m[12],y=m[5]*P[a+1]+m[9]*P[a+2]+m[13]
-                outside&=(x< -u?1:x>u?2:0)|(y< -v?4:y>v?8:0)
-              }
-              if(outside)continue
-            }
-            const a=j/3
+            if(edge&&(box[a+1]<x0||box[a]>x1||box[a+3]<near||box[a+2]>far))continue
             idx[k++]=a;idx[k++]=a+1;idx[k++]=a+2
             idx[k++]=a;idx[k++]=a+2;idx[k++]=a+3
           }
