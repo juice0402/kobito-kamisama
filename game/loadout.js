@@ -19,7 +19,9 @@ const art=(data,i)=>{
 };
 const all=a=>a.map((_,i)=>i);
 const limit=6;
-const slotName=(key,n)=>key==='guns'||key==='traps'?(n?'右':'左'):String(n+1);
+// 左からタレット2つ、罠2つ。出撃時に押す場所と同じ呼び方にする。
+const positions={guns:['左端','中央左'],traps:['中央右','右端']};
+const slotName=(key,n)=>positions[key]?.[n]??String(n+1);
 function slots(key,ids){
   const [title,data]=groups[key];
   const cells=ids.map((i,n)=>{
@@ -65,7 +67,7 @@ export function createLoadout(build,save){
     let choices=pool||all(data||SKIN[tab]);
     if(data===HERO||data===GOD)choices=choices.filter(i=>profile.unlocked(tab,i));
     pane={key,slot,index,list,current,data,choices,page:Math.max(0,Math.floor(choices.indexOf(current)/limit)),
-      title:name+(slot==null?'':' ・ '+slotName(key,slot))};
+      title:name+(slot==null?'':' ・ '+slotName(key,slot)+'　'+data[current][0])};
   }
   function view(tab){
     if(!pane)return {title:'編成',html:overview(tab,build),done:'この編成で決定'};
