@@ -196,14 +196,18 @@ export function shore(s,X=0,Z=0){
 // 各試合の配置はタネで固定。背の高い目印は元から木や岩のある所に置く。
 export function details(m){
   const selected=new Map(),special=[],{cx,cy}=m
-  const candidates=m.props.filter(o=>!o.res&&!['home','core','tuft','flower','bush'].includes(o.k))
+  const candidates=m.props.filter(o=>!o.res&&!['home','core','tuft','flower','bush','big','find'].includes(o.k))
   function replace(x,y,kind,range,scale){
     let pick,d=range
-    for(const o of candidates){
-      const r=Math.hypot(o.x-x,o.y-y)
-      if(r>=d||selected.has(o)||special.some(p=>Math.hypot(p.x-o.x,p.y-o.y)<4))continue
-      if(m.blocks.some(p=>(p.x!==o.x||p.y!==o.y)&&Math.hypot(o.x-p.x,o.y-p.y)<(kind==='lava'?1.99:1.42)))continue
-      pick=o;d=r
+    // まず、まわりがあいている物から。足場が入江で流されて見つからない島では、林や岩場のはしの1つを使う。
+    for(const tight of [true,false]){
+      for(const o of candidates){
+        const r=Math.hypot(o.x-x,o.y-y)
+        if(r>=d||selected.has(o)||o.k==='big'||o.k==='find'||special.some(p=>Math.hypot(p.x-o.x,p.y-o.y)<4))continue
+        if(tight&&m.blocks.some(p=>(p.x!==o.x||p.y!==o.y)&&Math.hypot(o.x-p.x,o.y-p.y)<(kind==='lava'?1.99:1.42)))continue
+        pick=o;d=r
+      }
+      if(pick)break
     }
     if(pick){selected.set(pick,{kind,scale});special.push(pick)}
   }

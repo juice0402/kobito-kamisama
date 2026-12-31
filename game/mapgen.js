@@ -111,7 +111,8 @@ export function makeMap(seed, o = {}) {
   // 木・岩は「林」「岩場」のかたまりで置く。まん中の草の島は、森・岩場・花畑の小さなバイオームに分ける（game/biomes.js）。
   const plain = (x, y) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (!inside(x + a, y + b) || tile[idx(x + a, y + b)] !== TILE.land) return false; return true; };
   const zones = zoning({seed,W,H,cx,cy,tile,biome,nodes}, {hash,noise,TILE});
-  const {marks,trail:paths} = plant({seed,W,H,cx,cy,biome,nodes}, zones, {hash,noise,plain,density:dens,put,
+  const stands=[...roads.slice(0,4).map(o=>o.pts[Math.max(0,o.pts.length-11)]),...[1,-1].flatMap(a=>[[cx+6.1*a,cy+3.1*a],[cx+8.2*a,cy-4.4*a]])];
+  const {marks,trail:paths} = plant({seed,W,H,cx,cy,biome,nodes}, zones, {hash,noise,plain,density:dens,put,stands,
     free:(x,y,br)=>!reserved(tracks,x,y,br), habitat:(x,y,br)=>habitatBlocks.push({x,y,r:br})});
 
   const map={seed,W,H,cx,cy,tile,biome,nodes,roads,props,blocks,spawn,tracks,habitatBlocks,marks};

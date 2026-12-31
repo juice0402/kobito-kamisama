@@ -31,11 +31,12 @@ function paintMap(el,m){
   const ctx=el.getContext('2d');
   if(!ctx)return;
   el.width=m.W;el.height=m.H;
-  const atlas=['#85ce87','#e7825a','#d7f4ff','#31a777','#eca872'];
+  // 下見の小さな地図も、島の小さなバイオーム（森・岩場・花畑・砂浜）の色で。溶岩は暗い岩の色。
+  const atlas=['#85ce87','#8f6964','#d7f4ff','#31a777','#eca872'],wild=['#85ce87','#5fa154','#bdb894','#aedb70','#ecdca4','#d3b98c','#c9c27f'];
   ctx.fillStyle='#4baebe';ctx.fillRect(0,0,m.W,m.H);
   for(let i=0;i<m.tile.length;i++){
     if(!m.tile[i])continue;
-    ctx.fillStyle=m.tile[i]===2?'#ffdda0':m.tile[i]===3?'#fff3c2':atlas[m.biome[i]];
+    ctx.fillStyle=m.tile[i]===2?'#ffdda0':m.tile[i]===3?'#fff3c2':m.biome[i]?atlas[m.biome[i]]:wild[m.zone?.[i]||0];
     ctx.fillRect(i%m.W,Math.floor(i/m.W),1,1);
   }
 }

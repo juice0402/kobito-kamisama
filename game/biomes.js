@@ -90,7 +90,7 @@ export function zoning(m, { hash, noise, TILE }) {
 }
 
 // 木・岩・目印を置く。ctx：{map の部分, zones, plain(x,y), free(px,py,r)＝通り道の予約に当たらない, put(kind,x,y,r,more), habitat(x,y,r)}
-export function plant(m, zones, { hash, noise, plain, free, put, habitat, density }) {
+export function plant(m, zones, { hash, noise, plain, free, put, habitat, density, stands = [] }) {
   const { seed, W, H, cx, cy, biome, nodes } = m, { dRoad, sector, themes, big, zoneAt } = zones;
   const owner = new Int16Array(W * H);   // かたまりの番号（0＝なし）。木や岩のあるマス
   const far = (x, y, id, gap) => {
@@ -152,6 +152,29 @@ export function plant(m, zones, { hash, noise, plain, free, put, habitat, densit
     id++; owner[i] = id; finds.push({ x, y });
     habitat(x, y, 1.2);
     put('find', x, y, .62, { b, zone, find: Math.floor(hash(seed + 923, x, y) * 3) });
+  }
+
+  // ②'' おもちゃの目印の足場：四地域の道のそばと、トイベースのまわりに、ぽつんと1つ立つ物を先に置く
+  // （絵の側〔figure/scenery.js の details〕が、これを機関車・雪だるま・えんぴつ などに置きかえる）。
+  for (const [ax, ay] of stands) {
+    let best = null;
+    // まず近く（5マス・まわり3マスあき）でさがし、なければ少し広く・少しつめてさがす。
+    for (const [reach, gap] of [[5, 3], [8, 2]]) {
+      let near = reach + .2;
+      for (let y = Math.max(2, Math.round(ay) - reach); y <= Math.min(H - 3, Math.round(ay) + reach); y++)
+        for (let x = Math.max(2, Math.round(ax) - reach); x <= Math.min(W - 3, Math.round(ax) + reach); x++) {
+          const i = x + y * W, d = Math.hypot(x - ax, y - ay);
+          if (d >= near || !plain(x, y) || owner[i] || dRoad[i] < 1.3 || onTrail(x, y) || !far(x, y, 0, biome[i] === 1 ? 3 : gap)) continue;
+          const row = SINGLES[biome[i]][0];
+          if (!free(x, y, row[2])) continue;
+          near = d; best = { x, y, row };
+        }
+      if (best) break;
+    }
+    if (!best) continue;
+    owner[best.x + best.y * W] = -1;
+    habitat(best.x, best.y, best.row[2]);
+    put(best.row[0], best.x, best.y, best.row[2], { b: biome[best.x + best.y * W] });
   }
 
   // ② かたまり：芯のマスから半径の中に、同じ種類を寄せて置く。ほかのかたまりとは2マスあける。
