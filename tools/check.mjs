@@ -2,6 +2,7 @@
 // 使い方：node tools/check.mjs   → さいごに「点検 OK」か、落ちた 行
 import './trailsCheck.mjs';
 import './lookCheck.mjs';
+import './pressureCheck.mjs';
 import { TUNE } from '../game/data/tune.js';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
