@@ -31,10 +31,21 @@ export function combatFocus(){
 export function sceneryMaterial(matte,calm=0,shared){
   const m=matte.clone();
   const focus=m.userData.focus=shared||{value:0};
+  // 地形の頂点でだけ雲の影を混ぜる。xy は風で流れる位置、z は強さ。
+  const breeze=m.userData.breeze={value:{x:0,y:0,z:0}};
   m.onBeforeCompile=shader=>{
     shader.uniforms.uBattleFocus=focus;
-    shader.vertexShader='uniform float uBattleFocus;\n'+shader.vertexShader.replace(
+    shader.uniforms.uBreeze=breeze;
+    shader.vertexShader='uniform vec3 uBreeze; uniform float uBattleFocus;\n'+shader.vertexShader.replace(
       '#include <color_vertex>',`#include <color_vertex>
+      #ifndef USE_INSTANCING
+      if (uBreeze.z > 0.) {
+        vec2 q = position.xz - uBreeze.xy;
+        vec3 folds = abs(fract(vec3(dot(q,vec2(.038,.019)),dot(q,vec2(-.023,.043)),dot(q,vec2(.057,-.014)))) - .5);
+        float shade = smoothstep(.27,.65,dot(folds,vec3(.96,.74,.52)));
+        vColor.rgb *= 1. + uBreeze.z * mix(vec3(.062,.032,.0),vec3(-.218,-.154,-.059),shade);
+      }
+      #endif
       float muted = dot(vColor.rgb, vec3(.2126,.7152,.0722));
       vColor.rgb = mix(vColor.rgb, vec3(muted)*vec3(.83,.87,.95), .27*uBattleFocus*(1.-CALM)+CALM);`.replaceAll('CALM',calm.toFixed(3)));
   };

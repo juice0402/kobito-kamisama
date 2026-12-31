@@ -34,9 +34,11 @@ export function soldier(s,style){
   else for(const i of both)s.cyl(i*.091,.481,.249,.067,.052,brass,front,0,5)
   s.cyl(0,.496,-.292,.133,.228,oak,front,0,6)
 }
-export function runner(s,k){
+export function runner(s,k,hostile=true){
   const c={mouse:'b19274',mole:'754c42',spring:ivory,bomb:ink,dog:'cf743c'}[k]||red
   s.ball(0,.54,0,.752,.711,.79,c)
+  // 横・背中から見ても同じ隊と分かる赤い鉢巻き。野生のネズミには巻かない。
+  if(hostile&&k!=='bomb'&&k!=='mole')s.plate(0,.736,0,[2,3,3,3,3,2],.082,.124,red)
   if(k==='mouse'){
     for(const a of both){
       s.box(a*.292,.807,.059,.211,.216,.148,'f68d8d')
@@ -58,7 +60,7 @@ export function runner(s,k){
     s.ball(0,.451,.35,.363,.244,.232,ivory,null,6)
     s.ball(0,.473,.452,.161,.115,.104,red,null,6)
     if(k==='mole'){
-      s.cyl(0,.776,0,.767,.142,brass,null,.055,9)
+      s.cyl(0,.776,0,.767,.142,red,null,.055,9)
       s.cyl(0,.832,.361,.191,.104,ivory,front,0,7)
     }
   }
@@ -181,7 +183,7 @@ function car(s,c,hub=lemon){
 
 export function wild(s,k,slot=0){
   const c=WILD[k][1]
-  if(k===0){runner(s,'mouse');return}
+  if(k===0){runner(s,'mouse',false);return}
   if([2,5,9,13].includes(k)){
     car(s,c)
     s.box(0,.712,-.246,.744,.512,.584,k===13?red:navy,.08)

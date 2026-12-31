@@ -6,6 +6,7 @@ import { meter } from './figure/meter.js';
 import {islandLoader} from './figure/prepare.js';
 import { mountStick, mountPlacement, feet } from './controls.js';
 import { createPace } from '../engine/pace.js';
+import { battleResolution } from './figure/pressure.js';
 import { daylight } from './figure/daylight.js';
 import { isDev, sceneName, mountTunePanel } from '../engine/tunepanel.js';
 import { TUNE, TUNE_ROWS } from './data/tune.js';
@@ -43,7 +44,8 @@ stageEl.parentElement.classList.toggle('figures',figures);
 const stage = createStage(stageEl, { sea: figures?0x54bbcc:0x2f7fc1 });
 let drawn=0;
 const readout=q.get('perf')==='1'?meter(stage.renderer):null;
-const vb = figures?null:classic[0].createVoxBatch(stage.scene), pace = createPace(stage.renderer, { adapt: true });
+const vb = figures?null:classic[0].createVoxBatch(stage.scene), pace = createPace(stage.renderer, { adapt: !figures });
+const resolution=figures?battleResolution(stage.renderer):null;
 const views = createViews(stage, stageEl, TUNE);
 const islands=seedChoice(q.get('seed'));
 
@@ -259,8 +261,9 @@ function drawArrow() {
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = pace.step(now); if(dt<0)return;
-  if(!S.playing||work.preview()!==null){room.paint(now);return}
+  if(!S.playing||work.preview()!==null){resolution?.(now,null);room.paint(now);return}
   if(work.paused())return;
+  resolution?.(now,sim);
   if (S.solo && S.role === 'kobito' && S.view === 'kami') dt *= TUNE.mapSlow;   // ソロで 全体図を 開いている 間は ゆっくり
   S.time += dt;
   if (hours) hours(sim, dt);   // 空と海の色：襲撃の段階に合わせて 昼 → 夕方 → 夜

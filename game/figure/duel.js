@@ -40,7 +40,38 @@ export function fight(p,kings,sim,e,q,showtime,sky,sz,dt,t,quiet){
   if(q.slam>0&&(q.slam+=dt)>1.21)q.slam=0
   showtime.armor(e,q,id*2+Number(sky),model,sz,dt)
 }
-export function field(p,kings,sim,m,sky,local,t,quiet,bar){
+// 地上の敵だけ、無傷のうちから赤い残量とえんじの枠を見せる。
+// 既存の模型と同じ深度で遮られる。枠と中身は全員で2回、合計4三角形/体。
+const mapBar=s=>{s.lit=true;s.box(0,0,0,.73,.064,.066,'ff5358',0)}
+function strip(height,color){
+  const x=.5,y=height/2
+  return s=>{
+    s.lit=true
+    s.quad([-x,-y,0],[x,-y,0],[x,y,0],[-x,y,0],color,[0,0,1])
+  }
+}
+const frame=strip(.15,'370e29'),fill=strip(.086,'ff334a')
+// 通常兵は帽子・耳、中隊長は背負った道具や風船の最上部をよける。
+const clearance={2:5.51,4:2.31,5:3.16,6:2.53,7:2.29,8:2.25,9:2.11,10:2.38,11:2.12,12:2.28,13:2.15}
+const ears={spring:1.97,mouse:1.66,dog:1.57,mole:1.59,bomb:1.7}
+export function health(p,x,y,z,size,ratio,sky,kind,style,patrol=false){
+  if(!Number.isFinite(ratio)||ratio<=0)return
+  const boss=kind===2
+  if(sky){
+    if(ratio>=1)return
+    p.at(x,y+size*(boss?4.442:1.862),z,innerWidth>innerHeight?PI/2:0,boss?(patrol?3.5:2.3):1)
+    p.add('hp',mapBar,0,0,0,0,1,0,0,max(.01,ratio),1,1)
+    return
+  }
+  const width=boss?1.89:kind?.98:size<.7?.47:.65
+  const h=clearance[kind]||ears[style]||1.93
+  const span=width-.068,remaining=span*min(1,ratio)
+  p.healthPlane(x,y+size*h,z,width,kind?1:2)
+  p.add('hostileRail',frame)
+  p.add('hostileLife',fill,(remaining-span)/2/width,0,.015,0,1,0,0,remaining/width,1,1)
+}
+
+export function field(p,kings,sim,m,sky,local,t,quiet){
   const {s}=sim,a=s.trip,w=a.warning,{cx,cy}=m
   const seen=[]
   const boss=s.enemies.find(e=>e.kind===2)
@@ -54,10 +85,7 @@ export function field(p,kings,sim,m,sky,local,t,quiet,bar){
     draw(p,kings,royalId(sim.regions[i]),sky,t,s.t*(3+v.pace)+i,notice?0:1,notice?.25:0,0,0)
     seen.push(i)
     const lost=sim.posts.damage(i)
-    if(lost>0){
-      p.at(x,.066+scale*4.44,z,sky&&innerWidth>innerHeight?PI/2:0,sky?3.5:2.3)
-      p.add('hp',bar,0,0,0,0,1,0,0,max(.01,1-lost/TUNE.bossHp[s.cores]),1,1)
-    }
+    health(p,x,.066,z,scale,1-lost/TUNE.bossHp[s.cores],sky,2,null,true)
   }
   if(w?.move&&local(w.x-cx,w.y-cy)){
     const f=flight(w),stretch=1-w.left/w.duration

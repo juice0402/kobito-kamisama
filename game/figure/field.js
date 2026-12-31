@@ -2,7 +2,7 @@
 import {T} from '../../engine/core.js'
 import {hash,noise} from '../mapgen.js'
 import {shore,crossing,details,clump,heather} from './scenery.js'
-import {gardens} from './gardens.js'
+import {gardens,plots,campBorders} from './gardens.js'
 import {shoreline} from './coast.js'
 import {districtBases} from './districts.js'
 import {bridges} from './harbor.js'
@@ -238,11 +238,12 @@ function* assemble(scene,m,paint){
   const roads=new Shape(.144,24)
   const pond=crossing(m), accents=details(m)
   if(pond)shore(chunk(pond.x,pond.y),pond.x-cx,pond.y-cy)
-  yield* trailSteps(m,chunk,pond)
+  const {free,clear}=plots(m,pond)
+  yield* trailSteps(m,chunk,pond,free)
   yield
   heather(m,chunk,pond)
   yield
-  const farms=yield* gardens(m,chunk,pond)
+  const farms=yield* gardens(m,chunk,pond,clear)
   bridges(m,chunk)
   yield
   const sea=yield* shoreline(m,chunk)
@@ -285,7 +286,7 @@ function* assemble(scene,m,paint){
   yield
   const windowOnField=yield* build(group,paint.scenery,roads)
   return {
-    group,props,sea,windowOnField,toWorld:(x,y)=>[x-cx,y-cy],toTile:(x,z)=>[x+cx,z+cy],
+    group,props,sea,border:campBorders(m,clear),windowOnField,toWorld:(x,y)=>[x-cx,y-cy],toTile:(x,z)=>[x+cx,z+cy],
     dispose(){scene.remove(group);for(const child of group.children)child.geometry.dispose()}
   }
 }

@@ -29,6 +29,8 @@
 - node tools/coopCheck.mjs（simCheckにも組み込み）、node tools/runBalance.mjs 50 1（末尾を2、3に変更して比較）、python3 tools/pairCheck.py で点検。人同士では同じ編成で先に止める場合と踏切まで待つ場合を交代し、合図だけでも遊ぶ。5秒以上手が止まった理由と、どこで相棒に助けられたかをそれぞれ聞く。
 
 ## ボクセルのおもちゃ（標準の描画）
+- game/figure/atmosphere.js はパイロット周辺の4×4区画にタネから飛び場を決め、草地の蝶、海のカモメ、密林のホタル、氷雪の結晶、溶岩の火の粉、遺跡の紙テープをひとまとめに描く。夕暮れに草地もホタルに交代。接地影の材料を共用し最大1回・96三角形。game/battleFocus.js の uBreeze は地形の頂点だけに雲の影を落とす。全体図・交戦・ボス戦・襲撃予告・特殊襲撃・練習・視差効果を減らす設定では休む。
+- node tools/atmosphereCheck.mjs は風の再現、昼夜、6つの場所、予告と配列の再利用を検査。node tools/renderBudget.mjs は出撃・交戦・大群・全体図の描画量と共有状態が変わらないことを検査。
 - game/main.js は起動時のホームと編成で地図・試合・地形の模型を生成しない（S.map、sim、S.world は初回出撃前は null）。比較用の旧描画は art=classic のときだけ読み込む。game/seedMenu.js の下見は game/figure/prepare.js の islandLoader が持つ未使用の地図を使い、同じシードと地形設定で1試合だけ出撃に渡す。使用後の地図と sim は毎回作り直す。同一条件の再戦で使い回すのは静的な地形の模型のみ。
 - game/figure/field.js の fieldPlan は下見中の空き時間に道・庭・海岸・列ごとの地形を分けて準備する。完成前の出撃ではその続きから作り、シーンへの追加は出撃のときだけ。番号変更・ホームに戻る・画面を隠すと下見の予約を取り消す。見本を同期で描く道具は従来通り buildField を呼べる。
 - game/figure/army.js が次の隊で使う兵の型・輪郭と分解用の面を順に用意。兵の実際の出現や向きは sim から読み、全体図には通常兵を追加しない。batch.js は本体と縁取りの投影計算を共用し、外接球の判定は個別に行う。一斉出現時の InstancedMesh の生成・拡張は1フレームに各型1回。node tools/prepareCheck.mjs で下見の中断・再開、直接生成との一致、型の再利用と一斉出現を点検。
@@ -39,6 +41,8 @@
 - game/figure/stage.js が地図と sim の状態を読む。敵の姿勢、砲身、ふた、破片や光は表示専用。攻撃予告と着弾は sim に合わせる。俯瞰では通常兵と小さな野良を描かない。
 - game/figure/scenery.js は既存の木・岩を四地域の目印に置き換え、道の直線に浅い池と木橋を描く。地図・当たり判定はそのまま。草地の小花は天面だけ、近くの花は立体。
 - game/skillArc.js と skillArc.css はスティックを中心に下側へタレット2枠・罠2枠を並べる。game/roleUi.js は押し面・模型・各罠の残り時間（arsenal.trapDelay と trapCd）。合図は従来の印ひとつ。supportView.js は進軍区間の砂ぼこり、controls.js と figure/blueprint.js は有効な建築候補の模型を指を離すまで表示。
+- game/figure/gardens.js の plots は判定用タイルの複製に、verge.js が実際に塗る道の土・橋・池・床扉を記録する。巣の柵は端と支柱の見える範囲まで草地の向きを選び、空きがなければ置かない。巣の復活で回さない。花壇の垣と巣石も確認する。FIELD_SEEDS=1000 node tools/fieldReadability.mjs で道の四角形との重なりと共有状態を点検。
+- game/figure/duel.js の health は地上で敵だけに赤い残量を最初から表示。枠と残量は各1面を共用。batch.js の healthPlane で手前の模型と重なりにくくする。全体図は従来通り負傷した中隊長・ボスだけに残量を表示。toys.js の走る敵の赤い鉢巻きは野生のネズミに付けない。
 - game/figure/outline.js と batch.js は裏向きに広げたボクセルの面を視線に沿って地面近くに置き、赤い敵と水色のワイルドトイの外周を描く。breakup.js が表示中の模型の姿勢を控え、撃破・時間切れ・入替のときだけ同じ積み木を再利用して分解する。通常兵と野生の破片は最大30個。砲台・中隊長を含めても最大40個。ボスの分解は別枠。工具や砲身の分解、視点切替、画面外移動を tools/breakupCheck.mjs で点検。
 - game/figure/celebration.js は連携の反動とボス登場・変形・分解、coopView.js はふたりの光。ホームの机は toyRoom.js がタップを受けて showcase.js と cast.js で反応する。tools/polishCheck.mjs と polishCheck.py で模型・操作を点検。
 - game/figure/king.js は王冠、ひげ、歯車の盾、ハンマーとゼンマイを備えたブリキ王の関節と動き。regents.js で別の3体と王を選択し、戦場・全体図・コレクションで同じ関節を動かす。cast.js と blocks.js はパイロットとバディ、toys.js は兵・中隊長・ワイルドトイ。
@@ -47,7 +51,9 @@
 - 重さ（12/30・タネ7・390×844）：地形の三角形 73,332 → 47,718（−35%・うち道ばた 46,762 → 25,402）。1こまに描く三角形は 地上 68,278 → 50,266・全体図 114,446 → 88,832（島を広げる前の main は 51,724・89,394）。見た目は3つのタネ×縦・横・iPad の126枚で1ピクセルも変わらない。node tools/check.mjs が道ばたの上限（30,000）と面の向きを見る。
 - 重さ（12/30 #11 のあと・タネ7・390×844・敵24体の混戦）：1こま 91,556 三角形・105 回の描画（#11 の前は 79,868・76）。ふえた分はほぼ敵のふちどり（outline.js＝敵の模型と同じ数の面をもう1回描く・24体で 約19,000 三角形と 26 回）。当時の地形は field.js の seen() が底・北・西を向いた面を自動で落とす（53,042 → 49,528・126枚で1ピクセルも同じ）＝地形に物を足すときに面の向きを気にしなくてよい。実機で重いときは、まずふちどりを見る。
 - 見やすさの決まり（12/30・CLAUDE.md の「決まったこと」）の置き場所：敵の色＝figure/toys.js（黄色を使わない・tools/lookCheck.mjs が見る）／ふちの色＝figure/outline.js（敵と中隊長は濃いえんじ・ワイルドトイは水色）／自分の足元の白い輪＝figure/cast.js の footRing／空と海と光が時間で変わる＝figure/daylight.js（段階は raids.js の pressure・main.js が毎こま呼ぶ・?dev=1 では __k.hours(sim,1000) で今の段階へ飛ぶ）／トイベースのランプと旗（倒したボスの数・襲撃の前の点滅）＝figure/base.js／木・岩・目印の小物をいつも落ちついた色に＝figure/batch.js の decor（battleFocus.js の sceneryMaterial の calm）／中隊長の赤い面と当たり判定＝captainView.js の captainSignals（名前の札は出さない・S.labels は模型の上）／置けないときのボタンの色＝skillArc.css の .poor。
-- ?scene=solo&seed=7&perf=1 で地上、?scene=map&seed=7&perf=1 で俯瞰。game/figure/meter.js が毎秒の描画枚数、直近の描画回数と三角形数を出す。旧模型を比べるときは &art=classic を足す。
+- ?scene=solo&seed=7&perf=1 で地上、?scene=map&seed=7&perf=1 で俯瞰。game/figure/meter.js が毎秒の描画枚数、直近の描画回数・三角形数・3Dの描画倍率を出す。旧模型を比べるときは &art=classic を足す。
+- game/main.js は既存の pace.step でフレーム間隔を決める。通常のボクセル表示中だけ game/figure/pressure.js が実際の描画間隔を計測し、襲撃の予告・進軍が2方向以上なら早めに3Dの画素数を調整する。復帰は挟撃が終わってから。ボタン、2D予告、判定と共有状態はそのまま。旧描画は従来の調整を使う。
+- game/figure/batch.js は戦場の兵・中隊長と接地影の分割を抑え、outline.js は面の向きを分類した後で位置と色が同じ角をまとめる。node tools/miniCheck.mjs は倍率の追従と縁の全頂点を確認。node tools/renderBudget.mjs はタネ7・縦横の2方向24体と追加表示48体を含む。tools/figureCheck.py で768×1024・倍率2の画面を検査。実機FPSと発熱は端末で別に確認する。
 - ホームは game/figure/showcase.js の台座・主役・バディを毎回描き、部屋は画面比に合う静止画1枚を使う。tools/room/blocks.py は積み木と塗装、toys.py は小物、build.py は部屋・カメラ・光。背景を直したらリポジトリの根で Blender 4.3 の `blender --factory-startup -b -t 8 --python-exit-code 1 -P tools/room/build.py -- tall` と末尾を `wide` にしたものを実行する。game/art/atelier.webp と atelierWide.webp を更新。外部素材は不要。試しに見る場合は末尾に `--preview` を足すと tools/out/ に小さい PNG を出す。
 - node tools/figureCheck.mjs で読み込み順と画角、tools/figureCheck.py（playCheck から実行）で WebGL の縦横切り替えとテクスチャ数を点検。WebGL 非対応の展示用描画はひとり試遊版だけ。
 - 机上、編成、コレクションは showcase.js。型を変更したらリポジトリの根で `node tools/voxelSheet.mjs | convert pam:- -resize 1200x1200 -quality 80 game/art/catalog.webp` を実行。透過画像を10列に詰めて手札と一覧で共用する。資源と設備はゲーム上の種類に対応させる。
