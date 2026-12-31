@@ -4,7 +4,28 @@ import * as G from '../data/traps.js';
 const pink='ed81bf',orange='ff9145',grape='8d64db',lilac='d5acff',lime='98db56',steel='92a8c0';
 export const colors=[orange,orange,aqua,pink,orange,lime,grape,steel,orange,mint,'ffac52',aqua,
   pink,grape,'ed75ad',lilac,mint,orange,lime,aqua,pink,steel,aqua,grape,orange,mint];
-export function gadget(s,id){
+// 据え付けのボンベと回転ヘッドは別の部品。展示では正面の1口を組み付ける。
+export const burnerHeight=.731, mouth=.763;
+export function burner(s,tier){
+  const y=burnerHeight,ports=1<<tier;
+  s.cyl(0,y,0,.551,.369,brass);
+  s.cyl(0,y+.183,0,.577,.103,'e56b27');
+  s.cyl(0,y+.268,0,.39,.076,ivory);
+  s.box(0,y+.327,0,.206,.052,.21,navy);
+  s.box(0,y+.36,0,.043,.023,.157,mint);
+  for(let j=0;j<ports;j++){
+    const a=j*TAU/ports,x=Math.sin(a),z=Math.cos(a);
+    const tube=(d,r,w,c)=>s.cyl(x*d,y,z*d,r,w,c,[Math.PI/2,a,0]);
+    tube(.379,.299,.358,navy);
+    tube(.369,.324,.085,ivory);
+    tube(.496,.342,.104,'de8a3e');
+    tube(.607,.412,.166,'f49335');
+    tube(.698,.445,.077,'ffcf78');
+    tube(.73,.334,.039,ink);
+    tube(mouth,.213,.044,'ff8a31');
+  }
+}
+export function gadget(s,id,split=false){
   const c=colors[id];
   const box=(x,y,z,w,h,d,color,a=0)=>s.box(x,y,z,w,h,d,color,0,a?[0,0,a]:null);
   const disk=(y,w,h,col)=>s.cyl(0,y,0,w,h,col);
@@ -43,9 +64,16 @@ export function gadget(s,id){
       for(const i of both)box(i*.26,1.05,0,.116,.269,.13,pink,-i*.42);
       break;
     case G.FLAME:
-      post();s.cyl(0,.644,.1,.49,.81,brass,front);lens(.477,.57,orange,.64);
-      lens(.54,.385,ink,.64);lens(.6,.235,'ffbe71',.64);
-      for(const i of both)s.cyl(i*.31,.533,-.19,.245,.58,'518db3');
+      disk(.375,.664,.194,navy);disk(.499,.502,.126,steel);
+      for(const i of both){
+        s.cyl(.356*i,.381,-.296,.25,.23,'3a86ab');
+        s.cyl(.356*i,.496,-.296,.161,.066,aqua);
+        box(i*.319,.343,.337,.141,.142,.101,brass);
+        box(i*.319,.411,.337,.079,.047,.067,ivory);
+      }
+      box(0,.318,.389,.321,.102,.135,ink);
+      box(0,.371,.393,.207,.028,.073,mint);
+      if(!split)burner(s,0);
       break;
     case G.TOXIN: case G.SYRUP:
       s.ball(0,.573,0,.83,.668,.83,id===G.TOXIN?grape:brass);

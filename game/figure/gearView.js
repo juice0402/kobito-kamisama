@@ -2,11 +2,11 @@
 import {TAU,both,mint,ivory} from './shape.js';
 import {pal} from './cast.js';
 import {health} from './duel.js';
-import {colors,gadget,collector} from './gadgets.js';
+import {colors,gadget,collector,burner,burnerHeight} from './gadgets.js';
 import * as G from '../data/traps.js';
 import {trapRank,petRank} from '../growth.js';
 import {mount} from '../buddies.js';
-import {sweeps,trapEffects} from './trapEffects.js';
+import {sweeps,trapEffects,jets} from './trapEffects.js';
 import {heading} from '../traps.js';
 const {sin,cos,abs,max,min}=Math;
 const lights=new Map();
@@ -25,7 +25,7 @@ function dust(p,c,x,y,z,angle,w,h,d){
 }
 // 回転軸が同じ羽根と飾りは本体と一緒に焼く。判定の角度は静かな演出でも変えない。
 function body(s,id,tier,rotor,size){
-  gadget(s,id);
+  gadget(s,id,id===G.FLAME);
   if(tier)for(const i of both){
     s.box(.469*i,.253,0,.115,.194,.21,ivory,0);
     if(tier===2)s.box(.469*i,.43,0,.096,.16,.129,'91f4ca',0);
@@ -48,20 +48,27 @@ export function appliances(p,sim,cx,cy,local,sky,quiet){
     const held=b&&slot===b.slot&&b.phase>0;
     const lift=held?(b.phase===2?1:max(0,1-b.grab/3)):0;
     const n=o.pilot?trapRank(s,o):0;
-    const moving=id===G.FLAME||id===G.SAW||id===G.FAN;
+    const fire=id===G.FLAME,moving=id===G.SAW||id===G.FAN;
     const a=moving?heading(o,home,s.t):0;
-    const flash=quiet?0:max(0,(sim.gadgets.casts[slot]||0)-s.t);
+    const cast=sim.gadgets.casts[slot]||0;
+    const flash=quiet||fire?0:max(0,cast-s.t);
     const size=(sky?1.52:1)*(n===4?1.17:1);
     if(!held)p.shade(x,z,.82*size);
-    p.at(x,.061+lift*(sky?1.7:1.05)+flash*.39,z,a,size);
+    const baseY=.061+lift*(sky?1.7:1.05)+flash*.39;
+    p.at(x,baseY,z,a,size);
     const tier=n===4?2:n>=3?1:0,rotor=moving&&!sky&&!held;
     p.add('gadget'+id+'-'+tier+(rotor?'turn':''),s=>body(s,id,tier,rotor,size));
+    if(fire)p.add('burner'+tier,s=>burner(s,tier),0,0,0,heading(o,home,s.t));
     if(slot<0||sky)continue;
     const r=G.trapRange(id,n,petRank(s,6));
     p.at(x,.075,z,a);
     if(!held&&(G.support(id)||G.offensive(id)||id===G.ICE||id===G.VACUUM))
       p.add('gadgetZone',pad,0,.006,0,0,r);
-    if(!held&&!moving)trapEffects(p,id,r,tier,s.t,sim.gadgets.casts[slot],quiet);
+    if(fire){
+      // 持ち去られている間も罠は作動する。噴射口もロボの上まで持ち上げる。
+      p.at(x,baseY+burnerHeight*size,z,heading(o,home,s.t));
+      jets(p,r,tier,size,s.t,cast,quiet);
+    }else if(!held&&!moving)trapEffects(p,id,r,tier,s.t,cast,quiet);
   }
   if(!sky)for(const o of sim.gadgets.fog)if(local(o.x-cx,o.y-cy)){
     p.at(o.x-cx,.22,o.y-cy,time*.52);

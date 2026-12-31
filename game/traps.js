@@ -243,7 +243,12 @@ export function traps(sim,T){
     }else{
       const amount=ultra?5:special?3:1;
       for(const [j,o] of group.entries()){
-        if(k===G.FLAME||k===G.SAW)harm(t,o,d*(k===G.FLAME?.21:.34),n);
+        if(k===G.FLAME||k===G.SAW){
+          const hp=o.hp;
+          harm(t,o,d*(k===G.FLAME?.21:.34),n);
+          // 噴射は連続表示。実際に削れた地点だけを、このコマの描画へ渡す。
+          if(k===G.FLAME&&o.hp<hp)ray(t,o,k,n);
+        }
         if(k===G.TOXIN)poison(o,n,d*.16,special);
         if(k===G.VACUUM&&troop(o)){
           sim.roam.pull(o,t,ultra?4:1.68+.35*n);

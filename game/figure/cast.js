@@ -1,5 +1,5 @@
 // 表示の大きさによらず、部位の色・位置・可動域をそろえる。
-import {head,coat,foot,flipper,beaver,turtle} from './blocks.js'
+import {head,coat,foot,flipper} from './blocks.js'
 import {TAU,both,front,red,ink,navy,mint,gold,brass,oak,aqua,lemon,ivory,gear} from './shape.js'
 const {sin,abs,max}=Math
 const visor=[lemon,aqua,'ff567d',mint,'ff943b','c3a1fe',red,'6a85ad','d0ffa9','ff8547','e03850']
@@ -118,61 +118,4 @@ export function hero(p,k,x,z,time,sky,id,skin=0){
   }
 }
 
-const fur=['b96532','9aca53','d8954e','fcf8ee',lemon,'97bdcd','ac6c4c','ba6c2f']
-export function companion(s,id){
-  const c=fur[id]
-  if(!id)return beaver(s)
-  if(id===1)return turtle(s)
-  s.ball(0,.456,-.037,.827,.773,.887,c,null,9)
-  s.ball(0,.422,.115,.678,.67,.788,'ffe0a4')
-  s.ball(0,.753,.192,.859,.72,.737,c,null,10)
-  s.ball(0,.651,.443,.58,.352,.334,ivory)
-  eyes(s,.184,.792,.511,.076)
-  for(const i of both){
-    const h=[.22,.25,.481,.559,.219,.694,.194,.376][id]
-    s.ball(.339*i,id===3?1.233:id===2?.72:.945,.098,id===5?.504:.235,h,.221,id===2?oak:c,[0,0,i*.391])
-    if(id===4)s.ball(i*.339,.732,-.326,.462,.115,.692,'cef9ff',[.1,0,i*.39])
-    if(id===6)for(let j=0;j<4;j++)s.cone(i*.231,.56,-j*.166,.312,.025,.505,oak,6,[-.65,0,-i*.39])
-  }
-  if(id===2){
-    s.box(0,.432,0,.787,.126,.727,red)
-    s.box(0,.403,.521,.122,.129,.085,lemon)
-    s.box(0,.491,-.47,.138,.498,.15,c,0,[-.64,0,0])
-  }
-  if(id===3||id===7)for(const i of both){
-    s.box(.343*i,id===3?1.252:.958,.216,.119,id===3?.361:.195,.067,'ffb39a',0,[0,0,i*.391])
-  }
-  if(id===4)for(const i of both){
-    s.box(i*.136,1.119,.221,.043,.231,.041,ink)
-    s.box(i*.136,1.231,.221,.099,.099,.101,navy)
-    s.box(i*.349,.545,0,.134,.141,.56,navy)
-  }
-  if(id===5)s.ball(0,.52,.623,.163,.49,.184,c,[-.364,0,0])
-  else s.ball(0,.697,.601,.188,.121,.108,ink)
-  if(id===6)for(let i=-1;i<=1;i++)s.box(i*.173,1.066,-.123,.146,.366,.161,'6b3c28',0,[-.611,0,-i*.407])
-  if(id===7)s.ring(0,.505,-.458,.276,.056,oak,front)
-  if(id===4)s.cyl(0,.471,-.141,.764,.191,ink)
-}
-export function pal(p,m,x,z,t,walking,cargo,res){
-  const id=m.id,w=sin(t*11+id)*walking
-  p.shade(x,z,.747)
-  p.at(x,.073+(m.hop||0)+abs(w)*.076+(id===4?.66+.117*sin(t*7):0),z,m.face,1,0,w*.069)
-  p.add('buddy'+id,s=>companion(s,id))
-  for(const i of both){
-    for(const j of both)p.add('paw'+id,s=>s.ball(0,0,0,.205,.195,.273,fur[id],null,6),
-      .321*i,.106+max(0,w*i*j)*.132,.231*j+w*i*j*.144,i*.078,1,j*.043)
-  }
-  if(id===1)p.add('shellGun',s=>{
-    s.box(0,0,0,.532,.369,.537,gold)
-    for(const i of both){
-      s.box(i*.267,0,0,.055,.231,.243,brass)
-      s.box(i*.296,0,0,.051,.122,.128,lemon)
-    }
-    s.box(0,.193,-.019,.283,.048,.214,lemon)
-    s.cyl(0,0,.259,.216,.601,navy,front)
-    s.cyl(0,0,.548,.267,.171,'9abbd1',front,.025)
-    s.cyl(0,0,.643,.16,.024,ink,front,0,8)
-  },0,.818,-.118,.43*sin(t*1.7))
-  if(!id)for(let j=0;j<cargo;j++)p.add('load'+res,s=>s.box(0,0,0,.534,.201,.338,
-    res<2?'c7ddec':gold,.063),0,1.075+j*.201,-.311)
-}
+export {pal,companion} from './buddyToys.js'

@@ -1,24 +1,18 @@
-// 罠の台座と同じ方向で描く。回転数と刃の本数は traps.js、広がりは trapRange の値。
+// 回転角は traps.js の heading、広がりは trapRange の値。
 import {TAU,both,ivory,mint,navy,brass} from './shape.js'
-import {colors} from './gadgets.js'
+import {colors,mouth} from './gadgets.js'
 import * as G from '../data/traps.js'
 const {sin,cos,PI,max}=Math
 const grey='a7bacf',blue='77bcff',pink='ff9bc6'
 
-// 炎の芯、鋸の歯、風の帯を回転軸に焼き込む。4本の時も台座と合わせて1回。
+// 鋸の歯、風の帯を回転軸に焼き込む。
 export function sweeps(s,id,tier,size){
   const n=id===G.FAN?1:1<<tier
   for(let j=0;j<n;j++){
     const a=TAU*j/n,u=sin(a),v=cos(a)
     const box=(x,y,z,w,h,d,c,tilt=0)=>s.box((u*z+v*x)/size,y/size,(v*z-u*x)/size,
       w/size,h/size,d/size,c,0,[tilt,a,0])
-    if(id===G.FLAME){
-      for(let i=0;i<7;i++){
-        const f=i/7,z=.74+f*3.19
-        box(.036*sin(i*3),.53+.115*f,z,.287-f*.15,.34-f*.196,.527,i%2?'ff8e28':'ef5725')
-        box(.026*cos(i*4),.645+f*.13,z,.157-f*.06,.246-f*.119,.361,'ffdf98',-.4)
-      }
-    }else if(id===G.SAW){
+    if(id===G.SAW){
       box(0,.509,1.42,.124,.138,1.985,navy)
       for(let i=0;i<3;i++){
         const z=.903+.671*i
@@ -140,5 +134,63 @@ export function trapEffects(p,id,r,tier,now,cast,quiet){
     else if(G.support(id))y=.129+.183*f
     p.add('trapParticle'+id,shapes[id],sin(a)*d,y,cos(a)*d,id===G.DASH?a:.207*sin(a),
       max(.112,scale),0,id===G.REVERSE?-t*3:id===G.WINDUP?t*3:0)
+  }
+}
+
+// 口元の白い芯、伸びて冷える炎、先に飛ぶ火の粉。口数が増えても型は3つ。
+function core(s){
+  s.lit=true
+  s.box(0,0,.47,.84,.7,1,'ffac32')
+  s.box(0,.157,.398,.53,.61,.839,'fff59e')
+  s.box(0,.241,.109,.317,.534,.228,'fffdf1')
+}
+function plume(s){
+  s.lit=true
+  s.box(0,0,0,.79,.69,.94,'f45b26')
+  s.box(0,.151,-.059,.61,.793,.811,'ff9929')
+  s.box(.056,.344,-.173,.353,.585,.513,'ffdf77')
+  s.box(-.237,.283,.091,.298,.401,.428,'ff7920')
+}
+function cinder(s){
+  s.lit=true
+  s.box(0,0,0,.97,.82,1,'ff782d')
+  s.box(0,.229,-.157,.666,.62,.755,'ffd45c')
+}
+// 原点は回転軸の噴射口と同じ高さ。模型の拡大で攻撃距離が伸びないようワールド単位で描く。
+export function jets(p,r,tier,size,now,cast,still){
+  const ports=1<<tier,start=mouth*size,span=r-start
+  const push=still?0:Math.min(1,max(0,(cast-now)/.33))
+  const t=still?0:now
+  for(let j=0;j<ports;j++){
+    const a=TAU*j/ports,u=sin(a),v=cos(a),clock=t*1.49+.23*j
+    const reach=1.23+.18*push+.064*sin(t*9+j)
+    p.add('jetCore',core,u*start,0,v*start,a,1,.032,0,.36,.31,reach)
+    // 連続して送り出す塊。先端で縮めてから口元へ戻す。中心から両脇へ扇状に分かれる。
+    const n=still?4:6
+    for(let i=0;i<n;i++){
+      const f=(clock+(i+.16)/n)%1,z=start+span*f
+      const swell=sin(PI*f),drift=sin(9*f-4*t+j)
+      if(swell<.013)continue
+      const width=(.215+.41*swell+.07*push)*(1-f*f*f)
+      const x=drift*.137*swell,y=.052+f*f*.226+.065*drift
+      p.add('jetPlume',plume,u*z+v*x,y,v*z-u*x,a+.22*drift,1,-.26*f,drift*.34,
+        1.41*width,width,Math.min(span*2*f,span*2*(1-f),(.63+.64*swell)*6/n))
+    }
+    for(const side of both){
+      const count=still?2:4
+      for(let i=0;i<count;i++){
+        const f=(clock+(i+.5)/count+.104*side)%1,phase=sin(PI*f)
+        if(phase<.013)continue
+        const edge=.31+.084*sin(4*t+3*j+side+f*7)
+        const turn=a+side*edge,d=start+span*f
+        const x=side*d*sin(edge*f),z=d*cos(edge*f)
+        const w=(.397+.114*push)*phase
+        p.add('jetPlume',plume,u*z+v*x,-.112+f*.162,v*z-u*x,turn,1,-.371*f,side*.39,w,w,.947*phase)
+        if(!still){
+          const tip=a+side*(edge+.104),h=.164*phase
+          p.add('jetCinder',cinder,d*sin(tip),.183+f*f*.52,d*cos(tip),tip,1,-.724*f,side*.54,h,.81*h,1.72*h)
+        }
+      }
+    }
   }
 }

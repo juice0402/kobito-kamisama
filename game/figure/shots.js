@@ -1,13 +1,15 @@
 // 命中の結果を短く描く。判定は元の1回だけ。砲・花火・連鎖の全色を1回で送る。
 import {T} from '../../engine/core.js'
 import {TUNE} from '../data/tune.js'
-import {ROCKET,COIL,MIRROR} from '../data/traps.js'
+import {ROCKET,COIL,MIRROR,FLAME} from '../data/traps.js'
 const {sin,cos,PI,hypot,min,max,atan2}=Math
 const ivory=0xfffbe8,orange=0xff792e,ice=0x6fefff,rose=0xff76bd,violet=0xbd89ff
 // 1〜8はパイロットのタレット。9以降は花火・写し・飛行船・星くず・雷・おまけ。
-const tones=[0xffed98,0xffbd51,orange,0x70cfff,ice,0xff652d,0x80ffd8,rose,0xffc0e6,rose,ice,0xff8b62,violet,0xb492ff,0xffb65e]
-const spans=[.114,.12,.23,.16,.186,.159,.16,.211,.132,.31,.156,.29,.173,.167,.192]
+const scorch=15
+const tones=[0xffed98,0xffbd51,orange,0x70cfff,ice,0xff652d,0x80ffd8,rose,0xffc0e6,rose,ice,0xff8b62,violet,0xb492ff,0xffb65e,0xff642d]
+const spans=[.114,.12,.23,.16,.186,.159,.16,.211,.132,.31,.156,.29,.173,.167,.192,.237]
 function style(h){
+  if(h.trap===FLAME)return scorch
   if(h.trap!==undefined)return h.trap===ROCKET?9:h.trap===COIL?13:h.trap===MIRROR?10:14
   if(h.cargo!==undefined)return h.cargo===0?11:h.cargo===8?9:12
   return h.gun>0&&h.gun<=8?h.gun:0
@@ -39,11 +41,27 @@ export function tracers(scene){
     attr.addUpdateRange(0,count*attr.itemSize)
     attr.needsUpdate=true
   }
+  // バーナーの当たり。触れた点で熱い芯がつぶれ、噴射方向へ火花が抜ける。
+  // 混戦や視差軽減時にも砲弾の線に戻さず、当たった場所だけを残す。
+  function scorchHit(x,z,a,q,ultra,packed,still){
+    const scale=ultra?1.16:1,h=(1-q)*scale,y=1.04+.26*q
+    bit(x,y,z,a,.386*h,.29*h,.341*h,0xff6328)
+    bit(x,y+.105,z,a+.66,.26*h,.255*h,.264*h,0xffed9f)
+    if(still||packed)return
+    const flare=sin(PI*q)
+    for(let i=0;i<5;i++){
+      const dir=a+i*2.4,dist=(.133+q*(i%2?.525:.39))*scale
+      const px=x+sin(dir)*dist+.215*q*sin(a),pz=z+cos(dir)*dist+.215*q*cos(a)
+      const py=y+flare*(i%2?.532:.318)+.094*i
+      bit(px,py,pz,dir,.097*h,.107*h,.304*h,i%2?0xffb53b:0xfff3c8,1.05-1.55*q)
+    }
+  }
   function show(r,packed,still){
     const {x,z,a,d,k,echo}=r,c=tones[k],v=sin(a),u=cos(a)
     const q=still?.53:r.age/spans[k],t=min(1,.15+q*1.16)
     const y=.838,b=.055*(1-q*.46)*(r.max?1.38:1)
     const X=x+d*v,Z=z+d*u
+    if(k===scorch)return scorchHit(X,Z,a,q,r.max,packed,still)
     if(still||packed||d<.12){
       bit(x+v*d*.5,y,z+u*d*.5,a,b,b,max(.12,d),c)
       bit(X,y,Z,a+.64,b*2.2,b*2,b*2.2,ivory)
