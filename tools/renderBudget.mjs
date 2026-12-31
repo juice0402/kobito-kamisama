@@ -174,3 +174,27 @@ for(const [w,h] of [[768,1024],[1024,768]]){
   assert(kit.total<59000&&kit.calls<96)
   run.S.world.dispose()
 }
+
+// 広い視野のまま、同じタネ・同じ24体で、地上→全体図→地上を往復する。
+// 途中でカメラを寄せて軽く見せたり、兵や縁を消したりしない。
+for(const [w,h] of [[768,1024],[1024,768],[1024,1366],[1366,1024]]){
+  const r=start(7,w,h)
+  flank(r)
+  const ground=sample(r,false,r.map.spawn),{cam}=r
+  const edges=()=>[cam.left,cam.right,cam.top,cam.bottom]
+  const view=edges()
+  assert(Math.abs(cam.right-cam.left-w/48)<1e-6)
+  assert(Math.abs(cam.top-cam.bottom-h/48)<1e-6)
+  assert.equal(r.view.count().enemies,24)
+  checkField(r)
+  const sky=sample(r,true,r.map.spawn)
+  assert.equal(r.view.count().enemies,2)
+  checkField(r)
+  sample(r,false,r.map.spawn)
+  assert.deepEqual(edges(),view)
+  assert.equal(r.view.count().enemies,24)
+  checkField(r)
+  console.log('TABLET',w,h,JSON.stringify({ground,sky}))
+  assert(ground.total<62000&&ground.calls<=100&&sky.total<121000&&sky.calls<=154)
+  r.S.world.dispose()
+}
