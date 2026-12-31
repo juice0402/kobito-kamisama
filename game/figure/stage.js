@@ -60,7 +60,7 @@ export function figureView(stage,S,k){
   // 画面の対角を地面に戻す。海岸で追従が止まっても、見える方の木を消さない。
   function windowOnField(cam){
     cam.updateMatrixWorld()
-    world.windowOnField(cam)
+    world.windowOnField(cam,sky)
     if(sky)return
     ray.set(0,0,-1).transformDirection(cam.matrixWorld)
     if(Math.abs(ray.y)<.001){midX=nearX;midZ=nearZ;rangeX=rangeZ=Infinity;return}
@@ -154,7 +154,8 @@ export function figureView(stage,S,k){
       }
     }
     const vein=sky||s.phase?null:sim.vein(k.x,k.y)
-    for(const o of world.props){
+    world.forest(stage.cam,sim.life,sky)
+    for(const o of sky?world.heaps:world.props){
       if(!local(o.x,o.z)||sim.life.gone(o.chip))continue
       if(o.kind){
         const size=o.scale*(cover(o.x,o.z,1.31)?.38:1)
@@ -201,6 +202,8 @@ export function figureView(stage,S,k){
     const x=e.x-cx,z=e.y-cy,cap=e.cap,boss=e.kind===2
     if(sky&&!cap&&!boss)return
     seen++
+    // 普通の兵は、画面に近づくまでは関節・歩幅・分解用の姿勢を作らない。
+    if(!boss&&!cap&&!local(x,z))return
     const a=sim.s.trip,w=boss&&a.warning
     // 道を離れた兵の向きは既に決まっている。未設定の時にだけ道の接線を求める。
     let angle=e.duel?.face??(w?atan2(w.x-e.x,w.y-e.y):boss?atan2(sim.s.run.heroX-e.x,sim.s.run.heroY-e.y):e.face)
@@ -220,7 +223,7 @@ export function figureView(stage,S,k){
     if(w?.move)q.angle=angle
     else if(q.angle!==angle&&(!boss||!q.slam||e.freeze))q.angle=approach(q.angle,angle,dt*11)
     if(!e.freeze)q.phase+=dt*(boss?3.9+2*(e.duel?.pace||0):e.sprint>0?19:e.kind===1?12:e.march?11:8)
-    if(!local(x,z))return
+    if((boss||cap)&&!local(x,z))return
     const sz=(sky?1.55:1)*(boss?.696:cap?1.285:e.child?.581:e.kind===1?.837:.873)
     p.shade(x,z,(boss?2.014:.724)*sz)
     if(e.dig){p.at(x,.045,z,q.angle);p.add('dig',ridge);return}

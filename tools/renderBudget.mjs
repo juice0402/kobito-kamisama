@@ -1,5 +1,6 @@
 // GPU待ちや実機のFPSと分けて、同じ姿勢で送る三角形と描画回数を測る。
 // WebGL不要。島の模型・カメラ・敵の姿勢は本番と共用。
+import {mapDetail} from '../game/figure/overview.js'
 import {T} from '../engine/core.js'
 import {makeMap} from '../game/mapgen.js'
 import {figureView} from '../game/figure/stage.js'
@@ -93,9 +94,17 @@ function checkField(run){
   const side=Math.abs(m[8])>.001
   const flatAxis=side?2:0
   for(const mesh of S.world.group.children){
+    if(mesh.name==='mapGroves'){
+      assert.equal(mesh.visible,run.v.view==='kami')
+      continue
+    }
     const g=mesh.geometry,{position,normal}=g.attributes,idx=g.index.array
     const range=g.drawRange
+    const painted=new Set()
+    for(let i=range.start;i<range.start+range.count;i+=6)painted.add(idx[i])
+    assert.equal(painted.size,range.count/6,'同じ面を重複描画')
     for(let j=0;j<position.count;j+=4){
+      if(run.v.view==='kami'&&mapDetail(position.array,j*3))continue
       if(normal.array[j*3+flatAxis]===1)continue
       let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity
       for(let i=j;i<j+4;i++){
@@ -105,7 +114,7 @@ function checkField(run){
       }
       if(left>1||right< -1||low>1||high< -1)continue
       assert(mesh.visible&&range.count>0,'カメラ内に非表示の列')
-      assert(idx[range.start]<=j&&idx[range.start+range.count-1]>=j,'カメラ内に列の切れ目')
+      assert(painted.has(j),'カメラ内の面が欠けた')
     }
     if(mesh.visible)for(let i=range.start;i<range.start+range.count;i+=6){
       assert.notEqual(normal.array[idx[i]*3+flatAxis],1,'横を向いた面が残っている')
@@ -173,4 +182,61 @@ for(const [w,h] of [[768,1024],[1024,768]]){
   assert.equal(run.view.count().enemies,24)
   assert(kit.total<59000&&kit.calls<96)
   run.S.world.dispose()
+}
+
+// 広い視野のまま、同じタネ・同じ24体で、地上→全体図→地上を往復する。
+// 途中でカメラを寄せて軽く見せたり、兵や縁を消したりしない。
+for(const [w,h] of [[768,1024],[1024,768],[1024,1366],[1366,1024]]){
+  const r=start(7,w,h)
+  flank(r)
+  const ground=sample(r,false,r.map.spawn),{cam}=r
+  const edges=()=>[cam.left,cam.right,cam.top,cam.bottom]
+  const view=edges()
+  assert(Math.abs(cam.right-cam.left-w/48)<1e-6)
+  assert(Math.abs(cam.top-cam.bottom-h/48)<1e-6)
+  assert.equal(r.view.count().enemies,24)
+  checkField(r)
+  const sky=sample(r,true,r.map.spawn)
+  assert.equal(r.view.count().enemies,2)
+  checkField(r)
+  sample(r,false,r.map.spawn)
+  assert.deepEqual(edges(),view)
+  assert.equal(r.view.count().enemies,24)
+  checkField(r)
+  console.log('TABLET',w,h,JSON.stringify({ground,sky}))
+  const pro=Math.min(w,h)>=1024
+  assert(ground.total<(pro?54000:43000)&&ground.calls<=(pro?94:80))
+  assert(sky.total<102000&&sky.calls<=114)
+  const forest=r.scene.getObjectByName('mapGroves')
+  assert(!forest.visible)
+  const version=()=>r.S.world.group.children.map(o=>o.geometry.index.version)
+  const versions=version()
+  const {x,y}=r.map.spawn
+  for(let i=1;i<=4;i++){
+    r.set(false,x+i*.09,y+i*.09);r.frame()
+    assert.deepEqual(version(),versions,'小さな移動で地形を再送')
+  }
+  checkField(r)
+  r.set(false,x+1.1,y+1.1);r.frame()
+  assert.notDeepEqual(version(),versions)
+  checkField(r)
+  for(const angle of [28,54]){
+    r.v.C.setAngles(0,angle)
+    r.v.C.follow(r.k.model.position,1)
+    r.frame()
+    checkField(r)
+  }
+  r.set(true,x,y);r.frame(true)
+  const old=forest.geometry.drawRange.count
+  const stable=version()
+  r.frame(true)
+  assert.deepEqual(version(),stable,'地図を見ている間は再送しない')
+  const tree=r.map.natural.find(o=>o.site==null)
+  r.sim.life.crash([{x:tree.x,y:tree.y,r:1}])
+  r.frame(true)
+  assert(forest.geometry.drawRange.count<old&&forest.visible,'崩れた木を消す')
+  const next=createSim(makeMap(7),TUNE,defaultBuild())
+  r.view.reset();r.view.draw(next,1/60,null,true)
+  assert.equal(forest.geometry.drawRange.count,old,'同じタネの再戦で木を戻す')
+  r.S.world.dispose()
 }

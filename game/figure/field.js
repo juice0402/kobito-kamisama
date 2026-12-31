@@ -9,6 +9,7 @@ import {bridges} from './harbor.js'
 import {trailSteps} from './verge.js'
 import {ground} from './voxel.js'
 import {wilds,fixture,yard} from './wilds.js'
+import {mapGroves} from './overview.js'
 import {terrainBands} from './visibility.js'
 import {Shape,gear,TAU,front,both,ink,navy,brass,oak,lemon,ivory,mint,aqua,gold,red} from './shape.js'
 
@@ -302,8 +303,10 @@ function* assemble(scene,m,paint){
   }
   yield
   const windowOnField=yield* build(group,paint.scenery,roads)
+  const forest=yield* mapGroves(group,paint.decor,props,grove)
+  const heaps=props.filter(o=>o.res)
   return {
-    group,props,sea,border:campBorders(m,clear),windowOnField,toWorld:(x,y)=>[x-cx,y-cy],toTile:(x,z)=>[x+cx,z+cy],
+    group,props,heaps,forest,sea,border:campBorders(m,clear),windowOnField,toWorld:(x,y)=>[x-cx,y-cy],toTile:(x,z)=>[x+cx,z+cy],
     dispose(){scene.remove(group);for(const child of group.children)child.geometry.dispose()}
   }
 }

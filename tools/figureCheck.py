@@ -54,8 +54,9 @@ async def check_tablet(page, base, ok):
                 r.render(stage.scene,stage.cam)
                 sizes.push([r.getPixelRatio(),gl.drawingBufferWidth,gl.drawingBufferHeight])
             }
+            adjust(0,sim)
             render()
-            for(let i=0;i<120;i++)adjust(i*20,sim)
+            for(let i=1;i<120;i++)adjust(i*20,sim)
             render()
             const css=[canvas.clientWidth,canvas.clientHeight,fx.width,fx.height]
             const aligned=JSON.stringify(stick())===JSON.stringify(before)
@@ -66,10 +67,32 @@ async def check_tablet(page, base, ok):
         print('TABLET WebGL', data, flush=True)
         masks = data['roads']
         full, busy, home = data['sizes']
-        ok(masks & (masks-1) and busy[0] == 1.53, '2方向の予告中、50fps相当の入力で1段調整')
-        ok(full == home == [2,1536,2048] and 0 < busy[1]*busy[2] < 1850000, '3Dの画素数と復帰')
+        ok(masks & (masks-1) and busy[0] == 1.24, '2方向の予告中、50fps相当の入力で1段調整')
+        ok(full == [1.44,1105,1474] and home == [2,1536,2048] and 0 < busy[1]*busy[2] <= 1220000, '3Dの画素数と復帰')
         ok(data['aligned'] and data['css'] == [768,1024,768,1024], '入力と予告の表示寸法を維持')
         ok(data['errors'] == 0 and data['triangles'] > 0, '倍率変更後のWebGL描画')
+        for w,h in [(1024,1366),(1366,1024)]:
+            await tablet.set_viewport_size(dict(width=w,height=h))
+            await tablet.wait_for_function("([w,h])=>__k.renderer.domElement.clientWidth===w && __k.renderer.domElement.clientHeight===h",arg=[w,h])
+            probe=await tablet.evaluate("""async () => {
+                const {stage,renderer:r,sim,simView:v,setView}=__k
+                const {battleResolution}=await import('./game/figure/pressure.js')
+                const adjust=battleResolution(r), views=[]
+                adjust(1,sim)
+                for(const sky of [false,true,false]){
+                    setView(sky?'kami':'kobito')
+                    v.draw(sim,1/60,null,sky)
+                    r.render(stage.scene,stage.cam)
+                    views.push([stage.cam.right-stage.cam.left,r.info.render.calls,r.info.render.triangles])
+                }
+                const gl=r.getContext()
+                return {views,area:gl.drawingBufferWidth*gl.drawingBufferHeight,err:gl.getError()}
+            }""")
+            near,wide,back=probe['views']
+            ok(0<probe['area']<=1650000 and probe['err']==0, f'大画面の画素数 {w}x{h}')
+            ok(abs(near[0]-w/48)<.001 and near[0]==back[0] and wide[0]>near[0], '全体図から同じ視野に戻る')
+            ok(all(0<draws<190 and 0<tri<200000 for _,draws,tri in probe['views']), '大画面の描画量')
+            print('LARGE TABLET WebGL',w,h,probe,flush=True)
     finally:
         await tablet.close()
 
