@@ -42,7 +42,7 @@ const classic=figures?null:await Promise.all([
   import('../engine/voxbatch.js'),import('./worldView.js'),import('./simView.js')
 ]);
 stageEl.parentElement.classList.toggle('figures',figures);
-const stage = createStage(stageEl, { sea: figures?0x54bbcc:0x2f7fc1 });
+const stage = createStage(stageEl, { sea: figures?0x54bbcc:0x2f7fc1, antialias: q.get('aa')!=='0' });   // ?aa=0＝ふちのなめらかさを切る（実機で重さをくらべるとき。?perf=1 といっしょに）
 let drawn=0;
 const readout=q.get('perf')==='1'?meter(stage.renderer):null;
 const vb = figures?null:classic[0].createVoxBatch(stage.scene), pace = createPace(stage.renderer, { adapt: !figures });
@@ -61,7 +61,7 @@ const hours = figures ? daylight(stage) : null;
 
 const loader=islandLoader(TUNE,figures?simView:null,()=>S.world,
   ()=>!S.playing&&!document.hidden&&!$('playPanel').hidden);
-let round=0;
+let round=0,staged=false;
 // 出撃のカットイン（ボス4体 → 勝利条件）。本番の出撃だけ：下見・練習・?scene= の直リンクでは出さない（?intro=1 で出す・?intro=0 で出さない）
 const opening=mountOpening($('app'),()=>profile.quiet), cutIn=q.get('intro')?q.get('intro')==='1':sceneName==='start';
 const curtain=()=>{ if(cutIn&&S.playing&&!S.practice&&!S.drill)opening.play(); };
@@ -268,11 +268,11 @@ function frame(now) {
   if(!S.playing||work.preview()!==null){resolution?.(now,null);room.paint(now);return}
   if(work.paused())return;
   if(opening.busy()){   // カットインの間：世界は止めたまま。最初の重い1こまだけ、帯のうしろで先に描いておく
-    resolution?.(now,null);
-    if(opening.backstage()){hours?.(sim,dt);simView.draw(sim,0,kobito.mates[0].model,S.view==='kami');hud();stage.renderer.render(stage.scene,stage.cam);drawn++;}
+    // 試合の画の細かさへは、帯のうしろで描く最初のこまで切りかえる（帯がはけるこまで画面を作りなおさない・はかるのは帯がはけてから）
+    if(opening.backstage()){if(!staged){staged=true;resolution?.(now,sim);}hours?.(sim,dt);simView.draw(sim,0,kobito.mates[0].model,S.view==='kami');hud();stage.renderer.render(stage.scene,stage.cam);drawn++;}
     return;
   }
-  resolution?.(now,sim);
+  staged=false;resolution?.(now,sim);
   if (S.solo && S.role === 'kobito' && S.view === 'kami') dt *= TUNE.mapSlow;   // ソロで 全体図を 開いている 間は ゆっくり
   S.time += dt;
   if (hours) hours(sim, dt);   // 空と海の色：襲撃の段階に合わせて 昼 → 夕方 → 夜

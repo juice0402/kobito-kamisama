@@ -118,6 +118,7 @@
 - game/main.js の curtain() が出撃で呼び（下見・90秒の練習・?scene= の直リンクでは呼ばない。?intro=1 で出る・?intro=0 で出ない）、frame() は opening.busy() の間 世界を止める（10分の時計と襲撃は、帯がはけはじめてから）。backstage() が true の こまだけ、帯のうしろで世界を描く＝最初の重い1こまを先に済ませる。オペレーターがとちゅうで入りなおしたとき（届いた世界の時計が4秒より先）は、すぐ消す
 - 時刻は opening.js の LEAD・BEAT・GOAL・HOLD と opening.css の --lead・--beat・--goal・--out を合わせる。帯の順は ORDER（royals.js の番号）。動かすのは transform と opacity だけ。縦長は横の4段・横長は縦の4本。出ている間は指を受ける（tools/motionCheck.py は、箱のふたが指をじゃましないことだけを見る）
 - game/art/bosses.webp：ボス4体の絵（2列×2行・royals.js の番号順・opening.css の .k0〜.k3）。`node tools/bossSheet.mjs | convert pam:- -resize 1536x1536 -quality 90 game/art/bosses.webp` で模型から焼く（姿をえらぶときは --try 番号）。ボスの模型を変えたら焼きなおす
+- 画の細かさ：帯のうしろで描く最初のこまで、試合の倍率（pressure.js）へ切りかえる（main.js の staged）。帯がはけるこまで画面を作りなおさない・速さをはかるのは帯がはけてから
 - python3 tools/openingCheck.py [--shot]：本物のページで点検（出る・世界が止まる・消える・下見と練習と直リンクで出ない・5つの画面の大きさで字がはみ出さない・動きを減らす設定）。--shot で tools/out/opening.png
 
 ## 道から外れた場所と進軍
@@ -204,9 +205,12 @@
 ## 場面を呼ぶ URL
 - ?scene=solo（こびと）・kami（神さま役の画面）・map（ソロの全体図）・なし＝タイトル
 - &intro=1（直リンクでも出撃のカットインを出す）・&intro=0（タイトルからの出撃でも出さない）
+- &perf=1（実機の fps・p95・描く回数・3D の倍率の札）・&aa=0（ふちのなめらかさを切る＝重さをくらべるときだけ）
 - &seed=数字（地図のタネ）・&dev=1（調整パネル・window.__k）・&lang=ja・?room=コード（部屋に入る）・&api=住所（部屋のサーバーを変える）
 
 ## 確かめの道具
+- python3 tools/perfProbe.py <cpu|dom|gpu|boot> [battle|map|calm] [幅x高さx倍率]：重さの内訳を本物のページではかる（cpu＝CPU を4倍おそくして1こまの JS を関数ごと・dom＝HUD の書きかえ・gpu＝GPU への書きこみと描く物と重ね塗り・boot＝起動と出撃）。作業場は GPU がソフト描画なので fps は実機とちがう＝内訳と前後のくらべに使う。12/31 の数字は docs/TABLET.md
+- 試しのページ（2台でためすページ）は server/tools/public.mjs が作る：写した index.html に、game/main.js からたどれるモジュールをぜんぶ modulepreload に書き足す（import を1段ずつ待たない。リポジトリの index.html はそのまま・server/test/public.test.mjs）
 - node tools/simCheck.mjs：しくみ（掘る・運ぶ・砲台・波・勝ち負け・写しが そろう・便りの 大きさ）→「しくみの 点検 OK」
 - node tools/chaosCheck.mjs [タネの数] [--rich]：でたらめな操作（ボスに近づく・逃げる・また挑む・置く・罠・回収・保護・強化）で、パイロットとオペレーターの同期を回す。落ちない・便りが断られない・1,900字より小さい・ボスと進みぐあいと強化がそろう →「でたらめ同期の点検 OK」（12タネで約2秒・PR ごとに GitHub でも回る）。通信（state.js・stronghold.js・raids.js）をさわったら回す。新しい操作を足したら、この道具にも1行足す
 - node tools/simCheck.mjs --balance は24地図の攻略時間を試算。
