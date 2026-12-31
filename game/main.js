@@ -299,7 +299,7 @@ function frame(now) {
 
   if(S.time-lastPin>12)pin.visible=false;
   if (pin.visible) { pin.userData.t += dt; pin.position.y = Math.abs(Math.sin(pin.userData.t * 3)) * .25; const s = 1 + Math.sin(pin.userData.t * 4) * .12; pin.userData.ring.scale.set(s, s, 1); pin.userData.ring.position.y = .03 - pin.position.y; }
-  if(!profile.quiet&&!lab?.off.snd)clicks(sim.s,S.playing&&S.view==='kobito');
+  if(!profile.quiet&&!lab?.off.snd)clicks(sim.s,S.playing&&S.view==='kobito',sim.gadgets.contacts);
   if(!lab?.off.fx)drawFx(sim,dt); work.render();
   if(!lab?.off.view)simView.draw(sim, dt, kobito.mates[0].model, S.view === 'kami'); if(!lab?.off.hud)hud();room.score(sim);
   drawArrow();

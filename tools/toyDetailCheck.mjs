@@ -1,4 +1,5 @@
 // 実際の型を組み立てる。動く部品、展示の細かい段、遠景で焼き込んだ型をすべて調べる。
+import './impactCheck.mjs'
 import assert from 'node:assert/strict'
 import {T} from '../engine/core.js'
 import {TUNE} from '../game/data/tune.js'

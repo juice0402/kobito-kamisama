@@ -122,6 +122,7 @@ export function arsenal(sim,map,T) {
     if(e.dig||e.hp<=0)return;
     const before=e.hp;
     dmg*=boostHit(s,e);
+    const weak=t.type===8&&!!(e.cap?.weak||e.weak||e.kind===2&&a.opening);
     if(e.kind===2){
       if(a.opening>0)dmg*=T.openingBonus;
       if(e.duel&&!a.opening&&!e.freeze){
@@ -139,7 +140,8 @@ export function arsenal(sim,map,T) {
     e.push=Math.atan2(e.x-from.x,e.y-from.y);
     // このコマの描画専用。追撃・連鎖の始点は実際に当たった相手から取る。
     if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y,
-      gun:t.type,echo:from!==t,back,ultra:mobile(t)&&gunRank(s,t.type-1)===T.rankMax});
+      gun:t.type,echo:from!==t,back,ultra:mobile(t)&&gunRank(s,t.type-1)===T.rankMax,
+      hit:e.hp<before,finish:e.hp<=0,weak,high:e.kind===2||!!e.cap});
   }
   const attack=(t,dt)=>{
     if(t.broken>0){

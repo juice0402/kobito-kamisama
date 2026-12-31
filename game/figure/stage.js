@@ -1,4 +1,5 @@
 import {tracers} from './shots.js'
+import {barrel,recoil} from './impacts.js'
 import {appliances,companions,status} from './gearView.js'
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
 import {thicket} from './gardens.js'
@@ -104,7 +105,7 @@ export function figureView(stage,S,k){
       if(!sky&&!quiet&&e.k==='wild')puff(x,z,WILD[e.id][1],3,e.id===10?'cotton':'nut')
       if(!sky&&!quiet&&e.k==='die'&&!toyOf[e.kind]&&e.kind!==2)puff(x,z,gold,3)
     }
-    if(!sky)rays.draw(s.shots,dt,cx,cy,local,quiet,reduced?.matches)
+    if(!sky)rays.draw(s.shots,dt,cx,cy,local,quiet,reduced?.matches,sim.gadgets.contacts)
     for(let i=parts.length-1;i>=0;i--){
       const b=parts[i],sz=min(1,b.life*6)
       b.x+=dt*b.vx;b.z+=dt*b.vz;b.y+=dt*b.vy;b.vy-=dt*11;b.angle+=dt*8
@@ -206,8 +207,7 @@ export function figureView(stage,S,k){
       cache.set(e.id,q)
     }
     q.x=x;q.z=z;q.shown=true
-    if(e.hp<q.hp)q.hit=.154
-    q.hp=e.hp;q.hit=max(0,q.hit-dt)
+    recoil(q,e,dt,sky||reduced?.matches)
     if(w?.move)q.angle=angle
     else if(q.angle!==angle&&(!boss||!q.slam||e.freeze))q.angle=approach(q.angle,angle,dt*11)
     if(!e.freeze)q.phase+=dt*(boss?3.9+2*(e.duel?.pace||0):e.sprint>0?19:e.kind===1?12:e.march?11:8)
@@ -311,13 +311,13 @@ export function figureView(stage,S,k){
       const q=guns.get(id)||{size:.43,a:o.a}
       guns.set(id,q);q.shown=true
       q.size=min(1.07,q.size+dt*4.25);q.a=approach(q.a,o.a,dt*19)
-      const r=max(0,((o.flash||0)-.08)/.16)
+      const r=max(0,((o.flash||0)-.08)/.16),kick=barrel(type,r,reduced?.matches)
       const size=q.size*(sky?1.59:1)*(type>0&&sim.gadgets.giant(o)?1.35:type>0&&sim.industry.aura(15,o)?1.4:1)
       p.shade(x,z,.815*size)
       p.at(x,.062,z,q.a,size,0,o.broken?1.057:0)
       if(type)pieces.track(id,null,x,z)
       p.add('base'+type,b=>gunBase(b,type))
-      p.add('gun'+type,b=>turret(b,type),0,type===-1?.559:.735,-r*.176,0,1,-r*.167,o.jam?.67:o.ink?-.3:0)
+      p.add('gun'+type,b=>turret(b,type),0,type===-1?.559:.735,-kick*.176,0,1,-kick*.167,o.jam?.67:o.ink?-.3:0)
       p.watch()
       const rank=type>0?gunRank(s,type-1):0
       if(o.up||rank)p.add('halo',halo,0,.331,0,0,.689)
@@ -325,7 +325,11 @@ export function figureView(stage,S,k){
         p.add('wing',b=>b.box(0,0,0,.156,.383,.582,lemon,.073),i*.405,.749,-.126,0,1,-.38,-i*.219)
       if(rank===TUNE.rankMax)for(const i of both)
         p.add('wingTip',b=>b.box(0,0,0,.172,.12,.593,ivory,.043),i*.459,.98,-.218,0,1,-.38,-i*.219)
-      if(r>.26)p.add('flash',b=>lit(b,'fff5a3'),0,.882,type===8?1.131:.864,0,r*.429)
+      if(r>.26){
+        const heavy=type===2||type===8
+        const flare=reduced?.matches?.18:r*(heavy?.478:.339)
+        p.add('flash',b=>lit(b,'fff5a3'),0,.882+kick*.101,(type===8?1.131:.864)-kick*.118,0,flare,0,0,1,1,heavy?1.34:1)
+      }
       // 残り5秒で台座の目盛りが一つずつ外れる。照準につられて回さない。
       const left=o.expires-s.t
       if(type>0&&left<=5&&left>0){

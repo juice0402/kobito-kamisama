@@ -1,4 +1,5 @@
 import {TUNE} from './data/tune.js';
+import * as G from './data/traps.js';
 import {targetRings,groundSlam,counter} from './finishView.js';
 import {combatFocus} from './battleFocus.js';
 import {signalRing,silhouettes} from './fieldMarks.js';
@@ -108,9 +109,48 @@ export function battleFx(canvas,S,views) {
   };
 }
 
-// 短いブリキの衝突音。連続撃破は同じノイズの響きだけ変える。音源は同時に増やさない。
+// 玩具の衝突音。最初のタッチで一度だけ作り、同じ瞬間の命中は重い一音にまとめる。
+function makeHits(ctx,noise){
+  const x=noise.getChannelData(0),rate=ctx.sampleRate;
+  // 連射、破裂、氷、放電、火・毒、刃。叩いた直後の減衰とノイズの割合を変える。
+  return [[.046,790,.085,.066],[.108,159,.15,.068],[.083,1740,.052,.028],
+    [.066,1030,.045,.071],[.084,339,.019,.094],[.064,570,.072,.055]].map(([time,hz,tone,hiss])=>{
+    const clip=ctx.createBuffer(1,Math.ceil(time*rate),rate),out=clip.getChannelData(0);
+    for(let i=0;i<out.length;i++){
+      const t=i/rate,f=t/time,phase=t*hz*(1-.33*f)*2*Math.PI;
+      const ring=Math.sin(phase)+.35*Math.sin(phase*2.38);
+      out[i]=Math.min(1,t*1450)*(tone*ring*(1-f)**3+hiss*(x[i]||0));
+    }
+    return clip;
+  });
+}
+function voice(h){
+  const id=h.trap;
+  if(h.gun===2||id===G.ROCKET||id===G.VENT)return 1;
+  if(h.gun===4||id===G.ICE||h.weak)return 2;
+  if(h.gun===3||id===G.COIL||id===G.MIRROR)return 3;
+  if(h.gun===5||id===G.FLAME||id===G.TOXIN)return 4;
+  if(h.gun>=6||id===G.SAW||id===G.SPRING)return 5;
+  return 0;
+}
+export function nearestHit(s,contacts){
+  let best,score=-1;
+  const n=s.shots.length;
+  for(let i=0;i<n+(contacts?.count||0);i++){
+    const h=i<n?s.shots[i]:contacts.items[i-n];
+    if(!h.hit||h.trap===undefined&&!(h.gun>0))continue;
+    const dx=h.ex-s.run.heroX,dy=h.ey-s.run.heroY,d=dx*dx+dy*dy;
+    if(d>81)continue;
+    const priority=(h.weak?6:h.finish?4:voice(h)===1?3:h.ultra?2:1)-d/90;
+    if(priority>score){best=h;score=priority;}
+  }
+  return best;
+}
+
+// 連続撃破は同じノイズの響きだけ変える。警告・連携・コインの音を優先。
 export function toyClicks() {
   let ctx,noise,last=-2,combo=0,warned,battle,pending,impact,wasOpen=false;
+  let hits,next=0,played=-1;
   function unlock(){
     const Audio=window.AudioContext||window.webkitAudioContext;
     if(!Audio||ctx)return;
@@ -119,16 +159,21 @@ export function toyClicks() {
       noise=ctx.createBuffer(1,Math.ceil(.085*ctx.sampleRate),ctx.sampleRate);
       const x=noise.getChannelData(0);
       for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length)**4;
+      hits=makeHits(ctx,noise);
       ctx.resume().catch(()=>{});
     }catch {ctx=null;}
   }
   window.addEventListener('pointerdown',unlock,{once:true});
-  return (s,ground)=>{
+  return (s,ground,contacts)=>{
     if(ctx?.state!=='running'||document.hidden)return;
-    const link=s.ev.some(e=>e.k==='link');
-    if(link||s.ev.some(e=>e.k==='open'))ping(ctx,link);
-    if(!s.wave&&s.left<=TUNE.raidLead&&warned!==s){warned=s;ratchet(ctx,noise,'box');}
+    const link=s.ev.some(e=>e.k==='link'),cue=link||s.ev.some(e=>e.k==='open');
+    if(cue)ping(ctx,link);
+    const raid=!s.wave&&s.left<=TUNE.raidLead&&warned!==s;
+    if(raid){warned=s;ratchet(ctx,noise,'box');}
     const a=s.trip;
+    if(battle!==s)played=-1;
+    if(raid||cue||a.warning&&!pending||a.impact&&a.impact.id!==impact||a.opening&&!wasOpen)
+      next=ctx.currentTime+.19;
     if(battle===s){
       if(a.warning&&!pending)ratchet(ctx,noise,'box');
       if(a.impact?.id!==impact&&a.impact)ratchet(ctx,noise,'hit');
@@ -140,7 +185,18 @@ export function toyClicks() {
     const strike=s.ev.find(e=>e.k==='hit'||e.k==='pop');
     if(strike)ratchet(ctx,noise,strike.k);
     const n=s.ev.filter(e=>e.k==='coin').length;
-    if(!n||ctx.currentTime-last<.09)return;
+    if(!n){
+      if(strike||s.phase||s.t===played||ctx.currentTime<next)return;
+      const h=nearestHit(s,contacts);
+      if(!h)return;
+      const src=ctx.createBufferSource(),id=voice(h);
+      src.buffer=hits[id];src.playbackRate.value=h.weak?1.16:h.ultra?.89:1;
+      src.connect(ctx.destination);src.start();
+      played=s.t;next=ctx.currentTime+(id===1?.15:.11);
+      return;
+    }
+    next=ctx.currentTime+.11;
+    if(ctx.currentTime-last<.09)return;
     combo=ctx.currentTime-last<1.1?Math.min(5,combo+n):0;last=ctx.currentTime;
     const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
     filter.type='bandpass';filter.frequency.value=1150+combo*220;filter.Q.value=1.45;

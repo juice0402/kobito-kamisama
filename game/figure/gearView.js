@@ -6,7 +6,7 @@ import {colors,gadget,collector,burner,burnerHeight} from './gadgets.js';
 import * as G from '../data/traps.js';
 import {trapRank,petRank} from '../growth.js';
 import {mount} from '../buddies.js';
-import {sweeps,trapEffects,jets} from './trapEffects.js';
+import {sweeps,trapEffects,jets,supply} from './trapEffects.js';
 import {heading} from '../traps.js';
 const {sin,cos,abs,max,min}=Math;
 const lights=new Map();
@@ -68,7 +68,10 @@ export function appliances(p,sim,cx,cy,local,sky,quiet){
       // 持ち去られている間も罠は作動する。噴射口もロボの上まで持ち上げる。
       p.at(x,baseY+burnerHeight*size,z,heading(o,home,s.t));
       jets(p,r,tier,size,s.t,cast,quiet);
-    }else if(!held&&!moving)trapEffects(p,id,r,tier,s.t,cast,quiet);
+    }else if(!held&&!moving){
+      trapEffects(p,id,r,tier,s.t,cast,quiet);
+      if(!quiet&&G.support(id)&&id!==G.MIRROR)supply(p,s,o,r);
+    }
   }
   if(!sky)for(const o of sim.gadgets.fog)if(local(o.x-cx,o.y-cy)){
     p.at(o.x-cx,.22,o.y-cy,time*.52);

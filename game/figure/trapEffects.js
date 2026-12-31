@@ -103,6 +103,21 @@ function piece(s,k){
   }
 }
 const shapes=G.gadgets.map((_,id)=>s=>piece(s,id))
+// 支援範囲内だけ、装置の印が足元から相手へ届く。支援と敵への命中を区別する。
+export function supply(p,s,o,r){
+  const id=o.kind,pilot=id===G.DASH||id===G.DRILL||id===G.HOUSE
+  let count=0
+  for(let i=0;i<(pilot?1:s.turrets.length);i++){
+    const obj=pilot?s.run:s.turrets[i]
+    if(!pilot&&!(obj.type>0))continue
+    const x=(pilot?obj.heroX:obj.x)-o.x,z=(pilot?obj.heroY:obj.y)-o.y
+    if(!(x*x+z*z<=r*r))continue
+    const f=(s.t*1.09+.37*count)%1,a=Math.atan2(x,z)
+    const h=.23+sin(PI*f)*.46+f*(pilot?.079:.48)
+    p.add('trapParticle'+id,shapes[id],x*f,h,z*f,a,.48+.52*sin(PI*f),0,id===G.WINDUP?f*TAU:0)
+    if(++count>=3)break
+  }
+}
 export function trapEffects(p,id,r,tier,now,cast,quiet){
   const t=quiet?0:now
   const elapsed=cast?now-cast+.33:99
