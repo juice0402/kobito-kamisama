@@ -50,9 +50,9 @@ export function airmail(sim,map,T){
   const law=sim.coop.drill?-1:climate.kind;
   const mail={climate,law,live:null,saved:0};
   const target=mail.base={x:home.x,y:home.y+2.9};
-  const ray=(from,e,amount)=>{
+  const ray=(from,e,amount,cargo=-1)=>{
     e.hp-=amount;
-    if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y});
+    if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y,cargo});
     pulse(s,e);
   };
   const cool=()=>{r.trapCd=r.trapCd.map(n=>max(0,n-2.5));};
@@ -92,7 +92,7 @@ export function airmail(sim,map,T){
       case 0:{
         const priority=e=>(e.kind===2?80:e.cap?40:0)-gap(e,source);
         const top=troops.sort((a,b)=>priority(b)-priority(a))[0];
-        if(top)ray(p,top,top.kind===2?15:7);
+        if(top)ray(p,top,top.kind===2?15:7,kind);
         break;
       }
       case 1:
@@ -120,7 +120,7 @@ export function airmail(sim,map,T){
       case 8:
         if(!beat){
           sim.life.crash([{...source,r:back?5:4}],2);
-          for(const e of troops)ray(p,e,e.kind===2?36:8);
+          for(const e of troops)ray(p,e,e.kind===2?36:8,kind);
         }
         break;
       case 9:

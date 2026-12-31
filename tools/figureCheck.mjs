@@ -1,4 +1,5 @@
 // 同梱の Three.js で型と行列を検査。WebGL コンテキスト不要。
+import './toyDetailCheck.mjs'
 import './voxelCheck.mjs'
 import './polishCheck.mjs'
 import './breakupCheck.mjs'

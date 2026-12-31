@@ -1,3 +1,4 @@
+import {tracers} from './shots.js'
 import {appliances,companions,status} from './gearView.js'
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
 import {thicket} from './gardens.js'
@@ -26,7 +27,8 @@ import {hatches} from './harbor.js'
 import {festival,outfit} from './festival.js'
 import {baseSigns} from './base.js'
 import {hero,footRing} from './cast.js'
-import {boot,mitten,key,dress,wild} from './toys.js'
+import {boot,mitten,key,dress} from './toys.js'
+import {poseWild} from './wildToys.js'
 import {bodyFor,reserveArmy} from './army.js'
 import {castle,hands,flag,gunBase,turret,facility} from './workshop.js'
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -34,12 +36,10 @@ const {min,max,hypot,sin,cos,abs,atan2,PI}=Math
 const approach=(a,b,r)=>a+atan2(sin(b-a),cos(b-a))*min(1,r)
 const cog=s=>gear(s,0,0,0,.34)
 const lit=(s,c)=>{s.lit=true;s.ball(0,0,0,1,1,1,c,null,6)}
-const bolt=s=>{s.lit=true;s.box(0,0,0,.058,.058,1,'fff3aa',0)}
 const mark=s=>{s.lit=true;for(const i of both)s.box(i*.124,0,0,.128,.038,.404,'ff892f',0,[0,-i*.79,0])}
 const halo=s=>{s.lit=true;s.ring(0,0,0,.832,.058,gold,null,20)}
 const tick=s=>{s.lit=true;s.box(0,0,0,.233,.093,.127,'ffdd62')}
 const last=s=>{s.lit=true;s.box(0,0,0,.246,.102,.14,'ff6738')}
-const rotor=s=>{for(const a of [0,PI/2])s.box(0,0,0,.143,.061,1.593,ink,.018,[0,a,0])}
 const ridge=s=>{for(const a of both)s.ball(a*.191,.111,0,.487,.334,.453,'9e653a',null,6)}
 const pebble=s=>s.ball(0,.051,0,.42,.147,.32,'ecd098',null,5)
 const plank=s=>{
@@ -50,7 +50,7 @@ export function figureView(stage,S,k){
   const p=paint(stage),kings=[],cache=new Map(),guns=new Map()
   const draft=blueprint(stage.scene),showtime=celebration(p),pieces=breakup(p),digs=harvest()
   const reserve=typeof requestAnimationFrame==='function'?reserveArmy(p):null
-  const parts=[],rays=[],free=[]
+  const parts=[],rays=tracers(stage.scene),free=[]
   let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,patrolling=[],seen=0,animals=0,stress=0
   const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
   let midX=0,midZ=0,castleScale=1
@@ -78,7 +78,7 @@ export function figureView(stage,S,k){
   function reset(){
     reserve?.reset()
     cx=S.map.cx;cy=S.map.cy
-    cache.clear();guns.clear();parts.length=rays.length=0
+    cache.clear();guns.clear();parts.length=0;rays.reset()
     seen=animals=0;castleScale=1
     draft(null);S.blueprint=null;showtime.reset();pieces.reset();digs.reset()
   }
@@ -104,19 +104,7 @@ export function figureView(stage,S,k){
       if(!sky&&!quiet&&e.k==='wild')puff(x,z,WILD[e.id][1],3,e.id===10?'cotton':'nut')
       if(!sky&&!quiet&&e.k==='die'&&!toyOf[e.kind]&&e.kind!==2)puff(x,z,gold,3)
     }
-    if(!sky)for(const h of s.shots){
-      const x=h.x-cx,z=h.y-cy,u=h.ex-cx,v=h.ey-cy
-      if(rays.length>=TUNE.shotMax)break
-      if(!local(x,z)&&!local(u,v))continue
-      if(!quiet&&parts.length<20)puff(u,v,lemon,2)
-      rays.push({x:(x+u)/2,z:(z+v)/2,yaw:atan2(u-x,v-z),len:hypot(x-u,v-z),life:.102})
-    }
-    for(let i=rays.length-1;i>=0;i--){
-      const r=rays[i]
-      p.at(r.x,.833,r.z,r.yaw,1,0,0,1,1,r.len)
-      p.add('ray',bolt)
-      if((r.life-=dt)<=0)rays.splice(i,1)
-    }
+    if(!sky)rays.draw(s.shots,dt,cx,cy,local,quiet,reduced?.matches)
     for(let i=parts.length-1;i>=0;i--){
       const b=parts[i],sz=min(1,b.life*6)
       b.x+=dt*b.vx;b.z+=dt*b.vz;b.y+=dt*b.vy;b.vy-=dt*11;b.angle+=dt*8
@@ -280,10 +268,11 @@ export function figureView(stage,S,k){
       p.at(x,.07+hop+(flying?.82:.08)+sin(8*t+id)*.076,z,e.face||0,scale,e.tell?-.29:0,
         e.freeze?.24:.061*sin(7*t),1+hit,1-hit,1+hit)
       pieces.track(e,'wild',x,z)
-      p.add('wild'+id+'-'+(id===13&&e.slot?1:0),b=>wild(b,id,e.slot))
+      const still=reduced?.matches||e.freeze
+      const move=still?0:id===3?min(1,max(0,8-hypot(nearX-x,nearZ-z))):1
+      poseWild(p,id,e.slot,still?0:t,move)
       if(e.rover)clockBunny(p,reduced?.matches?0:t)
-      if(id===4)p.add('rotor',rotor,0,1.19,0,t*19)
-      if(!id)p.add('key',key,0,.453,-.398,0,1,0,t*4)
+      if(!id)p.add('key',key,0,.453,-.398,0,1,0,reduced?.matches?0:t*4)
       p.watch()
       if(!id&&e.scout&&!e.fleeing){
         p.add('resiron',b=>resource(b,'iron'),-.09,.05,.64+.07*sin(t*3),t,.47,t*3)
@@ -355,7 +344,7 @@ export function figureView(stage,S,k){
     dt=delta;t=S.time;sky=overview
     p.scenery.userData.focus.value=sky?0:S.battleFocus??Number(inCombat(s,k.x,k.y))
     nearX=k.x-cx;nearZ=k.y-cy
-    if(lastSky!==sky){parts.length=rays.length=0;cache.clear();lastSky=sky}
+    if(lastSky!==sky){parts.length=0;rays.reset();cache.clear();lastSky=sky}
     windowOnField(stage.cam)
     p.rimPlane()
     if(!s.phase)reserve?.next(sim.waves[s.wave],sky)
@@ -395,5 +384,5 @@ export function figureView(stage,S,k){
     machines(sim);pieces.finish(dt);fx(s,sim);p.flush()
   }
   return {build,plan,reset,draw,loadTest:n=>{stress=min(64,max(0,n|0))},
-    count:()=>({patrolling,enemies:seen,wild:animals,parts:parts.length,loose:pieces.count(),rays:rays.length,turrets:guns.size,stress})}
+    count:()=>({patrolling,enemies:seen,wild:animals,parts:parts.length,loose:pieces.count(),rays:rays.count(),turrets:guns.size,stress})}
 }

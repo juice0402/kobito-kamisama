@@ -2,7 +2,7 @@
 import {both,front,side,ink,navy,lemon,gold,brass,aqua,red,ivory,oak,gear,mint} from './shape.js'
 import {eyes} from './cast.js'
 import {toyOf} from '../data/captains.js'
-import {WILD} from '../data/farm.js'
+export {wild} from './wildToys.js'
 import {TUNE} from '../data/tune.js'
 const {sin,cos,PI}=Math
 const peach='ffbe84'
@@ -179,65 +179,4 @@ function car(s,c,hub=lemon){
     s.cyl(.503*a,.277,b*.343,.206,.039,hub,side,0,6)
   }
   eyes(s,.156,.382,.592,.094,false)
-}
-
-export function wild(s,k,slot=0){
-  const c=WILD[k][1]
-  if(k===0){runner(s,'mouse',false);return}
-  if([2,5,9,13].includes(k)){
-    car(s,c)
-    s.box(0,.712,-.246,.744,.512,.584,k===13?red:navy,.08)
-    s.box(0,.698,.041,.532,.286,.087,aqua,.032)
-    s.box(0,1.002,-.246,.824,.112,.65,c,.04)
-    if(k===2)s.box(0,.233,.662,1.139,.338,.15,'aabccc',.061)
-    if(k===13&&!slot||k===9)s.cyl(.213,.797,.326,.194,.546,ink)
-    if(k===13&&slot)s.box(0,.847,0,.738,.512,1,gold,.082)
-    return
-  }
-  if(k===14){
-    s.ball(0,.43,0,1.674,.487,1.667,c)
-    s.ball(0,.622,0,.919,.729,.924,aqua)
-    for(let i=0;i<8;i++)s.ball(.78*sin(i*PI/4),.466,.78*cos(i*PI/4),.143,.144,.142,lemon,null,6)
-    return
-  }
-  if(k===6||k===7){
-    s.cyl(0,.721,0,.888,1.011,c,null,.081,12)
-    s.cyl(0,1.176,0,.923,.174,ivory)
-    s.cyl(0,1.344,0,.427,.194,gold)
-    s.box(0,.836,.369,.682,.324,.179,ink,.082)
-    for(const i of both)s.ball(.141*i,.838,.46,.085,.142,.062,ivory)
-    for(const i of both)if(k===6||i===1)s.box(0,.463,.449,.285,.079,.089,ivory,0,[0,0,i===1?0:PI/2])
-  }else{
-    s.ball(0,.534,0,.961,.812,1.039,c,null,9)
-    if(k===4){
-      s.ball(0,.592,.211,.872,.77,.833,aqua)
-      s.box(0,.55,-.644,.131,.202,.782,c,.045)
-      s.cyl(0,1,0,.117,.351,navy)
-    }else if(k===3){
-      for(const i of both){
-        s.ball(i*.561,.643,.278,.425,.488,.389,c)
-        s.cone(i*.585,.749,.277,.208,.039,.371,ivory,6)
-      }
-    }else if(k===12){
-      s.ball(0,1.104,.244,.938,.891,1.017,c)
-      s.box(0,1.019,.644,.923,.389,.69,mint,.15)
-      for(let i=0;i<4;i++)s.cone(0,1.389-i*.22,-.074-i*.236,.321,.037,.31,gold,6)
-      eyes(s,.286,1.281,.609)
-      s.ball(0,.443,-.622,.566,.529,.987,c,[.34,0,0])
-    }else{
-      for(const i of both)s.ball(.331*i,.929,0,.27,k===11?.879:.331,.239,c,[0,0,-i*.292])
-      s.ball(0,.427,.479,.391,.262,.174,k===1?'ed687b':ivory)
-      if(k===1){
-        s.box(0,.939,0,.356,.04,.085,ink,0)
-        for(const a of both){
-          s.box(a*.083,.427,.572,.055,.085,.044,'932a48')
-          s.box(a*.311,.971,.112,.127,.143,.05,'ee6b80')
-        }
-        s.ring(0,.534,-.544,.127,.029,'de5264',front)
-      }
-      if(k===8||k===11)s.cyl(0,.234,.474,.282,.144,gold,front)
-    }
-    if(k!==12)eyes(s,.184,.621,k===4?.591:.47)
-  }
-  for(const i of both)s.ball(.286*i,.174,0,.272,.224,.488,navy,null,6)
 }
