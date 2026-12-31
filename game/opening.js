@@ -3,10 +3,8 @@
 // ・絵は game/art/bosses.webp（tools/bossSheet.mjs で模型から焼く・2列×2行・royals.js の番号順）。形と動きは opening.css（動かすのは transform と opacity だけ）
 // ・音はここでコードから作る（打撃3つ → 金属のひびき → 勝利条件のドン）。設定で音を切っているときは鳴らさない
 // ・出るのは、本番の出撃（ソロ・ふたり・もう一度）。下見・90秒の練習・?scene= の直リンクでは出ない（main.js の curtain）。?intro=1 で直リンクでも出る・?intro=0 で出ない
-import {LANG} from './data/text.js';
+import {t} from './data/text.js';
 
-// 言葉はまだここに置く（game/data/text.js は GPT の #22 がさわっているため。入ったら表へ移す）
-const WORDS={ja:['勝利条件','4体のボスを倒せ']};
 // 時刻（ミリ秒）。opening.css の --lead・--beat・--goal・--out と合わせる
 const LEAD=240,BEAT=280,GOAL=1500,HOLD=2800,EXIT=350,WARM=330;
 // 帯の順＝royals.js の番号：氷雪 → 密林 → 溶岩 → 遺跡（ブリキ王が最後の「ガキーン」）
@@ -14,12 +12,11 @@ const ORDER=[1,2,3,0];
 
 export function mountOpening(app,quiet=()=>false){
   const el=document.createElement('div'),reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const [label,line]=WORDS[LANG]||WORDS.ja;
   el.id='opening';el.hidden=true;
   el.innerHTML='<div class="reel"><div class="bands">'
     +ORDER.map((k,i)=>'<i class="band k'+k+(i%2?' r':'')+'" style="--i:'+i+'"><s><b></b></s></i>').join('')
     +'</div><p class="goal"><small></small><strong><em></em></strong></p></div><u></u>';
-  el.querySelector('small').textContent=label;el.querySelector('em').textContent=line;
+  el.querySelector('small').textContent=t('openGoal');el.querySelector('em').textContent=t('openLine');
   app.append(el);
   // 絵は起動のあと、手のあいた時に読んでおく（出撃のときに待たせない）
   (window.requestIdleCallback||setTimeout)(()=>{const art=new Image();art.decoding='async';art.src=new URL('./art/bosses.webp',import.meta.url).href;});

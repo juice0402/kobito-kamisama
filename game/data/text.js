@@ -53,6 +53,7 @@ export const TEXT = {
     swarm: '大群', rush: '速攻', armor: '重装', reserve: '増援', giant: 'キングトイ',
     digFar: 'ネジや歯車に近づこう',
     bSea: 'そこは海だよ', bSite: 'ひろばには建てられないよ', bNear: '近すぎるよ', bMax: '設置数が上限だよ', bCost: 'ネジがたりないよ（砲台は ネジ{n}）', bEnd: 'もうおわったよ',
+    openGoal: '勝利条件', openLine: '4体のボスを倒せ',   // 出撃のカットイン（game/opening.js）
     win: '大成功！', winSub: '四地域のコアを破壊したよ！', lose: 'あと一歩！', loseSub: '次の作戦を考えよう', retry: 'もう一度！', endWait: '部屋を作った人が「もう一度！」を押すのを待ってね',
     dev: '調整',
     devView: '視点をかえる',
