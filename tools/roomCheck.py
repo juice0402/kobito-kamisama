@@ -120,6 +120,15 @@ async def check_loadout_slots(pg,ok):
             }
         }
         if(seen.length!==TRAP.length||!TRAP.every((_,i)=>seen.includes(i)))bad.push('罠の分類に重複・不足');
+        // 絞り込みと前後のページをランダムに行き来しても、変更前の装備を保つ。
+        let seed=31;
+        for(let j=0;j<32;j++){
+            const nav=all('[data-filter],[data-turn]');
+            seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+            nav[Math.floor(seed*nav.length/4294967296)].click();
+            if(!q('[data-change]')||q('.kitCurrent b')?.textContent!==TRAP[equipped][0]||
+               JSON.stringify(setup)!==before)bad.push('罠の連続操作 '+j);
+        }
         workDone.click();
         if(JSON.stringify(setup)!==before)bad.push('戻るだけで編成が変わった');
         for(const side of [0,1]){
