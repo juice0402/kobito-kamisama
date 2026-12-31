@@ -7,7 +7,7 @@
 }
 #app #title{padding:0;background:none;overflow:hidden}
 #app.title #title{display:block}
-.title #tuneBtn,.title #vig,.title #fall,.title #battleFx,.title #playerMark,.title #request{display:none}
+.title #tuneBtn,.title #vig,.title #battleFx,.title #playerMark,.title #request{display:none}
 .toy,#workshop.prepare{color:var(--milk);font-weight:900;letter-spacing:.01em}
 #app .toy button,#workshop.prepare button,.toy .medal,.toy #toyName{
  border:1px solid #fff9ec;background:var(--porcelain);color:var(--night);border-radius:10px;
