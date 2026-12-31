@@ -10,7 +10,7 @@ function top(s,x,z,w,d,h,c){
 const strips={
   ice:['e3f6fb','93cced','72bddc','9cdff1','e4faff'],
   jungle:['2e805e','6ab976','4bada3','45c6b2','b8edd7'],
-  lava:['ac5c53','8b4646','67414c','72444a','ff8f52'],
+  lava:['7a5356','6b474c','5a3d45','64424a','ff9d4d'],
   ruins:['af8565','d7b173','edca91','d9aa79','ffdfab']
 }
 // 対岸の床へつながる浅い流れ、氷河、敷石、溶鉱炉のレール。海や重要な足場で止める。
@@ -92,15 +92,15 @@ function fieldGarden(s,x,z,v){
   b(0,.249,-1.215,2.371,.174,.117,'cb8d54')
 }
 function terrace(s,x,z,v,k){
-  const a=['709d44','884345','88c4d6','277353','996e58'][k]
-  const c=['9ac851','b65647','def5fb','49a666','d4a26e'][k]
+  const a=['709d44','6b474c','88c4d6','277353','996e58'][k]
+  const c=['9ac851','94605f','def5fb','49a666','d4a26e'][k]
   const b=planter(s,x,z)
   for(let i=-2;i<=2;i++){
     const w=1.437+cos(i*1.29+v*2)*.669,h=.045+.026*((i+2)%4)
     b(.225*i,-.018,i*.344,w,h,.342,a)
     b(.225*i,h-.018,i*.344,w,.063,.342,c)
     if(i%2===0){
-      b(.14*i,h+.045,i*.344,.254,.106,.253,k===2?'f1ffff':k===1?'90494a':'669841')
+      b(.14*i,h+.045,i*.344,.254,.106,.253,k===2?'f1ffff':k===1?'5f444a':'669841')
       b(.14*i+.185,h+.045,i*.344+.078,.161,.234,.117,k===3?'f69569':c)
     }
   }
@@ -155,6 +155,8 @@ export function* gardens(m,chunk,pond,clear){
     if(y===3&&x%4===3)yield
     const k=x+y*W,b=biome[k],v=hash(seed+573,x,y)
     if(tile[k]!==1||v>.39||[1,-1,W,-W].some(i=>tile[k+i]!==1))continue
+    // 畑と段々の植えこみは、草原と花畑にだけ（森・岩場・砂浜には置かない）
+    if(!b&&m.zone&&m.zone[k]!==0&&m.zone[k]!==3)continue
     if(m.mills.some(q=>hypot(x-q.x,y-q.y)<5)||obstacles.some(p=>abs(x-p.x)<3.3&&abs(y-p.y)<3.3&&hypot(x-p.x,y-p.y)<3.3))continue
     if(pond&&abs(x-pond.x)<4&&abs(y-pond.y)<2.9)continue
     if(!b&&v<.236&&farms.length<12&&farms.every(p=>hypot(p.x-x,p.y-y)>8)&&
@@ -180,9 +182,9 @@ export function thicket(s,k){
       b(.595*u,h+.656,z,.35,.149,.328,snowy?'f5ffff':'a5d254')
       b(.728*u,h+.162,z+.399,.136,.135,.154,snowy?'a9dbe7':palm?'e98c55':'f3b5a4')
     }else{
-      b(.59*u,.015,z,.593,.289,.574,ruin?'b77856':k==='rock'?'7d847c':'793642')
-      b(.59*u,.304,z,.417,.135,.434,ruin?'e4bd7e':k==='rock'?'b7baad':'c04e45')
-      b(.53*u,.439,z,.248,.137,.241,ruin?'7cb453':k==='rock'?'cbd9b4':'ee7a4a')
+      b(.59*u,.015,z,.593,.289,.574,ruin?'b77856':k==='rock'?'7d847c':'5f444a')
+      b(.59*u,.304,z,.417,.135,.434,ruin?'e4bd7e':k==='rock'?'b7baad':'7a565a')
+      b(.53*u,.439,z,.248,.137,.241,ruin?'7cb453':k==='rock'?'cbd9b4':'ffa94d')
     }
   }
 }

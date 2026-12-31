@@ -143,7 +143,8 @@ export function buildWorld(scene, map) {
         [.11,.13,.1,X-.45,.2,Z+.29,SPECK[p.res]||0x64ecfc]);
     }
     if (p.k === 'flower') { list.push([.06, .2, .06, X, .1, Z, 0x4f9a3a], [.16, .12, .16, X, .26, Z, FLOWER[Math.floor(p.v * 4) % 4]]); continue; }
-    for (const q of SHAPES[p.k]) list.push([q[0] * s, q[1] * s, q[2] * s, X + q[3] * s, (q[4] + q[1] / 2) * s, Z + q[5] * s, q[6] || SPECK[p.res] || 0xe3e9f1]);
+    // くらべ用の古い描き方：新しい目印と見つけ物（big・find）は、同じ場所の岩の形で代わりに出す
+    for (const q of SHAPES[p.k] || SHAPES.rock) list.push([q[0] * s, q[1] * s, q[2] * s, X + q[3] * s, (q[4] + q[1] / 2) * s, Z + q[5] * s, q[6] || SPECK[p.res] || 0xe3e9f1]);
   }
 
   const mesh = batch(list, group); scene.add(group);

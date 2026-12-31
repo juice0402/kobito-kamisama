@@ -136,7 +136,8 @@ export function toyClicks() {
     }
     battle=s;pending=!!a.warning;impact=a.impact?.id;wasOpen=!!a.opening;
     if(!ground)return;
-    const strike=s.ev.find(e=>(e.k==='hit'||e.k==='pop')&&e.res<2);
+    // 歯車の場所でも、掘る音と出た音を鳴らす（前はネジの場所だけ）
+    const strike=s.ev.find(e=>e.k==='hit'||e.k==='pop');
     if(strike)ratchet(ctx,noise,strike.k);
     const n=s.ev.filter(e=>e.k==='coin').length;
     if(!n||ctx.currentTime-last<.09)return;

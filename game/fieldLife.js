@@ -13,7 +13,7 @@ export function scenery(map){
   const natural=map.natural=[];
   for(const b of blocks){
     const p=keys.get(b.x+b.y*W);
-    if(!p||p.x!==b.x||p.y!==b.y||p.k==='home'||p.k==='core')continue;
+    if(!p||p.x!==b.x||p.y!==b.y||p.k==='home'||p.k==='core'||p.k==='big'||p.k==='find')continue;
     p.chip=b.chip=natural.length;
     natural.push(b);
   }
@@ -30,7 +30,8 @@ export function scenery(map){
       if(!line.every(p=>p.x>2&&p.x<W-3&&p.y>2&&p.y<H-3&&
         map.tile[Math.round(p.x)+Math.round(p.y)*W]===1&&gap(c,p)>3.05&&
         blocks.every(t=>gap(p,t)>t.r+.91)&&map.ports.every(t=>gap(p,t)>1.94)))continue;
-      for(const p of line){p.chip=natural.length;natural.push(p);p.site=c.i;rows.push(p);}
+      // 巣（ワイルドトイ）は、この列の上にも作らない（game/farm.js の habitats が読む）。
+      for(const p of line){p.chip=natural.length;natural.push(p);p.site=c.i;rows.push(p);map.habitatBlocks?.push({x:p.x,y:p.y,r:p.r});}
       break;
     }
   }

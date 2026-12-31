@@ -93,11 +93,11 @@
 - game/pair.js：部屋の画面（作る・コードで入る・QR・役・はじめる・出る前の確かめ）と、ゲームの間のつなぎ（start・stop・mate・resync）。招待は「この住所＋?room=コード」
 - game/data/net.js：通信の数字（NET）。**送る中身を変えたら NET.ver を上げる**（ちがう版どうしは同じ部屋に入れない）
 - game/qr.js：QR を作る計算だけ（world-reroll から写した）
-- 世界の知らせ（link.world、2000字まで）は下の k26 の節を参照。送信間隔は NET.stHz、静かなときは NET.stIdle 秒。
+- 世界の知らせ（link.world、2000字まで）は下の k27 の節を参照。送信間隔は NET.stHz、静かなときは NET.stIdle 秒。
 - server/（kobito-api＝Cloudflare Workers＋Durable Objects）：src/logic.js＝部屋のきまり（計算だけ・席2つ・合鍵で同じ席にもどる・役はいつもちがう・はじめるのはホスト・30分だれもいなければ消す・部屋を作る回数の上限）／src/room.js＝部屋1つ（つなぎは休める形・ping は部屋を起こさずに答える・位置と知らせは読まずに保存せずに通すだけ）／src/index.js＝入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかは試しのページ）／test/＝きまりのテスト
 - 2台でためすページ：https://kobito-api.juice-juice-0402.workers.dev （main に入ると .github/workflows/server.yml が出す。リポジトリの Secrets＝CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID が要る）
 
-## 出発と戦闘（NET.ver は k26）
+## 出発と戦闘（NET.ver は k27）
 - game/data/builds.js はこびと・神さま・装備・カードの台帳。ID は配列順。game/workshop.js、workshop.css が出発準備と旅の中のメニュー。編成は kobito.workshop.build.1 に保存。旧編成とマイセットの order は互換用に残し、出発時に適用しない。ソロの作戦中は停止、加護・信仰の選択中は進行。ふたりのときは常に進む。
 - game/roleUi.js と role.css は役別の表示と手札の棚。手札は設備6＋奇跡2。5枚ずつ戦闘・支援・基本の3段。つみき砲・採掘機・ベルト・強化・移設・ばね罠は全員共通。強化は対象を指で押したときに費用を表示。game/supportView.js は設備の模型、砂ぼこり、ベルト。
 - game/statusEffects.js はトイベースの耐久値の下にサポート・ワイルドトイの効果をまとめる。常時は絵のみ、時間制はゲーム内の残り秒数を併記。2種類の追い風は同じ絵に集約し、パイロットはタップで説明を確認できる。頭上の文字と輪は表示しない。
@@ -141,13 +141,26 @@
 - game/landscape.js は陸続きの浜に桟橋と踏み板を決定。sim.life.mills が足元と時刻を確認し、地上側だけで効果を確定。game/figure/districts.js が四つの建物と可動部、coast.js が海と岸、gardens.js が畑・木立と地域の地面を担当。game/views.js は桟橋が画面外に隠れないよう端の余白を確保。
 - node tools/landscapeCheck.mjs で100地図、岬から踏み板までの経路と効果、再使用・再戦・同期を点検。simCheck からも実行。
 
+## 小さなバイオームと林・岩場（12/31 フィールド特盛・NET.ver は k27）
+
+- game/biomes.js（計算だけ・three なし・r() を使わず hash と noise だけ）：zoning＝道と採取場からの道のり dRoad・行き先8つの角度で分けた扇 sector・扇ごとのテーマ themes（木の採取場の側に森、鉄の側に岩場、のこりは花畑ともう1つ）・マスごとの zoneAt。plant＝① 大きな目印（大きい扇に1つ・k:'big'・当たり 1.05）→ ①' 目印から道までのふみ分け道 → ②' 見つけ物（k:'find'・当たり 1・四地域にも）→ ② かたまり（CLUMPS の表：芯の割合 p・半径 r・種類。ちがうかたまりとは2マスあける）→ ③ ぽつんと立つ物と草花。openUp＝入江と岬が決まったあと、とじこめられた草地（3マス以上）をふさぐ木・岩をどかす。finishZones＝map.zone（0 草原・1 森・2 岩場・3 花畑・4 砂浜・5 採取場の土・6 ふみ分け道）を書く。
+- game/mapgen.js は zoning → plant → island → headlands → openUp → scenery → districts → finishZones の順。目印と見つけ物は「絵（props）と当たり（blocks）が1組」で、こわせる物（map.natural）には入れない。map.marks＝目印の一覧・map.themes＝扇のテーマ。
+- game/fieldLife.js の scenery は、岬の倒木の列を habitatBlocks にも入れる（ワイルドトイの巣が列に重ならない）。
+- game/figure/field.js：zoneTurf（小さなバイオームの地面の色）・地面の板は同じ biome と zone でまとめる・'big' と 'find' は wilds.js の fixture で区画の模型に描く（描画の回数はふえない）・花畑の花は色とりどり。溶岩の地面は暗い岩の色（赤い敵がしずまない）。
+- game/figure/wilds.js：BIG（大樹 elder・岩の塔 tor・藤だな pergola）／FINDS（森＝たき火・きのこの輪・井戸／岩場＝石の輪・掘りかけ・石づみ／花畑＝ピクニック・巣箱・バラのアーチ／四地域＝トロッコ・けむり出し・氷の家・つり穴・木のはしら・ハンモック・たおれた柱・つぼ）／wilds＝下草（森のしだ・しげみ・きのこ・若木・丸太、岩場の小石・石だたみ、砂浜の貝・流木・砂の城）と四地域の足もと underfoot（溶岩のひびと火だまり・氷のかけら・しだ・床のかけら＝平たい面が中心）／yard＝採取場の荷台と道具／catalog＝色の点検むけの一覧。
+- game/figure/scenery.js：草むら heather は zone で色を変える。目印のおもちゃ（機関車・雪だるま・鳥の木ぼり・アーチ・えんぴつ・積み木）は、敵の赤と黄色をぬいた色。林の中の木は切り株にだけ変わる（積み木は、ぽつんと立つ木の代わり）。gardens.js の畑と段々は、草原と花畑にだけ。
+- game/figure/harvest.js（絵だけ・sim は変えない・しょーくん 12/31「ボルトや歯車の山を掘って、手前にポイって資源が出てくる」）：掘る物は mound＝ネジの山・歯車の山（stage.js の props が、掘るたびに つぶして もどす）・足もとの白い粒の輪・立ちどまって掘る間は主人公が山を向いて前へかがむ（k.aim・k.lean → cast.js の hero。k.face は変えない）・1こ出ると path＝山から手前へ放り出す → はずむ → ひと息 → 荷台へとびこんで山がはずむ・ネジの山はのこり（run.stock）で低くなり、かれたらさびた色。荷台に積む1こ・飛ぶ1こは field.js の resource のまま。採取場の手前（画面の下）には木と岩を立てない（biomes.js の apron）。大樹は幹を高く・白い花と小屋。見つけ物は描くときに FIND＝1.7倍（wilds.js）。足が遅い間は、お供が主人公の奥へさがる（kobito.js の mates・K.wide）。battleFx.js は歯車の場所でも掘る音を鳴らす。
+- game/seedMenu.js の下見の地図も zone の色。
+- 点検：node tools/biomeCheck.mjs（check.mjs から 120 の島・BIOME_SEEDS=400 でふやせる）＝同じタネで同じ島・バイオームがそろう・かたまりの間の通り道・とじこめがない・目印の絵と当たりが1組・こわせる物は 270 まで。tools/lookCheck.mjs のうしろ半分＝フィールドの模型 74 こに敵の赤がない・黄色が広くない。tools/harvestCheck.mjs＝山の模型（1つ 520 三角形まで）・放り出した資源が手前に落ちて荷台に着く。
+- 重さ（12/31・タネ 7・1・123456 の島じゅう 841 か所）：1こまの三角形 スマホ 平均 17,620 → 18,359（+4%）・最大 30,348 → 29,774／iPad 平均 19,326 → 20,220・最大 33,014 → 32,388／全体図 約10.4万 → 約10.9万。トイベースの前はひらけた草原になったので、2方向の襲撃（iPad）は 50,074 → 49,024・描画 87 → 83 回。こわせる物は 平均 約160 → 約195（最大 255＝便りの lf が 6 → 9こ・便りは最大 1,061字）。
+
 ## 島のシードと空の差し入れ
 
 - game/seedMenu.js・seedMenu.css はプレビュー、数字1〜999999999、日替わり、日本時間の同一日付で共通のシード、再挑戦。前の島の番号だけをメモリに持ち、端末セーブは増やさない。通常のふたりも出発時に割り振った run を照合し、同じタネで再戦しても前の試合の st / cmd / hand は受けない。
 - game/itinerary.js は気候・便の時刻と荷物。game/airmail.js は着地できる足場、選択、応援、帰り便の迎撃と救援。game/fieldLife.js から呼ぶ。game/figure/airmail.js の模型・動き・天気は計算を変えない。game/arsenal.js は修理と罠、game/sim.js は手掘りと分裂前の中隊長の追撃。
 - node tools/itineraryCheck.mjs と tools/seedCheck.py は通常の仕組み・画面の点検から実行。tools/figureCheck.mjs で全便の模型、tools/pairCheck.py で交代後の選択、tools/chaosCheck.mjs でランダムな受取を検査。
 
-## ふたりの同期（NET.ver は k26）
+## ふたりの同期（NET.ver は k27）
 
 - st.am は通常 [救援済み便番号、未使用なら0]。配達中だけ続けて便番号、2地点の圧縮座標、状態（下位2ビットは未選択0・選択1/2、4が連携、8が浮き輪）、受取時刻と拠点での作動時刻（各×10、未作動0）。荷物と初動の時刻・色はタネから復元。写しでは報酬・ダメージ・修理を繰り返さない。
 

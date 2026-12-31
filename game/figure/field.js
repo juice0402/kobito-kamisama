@@ -8,20 +8,30 @@ import {districtBases} from './districts.js'
 import {bridges} from './harbor.js'
 import {trailSteps} from './verge.js'
 import {ground} from './voxel.js'
+import {wilds,fixture,yard} from './wilds.js'
 import {terrainBands} from './visibility.js'
 import {Shape,gear,TAU,front,both,ink,navy,brass,oak,lemon,ivory,mint,aqua,gold,red} from './shape.js'
 
 const turf=[
  ['92c459','8cc15a','8cc25d','94ca5e','9bcc65'],
- ['ba6e64','d78465','c97860'],['abdfe8','b2e3ee','c4ebef'],
+ ['85605f','8f6964','7b595b'],['abdfe8','b2e3ee','c4ebef'],
  ['4dae85','66bf83','59b688'],['c59996','d6b394','d7af8d']]
-const edge=['398353','984753','85bcd0','247d61','9b716f']
+const edge=['398353','5f3f47','85bcd0','247d61','9b716f']
+// まん中の草の島は、小さなバイオーム（map.zone＝game/biomes.js）で地面の色を変える：草原・森・岩場・花畑・砂浜。
+export const zoneTurf=[turf[0],
+ ['5d9f52','58994f','62a355','5a9c58','67a85a'],
+ ['bdb894','b6b28f','c3bd99','b1ae8c','c7c19c'],
+ ['a8d86a','a2d468','aedb70','b3dd6e','9fd066'],
+ ['ecdca4','e6d59c','f0e1ad','e9d8a0','f3e5b4'],
+ ['d3b98c','cdb285','d9c094','c8ad80','dcc59b'],
+ ['c9c27f','c3bc79','cfc886','bdb672','d4cd8c']]
+const zoneEdge=['398353','2f6f48','8f8a6c','4f9a4c','cdb981','a98a5c','398353']
 export const region=['','ed4934','66ccee','16a987','976ac3']
 const {sin,cos,abs,hypot}=Math
 
 // 表面は遊べる高さのまま。外周に芝、土、焦げ茶の木口を出す。
-function mat(s,x,z,w,d,b,v,coast,shade){
-  const colors=turf[b],c=colors[Math.floor(shade*colors.length)]
+function mat(s,x,z,w,d,b,v,coast,shade,zone=0){
+  const colors=b?turf[b]:zoneTurf[zone],c=colors[Math.floor(shade*colors.length)]
   const y=-.022,l=x-w/2,r=x+w/2,t=z-d/2,u=z+d/2
   // 岸の側面は高さを分けた帯だけにする。芝の裏にもう1枚の天面を置かない。
   if(coast){
@@ -32,7 +42,7 @@ function mat(s,x,z,w,d,b,v,coast,shade){
     }
     band(-.865,-.4125,b===2?'8cbec9':'976348')
     band(-.4125,-.2435,b===2?'aedbe8':'c78951')
-    band(-.2435,y,edge[b])
+    band(-.2435,y,b?edge[b]:zoneEdge[zone])
   }
   s.quad([l,y,t],[l,y,u],[r,y,u],[r,y,t],c,[0,1,0],1.065)
   // 同じ調子で小さな斑をつくる。道より低いので土の上には出ない。
@@ -53,7 +63,7 @@ function block(s,x,y,z,w,h,d,c){
 function garden(s,p,x,z){
   const a=p.v*TAU
   if(p.k==='flower'){
-    const c=p.b===3?'ffbd9a':'fff9da'
+    const c=p.zone===3?['ffb3d1','c7b0ff','ffffff','ffd9c2'][Math.floor(p.v*4)]:p.b===3?'ffbd9a':'fff9da'
     block(s,x,.091,z,.341,.079,.119,c)
     block(s,x,.095,z,.117,.077,.333,c)
     block(s,x,.149,z,.131,.084,.13,gold)
@@ -99,24 +109,27 @@ export function grove(s,k){
     }
   }else if(k==='pillar'||k==='lamp'){
     s.cyl(0,.45,0,.5,.94,'a66f60',null,.06,7)
-    s.cyl(0,1,0,.7,.19,lemon,null,.033,7)
+    s.cyl(0,1,0,.7,.19,'f0dcc0',null,.033,7)
     if(k==='lamp')s.ball(0,1.17,0,.48,.51,.48,ivory)
   }else if(k==='spire'||k==='icicle'){
-    for(const i of both)s.cone(i*.16,0,0,.59,.07,i>0?1.4:1,k==='spire'?'95424e':aqua,6,[0,0,-i*.17])
+    for(const i of both)s.cone(i*.16,0,0,.59,.07,i>0?1.4:1,k==='spire'?'6e4a55':aqua,6,[0,0,-i*.17])
   }else{
-    const c=k==='bush'?mint:k==='snowrock'?'edf8ff':k==='ember'?'ec6044':k==='rubble'?'bb8266':'9299a0'
+    // 火の岩は暗い岩に明るい火（敵の赤と同じ色にしない）
+    const c=k==='bush'?mint:k==='snowrock'?'edf8ff':k==='ember'?'5f444a':k==='rubble'?'bb8266':'9299a0'
     s.box(-.08,.214,0,.784,.46,.709,c)
-    s.box(-.104,.481,-.071,.513,.17,.486,c)
+    s.box(-.104,.481,-.071,.513,.17,.486,k==='ember'?'7a565a':c)
     s.box(.312,.146,.221,.381,.309,.392,k==='bush'?'6cc84e':c)
-    s.box(-.247,.57,.035,.172,.061,.172,k==='bush'?'94d13c':'c6d4dc')
+    s.box(-.247,.57,.035,.172,.061,.172,k==='bush'?'94d13c':k==='ember'?'ffa94d':'c6d4dc')
+    if(k==='ember')s.box(.12,.44,.2,.2,.05,.14,'ff9d3c')
   }
 }
 
-export function resource(s,res){
+export function resource(s,res,dry=false){
   if(res==='wood'||res==='iron'){
-    s.cyl(0,.35,0,.32,.59,'7a99b4',null,0,8)
-    for(let i=0;i<3;i++)s.cyl(0,.158+.152*i,0,.407,.077,'cce4ee',[.11,0,.09],0,8)
-    s.cyl(0,.698,0,.703,.248,'dce8f1',null,.039,6)
+    // かれた場所は、さびた色（のこりが もどれば銀色にもどる）
+    s.cyl(0,.35,0,.32,.59,dry?'8c7466':'7a99b4',null,0,8)
+    for(let i=0;i<3;i++)s.cyl(0,.158+.152*i,0,.407,.077,dry?'b39a86':'cce4ee',[.11,0,.09],0,8)
+    s.cyl(0,.698,0,.703,.248,dry?'c4ad98':'dce8f1',null,.039,6)
     s.box(0,.826,0,.437,.017,.079,ink,0)
     s.box(0,.826,0,.079,.017,.437,ink,0)
   }else{
@@ -213,14 +226,14 @@ export function fieldPlan(scene,m,paint){
   }
 }
 function* assemble(scene,m,paint){
-  const group=new T.Group(),props=[],{W,H,cx,cy,tile,biome}=m
+  const group=new T.Group(),props=[],{W,H,cx,cy,tile,biome}=m,zone=m.zone||new Uint8Array(tile.length)
   const {chunk,build}=terrainBands()
   const done=new Uint8Array(tile.length)
   for(let z=0;z<H;z++)for(let x=0;x<W;x++){
     if(!x&&z%8===0)yield
     const i=x+z*W
     if(done[i]||!tile[i])continue
-    const ok=j=>!done[j]&&tile[j]&&biome[j]===biome[i]
+    const ok=j=>!done[j]&&tile[j]&&biome[j]===biome[i]&&zone[j]===zone[i]
     let w=1,d=1
     while(w<3&&x+w<W&&ok(i+w))w++
     outer:while(d<3&&z+d<H){
@@ -233,7 +246,7 @@ function* assemble(scene,m,paint){
     for(let j=0;!coast&&j<w;j++)coast=!tile[i-W+j]||!tile[i+d*W+j]
     const v=hash(m.seed,x,z)
     mat(chunk(x,z),x-cx+(w-1)/2,z-cy+(d-1)/2,w,d,biome[i],v,coast,
-      .74*noise(m.seed+17,x*.14,z*.14)+.26*v)
+      .74*noise(m.seed+17,x*.14,z*.14)+.26*v,zone[i])
   }
   const roads=new Shape(.144,24)
   const pond=crossing(m), accents=details(m)
@@ -244,6 +257,8 @@ function* assemble(scene,m,paint){
   heather(m,chunk,pond)
   yield
   const farms=yield* gardens(m,chunk,pond,clear)
+  yield* wilds(m,chunk,pond,clear,farms)
+  for(const n of m.nodes)if(n.kind==='common'||n.kind==='rare')yard(chunk(n.x,n.y),n,n.x-cx,n.y-cy)
   bridges(m,chunk)
   yield
   const sea=yield* shoreline(m,chunk)
@@ -270,18 +285,20 @@ function* assemble(scene,m,paint){
     if(n++%128===0)yield
     if(p.k==='home'||p.k==='core')continue
     const x=p.x-cx,z=p.y-cy
+    if(p.k==='big'||p.k==='find'){fixture(chunk(p.x,p.y),p,x,z);continue}
     if(p.k==='flower'||p.k==='tuft'){
       if(pond&&abs(x)<3.23&&abs(p.y-pond.y)<1.82)continue
       if(farms.some(q=>abs(p.x-q.x)<1.58&&abs(p.y-q.y)<1.49))continue
       const s=chunk(p.x,p.y);garden(s,p,x,z)
-      if(p.k==='flower'&&p.v<.47)clump(s,x,z,p.v)
+      if(p.k==='flower'&&p.v<(p.zone===3?.16:.47))clump(s,x,z,p.v)
       continue
     }
     const toy=accents.get(p)
     if(toy){props.push({x,z,chip:p.chip,...toy});continue}
     const type=p.res||p.k
-    const cluster=p.chip!=null&&noise(m.seed+381,p.x*.107,p.y*.107)>.466
-    props.push({x,z,type,cluster,chip:p.chip,scale:.78+p.v*.43,angle:cluster?0:p.v*TAU,res:p.res})
+    // かたまり（林・岩場）の中の1本ずつには茂みを足さない。ぽつんと立つ物だけ、根元に茂みを寄せる。
+    const cluster=p.chip!=null&&!p.clump&&noise(m.seed+381,p.x*.107,p.y*.107)>.466
+    props.push({x,z,type,cluster,chip:p.chip,scale:.78+p.v*.43,angle:cluster?0:p.v*TAU,res:p.res,site:p.node})
   }
   yield
   const windowOnField=yield* build(group,paint.scenery,roads)
