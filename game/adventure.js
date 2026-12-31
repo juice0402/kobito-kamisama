@@ -21,7 +21,8 @@ export function adventure(sim, map, T, setup) {
   const A = sim.trip = {};
   // こびとにHPはない。予告を避け損ねると短時間だけ足と採取が鈍る。
   A.speed = () => T.speed * (1+(a.hero===1?T.runnerBoost:0)+
-    (sim.farm.active(RABBIT)?.35:0)) * sim.economy.speed() * (1+.2*sim.economy.bonus(0)) * (a.ice ? T.iceFactor : 1);
+    (sim.farm.active(RABBIT)?.35:0)) * (1+(s.run.god===7?.2:0)+
+    Math.max(s.run.wind>0?.5:0,sim.buddies.speed(),s.aides.dashEnd>s.t?s.aides.dash:0)) * (1+.2*sim.economy.bonus(0)) * (a.ice ? T.iceFactor : 1);
   A.hinder=(p,seconds)=>{
     if(a.grace||sim.economy.guard(p)||sim.industry.aura(4,p))return;
     a.ice=seconds/(1+(a.hero===0?.3:0));
@@ -41,9 +42,10 @@ export function adventure(sim, map, T, setup) {
     a.warning=null; a.cooldown=0; a.opening=0;
   };
   A.tick = (dt,{kx:x,ky:y}) => {
-    for (const key of ['grace','ice','cooldown','opening']) a[key]=Math.max(0,a[key]-dt);
+    for (const key of ['grace','ice','opening']) a[key]=Math.max(0,a[key]-dt);
     if(a.ice && sim.industry.aura(4,{x,y}))a.ice=0;
     const boss=s.enemies.find(e=>e.kind===2 && e.hp>0);
+    a.cooldown=Math.max(0,a.cooldown-dt*(boss?.rewind>s.t?boss.clock:1));
     if (!boss || boss.freeze>0) { a.warning=null; return; }
     const biome=regions[boss.r-sim.enemyRoad];
     const pilot={x,y};
@@ -57,7 +59,7 @@ export function adventure(sim, map, T, setup) {
       return;
     }
     const w=a.warning;
-    w.left-=dt;
+    w.left-=dt*(boss.rewind>s.t?boss.clock:1);
     if(w.move)glide(boss,w);
     if(w.left>0)return;
     a.impact={x:w.x,y:w.y,r:w.r,form:w.form,id:++a.serial}; a.warning=null; a.cooldown=T.strikeGap;

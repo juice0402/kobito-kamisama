@@ -14,7 +14,7 @@ export function checkFarm(ok) {
       step(sim,typeof p==='function'?p(i):p);sim.s.ev.length=0;
     }
   };
-  ok(NET.ver==='k27','地図の作り（林・岩場・目印）の通信版');
+  ok(NET.ver==='k28','永続罠とバディの通信版');
   const starts=new Set();
   for(const [W,H] of [[36,56],[48,80],[T.mapW,T.mapH],[64,110]])for(let seed=1;seed<=40;seed++){
     const m=makeMap(seed,{W,H}),a=createSim(m,T),b=createSim(m,T),c=a.s.farm.camps;
@@ -53,7 +53,7 @@ export function checkFarm(ok) {
     const a=make(), c=camp(a,0),s=a.s;
     ok(!a.arsenal.trap(1,c.x,c.y),'巣に花火罠');
     step(a,c);
-    ok(c.back&&s.run.coins===9&&!s.traps.length,'ネズミをまとめて撃破');
+    ok(c.back&&s.run.coins===9&&s.traps.length===1&&s.traps[0].kind===1,'ネズミをまとめて撃破');
     const crab=camp(a,CRAB).toys[0];crab.face=0;
     a.farm.strike(crab,{x:crab.x,y:crab.y+1},1);const first=crab.hp;
     a.farm.strike(crab,{x:crab.x,y:crab.y-1},1);

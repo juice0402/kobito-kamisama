@@ -66,7 +66,7 @@ export function platoon(sim,T){
       if(e.patient){
         const o=e.patient;
         if(o.hp<=0||distance(o,e)>4.1||!s.enemies.includes(o))e.patient=null;
-        else if((e.mend-=dt)<=0){
+        else if((e.mend-=dt*(e.rewind>s.t?e.clock:1))<=0){
           o.hp=Math.min(o.max,o.hp+2.5);pulse('fix',o);e.used=true;e.patient=null;
         }else return .31;
       }
@@ -80,7 +80,7 @@ export function platoon(sim,T){
     }
     if(e.tell){
       const w=e.tell;
-      if((w.left-=dt)<=0){hit(e,w,p);return 0;}
+      if((w.left-=dt*(e.rewind>s.t?e.clock:1))<=0){hit(e,w,p);return 0;}
       if(w.left<=.43&&!e.field){
         // 構えた位置で踏み切り、着地後は野外の経路で拠点へ戻る。
         sim.roam.leave(e);

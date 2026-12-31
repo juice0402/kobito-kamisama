@@ -103,7 +103,7 @@ export function industry(sim,map,T) {
     } else {
       const why=I.spot(p);
       if(why)return why;
-      if(card===2 && s.traps.length>=T.trapMax)return 'bTrapMax';
+      if(card===2 && s.traps.filter(o=>!o.pilot).length>=T.trapMax)return 'bTrapMax';
       if(card===0 && paid().length>=T.turretMax)return 'bMax';
       if(equipment.includes(card)&&card && r.stations.length>=T.workshopMax)return 'bMax';
       if(card===4 && r.stations.filter(t=>t.id===4).length>=T.lampMax)return 'maxLamp';
@@ -119,13 +119,17 @@ export function industry(sim,map,T) {
     }
     if(id===3){
       sim.farm.bolt(p,Math.round(T.boltDmg*boost));
+      if(s.tidy&&distance(s.tidy,p)<=T.boltRadius){
+        s.tidy.hp-=Math.round(T.boltDmg*boost);
+        sim.tidy.finish();
+      }
       sim.life.crash([{...p,r:T.boltRadius}]);
     }
     if(id===20)r.wind=T.miracleTime*boost;
     if(id===25)a.grace=Math.max(a.grace,T.miracleTime*boost);
     for(const e of s.enemies) {
       if(id===3 && distance(e,p)<=T.boltRadius) {
-        e.hp-=Math.round(T.boltDmg*boost);e.freeze=Math.max(e.freeze,T.stun);
+        e.hp-=Math.round(T.boltDmg*boost*(e.loose>s.t?e.mult:1));sim.buddies.touch(e,8);e.freeze=Math.max(e.freeze,T.stun);
       }
       if(id===19)e.freeze=Math.max(e.freeze,T.stun*boost);
       if(id===24&&e.kind!==2) {

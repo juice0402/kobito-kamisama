@@ -1,3 +1,4 @@
+import {collector} from './gadgets.js';
 // 戦場、机、コレクションで描画器を共有。机の奥は画面比に合う一枚だけを使う。
 import {T} from '../../engine/core.js';
 import {roomArt} from './roomArt.js';
@@ -105,7 +106,8 @@ export function showroom(){
       const king=kings[i]??=makeRoyal(i,false);
       king.pose(t,t*5,.78,Math.min(1.21,(t%4.2)*.72),0);
       p.rig('king'+i,king);
-    }else if(g==='cap'||g==='enemy'){
+    }else if(g==='enemy'&&i===8)p.add('collector',collector);
+    else if(g==='cap'||g==='enemy'){
       const cap=g==='cap',style=marchStyles[i],basic=['soldier','guard','medic'].includes(style);
       if(cap){
         p.add('cap'+i,s=>leader(s,i));

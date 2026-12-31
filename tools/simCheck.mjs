@@ -1,3 +1,5 @@
+import './buddyCheck.mjs';
+import './trapCheck.mjs';
 import './fieldLifeCheck.mjs';
 import './landscapeCheck.mjs';
 import './itineraryCheck.mjs';

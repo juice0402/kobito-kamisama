@@ -1,11 +1,11 @@
 // 実際の模型を10列で焼いた一覧。大きな1体だけを WebGL で動かす。
-import {entries,sections,available} from './data/collection.js';
+import {entries,catalogRows,sections,available} from './data/collection.js';
 import {profile} from './profile.js';
 import {turnEntry} from './motion.js';
 const $=id=>document.getElementById(id);
 export function thumbnail(key){
   const i=entries.findIndex(o=>o.key===key);
-  return i<0?'':'<em class="mini" style="background-position:'+100*(i%10)/9+'% '+100*Math.floor(i/10)/9+'%"></em>';
+  return i<0?'':'<em class="mini" style="background-position:'+100*(i%10)/9+'% '+100*Math.floor(i/10)/(catalogRows-1)+'%;background-size:1000% '+(catalogRows*100)+'%"></em>';
 }
 export function figurines(){
   const group=$('group'),shelf=$('shelf'),spin=$('spin');
