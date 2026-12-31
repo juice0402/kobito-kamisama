@@ -102,3 +102,7 @@
  .inAction{margin-bottom:1px}
  .tuning .funds{margin-left:0}
 }
+.rankInfo.long{line-height:1.12}
+.rankInfo.long b{display:block;font-size:clamp(12px,3.4vw,15px)}
+.rankInfo.long .level{display:block;margin:1px 0 0;font-size:12px}
+#workshop .rankInfo.long small{font-size:clamp(10px,3vw,12px)}

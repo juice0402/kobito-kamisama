@@ -1,5 +1,5 @@
 // 旧編成のキー・形とは独立した、この端末のおもちゃ部屋。試合の所持品は保存しない。
-import {HERO,GOD,validHand,validPair,GRACE} from './data/builds.js';
+import {HERO,GOD,validHand,TRAP,validPair,GRACE} from './data/builds.js';
 import {BOSS_BIOMES} from './mapgen.js';
 const key='toybox.room.1';
 export const SKIN=[['工房イエロー','ミントソーダ','いちごミルク'],['ネイビー','ラムネ','カシス']];
@@ -19,7 +19,7 @@ const list=v=>Array.isArray(v)?v.filter(s=>typeof s==='string'&&s.length<80):[];
 export function validSide(b,tab){
   if(!b)return false;
   if(tab)return int(b.god,GOD.length)&&validHand(b.hand);
-  return int(b.hero,HERO.length)&&validPair(b.pets,8,b.hero===5?3:2)&&validPair(b.guns,8)&&validPair(b.traps,4)&&
+  return int(b.hero,HERO.length)&&validPair(b.pets,8,b.hero===5?3:2)&&validPair(b.guns,8)&&validPair(b.traps,TRAP.length)&&
     (b.order==null||Array.isArray(b.order)&&b.order.length===4&&new Set(b.order).size===4&&b.order.every(x=>BOSS_BIOMES.includes(x)));
 }
 export function createProfile(storage){

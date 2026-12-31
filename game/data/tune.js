@@ -35,7 +35,7 @@ export const TUNE = {
   // k6。上限は機能ごとに独立。連射砲〜狙撃砲の [威力、間隔、射程]。
   mobileMax:3, mobileLife:20, blockMax:3, blockDamage:.48, blockInterval:1.65, blockRange:3.9,
   gunStats:[[.72,.39,4.9],[2.4,1.55,4.6],[1.25,1.05,4.6],[1,.72,5],[.48,.34,3.7],[2.2,1.5,7],[1.1,1.32,5.1],[3,1.86,8]],
-  dropDelay:.45, breakTime:8, trapWait:13, trapDmg:5, petRange:4.8, petAtk:1.1,
+  dropDelay:.45, breakTime:8, trapWait:15, tidyAfter:60, tidySpread:31, tidyGrab:3, tidyHp:9, tidyAway:8, trapDmg:5, petRange:4.8, petAtk:1.1,
   homeShop:6, rankPrices, rankMax:rankPrices.length, customAt:3, rewards:[2,6,18],
   stash:999, workshopMax:12, auraRadius:5.8, blessingWait:5, barrierWait:14, faithStep:18, faithAdd:17,
   giftTime:21, signalWait:4, signalTime:6, moveWait:4, transferTime:2.8,

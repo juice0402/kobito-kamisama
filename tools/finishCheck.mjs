@@ -5,7 +5,7 @@ import {TUNE as T} from '../game/data/tune.js';
 import {acceptOrder} from '../game/economy.js';
 import {royals,zones} from '../game/royals.js';
 import {createProfile} from '../game/profile.js';
-import {observe,entries} from '../game/data/collection.js';
+import {observe,entries,catalogRows} from '../game/data/collection.js';
 import {gears} from '../game/materials.js';
 
 const map=makeMap(7),make=setup=>createSim(map,T,setup);
@@ -126,7 +126,7 @@ assert(volley(7,3,1)>volley(7,3)*2);
   const next=createProfile(store);
   assert(next.unlocked(0,10)&&next.unlocked(1,9)&&next.medals===4);
 }
-assert(entries.length<=100,'一覧の焼き込み枠を増やす');
+assert(entries.length<=10*catalogRows&&entries.length>10*(catalogRows-1),'一覧の全項目を過不足なく焼き込む');
 console.log('FINISH OK 地域4×通常・怒り、回避・妨害、砲種8、設備分岐、搬送、メダル、同期と不正値');
 
 // 経路だけの検査に加え、任意で実際の移動、接触、納品と初隊への発砲を調べる。

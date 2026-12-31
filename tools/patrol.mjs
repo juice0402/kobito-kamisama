@@ -26,7 +26,7 @@ export function walker(map){
 export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050}={}){
   const {s,arsenal:B,trip:A,posts,economy:E}=sim,r=s.run,a=s.trip;
   const p={...map.spawn},dt=.05;
-  let revision=-1,walk;
+  let revision=-1,walk,manual=-1;
   const path=(...args)=>{
     if(revision!==sim.life.revision){
       revision=sim.life.revision;walk=walker({...map,blocks:sim.life.blocks});
@@ -48,7 +48,14 @@ export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050}={}){
       sim.build(...sim.at(sim.enemyRoad+lanes[0],n),6);
     }
     if(plan==='hold')return;
+    // 自動運搬がない編成は、荷物を2回持ち帰ってから掘った側を優先してつなぐ。
+    if(manual>=0){
+      const n=nodes[manual];
+      if(!r.belts.includes(manual)){sim.build(n.x,n.y,13);return;}
+      if(!a.rigs.some(f=>f.node===manual)){sim.build(n.x,n.y,5);return;}
+    }
     for(const [i,n] of nodes.entries()){
+      if(manual>=0&&!r.belts.includes(i)){sim.build(n.x,n.y,13);return;}
       const rig=a.rigs.find(v=>v.node===i);
       if(!rig&&!sim.build(n.x,n.y,5))return;
       if(rig&&rig.level<4&&towers.length>=4&&!sim.build(n.x,n.y,1))return;
@@ -67,10 +74,10 @@ export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050}={}){
     }
     for(const t of towers)if(live.includes(t.i)&&!sim.build(t.x,t.y,1))return;
   }
-  function tick(){
+  function tick(moving=false){
     if(over())return;
     if(frame%20===0)engineer();
-    if(plan!=='rush'&&plan!=='hold')sim.mine(p.x,p.y);
+    if(plan!=='rush'&&plan!=='hold')sim.mine(p.x,p.y,moving);
     sim.step(dt,{kx:p.x,ky:p.y,bx:p.x,by:p.y});
     wild+=s.ev.filter(e=>e.k==='wild').length;
     if(s.cores>fights.length)fights.push(Math.round(s.t));
@@ -88,7 +95,7 @@ export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050}={}){
       while(!over()){
         const d=distance(pt,p),ratio=Math.min(1,A.speed()*dt/Math.max(.0001,d));
         p.x+=(pt.x-p.x)*ratio;p.y+=(pt.y-p.y)*ratio;
-        tick();
+        tick(true);
         if(ratio===1)break;
       }
     }
@@ -114,7 +121,17 @@ export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050}={}){
       rest(7);
     }
     const veins=sim.veins.filter(v=>v.res<2).sort((a,b)=>distance(p,a)-distance(p,b));
-    for(const v of veins)if(go(v,1.52)&&sim.vein(p.x,p.y)){rest(30);break;}
+    for(const v of veins)if(go(v,1.52)&&sim.vein(p.x,p.y)){
+      if(r.pets.includes(0))rest(30);
+      else{
+        manual=v.node;
+        rest(13);
+        go(map.spawn);
+        go(v,1.52);
+        rest(7);
+      }
+      break;
+    }
     shop();
     // 一次帰還時に防衛し、さらにネズミを狩ってから出発。
     const lane=sim.enemyRoad+s.first.lane;

@@ -1,6 +1,6 @@
-// k27（便りの形は k26 と同じ・地図の作りだけ変わった）。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
+// k28（永続罠とバディ）。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
-import {validPair,validHand,HERO,GOD,GRACE,PET_SLOT,PERK,equipment} from './data/builds.js';
+import {TRAP,validPair,validHand,HERO,GOD,GRACE,PET_SLOT,PERK,equipment} from './data/builds.js';
 import {royalState} from './royalState.js';
 import {routeAt} from './firstRoute.js';
 import {specials,EXPRESS,DROP,THIEF} from './data/surprises.js';
@@ -61,6 +61,41 @@ export function state(sim,map,T){
       e.v=e.freeze||e.air||e.charge?.wait?0:e.charge?3.25:T.enemySpeed*C.scale(e)*sim.events.pace(e);
     }
   }
+  // 一般兵、野生、イヌの索敵対象は送らない。蜜は公開済みの敵の添字だけ。
+  function kit(visible){
+    const g=s.aides,b=s.tidy,h=g.honey,j=h?visible.indexOf(h.e):-1;
+    const gt=[clock(g.runEnd),clock(g.dashEnd),Math.round(g.dash*100),...sim.gadgets.casts.map(clock),
+      j<0?0:1+3*j+h.count];
+    if(b)gt.push(3*b.slot+b.phase,pos(b),Math.max(1,ten(b.hp)),clock(b.grab),Math.round((b.face+Math.PI)*100));
+    return gt;
+  }
+  function validKit(gt,now,tr,traps,pets,en){
+    if(!list(gt)||gt.length!==6&&gt.length!==11||gt.some(n=>n<0))return false;
+    if(gt[0]>now+51||gt[1]>now+51||gt[2]>74||gt[3]>now+4||gt[4]>now+4||
+       gt[5]>en.length/7*3||gt[5]&&!pets.includes(4)||gt[0]&&!pets.includes(3))return false;
+    const owners=new Set();
+    for(const v of tr){
+      if(!point(Math.floor(v/64)))return false;
+      if(v%64===0)continue;
+      const id=v%64-32;
+      if(!traps.includes(id)||owners.has(id))return false;
+      owners.add(id);
+    }
+    if(tr.length-owners.size>T.trapMax)return false;
+    if(gt.length===6)return true;
+    const [, , , , , ,code,p,hp,grab,f]=gt,id=traps[Math.floor(code/3)];
+    return code<6&&owners.has(id)&&point(p)&&hp>0&&hp<=ten(T.tidyHp)&&grab<=ten(T.tidyGrab)&&
+      (code%3===1||grab===0)&&f<=629&&(!code || code%3===0||tr.includes(p*64+32+id));
+  }
+  function readKit(gt){
+    const [run,dash,boost,a,b,h,code,p,hp,grab,f]=gt;
+    sim.gadgets.casts[0]=a/10;sim.gadgets.casts[1]=b/10;
+    Object.assign(s.aides,{runEnd:run/10,dashEnd:dash/10,dash:boost/100,
+      honey:h?{e:s.enemies[Math.floor((h-1)/3)],count:(h-1)%3}:null,
+      guard:code!=null&&r.pets.includes(6)&&s.trip.ranks[PET_SLOT+r.pets.indexOf(6)]>=3});
+    s.tidy=code==null?null:{...xy(p),slot:Math.floor(code/3),phase:code%3,hp:hp/10,max:T.tidyHp,
+      grab:grab/10,face:f/100-Math.PI,robot:true};
+  }
   sim.snap=()=>{
     // 兵と分裂した子の位置・数・個別効果は出さない。隊長の添字も送信用の列で引き直す。
     const visible=s.enemies.filter(e=>e.kind===2||e.cap);
@@ -79,7 +114,7 @@ export function state(sim,map,T){
       tw:s.turrets.flatMap(t=>[pos(t),flags(t)]),
       // tw のうちプレイヤーが置いたタレットだけ。残り時間にすると待機時も毎回差分になる。
       life:s.turrets.filter(t=>t.type>0).map(t=>clock(t.expires)),
-      tr:s.traps.map(t=>pos(t)*8+(t.pilot?4:0)+(t.kind||0)),p:[...s.piles],b:[b.st,ten(b.x),ten(b.y),b.carry,b.res,Math.round(b.f*100)]
+      gt:kit(visible),tr:s.traps.map(t=>pos(t)*64+(t.pilot?32+t.kind:0)),p:[...s.piles],b:[b.st,ten(b.x),ten(b.y),b.carry,b.res,Math.round(b.f*100)]
     };
   };
   const point=p=>p>=0&&p%2048<map.H*10&&Math.floor(p/2048)<map.W*10;
@@ -115,7 +150,7 @@ export function state(sim,map,T){
     if(values.length!==keys.length||values.some(x=>x<0)||time.length!==timers.length||
        !num(get('bonusWood'),1000)||!num(get('bonusIron'),1000)||!num(get('god'),GOD.length)||!num(get('bless'),GRACE.length)||!num(get('active'),2)||!num(get('trapSlot'),2)||
        !num(get('alert'),3)||!num(get('sector'),4)||!num(get('draw'),7)||
-       !validPair(pets,8,stats[0]===5?3:2)||!validPair(guns,8)||!validPair(traps,4)||
+       !validPair(pets,8,stats[0]===5?3:2)||!validPair(guns,8)||!validPair(traps,TRAP.length)||
        perks.length!==PERK.length||perks.some(v=>!num(v,4))||choice.length&&!validPair(choice,PERK.length,3)||
        pouch.length!==4||cd.length!==2||stock.length!==resNodes.length||!belts.every(basic)||belts.length>2||
        new Set(belts).size!==belts.length||!num(get('freight'),1<<belts.length)||
@@ -124,7 +159,7 @@ export function state(sim,map,T){
        ask.length&&(ask.length!==3||!point(ask[0])||!num(ask[1],1e4))||
        bag.length>T.mobileMax+4||blocks.length>T.blockMax||where.length!==2)return;
     if(en.length%7||en.length>7*(1+T.capLimit)||tw.length%2||tw.length>2*(T.turretMax+T.mobileMax+4+T.blockMax)||
-       tr.length>T.trapMax||!tr.every(n=>point(Math.floor(n/8))&&(n%8<4||traps.includes(n%4)))||
+       tr.length>T.trapMax+2||!validKit(m.gt,A[0],tr,traps,pets,en)||cd.some(v=>v<0||v>ten(T.trapWait))||
        !tw.every((n,i)=>i%2?n>=0&&n%16<=9:point(n))||!C.valid(m.c,en,tw.length/2))return;
     if(!sim.life.mail.valid(m.am,A[0],point,xy)||!sim.life.mills.valid(m.ml,A[0]))return;
     if(!sim.life.valid(m.lf,en,A[0],rigs)||!validShow(m.q,en,A[0])||!sim.posts.valid(m.o,route,A[9],A[0],en)||!royals.valid(m,en,point))return;
@@ -156,7 +191,7 @@ export function state(sim,map,T){
       bag:bag.map(n=>n/10),blocks:blocks.map(n=>n/10),heroX:where[0]/10,heroY:where[1]/10});
     r.stations=Array.from({length:stations.length/2},(_,i)=>({...xy(stations[i*2]),id:(stations[i*2+1]%128)>>2,mod:stations[i*2+1]>>7,level:stations[i*2+1]%4}));
     r.request=ask.length?{...xy(ask[0]),left:ask[1]/10,done:!!ask[2]}:null;
-    s.traps=tr.map(v=>({...xy(Math.floor(v/8)),kind:v%4,pilot:!!(v&4)}));
+    s.traps=tr.map(v=>({...xy(Math.floor(v/64)),kind:v%32,pilot:!!(v&32)}));
     const old=new Map(s.enemies.map(e=>[e.id,e]));
     s.enemies=[];
     for(let i=0;i<en.length;i+=7){
@@ -165,6 +200,7 @@ export function state(sim,map,T){
       const e={id,r:road,p:prev&&Math.abs(prev.p-tp)<=.65?prev.p:tp,tp,hp:hp/100,max,kind,freeze:freeze/10};
       [e.x,e.y]=sim.at(road,e.p); s.enemies.push(e);
     }
+    readKit(m.gt);
     const previous=s.turrets;
     let cursor=0;
     s.turrets=Array.from({length:tw.length/2},(_,i)=>{
@@ -177,7 +213,7 @@ export function state(sim,map,T){
     // 初回・復帰の写しでは過去の分解を再生しない。攻撃塔の移設は除外。
     if(recent){
       for(const prev of previous)if(prev.type&&!s.turrets.some(t=>t.type===prev.type&&
-         t.x===prev.x&&t.y===prev.y&&t.expires===prev.expires))
+         t.x===prev.x&&t.y===prev.y))
         s.ev.push({k:'retire',type:prev.type,x:prev.x,y:prev.y});
       for(const e of old.values())if(e.cap&&!s.enemies.some(v=>v.id===e.id))
         s.ev.push({k:'die',id:e.id,x:e.x,y:e.y,kind:e.kind});

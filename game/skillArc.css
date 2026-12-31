@@ -91,3 +91,4 @@
 @media(prefers-reduced-motion:reduce){
  #acts .act:after,#acts .act>*{transition:none}
 }
+#acts .snare.targeted{--ring:#ff8652;box-shadow:0 0 0 3px #f7874e,0 3px 6px #0d243a88}

@@ -33,7 +33,7 @@ export const TEXT = {
     toTitle: 'ホームへ',
     drop: '足元に砲台を投下', drop_bSite: '広場', drop_bNear: '近い', drop_bMax: '上限', drop_bSea: '海', drop_bEnd: '終了',
     card0: '砲台', card1: '強化', card2: 'ばね罠', card3: '雷', card4: '灯台',
-    drop_bRoad: '道・巣', locked:'コインを押して保護を外そう', drop_locked:'保護中', drop_bTrapMax: '上限',
+    grabbed:'ロボを倒して取り戻そう', drop_grabbed:'回収中', drop_bRoad: '道・巣', locked:'コインを押して保護を外そう', drop_locked:'保護中', drop_bTrapMax: '上限',
     mining: 'ネジを回収中',
     cancel: '× 取消', valid: '○ 設置可', short: '不足', unavailable: 'ツールボックスにないよ', missed: '敵を選んでね',
     readyBolt: '⚡ 発動', bWoodBolt: '雷のネジ不足', bWoodTrap: '罠のネジ不足', bTrapMax: '罠がいっぱい', farmTrap:'道か巣の近くに置こう', bRoad: '敵の道に置いてね',

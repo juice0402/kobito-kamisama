@@ -1,7 +1,7 @@
 // こびと端末が報酬・納品・買物を確定する。鏡側は常に絶対値を上書きする。
 import {CAT} from './data/farm.js';
 import {rnd32,walkable} from './mapgen.js';
-import {validPair,PERK,TRAP_SLOT,PET_SLOT,GRACE,GOD} from './data/builds.js';
+import {TRAP,validPair,PERK,TRAP_SLOT,PET_SLOT,GRACE,GOD} from './data/builds.js';
 export const num=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
@@ -12,7 +12,7 @@ export function economy(sim,map,T,setup) {
     bonusWood:0,bonusIron:0,coins:0,earned:0,spent:0,faith:0,draw:0,perks:PERK.map(()=>0),gift:T.giftTime,
     god:num(setup.god,GOD.length)?setup.god:0,bless:num(setup.bless,GRACE.length)?setup.bless:0,lock:0,shield:0,wind:0,miracle:0,
     pets:validPair(setup.pets,8,a.hero===5?3:2)?[...setup.pets]:a.hero===5?[0,1,3]:[0,1],
-    guns:validPair(setup.guns,8)?[...setup.guns]:[0,1],traps:validPair(setup.traps,4)?[...setup.traps]:[0,1],
+    guns:validPair(setup.guns,8)?[...setup.guns]:[0,1],traps:validPair(setup.traps,TRAP.length)?[...setup.traps]:[0,1],
     active:0,trapSlot:0,pouch:[0,0,0,0],trapCd:[0,0],bag:[],blocks:[],stations:[],belts:[],freight:0,cargo0:0,cargo1:0,
     stock:sim.resNodes.map(()=>T.rigFuel),ship:0,move:0,request:null,ask:0,alert:0,sector:0,fronts:0,gates:0,
     heroX:map.spawn.x,heroY:map.spawn.y,served:0,paid:0,chosen:0,choice:null
@@ -78,7 +78,7 @@ export function economy(sim,map,T,setup) {
   E.loot=e=>{
     if(e.arrived||e.hp>0||e.rewarded)return;
     e.rewarded=true;
-    const n=T.rewards[e.kind===2?2:e.cap?1:0]+(a.hero===4?1:0)+(r.pets.includes(7)?1:0);
+    const n=T.rewards[e.kind===2?2:e.cap?1:0]+(a.hero===4?1:0);
     E.award(n,e);
     if(e.kind===2||e.cap)E.progress(e.kind===2?9:4);
   };

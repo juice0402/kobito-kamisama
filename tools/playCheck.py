@@ -365,7 +365,12 @@ async def main():
         await pg.wait_for_function('__k.simView.count().wild>=3')
         await pg.click('#trap2')
         await pg.wait_for_function('__k.sim.s.farm.camps.find(c=>!c.kind).back>0')
-        ok(await pg.evaluate('__k.sim.s.run.coins>=9 && !__k.sim.s.traps.length'),'巣で爆発罠の報酬')
+        ok(await pg.evaluate('__k.sim.s.run.coins>=9 && __k.sim.s.traps.length===1 && __k.sim.s.traps[0].kind===1'),'巣で花火を使っても台は残る')
+        ok(await pg.evaluate('__k.sim.arsenal.canDrop(__k.kobito.x,__k.kobito.y)==="bNear"'),'罠との重ね置きは禁止')
+        await pg.evaluate("""()=>{
+          const {sim,kobito}=__k,[x,y]=sim.at(sim.enemyRoad,14);
+          Object.assign(kobito,{x,y})
+        }""")
         await pg.click('#place')
         await pg.click('#wallet'); await pg.click('[data-tab="1"]')
         before=await pg.evaluate('!!__k.sim.s.turrets[0].keep')
