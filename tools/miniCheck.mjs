@@ -19,9 +19,11 @@ function screen(w,h,dpr){
     getPixelRatio:()=>ratio,
     setPixelRatio:n=>{assert.notEqual(n,ratio);ratio=n;log.push([Math.round(now),ratio])}
   })
+  // fps に関数を渡すと、いまの倍率から毎秒のコマ数を決める（下げると速くなる端末）。
   function run(fps,seconds,paths=1,active=true){
     mask=paths
-    for(let i=0;i<Math.round(fps*seconds);i++)step(now+=1000/fps,active?sim:null)
+    if(typeof fps==='function')for(const end=now+seconds*1000;now<end;)step(now+=1000/fps(ratio),active?sim:null)
+    else for(let i=0;i<Math.round(fps*seconds);i++)step(now+=1000/fps,active?sim:null)
     return ratio
   }
   const resize=(w,h)=>{
@@ -48,7 +50,8 @@ for(const [w,h] of [[768,1024],[1024,768]]){
   assert.equal(run(60,11),2)
   assert.equal(run(30,1.2),1.53)
   assert.equal(run(60,16),1.53,'すぐ再低下したら復帰を急がない')
-  assert.equal(run(24,8,6),1.04)
+  // 下げるほど速くなる重い端末は、下限まで下げて、そこにとどまる（効き目がない端末は tools/pressureCheck.mjs）。
+  assert.equal(run(r=>r>1.1?24:40,8,6),1.04)
   assert.equal(log.length,5,'下限で繰り返し設定しない')
   assert.equal(run(30,1,0,false),2,'帰還後の拡大模型')
   console.log('BATTLE DPR',w,h,JSON.stringify(log))
@@ -57,7 +60,7 @@ const dip=screen(768,1024,2)
 dip.run(60,2)
 assert.equal(dip.run(30,.7,3),1.53)
 assert(dip.log[0][0]-2001<=650)
-assert.equal(screen(390,844,3).run(20,12,5),1.2)
+assert.equal(screen(390,844,3).run(r=>r>1.3?20:44,12,5),1.2)
 assert.equal(screen(768,1024,1).run(20,12,5),1)
 
 // 縁の同じ角をまとめても、すべての面の位置・色が完全一致すること。
