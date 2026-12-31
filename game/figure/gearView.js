@@ -32,7 +32,7 @@ function body(s,id,tier,rotor,size){
   }
   if(rotor)sweeps(s,id,tier,size);
 }
-export function appliances(p,sim,cx,cy,local,sky,quiet){
+export function appliances(p,sim,cx,cy,local,sky,quiet,action){
   const {s,home}=sim,b=s.tidy,time=quiet?0:s.t;
   if(b&&local(b.x-cx,b.y-cy)){
     const x=b.x-cx,z=b.y-cy,size=sky?1.6:1;
@@ -55,7 +55,8 @@ export function appliances(p,sim,cx,cy,local,sky,quiet){
     const size=(sky?1.52:1)*(n===4?1.17:1);
     if(!held)p.shade(x,z,.82*size);
     const baseY=.061+lift*(sky?1.7:1.05)+flash*.39;
-    p.at(x,baseY,z,a,size);
+    const press=slot>=0&&action&&!held?action.press(o):0;
+    p.at(x,baseY,z,a,size,0,0,1+press*.39,1-press,1+press*.39);
     const tier=n===4?2:n>=3?1:0,rotor=moving&&!sky&&!held;
     p.add('gadget'+id+'-'+tier+(rotor?'turn':''),s=>body(s,id,tier,rotor,size));
     if(fire)p.add('burner'+tier,s=>burner(s,tier),0,0,0,heading(o,home,s.t));
@@ -66,7 +67,7 @@ export function appliances(p,sim,cx,cy,local,sky,quiet){
       p.add('gadgetZone',pad,0,.006,0,0,r);
     if(fire){
       // 持ち去られている間も罠は作動する。噴射口もロボの上まで持ち上げる。
-      p.at(x,baseY+burnerHeight*size,z,heading(o,home,s.t));
+      p.at(x,baseY+burnerHeight*size*(1-press),z,heading(o,home,s.t));
       jets(p,r,tier,size,s.t,cast,quiet);
     }else if(!held&&!moving){
       trapEffects(p,id,r,tier,s.t,cast,quiet);
@@ -94,18 +95,20 @@ export function appliances(p,sim,cx,cy,local,sky,quiet){
   }
 }
 
-export function companions(p,sim,k,cx,cy,local,sky,quiet,now){
+export function companions(p,sim,k,cx,cy,local,sky,quiet,now,action){
   const s=sim.s,a=s.aides,ride=mount(s),time=quiet?0:now;
   if(!sky&&!s.trip.ice&&max(a.runEnd,a.dashEnd)>s.t){
     p.at(k.x-cx,.122,k.y-cy,k.face);
     for(const i of both)dust(p,'ffd5ef',i*.45,.03,-.59,.18*i,.13,.068,.42);
   }
   for(const m of k.mates){
+    const act=action?.pets[m.id];
     let pose=m,x=m.x,z=m.y,step=m.busy?1:k.moving;
     if(m.id===7&&ride){
       const scale=sim.gadgets.giant(ride)?1.35:1;
       x=ride.x-.31*sin(ride.a);z=ride.y-.31*cos(ride.a);
       step=ride.jam||ride.broken?0:.78;
+      if(act){act.kick=(ride.flash||0)/.24;act.lock=0;}
       pose={id:7,face:ride.a,hop:scale*(sky?1.73:1.02)+(quiet?0:ride.flash||0)};
     }else if(m.id===2&&!sky&&a.scout){
       const {angle,d,time:start,urgent,leap,e}=a.scout;
@@ -114,11 +117,16 @@ export function companions(p,sim,k,cx,cy,local,sky,quiet,now){
       x=k.x+d*sin(angle);z=k.y+d*cos(angle);
       if(jump>0){x+=(e.x-x)*jump;z+=(e.y-z)*jump;}
       pose={id:2,face:angle,hop:quiet?0:abs(sin(u*Math.PI*(urgent?2:1)))*.42+jump*.44};
+      if(act){act.jump=jump;act.lock=0;}
+    }else if(act?.mark){
+      pose={id:4,face:Math.atan2(act.target.x-x,act.target.y-z),hop:.11*sin(11*time)};
+      const dive=.27+.23*sin(time*9);
+      x+=sin(pose.face)*dive;z+=cos(pose.face)*dive;
     }else if(m.id===6&&a.guard&&s.tidy){
       x=s.tidy.x+.84;z=s.tidy.y+.43;pose={id:6,face:-2.04};step=1;
     }else if(m.id===5&&a.trunk?.until>s.t)pose={id:5,face:a.trunk.angle,hop:quiet?0:.17};
     else if(m.id===3&&a.runEnd>s.t&&!quiet)pose={id:3,face:m.face,hop:abs(sin(time*12))*.26};
-    if(local(x-cx,z-cy))pal(p,pose,x-cx,z-cy,time,step,s.bv.carry,s.bv.res);
+    if(local(x-cx,z-cy))pal(p,pose,x-cx,z-cy,time,step,s.bv.carry,s.bv.res,act);
   }
 }
 export function status(p,e,now){

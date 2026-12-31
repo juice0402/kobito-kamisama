@@ -1,14 +1,16 @@
 // 命中の結果を短く描く。判定は元の1回だけ。砲・花火・連鎖の全色を1回で送る。
 import {T} from '../../engine/core.js'
-import {impact} from './impacts.js'
+import {impact,blastTime} from './impacts.js'
 import {TUNE} from '../data/tune.js'
-import {ROCKET,COIL,MIRROR,FLAME} from '../data/traps.js'
+import {ROCKET,COIL,MIRROR,FLAME,VENT} from '../data/traps.js'
 const {sin,cos,PI,hypot,min,max,atan2}=Math
 const ivory=0xfffbe8,orange=0xff792e,ice=0x6fefff,rose=0xff76bd,violet=0xbd89ff
 // 1〜8はパイロットのタレット。9以降は花火・写し・飛行船・星くず・雷・おまけ。
 const scorch=15,contact=16
 const tones=[0xffed98,0xffbd51,orange,0x70cfff,ice,0xff652d,0x80ffd8,rose,0xffc0e6,rose,ice,0xff8b62,violet,0xb492ff,0xffb65e,0xff642d]
 const spans=[.114,.184,.319,.209,.248,.204,.249,.262,.226,.339,.225,.29,.173,.223,.219,.237,.287]
+// 飛行と着弾後の時間は別。爆風の余韻を伸ばしても、着弾の瞬間は遅らせない。
+const tails=[.176,.163,.342,.236,.286,.185,.195,.191,.232,.352,.227,.19,.179,.214,.21,.193,.276]
 function style(h){
   if(h.trap===FLAME)return scorch
   if(h.trap!==undefined)return h.trap===ROCKET?9:h.trap===COIL?13:h.trap===MIRROR?10:14
@@ -43,15 +45,14 @@ export function tracers(scene){
     attr.needsUpdate=true
   }
   function show(r,packed,still){
-    const {x,z,a,d,k,echo}=r,c=tones[k],v=sin(a),u=cos(a)
+    const {x,z,a,d,k,echo}=r,c=r.buddy===1?0x64ffde:tones[k],v=sin(a),u=cos(a)
     const q=still?.53:r.age/spans[k],X=x+d*v,Z=z+d*u
     const localOnly=r.spot
     // 戻り砲の二撃目は敵から砲へ戻る。命中点はどちらも敵の座標。
-    // 大砲と花火の巻き込みは、主弾が着地する約0.13秒後に合わせる。
-    const instant=packed||still||r.back||k===scorch||k===3||k===8||k===13
-    const delay=instant?0:k===contact?r.trap===ROCKET?.478:0:k===2||k===9?.41:d<.12?0:.263
-    if(r.hit||k===contact)impact(bit,r,(q-delay)/(1-delay),packed,still)
-    if(localOnly)return
+    // 大砲と花火の巻き込みは、主弾と同じ時刻に着弾。
+    const delay=r.delay/spans[k]
+    if(r.hit||k===contact)impact(bit,r,still?.49:(r.age-r.delay)/r.tail,packed,still)
+    if(localOnly||q>=1)return
     const y=.838,b=.055*(1-q*.46)*(r.max?1.38:1)
     if(still||packed||d<.12){
       if(!r.hit||q<.54)bit(x+v*d*.5,y,z+u*d*.5,a,b,b,max(.12,d),c)
@@ -111,10 +112,14 @@ export function tracers(scene){
         bit(x+v*d*.5+off*u,y,z+u*d*.5-off*v,a,.029,.034,d*.88,c)
       }
     }else{
-      const l=k===1?.29:.47
+      const l=k===1?.34:.47
       const head=min(d,d*t),len=min(head,l+.15*d)
       bit(x+v*(head-len*.5),y,z+u*(head-len*.5),a,b,b,len,c)
-      bit(x+v*head,y,z+u*head,a,.124,.128,.226,ivory)
+      bit(x+v*head,y,z+u*head,a,.144,.148,.247,ivory)
+      if(k===1&&r.max){
+        const edge=.103
+        bit(x+v*head+u*edge,y+.046,z+u*head-v*edge,a,.066,.067,.414,orange)
+      }
       if(k===10)bit(x+v*head+.138*u,y,z+u*head-.138*v,a,.086,.09,.348,ice)
       if(k===4||k===12)for(const i of [-1,1])
         bit(x+v*head,y,z+u*head,a+i*.785,.064,.067,.388,c,.63*i)
@@ -135,7 +140,12 @@ export function tracers(scene){
     r.tx=X;r.tz=Z;r.d=hypot(X-x,Z-z);r.age=0;r.k=at?contact:style(h)
     r.trap=h.trap;r.echo=h.echo;r.max=h.ultra;r.back=h.back;r.high=h.high
     r.spot=at||r.k===scorch||r.k===2&&h.echo
-    r.hit=r.k!==0&&h.hit;r.weak=h.weak;r.finish=h.finish;r.legacy=h.hit===undefined||r.k===0
+    r.buddy=h.buddy;r.hit=h.hit;r.weak=h.weak;r.finish=h.finish;r.legacy=h.hit===undefined
+    const k=r.k,instant=r.back||k===scorch||k===3||k===8||k===13
+    r.delay=instant?0:k===2||h.trap===ROCKET?blastTime:k===contact||r.d<.12?0:spans[k]*.263
+    r.tail=r.trap===VENT?.361:tails[k]+(r.finish?.041:0)
+    r.end=r.hit||k===contact?r.delay+r.tail:spans[k]
+    r.small=false
     live.push(r)
   }
   function draw(shots,dt,cx,cy,local,quiet,still,contacts){
@@ -156,12 +166,19 @@ export function tracers(scene){
     }
     last=shots[0]
     count=0
-    const packed=quiet||live.length>10
-    let keep=0
+    const packed=live.length>10
+    let keep=0,featured=0
     for(const r of live){
-      show(r,packed,still)
+      // 一斉発射では主砲・花火・連鎖の起点を2つまで残す。省略した余韻は復活させない。
+      const large=r.hit&&!r.echo&&(r.k===2||r.k===9||r.k===13||r.trap===VENT)
+      if(quiet||packed&&(!large||featured++>=2)){
+        r.small=true
+        if(!r.age&&r.delay!==blastTime)r.delay=0
+        r.end=min(r.end,spans[r.k])
+      }
+      show(r,r.small,still)
       r.age+=dt
-      if(r.age>=spans[r.k])spare.push(r)
+      if(r.age>=r.end)spare.push(r)
       else live[keep++]=r
     }
     live.length=keep

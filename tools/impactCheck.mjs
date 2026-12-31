@@ -1,4 +1,5 @@
 // 命中・状態変化は計算済みの座標だけを使用。混戦、空振り、静かな表示でも同じ結果。
+import './gestureCheck.mjs'
 import assert from 'node:assert/strict'
 import {T} from '../engine/core.js'
 import {makeMap} from '../game/mapgen.js'
@@ -120,4 +121,24 @@ assert(mesh.count<=2*shots.count())
 const dots=[]
 impact((...args)=>dots.push(args),{k:8,hit:true,weak:true,aim:0,tx:4,tz:0},.3,false,false)
 assert(dots.length>5&&dots.every(d=>d.every(Number.isFinite)))
-console.log('IMPACT OK 8 guns / 19 traps / 7 support / 28 + 12 / 1 batch')
+
+// 大砲・花火の直撃と巻き込みを揃え、煙と子花火が残る間も別の当たりを作らない。
+for(const weapon of [{gun:2},{trap:G.ROCKET}]){
+  const enemy={x:1,y:0,hp:7,max:10},q={hp:10}
+  const h={...weapon,x:-2,y:0,ex:1,ey:0,hit:true,ultra:true}
+  recoil(q,enemy,0,false,[h]);assert.equal(q.hit,0)
+  recoil(q,enemy,.1,false,[]);assert(q.hit>0)
+  const s={shots:[h]}
+  shots.reset();frame(s,null,false,.1)
+  frame(s,null,false,.24)
+  assert(mesh.count>=10)
+  s.shots.length=0
+  frame(s,null,false,.09)
+  assert(mesh.visible&&mesh.count>5,'爆風の余韻')
+  frame(s,null,false,.1);frame(s,null)
+  assert(!mesh.visible&&!shots.count())
+  shots.reset()
+  s.shots=[{...h,hit:false}]
+  for(let i=0;i<12;i++){frame(s,null);assert(mesh.count<=4,'無効な相手に爆風を描かない')}
+}
+console.log('IMPACT OK 8 guns / 19 traps / 7 support / 28 + 12 / 1 batch / blast timing')

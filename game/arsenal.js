@@ -75,7 +75,7 @@ export function arsenal(sim,map,T) {
     sim.farm.action({x,y});
     r.active=slot;
     B.add({x,y},r.guns[slot]+1);sim.buddies.place(0);
-    s.ev.push({k:'build',x,y}); return '';
+    s.ev.push({k:'build',x,y,place:'gun'}); return '';
   };
   const canTrap=(slot,x,y,spot)=>{
     if(!num(slot,2)||s.phase)return 'bEnd';
@@ -99,7 +99,7 @@ export function arsenal(sim,map,T) {
     const prev=s.traps.findIndex(o=>o.pilot&&o.kind===t.kind);
     if(prev<0)s.traps.push(t);else s.traps[prev]=t;
     sim.tidy.place(t,slot);sim.buddies.place(1);
-    s.ev.push({k:'build',x,y});
+    s.ev.push({k:'build',x,y,place:prev<0?'trap':'move'});
     r.trapCd[slot]=B.trapDelay(slot);return '';
   };
   const freeze=(e,n)=>{e.slow=Math.max(e.slow||0,n);};

@@ -88,14 +88,21 @@ export function footRing(p,x,z,time,sky,ice=0){
     else p.add('selfPipOff',pipOff,0,0,0,a,.84)
   }
 }
-export function hero(p,k,x,z,time,sky,id,skin=0){
+export function hero(p,k,x,z,time,sky,id,skin=0,hand){
   const w=sin(time*12)*k.moving, scale=sky?1.45:1.02
   p.shade(x,z,.852*scale)
+  // 砲は両翼を開いて跳ねる。罠は腰を落として手を払う。歩行入力は受けたまま。
+  const up=hand?.raise||0,down=hand?.land||0,dig=hand?.dig||0
+  const jump=hand?.kind==='gun'?up:0,lay=up-jump,move=hand?.kind==='move'?lay:0
+  const scoop=dig*(hand?.side||1),got=hand?.pop?dig:0
+  const squat=.15*down+.21*lay-.083*jump+.05*dig
+  const pitch=(k.lean||0)+.26*lay-.137*jump+.16*down-.09*got
   // k.aim・k.lean：掘る間の向きと前かがみ（harvest.js が入れる・絵だけ）
-  p.at(x,.094+abs(w)*.091+(k.hop||0),z,k.aim??k.face,scale,k.lean||0,w*.056)
+  p.at(x,.094+abs(w)*.091+(k.hop||0)+jump*.51+.092*lay,z,(k.aim??k.face)+.38*move+.13*scoop,
+    scale,pitch,w*.056-.12*lay-.088*scoop,1+squat*.35,1-squat,1+squat*.35)
   p.add('coat',coat)
-  const tidy=k.tidy||0,rise=.012*sin(3*time)-.031*tidy
-  const tilt=-.042+.029*sin(time*3)+.076*tidy,roll=-.027*w-.123*tidy
+  const tidy=k.tidy||0,rise=.012*sin(3*time)-.031*tidy-.028*down
+  const tilt=-.042+.029*sin(time*3)+.076*tidy+.041*lay-.056*got,roll=-.027*w-.123*tidy+.046*scoop
   p.add('head'+skin,s=>head(s,skin),0,rise,0,0,1,tilt,roll)
   // 装備の高さは原型に焼き、首と同じ支点で回す。歩くたびに帽子を突き抜けない。
   p.add('visor'+id,s=>{
@@ -113,8 +120,12 @@ export function hero(p,k,x,z,time,sky,id,skin=0){
     // 肩はつなぎの上、紺色の胴の内側。手を振るときも歩くときも支点は動かさない。
     const wave=i<0?Number(k.wave||0):0
     const lift=.375+(i>0?2.454*tidy+(k.cheer||0)*1.23:wave*(1.93+.198*sin(time*7)))
-    p.add('flipper',flipper,i*.384,.745,.031,0,1,.187*wave+.585*i*w-(i>0?.49*tidy:0),i*lift)
-    p.add('foot',foot,.22*i,.068+max(0,i*w)*.127,.093+i*w*.203,0,1,-.26*w*i)
+    const swing=.187*wave+.585*i*w*(1-up)-(i>0?.49*tidy:0)
+    const reach=(dig+i*scoop)*.5
+    p.add('flipper',flipper,i*.384,.745,.031,0,1,
+      swing-.46*jump-(i>0?1.16:.27)*lay-1.23*reach,
+      i*(lift+1.64*jump+(i<0?1.09:.133)*lay+.42*down+.38*dig+.75*got))
+    p.add('foot',foot,.22*i,.068+max(0,i*w)*.127+.16*jump,.093+i*w*.203+.14*i*jump,0,1,-.26*w*i+.57*i*jump)
   }
 }
 

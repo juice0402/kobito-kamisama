@@ -64,6 +64,17 @@ export function harvest(){
     hit(){hop=1},
     // まだ飛んでいる数（山には、着いてから足す）
     flying:node=>flights.reduce((n,f)=>n+(f.node===node),0),
+    // 荷台より先にビーバーが受け取った分だけ飛行を引き継ぐ。運搬の判定は終わっている。
+    collect(sim,b){
+      let take=min(b.carry,H.flying(b.node)-sim.s.piles[b.node]),from
+      for(let i=0;take>0&&i<flights.length;){
+        const f=flights[i]
+        if(f.node!==b.node){i++;continue}
+        from??=H.path(f,sim.resNodes[b.node])
+        flights.splice(i,1);take--
+      }
+      return from
+    },
     bump:node=>node===bump?.34*max(0,1-bumpT/.3):0,
     hop:()=>.12*sin(PI*hop),
     // いまの1こまで、あとどれくらいで出るか（0〜1）。山がいっぱいのときは進まない

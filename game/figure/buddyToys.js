@@ -1,7 +1,8 @@
 // バディは +Z が顔。両耳、しっぽなどは根元を原点にして、左右で同じ型を使う。
 import {both,front,ivory,ink,navy,brass,gold,lemon,mint} from './shape.js'
-import {beaver,turtle} from './blocks.js'
-const {sin,abs,max}=Math
+import {beaver,beaverTail,turtle} from './blocks.js'
+import {poseAngle,freight} from './gestures.js'
+const {sin,cos,abs,max}=Math
 const snow='fff9ed',peach='ff9793',choco='723826',honey='e19548',caramel='ba5d28'
 const cream='ffdfa4',lavender='a091d2',blue='79bcdf',denim='465988',teal='13a492'
 const coat=['be823e','91c44d',honey,snow,choco,blue,'eed2a2',caramel]
@@ -199,18 +200,29 @@ const bodies=[beaver,turtle,dog,bunny,bee,elephant,hedgehog,monkey]
 export function companion(s,id){bodies[id](s)}
 
 // 耳の下端や尾の先を体の中心で回さず、各パーツの支点で動かす。
-function joints(p,id,t,w,walking){
+function joints(p,id,t,w,walking,act){
   const wave=sin(t*4.8)
-  if(id===2)p.add('wag',tail,0,.42,-.422,.84*sin(t*9),1,.048,w*.34-.69*wave)
+  if(id===0&&act){
+    const take=act.reach+.69*act.lift
+    p.add('paddle',s=>beaverTail(s,-.27,.272),0,.27,-.272,.21*w,1,
+      .14+.103*sin(t*8)+.48*act.lift+.65*act.toss,.14*w)
+    for(const i of both)p.add('paw0',s=>paw(s,0),i*(.318-.142*take),
+      .431-.074*act.reach+.251*act.lift+.154*act.toss,.273+.242*take,0,.88,-.72*take)
+  }
+  if(id===2)p.add('wag',tail,0,.42,-.422,.84*sin(t*9),1,.048+.63*(act?.watch||0),w*.34-.69*wave)
   if(id===3)for(const d of both){
     const bend=.269+d*.145+(.057+.054*walking)*sin(5*t+d)
-    p.add('bunnyEar',ear,d*.18,1.131,.047,0,1,-.038-.248*walking-.164*w,-d*bend)
+    const flick=(act?.sprint||0)*(.41+.26*sin(t*12+d*.56))
+    p.add('bunnyEar',ear,d*.18,1.131,.047,0,1,-.038-.248*walking-.164*w-flick,-d*bend)
   }
   if(id===4)for(const d of both)
-    p.add('wing',wing,d*.214,.657,-.067,d*.08,1,-.45,-d*(.999+.345*sin(t*17)))
-  if(id===5)p.add('trunk',trunk,0,.775,.47,.193*wave,1,-.215+.184*wave,.088*w)
-  if(id===6)p.add('needles',needles,0,.593+.017*wave,-.079,0,1,.033*wave+.093*w)
-  if(id===7)p.add('curl',curl,.112,.318,-.187,-.12+.102*wave,1,.19*wave,.106*wave+.065*w)
+    p.add('wing',wing,d*.214,.657,-.067,d*.08,1,-.45,-d*(.999+.345*sin(t*17)+.31*(act?.mark||0)))
+  if(id===5)p.add('trunk',trunk,0,.775,.47,.193*wave,1,-.215+.184*wave-1.18*(act?.pull||0),.088*w)
+  if(id===6){
+    const spread=act?.flare||0
+    p.add('needles',needles,0,.593+.017*wave+.14*spread,-.079,0,1+.24*spread,.033*wave+.093*w-.17*spread)
+  }
+  if(id===7)p.add('curl',curl,.112,.318,-.187,-.12+.102*wave,1,.19*wave+.63*(act?.kick||0),.106*wave+.065*w)
 }
 function paw(s,id){
   const c=coat[id]
@@ -228,21 +240,29 @@ function paw(s,id){
   else if(id===4)s.box(0,0,0,.095,.158,.104,'47304a')
   else s.ball(0,0,0,.205,.195,.273,c)
 }
-export function pal(p,m,x,z,t,walking,cargo,res){
+export function pal(p,m,x,z,t,walking,cargo,res,act){
   const id=m.id,w=t?sin(t*11+id)*walking:0,fly=id===4
   const rise=fly?.647+.093*sin(t*7):abs(w)*(id===3?.147:.076)
   p.shade(x,z,fly?.508:.747)
-  p.at(x,.073+(m.hop||0)+rise,z,m.face,1,0,w*.066)
-  p.add('buddy'+id,s=>companion(s,id))
-  joints(p,id,t,w,walking)
+  const porter=id===0&&act,kick=act?.kick||0,leap=act?.jump||0
+  const lean=porter?.35*act.reach-.19*act.lift-.24*act.toss+(cargo?.093:0):
+    id===5?-.23*(act?.pull||0):fly?.27*(act?.mark||0):id===2?.28*leap:0
+  const dip=porter?.18*act.reach:id===6?.21*(act?.flare||0):.095*kick
+  const bounce=porter?.127*act.lift+.233*act.toss:.08*kick
+  const facing=poseAngle(act,m.face)
+  p.at(x,.073+(m.hop||0)+rise+bounce,z,facing,1,lean-.21*kick,w*.066,
+    1+dip*.34,1-dip,1+dip*.34+.19*leap)
+  if(porter)p.add('porter',s=>beaver(s,true))
+  else p.add('buddy'+id,s=>companion(s,id))
+  joints(p,id,t,w,walking,act)
   const pair=id===3||id===7||fly
   for(const i of both)for(const j of both){
     if(pair&&j<0)continue
     const u=id===3?abs(w):w*i*j
     const px=id===7?.212:fly?.17:id===3?.281:.318
     const pz=pair?(fly?-.137:.081):.231*j
-    p.add('paw'+id,s=>paw(s,id),px*i, (fly?.285:.115)+max(0,u)*.105,pz+u*.105,
-      i*.078,1,.034*j-u*.26)
+    p.add('paw'+id,s=>paw(s,id),px*i,(fly?.285:.115)+max(0,u)*.105+.09*leap,pz+u*.105+.14*j*leap,
+      i*.078,1,.034*j-u*.26-j*.61*leap)
   }
   if(id===1)p.add('shellGun',s=>{
     s.box(0,0,0,.532,.369,.537,gold)
@@ -254,7 +274,8 @@ export function pal(p,m,x,z,t,walking,cargo,res){
     s.cyl(0,0,.259,.216,.601,navy,front)
     s.cyl(0,0,.548,.267,.171,'9abbd1',front,.025)
     s.cyl(0,0,.643,.16,.024,ink,front,0,8)
-  },0,.818,-.118,.43*sin(t*1.7))
-  if(!id)for(let j=0;j<cargo;j++)p.add('load'+res,s=>s.box(0,0,0,.534,.201,.338,
+  },0,.818,-.118-.193*kick,.43*sin(t*1.7)*(1-(act?.lock||0)),1,-.22*kick)
+  if(porter)freight(p,act,m,cargo,res,x,z,w)
+  else if(!id)for(let j=0;j<cargo;j++)p.add('load'+res,s=>s.box(0,0,0,.534,.201,.338,
     res<2?'c7ddec':gold,.063),0,1.075+j*.201,-.311)
 }

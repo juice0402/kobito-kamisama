@@ -1,4 +1,5 @@
 import {TUNE} from './data/tune.js';
+import {blastTime} from './figure/impacts.js';
 import * as G from './data/traps.js';
 import {targetRings,groundSlam,counter} from './finishView.js';
 import {combatFocus} from './battleFocus.js';
@@ -113,13 +114,19 @@ export function battleFx(canvas,S,views) {
 function makeHits(ctx,noise){
   const x=noise.getChannelData(0),rate=ctx.sampleRate;
   // 連射、破裂、氷、放電、火・毒、刃。叩いた直後の減衰とノイズの割合を変える。
-  return [[.046,790,.085,.066],[.108,159,.15,.068],[.083,1740,.052,.028],
-    [.066,1030,.045,.071],[.084,339,.019,.094],[.064,570,.072,.055]].map(([time,hz,tone,hiss])=>{
+  return [[.064,790,.085,.069],[.244,203,.123,.071],[.108,1740,.052,.028],
+    [.087,1030,.045,.071],[.105,339,.028,.094],[.094,570,.072,.055],
+    [.124,562,.075,.042],[.111,358,.072,.049],[.098,1140,.057,.025]].map(([time,hz,tone,hiss],id)=>{
     const clip=ctx.createBuffer(1,Math.ceil(time*rate),rate),out=clip.getChannelData(0);
     for(let i=0;i<out.length;i++){
       const t=i/rate,f=t/time,phase=t*hz*(1-.33*f)*2*Math.PI;
       const ring=Math.sin(phase)+.35*Math.sin(phase*2.38);
-      out[i]=Math.min(1,t*1450)*(tone*ring*(1-f)**3+hiss*(x[i]||0));
+      // 大砲の木箱が鳴る低い余韻、刃の擦れ、カチッとはまる2段の留め具。
+      let tail=0;
+      if(id===1)tail=.096*Math.sin(2*Math.PI*(93*t+1.2*(1-Math.exp(-43*t))))*(1-f)**2;
+      if(id===3||id===5)tail=.033*Math.sin(phase*(id===3?1.52:1.9))*Math.sin(Math.PI*f)*(1-f);
+      if(id>=6&&t>.037)tail=.086*Math.sin((t-.037)*hz*9)*(1-f)**2;
+      out[i]=Math.min(1,t*1450)*(tone*ring*(1-f)**3+hiss*(x[i]||0)+tail);
     }
     return clip;
   });
@@ -138,7 +145,7 @@ export function nearestHit(s,contacts){
   const n=s.shots.length;
   for(let i=0;i<n+(contacts?.count||0);i++){
     const h=i<n?s.shots[i]:contacts.items[i-n];
-    if(!h.hit||h.trap===undefined&&!(h.gun>0))continue;
+    if(!h.hit||h.trap===undefined&&h.gun===undefined&&h.buddy!==1)continue;
     const dx=h.ex-s.run.heroX,dy=h.ey-s.run.heroY,d=dx*dx+dy*dy;
     if(d>81)continue;
     const priority=(h.weak?6:h.finish?4:voice(h)===1?3:h.ultra?2:1)-d/90;
@@ -150,7 +157,7 @@ export function nearestHit(s,contacts){
 // 連続撃破は同じノイズの響きだけ変える。警告・連携・コインの音を優先。
 export function toyClicks() {
   let ctx,noise,last=-2,combo=0,warned,battle,pending,impact,wasOpen=false;
-  let hits,next=0,played=-1;
+  let hits,next=0,played=-1,carried;
   function unlock(){
     const Audio=window.AudioContext||window.webkitAudioContext;
     if(!Audio||ctx)return;
@@ -171,7 +178,11 @@ export function toyClicks() {
     const raid=!s.wave&&s.left<=TUNE.raidLead&&warned!==s;
     if(raid){warned=s;ratchet(ctx,noise,'box');}
     const a=s.trip;
-    if(battle!==s)played=-1;
+    const load=s.bv?.carry||0;
+    const deliver=battle===s&&carried!==load&&s.bv&&
+      Math.hypot(s.bv.x-s.run.heroX,s.bv.y-s.run.heroY)<7;
+    carried=load;
+    if(battle!==s){played=-1;next=0;}
     if(raid||cue||a.warning&&!pending||a.impact&&a.impact.id!==impact||a.opening&&!wasOpen)
       next=ctx.currentTime+.19;
     if(battle===s){
@@ -185,17 +196,22 @@ export function toyClicks() {
     const strike=s.ev.find(e=>e.k==='hit'||e.k==='pop');
     if(strike)ratchet(ctx,noise,strike.k);
     const n=s.ev.filter(e=>e.k==='coin').length;
-    if(!n){
-      if(strike||s.phase||s.t===played||ctx.currentTime<next)return;
+    if(!strike&&!s.phase&&s.t!==played&&ctx.currentTime>=next){
+      const built=s.ev.find(e=>e.k==='build'&&e.place);
       const h=nearestHit(s,contacts);
-      if(!h)return;
-      const src=ctx.createBufferSource(),id=voice(h);
-      src.buffer=hits[id];src.playbackRate.value=h.weak?1.16:h.ultra?.89:1;
-      src.connect(ctx.destination);src.start();
-      played=s.t;next=ctx.currentTime+(id===1?.15:.11);
-      return;
+      const id=built?(built.place==='gun'?6:7):deliver?8:h?voice(h):-1;
+      // 撃破時はコインを先に鳴らす。弾が着く大砲・花火だけ低音を後から重ねる。
+      const delayed=id===1&&h.trap!==G.VENT;
+      if(id>=0&&(!n||delayed)){
+        const src=ctx.createBufferSource();
+        src.buffer=hits[id];
+        src.playbackRate.value=id===8?(load?1.1:.86):id>=6?1:h.weak?1.16:h.ultra?.89:1;
+        src.connect(ctx.destination);src.start(ctx.currentTime+(delayed?blastTime:0));
+        played=s.t;next=ctx.currentTime+(id===1?.177:.103);
+      }
     }
-    next=ctx.currentTime+.11;
+    if(!n)return;
+    next=Math.max(next,ctx.currentTime+.11);
     if(ctx.currentTime-last<.09)return;
     combo=ctx.currentTime-last<1.1?Math.min(5,combo+n):0;last=ctx.currentTime;
     const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();

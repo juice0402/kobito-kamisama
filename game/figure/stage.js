@@ -1,4 +1,5 @@
 import {tracers} from './shots.js'
+import {gestures} from './gestures.js'
 import {barrel,recoil} from './impacts.js'
 import {appliances,companions,status} from './gearView.js'
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
@@ -51,7 +52,8 @@ export function figureView(stage,S,k){
   const p=paint(stage),kings=[],cache=new Map(),guns=new Map()
   const draft=blueprint(stage.scene),showtime=celebration(p),pieces=breakup(p),digs=harvest()
   const reserve=typeof requestAnimationFrame==='function'?reserveArmy(p):null
-  const parts=[],rays=tracers(stage.scene),free=[]
+  const parts=[],rays=tracers(stage.scene),free=[],moves=gestures()
+  let action
   let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,patrolling=[],seen=0,animals=0,stress=0
   const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
   let midX=0,midZ=0,castleScale=1
@@ -79,7 +81,7 @@ export function figureView(stage,S,k){
   function reset(){
     reserve?.reset()
     cx=S.map.cx;cy=S.map.cy
-    cache.clear();guns.clear();parts.length=0;rays.reset()
+    cache.clear();guns.clear();parts.length=0;rays.reset();moves.reset()
     seen=animals=0;castleScale=1
     draft(null);S.blueprint=null;showtime.reset();pieces.reset();digs.reset()
   }
@@ -101,7 +103,7 @@ export function figureView(stage,S,k){
       if(e.k==='dep'&&(!sky||!e.wild)||!sky&&['pulse','fix'].includes(e.k))puff(x,z,lemon,4)
       // 掘るたびに資源の色のかけら。1こ出たら多めに飛ばし、かけらを荷台へ送る（harvest.js）。
       if(!sky&&e.k==='hit'){puff(x,z,CHIP[e.res],quiet?1:3,'nut');digs.hit()}
-      if(!sky&&e.k==='pop'){puff(x,z,CHIP[e.res],quiet?2:6,'nut');digs.hit();digs.pop(sim,e)}
+      if(!sky&&e.k==='pop'){puff(x,z,CHIP[e.res],quiet?2:6,'nut');digs.hit()}
       if(!sky&&!quiet&&e.k==='wild')puff(x,z,WILD[e.id][1],3,e.id===10?'cotton':'nut')
       if(!sky&&!quiet&&e.k==='die'&&!toyOf[e.kind]&&e.kind!==2)puff(x,z,gold,3)
     }
@@ -207,7 +209,7 @@ export function figureView(stage,S,k){
       cache.set(e.id,q)
     }
     q.x=x;q.z=z;q.shown=true
-    recoil(q,e,dt,sky||reduced?.matches)
+    recoil(q,e,dt,sky||reduced?.matches,sim.s.shots,sim.gadgets.contacts)
     if(w?.move)q.angle=angle
     else if(q.angle!==angle&&(!boss||!q.slam||e.freeze))q.angle=approach(q.angle,angle,dt*11)
     if(!e.freeze)q.phase+=dt*(boss?3.9+2*(e.duel?.pace||0):e.sprint>0?19:e.kind===1?12:e.march?11:8)
@@ -302,7 +304,7 @@ export function figureView(stage,S,k){
     }
     for(const rig of s.trip.rigs)show(5,sim.resNodes[rig.node],rig.level,!sim.life.surge.jammed(rig.node)&&(s.run.stock[rig.node]>0||rig.level>=5))
     for(const f of s.run.stations)show(f.id,f,f.level)
-    appliances(p,sim,cx,cy,local,sky,reduced?.matches)
+    appliances(p,sim,cx,cy,local,sky,reduced?.matches,action)
     for(const q of guns.values())q.shown=false
     for(const o of s.turrets){
       const x=o.x-cx,z=o.y-cy,type=o.type
@@ -314,7 +316,8 @@ export function figureView(stage,S,k){
       const r=max(0,((o.flash||0)-.08)/.16),kick=barrel(type,r,reduced?.matches)
       const size=q.size*(sky?1.59:1)*(type>0&&sim.gadgets.giant(o)?1.35:type>0&&sim.industry.aura(15,o)?1.4:1)
       p.shade(x,z,.815*size)
-      p.at(x,.062,z,q.a,size,0,o.broken?1.057:0)
+      const squash=type>0&&action?action.press(o):0
+      p.at(x,.062,z,q.a,size,0,o.broken?1.057:0,1+squash*.33,1-squash,1+squash*.33)
       if(type)pieces.track(id,null,x,z)
       p.add('base'+type,b=>gunBase(b,type))
       p.add('gun'+type,b=>turret(b,type),0,type===-1?.559:.735,-kick*.176,0,1,-kick*.167,o.jam?.67:o.ink?-.3:0)
@@ -322,7 +325,7 @@ export function figureView(stage,S,k){
       const rank=type>0?gunRank(s,type-1):0
       if(o.up||rank)p.add('halo',halo,0,.331,0,0,.689)
       if(rank>=TUNE.customAt)for(const i of both)
-        p.add('wing',b=>b.box(0,0,0,.156,.383,.582,lemon,.073),i*.405,.749,-.126,0,1,-.38,-i*.219)
+        p.add('gunWing',b=>b.box(0,0,0,.156,.383,.582,lemon,.073),i*.405,.749,-.126,0,1,-.38,-i*.219)
       if(rank===TUNE.rankMax)for(const i of both)
         p.add('wingTip',b=>b.box(0,0,0,.172,.12,.593,ivory,.043),i*.459,.98,-.218,0,1,-.38,-i*.219)
       if(r>.26){
@@ -355,6 +358,8 @@ export function figureView(stage,S,k){
     seen=animals=0
     pieces.start(s,sky)
     showtime.start(sim,dt,sky,S.map)
+    if(!sky)for(const e of s.ev)if(e.k==='pop')digs.pop(sim,e)
+    action=moves.step(sim,digs,sky||reduced?.matches)
     grounds(sim);hatches(p,sim,S.map,local)
     air(sim,S.map,nearX,nearZ,t,dt,sky||reduced?.matches)
     tide(p,world.sea,local,sky,t,reduced?.matches)
@@ -364,8 +369,8 @@ export function figureView(stage,S,k){
     patrolling=field(p,kings,sim,S.map,sky,local,t,reduced?.matches)
     festival(p,sim,cx,cy,local,reduced?.matches?0:t)
     k.hop=sky?0:digs.hop();k.wide=s.trip.ice>0
-    footRing(p,nearX,nearZ,t,sky,s.trip.ice);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
-    companions(p,sim,k,cx,cy,local,sky,reduced?.matches,t)
+    footRing(p,nearX,nearZ,t,sky,s.trip.ice);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0,action)
+    companions(p,sim,k,cx,cy,local,sky,reduced?.matches,t,action)
     if(!sky)for(const c of s.farm.camps)wildlife(c)
     if(!sky)wildlife(sim.life.scout.camp)
     if(s.farm.big)wildlife(s.farm.big)
