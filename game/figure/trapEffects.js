@@ -141,14 +141,14 @@ export function trapEffects(p,id,r,tier,now,cast,quiet){
 function core(s){
   s.lit=true
   s.box(0,0,.47,.84,.7,1,'ffac32')
-  s.box(0,.157,.398,.53,.61,.839,'fff59e')
-  s.box(0,.241,.109,.317,.534,.228,'fffdf1')
+  s.box(0,.22,.398,.55,.82,.839,'fff59e')
+  s.box(0,.407,.181,.317,.643,.374,'fffdf1')
 }
 function plume(s){
   s.lit=true
   s.box(0,0,0,.79,.69,.94,'f45b26')
-  s.box(0,.151,-.059,.61,.793,.811,'ff9929')
-  s.box(.056,.344,-.173,.353,.585,.513,'ffdf77')
+  s.box(0,.151,-.059,.61,.793,.811,'ff9425')
+  s.box(.056,.344,-.173,.358,.605,.513,'ffe685')
   s.box(-.237,.283,.091,.298,.401,.428,'ff7920')
 }
 function cinder(s){
@@ -171,23 +171,25 @@ export function jets(p,r,tier,size,now,cast,still){
       const f=(clock+(i+.16)/n)%1,z=start+span*f
       const swell=sin(PI*f),drift=sin(9*f-4*t+j)
       if(swell<.013)continue
-      const width=(.215+.41*swell+.07*push)*(1-f*f*f)
-      const x=drift*.137*swell,y=.052+f*f*.226+.065*drift
-      p.add('jetPlume',plume,u*z+v*x,y,v*z-u*x,a+.22*drift,1,-.26*f,drift*.34,
-        1.41*width,width,Math.min(span*2*f,span*2*(1-f),(.63+.64*swell)*6/n))
+      // 芯は連ね、遠くなるほど短くして、後ろの敵がのぞく隙間を残す。
+      const width=(.176+.385*swell+.07*push)*(1-f*f*f)
+      const x=drift*.183*swell,y=.238*f*f+.09*drift*f
+      const length=(.94+.17*swell-.78*f*f)*6/n
+      p.add('jetPlume',plume,u*z+v*x,y,v*z-u*x,a+.31*drift,1,-.51*f,drift*.46,
+        1.36*width,width,Math.min(span*2*f,span*2*(1-f),length))
     }
     for(const side of both){
       const count=still?2:4
       for(let i=0;i<count;i++){
         const f=(clock+(i+.5)/count+.104*side)%1,phase=sin(PI*f)
         if(phase<.013)continue
-        const edge=.31+.084*sin(4*t+3*j+side+f*7)
+        const edge=.35+.102*sin(4*t+3*j+side+f*7)
         const turn=a+side*edge,d=start+span*f
         const x=side*d*sin(edge*f),z=d*cos(edge*f)
-        const w=(.397+.114*push)*phase
-        p.add('jetPlume',plume,u*z+v*x,-.112+f*.162,v*z-u*x,turn,1,-.371*f,side*.39,w,w,.947*phase)
+        const w=(.338+.115*push)*phase
+        p.add('jetPlume',plume,u*z+v*x,-.112+f*.241,v*z-u*x,turn,1,-.507*f,side*.39,w,w,(.908-.417*f)*phase)
         if(!still){
-          const tip=a+side*(edge+.104),h=.164*phase
+          const tip=a+side*(edge+.075),h=.135*phase
           p.add('jetCinder',cinder,d*sin(tip),.183+f*f*.52,d*cos(tip),tip,1,-.724*f,side*.54,h,.81*h,1.72*h)
         }
       }

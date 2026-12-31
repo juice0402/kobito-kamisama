@@ -64,18 +64,18 @@ for(let id=0;id<G.gadgets.length;id++)for(let tier=0;tier<3;tier++){
 }
 
 // 全8匹の可動部。耳は根元を頭に固定したまま傾ける。
-function buddy(id,time){
+function buddy(id,time,cargo=0){
   const parts=[]
   pal({...probe,shade:finite,add(key,fn,...args){
     probe.add(key,fn,...args);parts.push({key,args})
-  }},{id,face:0},0,0,time,1,0,0)
+  }},{id,face:0},0,0,time,1,cargo,0)
   return key=>parts.filter(v=>v.key===key).map(v=>v.args)
 }
-for(const [i,key] of ['load0','shellGun','wag','bunnyEar','wing','trunk','needles','curl'].entries()){
+for(const [i,key] of ['paw0','shellGun','wag','bunnyEar','wing','trunk','needles','curl'].entries()){
   const a=buddy(i,.17),b=buddy(i,.43)
   assert.equal(a('buddy'+i).length,1)
-  if(i===0)continue
-  assert.equal(a(key).length,i===3||i===4?2:1,key)
+  if(i===0)assert.equal(buddy(i,.17,2)('load0').length,2)
+  assert.equal(a(key).length,i===0?4:i===3||i===4?2:1,key)
   assert.notDeepEqual(a(key),b(key),key+' が動かない')
   if(i===3)assert.deepEqual(a(key).map(o=>o.slice(0,3)),b(key).map(o=>o.slice(0,3)))
   if(i===6||i===7)assert.equal(a(i===6?'curl':'needles').length,0)
@@ -118,10 +118,18 @@ for(let rank=0;rank<5;rank++){
     assert(Math.abs(Math.hypot(args[0],args[2])-mouth*size)<1e-6)
   })
   assert(!burnerFrame(sim,true)('jetCore').length)
-  assert(!burnerFrame(sim,false,true)('jetCinder').length)
+  const quiet=burnerFrame(sim,false,true)
+  assert(!quiet('jetCinder').length)
+  assert.deepEqual(quiet('jetCore').map(o=>o.root),cores.map(o=>o.root))
+  const r=G.trapRange(G.FLAME,rank)
+  for(const {args} of [...first('jetPlume'),...first('jetCinder')]){
+    const d=Math.hypot(args[0],args[2])
+    assert(d>=mouth*size&&d<=r)
+  }
   const enemy=(angle,d=3)=>({x:t.x+d*Math.sin(angle),y:t.y+d*Math.cos(angle),hp:1000,kind:0})
   const hits=cores.map((_,i)=>enemy(a+2*Math.PI*i/ports))
-  const misses=[enemy(a+.54),enemy(a,4.21),{...enemy(a),air:1},{...enemy(a),robot:true}]
+  const misses=[enemy(a+.54),enemy(a,r+.01),{...enemy(a),air:1},{...enemy(a),robot:true},
+    {...enemy(a),loose:s.t+1,mult:0}]
   sim.gadgets.tick(.05,t,[...hits,...misses])
   assert(hits.every(e=>e.hp<1000)&&misses.every(e=>e.hp===1000))
   assert.equal(s.shots.length,hits.length)

@@ -44,7 +44,7 @@ export function tracers(scene){
   // バーナーの当たり。触れた点で熱い芯がつぶれ、噴射方向へ火花が抜ける。
   // 混戦や視差軽減時にも砲弾の線に戻さず、当たった場所だけを残す。
   function scorchHit(x,z,a,q,ultra,packed,still){
-    const scale=ultra?1.16:1,h=(1-q)*scale,y=1.04+.26*q
+    const scale=ultra?1.16:1,h=(1-q)*scale,y=1.278+.26*q
     bit(x,y,z,a,.386*h,.29*h,.341*h,0xff6328)
     bit(x,y+.105,z,a+.66,.26*h,.255*h,.264*h,0xffed9f)
     if(still||packed)return
@@ -53,7 +53,7 @@ export function tracers(scene){
       const dir=a+i*2.4,dist=(.133+q*(i%2?.525:.39))*scale
       const px=x+sin(dir)*dist+.215*q*sin(a),pz=z+cos(dir)*dist+.215*q*cos(a)
       const py=y+flare*(i%2?.532:.318)+.094*i
-      bit(px,py,pz,dir,.097*h,.107*h,.304*h,i%2?0xffb53b:0xfff3c8,1.05-1.55*q)
+      bit(px,py,pz,dir,.119*h,.138*h,.373*h,i%2?0xffb53b:0xfff3c8,1.05-1.55*q)
     }
   }
   function show(r,packed,still){
