@@ -49,8 +49,6 @@ export function mountUi(h) {
     base.setAttribute('aria-valuenow',o.hp);
     base.setAttribute('aria-valuemax',o.hpMax);
     $('life').textContent=o.hp+'/'+o.hpMax;
-    $('fall').hidden=!o.trip.ice;
-    $('fall').textContent=t('chill');
     const res=o.res||[o.wood,o.iron,0,0],delivery=[screws(o.deposits),gears(res)];
     $('nWood').textContent=screws(res); $('nIron').textContent=gears(res); $('mining').hidden = !o.near;
     ['nWood','nIron'].forEach((id,i) => {
