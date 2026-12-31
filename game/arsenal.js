@@ -118,7 +118,7 @@ export function arsenal(sim,map,T) {
     }
     return best;
   };
-  function hit(t,e,dmg,from=t,source=0) {
+  function hit(t,e,dmg,from=t,source=0,back=false) {
     if(e.dig||e.hp<=0)return;
     const before=e.hp;
     dmg*=boostHit(s,e);
@@ -137,7 +137,9 @@ export function arsenal(sim,map,T) {
     else e.hp=Math.round((e.hp-C.damage(e,t,dmg)*sim.life.surge.cover(e,t))*100)/100;
     if(source&&e.hp<before)sim.buddies.touch(e,source);
     e.push=Math.atan2(e.x-from.x,e.y-from.y);
-    if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y});
+    // このコマの描画専用。追撃・連鎖の始点は実際に当たった相手から取る。
+    if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y,
+      gun:t.type,echo:from!==t,back,ultra:mobile(t)&&gunRank(s,t.type-1)===T.rankMax});
   }
   const attack=(t,dt)=>{
     if(t.broken>0){
@@ -219,7 +221,7 @@ export function arsenal(sim,map,T) {
       const shot=extras[i];
       if((shot.left-=dt)>0)continue;
       extras.splice(i,1);
-      if(shot.e.hp>0&&s.turrets.includes(shot.t)&&targets.includes(shot.e))hit(shot.t,shot.e,shot.amount);
+      if(shot.e.hp>0&&s.turrets.includes(shot.t)&&targets.includes(shot.e))hit(shot.t,shot.e,shot.amount,shot.t,0,true);
     }
     for(const t of s.turrets){t.flash=Math.max(0,(t.flash||0)-dt);attack(t,dt);}
     sim.buddies.fight(ctx,target);

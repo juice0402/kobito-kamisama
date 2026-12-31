@@ -6,7 +6,8 @@ import {paint} from './batch.js';
 import {star} from './blocks.js';
 import {hero,pal} from './cast.js';
 import {makeRoyal} from './regents.js';
-import {soldier,runner,boot,mitten,key,leader,dress,wild} from './toys.js';
+import {soldier,runner,boot,mitten,key,leader,dress} from './toys.js';
+import {poseWild} from './wildToys.js';
 import {castle,gunBase,turret,trap,facility,hands,chest} from './workshop.js';
 import {resource} from './field.js';
 import {gear,navy,ink,ivory,gold,lemon,red,mint,aqua,front,both,TAU} from './shape.js';
@@ -120,9 +121,8 @@ export function showroom(){
       if(cap?i===4:basic||style==='mouse')p.add('key',key,0,.5,-.42,0,1,0,t*2.6);
     }else if(g==='wild'){
       p.at(0,.207+.094*sin(t*4),0,yaw,n);
-      p.add('wild'+i,s=>wild(s,i));
+      poseWild(p,i,0,t);
       if(!i)p.add('key',key,0,.45,-.4,0,1,0,t*3);
-      if(i===4)p.add('blade',s=>{for(const a of [0,PI/2])s.box(0,0,0,.143,.061,1.593,ink,.018,[0,a,0])},0,1.19,0,t*17);
     }else if(g==='gun'||g==='tower'&&(i===0||i===6)){
       const type=g==='gun'?i+1:i===6?-1:0;
       p.add('base'+type,s=>gunBase(s,type));

@@ -55,8 +55,8 @@ export function traps(sim,T){
     const v=aura(G.DRILL,p);
     if(v>=4)sprint(v-1);
   }
-  function ray(t,e){
-    if(s.shots.length<T.shotMax)s.shots.push({x:t.x,y:t.y,ex:e.x,ey:e.y});
+  function ray(t,e,trap,n,echo=false){
+    if(s.shots.length<T.shotMax)s.shots.push({x:t.x,y:t.y,ex:e.x,ey:e.y,trap,ultra:n===4,echo});
   }
   function harm(t,e,power,n,source=true){
     if(!active(e))return;
@@ -84,7 +84,7 @@ export function traps(sim,T){
       if(other.type>0&&gap(m,other)<=radius(m)&&--slots===0)return;
     }
     const n=level-1,d=dmg*(.34+n*.08)*strength(m);
-    ray(m,e);
+    ray(m,e,G.MIRROR,n);
     for(let j=0;j<(level===5?2:1);j++){
       harm(m,e,d,n,j===0);
       if(id===3)slow(e,1);
@@ -200,7 +200,7 @@ export function traps(sim,T){
     const pins=barrage&&h>=0&&k===G.SPRING?near(t,2.6):null;
     if(k<=G.BAIT||k===G.VACUUM)sim.captains.spring(e);
     if(k===G.ROCKET){
-      ray(t,e);pulse(e);
+      ray(t,e,k,n);pulse(e);
       sim.life.crash([{x:e.x,y:e.y,r:reach}]);
       const hits=near(e,reach);
       if(!hits.includes(e))hits.push(e);
@@ -208,7 +208,7 @@ export function traps(sim,T){
       for(const o of hits)harm(t,o,d,n);
       if(special){
         for(const o of near(e,reach+1.4).slice(0,ultra?5:3)){
-          ray(e,o);harm(t,o,d*.22,n,false);
+          ray(e,o,k,n,true);harm(t,o,d*.22,n,false);
         }
       }
     }else if(k<=G.BAIT){
@@ -218,11 +218,11 @@ export function traps(sim,T){
       let cur=e,src=t;
       const chain=[];
       while(cur&&chain.length<3+n){
-        ray(src,cur);harm(t,cur,d*.52,n);chain.push(cur);src=cur;
+        ray(src,cur,k,n);harm(t,cur,d*.52,n);chain.push(cur);src=cur;
         cur=near(src,3.5).find(o=>!chain.includes(o));
       }
       if(special)freeze(src,1.25*duration);
-      if(ultra)for(const o of chain.reverse()){ray(src,o);harm(t,o,d*.45,n,false);src=o;}
+      if(ultra)for(const o of chain.reverse()){ray(src,o,k,n);harm(t,o,d*.45,n,false);src=o;}
     }else if(k===G.VENT){
       delayed.push({...p,n,r:rad,d:d*1.44,at:s.t+.82});
       if(ultra)delayed.push({...p,n,r:rad,d,at:s.t+1.55});
@@ -236,7 +236,7 @@ export function traps(sim,T){
           if(id===1)slow(o,3);
           if(id===2&&troop(o))sim.roam.push(o,2.4);
           if(id===3)poison(o,n,d*.12,false);
-          if(id===4)ray(t,o);
+          if(id===4)ray(t,o,k,n);
           harm(t,o,d*(id===4?.92:.43),n,j===0);
         }
       }

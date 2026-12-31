@@ -6,6 +6,7 @@ import {colors,gadget,collector} from './gadgets.js';
 import * as G from '../data/traps.js';
 import {trapRank,petRank} from '../growth.js';
 import {mount} from '../buddies.js';
+import {sweeps,trapEffects} from './trapEffects.js';
 import {heading} from '../traps.js';
 const {sin,cos,abs,max,min}=Math;
 const lights=new Map();
@@ -29,17 +30,7 @@ function body(s,id,tier,rotor,size){
     s.box(.469*i,.253,0,.115,.194,.21,ivory,0);
     if(tier===2)s.box(.469*i,.43,0,.096,.16,.129,'91f4ca',0);
   }
-  if(!rotor)return;
-  const n=id===G.FAN?1:1<<tier;
-  const h=id===G.SAW?.55:id===G.FAN?.78:.64;
-  for(let j=0;j<n;j++){
-    const a=TAU*j/n;
-    for(let i=0;i<5;i++){
-      const u=(i+.5)/5,d=(.57+(G.gadgets[id][5]-.65)*u)/size;
-      s.box(sin(a)*d,h/size,cos(a)*d,id===G.FAN?.09:.23,(1-u)*.21+.063,
-        id===G.SAW?.43:.258,i%2?colors[id]:ivory,0,[0,a,0]);
-    }
-  }
+  if(rotor)sweeps(s,id,tier,size);
 }
 export function appliances(p,sim,cx,cy,local,sky,quiet){
   const {s,home}=sim,b=s.tidy,time=quiet?0:s.t;
@@ -56,30 +47,21 @@ export function appliances(p,sim,cx,cy,local,sky,quiet){
     const id=o.kind||0,slot=o.pilot?s.run.traps.indexOf(id):-1;
     const held=b&&slot===b.slot&&b.phase>0;
     const lift=held?(b.phase===2?1:max(0,1-b.grab/3)):0;
-    const n=o.pilot?trapRank(s,o):0,c=colors[id];
+    const n=o.pilot?trapRank(s,o):0;
     const moving=id===G.FLAME||id===G.SAW||id===G.FAN;
     const a=moving?heading(o,home,s.t):0;
     const flash=quiet?0:max(0,(sim.gadgets.casts[slot]||0)-s.t);
     const size=(sky?1.52:1)*(n===4?1.17:1);
     if(!held)p.shade(x,z,.82*size);
     p.at(x,.061+lift*(sky?1.7:1.05)+flash*.39,z,a,size);
-    const tier=n===4?2:n>=3?1:0,rotor=moving&&!sky;
+    const tier=n===4?2:n>=3?1:0,rotor=moving&&!sky&&!held;
     p.add('gadget'+id+'-'+tier+(rotor?'turn':''),s=>body(s,id,tier,rotor,size));
     if(slot<0||sky)continue;
     const r=G.trapRange(id,n,petRank(s,6));
     p.at(x,.075,z,a);
     if(!held&&(G.support(id)||G.offensive(id)||id===G.ICE||id===G.VACUUM))
       p.add('gadgetZone',pad,0,.006,0,0,r);
-    if(moving)continue;
-    if(id===G.VENT&&sim.gadgets.casts[slot]>0&&sim.gadgets.casts[slot]+.49>s.t){
-      p.add('venting',light('ff9852'),0,.52+lift,0,time,1,0,0,.48,.92,.48);
-    }else if(flash||id===G.TOXIN||id===G.VACUUM||G.support(id)){
-      for(let i=0;i<6;i++){
-        const u=(i/6+time*.54)%1,v=i*2.4+time*.6;
-        const d=id===G.VACUUM?r*(1-u):flash?r*(1-flash*3):.64+(r-.8)*u;
-        dust(p,c,sin(v)*d,.12+u*.37,cos(v)*d,v,.12,.109,.173);
-      }
-    }
+    if(!held&&!moving)trapEffects(p,id,r,tier,s.t,sim.gadgets.casts[slot],quiet);
   }
   if(!sky)for(const o of sim.gadgets.fog)if(local(o.x-cx,o.y-cy)){
     p.at(o.x-cx,.22,o.y-cy,time*.52);
