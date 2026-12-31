@@ -49,6 +49,7 @@ export function mountRoles(S,getSim,ui,reset) {
   mountArc($('acts'));
   const effects=statusEffects($('effects'),ui.toast);
   const keys=feedback(), funded=new Map();
+  const short=['ばね','花火','こおり','おとり','火炎','毒霧','電撃','ノコギリ','噴火','吸引','ハチミツ','シャボン','ネジ緩め','磁石','ペンキ','逆回転','加速','連射','節電','アンテナ','おうち','採掘','ミラー','ギフト','巨大化','送風'];
   const guns=[$('place'),$('place2')],traps=[$('trap'),$('trap2')],dial=[-1,-1];
   const load=(button,data,id)=>{
     const el=button.querySelector('i'),previous=el.dataset.art;
@@ -132,7 +133,6 @@ export function mountRoles(S,getSim,ui,reset) {
     function key(button,data,id,reason,info){
       load(button,data,id);
       const name=data[id][0],cd=reason==='wait';
-      const short=['ばね','花火','こおり','おとり','火炎','毒霧','電撃','ノコギリ','噴火','吸引','ハチミツ','シャボン','ネジ緩め','磁石','ペンキ','逆回転','加速','連射','節電','アンテナ','おうち','採掘','ミラー','ギフト','巨大化','送風'];
       button.querySelector('b').textContent=data===TRAP?short[id]:name;
       button.classList.toggle('targeted',data===TRAP&&s.tidy?.slot===r.traps.indexOf(id));
       button.querySelector('small').textContent=reason&&!cd?'設置不可 '+t('drop_'+reason):info;

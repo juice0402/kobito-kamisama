@@ -269,7 +269,7 @@ function frame(now) {
   if (hours) hours(sim, dt);   // 空と海の色：襲撃の段階に合わせて 昼 → 夕方 → 夜
   if (S.playing) {   // 世界の しくみ：動かす 端末は 計算・写しは なめらかに
     const bv=kobito.mates[0],b=sim.s.bv, fighter=kobito.mates[1];
-    if (host()) { sim.mine(kobito.x, kobito.y); sim.step(dt, { kx: kobito.x, ky: kobito.y, moving:kobito.moving>.02, tx:fighter.x,ty:fighter.y, mates:kobito.mates, bx: bv.x, by: bv.y });
+    if (host()) { sim.mine(kobito.x, kobito.y, kobito.walking); sim.step(dt, { kx: kobito.x, ky: kobito.y, moving:kobito.moving>.02, tx:fighter.x,ty:fighter.y, mates:kobito.mates, bx: bv.x, by: bv.y });
       if (!S.solo) sendState(false);
     }
     else sim.mirror(dt);

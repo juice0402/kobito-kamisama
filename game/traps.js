@@ -35,22 +35,25 @@ export function traps(sim,T){
   const multiplier=(id,p,start,step,max)=>{
     const v=aura(id,p);return v===5?max:v?start+step*(v-1):0;
   };
+  const normal={range:0,far:0,big:0,fast:0,quick:false};
+  const fields=r.traps.some(k=>k===G.RADIO||k===G.GIANT||k===G.WINDUP);
   function gun(t){
+    if(!fields||!s.traps.length)return normal;
     const radio=aura(G.RADIO,t),giant=aura(G.GIANT,t),boost=aura(G.WINDUP,t);
     return {range:radio===5?4:radio?.9+.44*radio:0,far:radio===5?.65:radio===4?.35:0,
       big:giant,fast:boost===5?1.28:boost?.23+.13*boost:0,quick:boost>=4};
   }
-  function mine(p){
-    return (1+multiplier(G.DRILL,p,.3,.15,1.6))*(s.aides.runEnd>s.t&&sim.buddies.speed()?4/3:1);
+  function mine(p,moving){
+    return (1+multiplier(G.DRILL,p,.3,.15,1.6))*(!moving&&sim.buddies.speed()?4/3:1);
   }
-  function sprint(t,n){
+  function sprint(n,quick=false){
     const a=s.aides;
     a.dashEnd=s.t+(n===4?5:3);a.dash=n===4?.74:.26+n*.07;
-    if(n>=3)a.quick=n===4?2:1;
+    a.quick=quick&&n>=3?(n===4?2:1):0;
   }
   function mined(p){
     const v=aura(G.DRILL,p);
-    if(v>=4)sprint(p,v-1);
+    if(v>=4)sprint(v-1);
   }
   function ray(t,e){
     if(s.shots.length<T.shotMax)s.shots.push({x:t.x,y:t.y,ex:e.x,ey:e.y});
@@ -144,7 +147,8 @@ export function traps(sim,T){
       p.next=s.t+.6;
       for(const o of near(p,2.25))poison(o,p.n,p.d,p.n===4);
     }
-    for(const e of all)if(active(e)&&e.toxic){
+    if(!r.traps.includes(G.TOXIN)&&!r.traps.includes(G.BOX))return;
+    for(const e of all)if(e.toxic&&active(e)){
       const q=e.toxic;
       if(q.end<=s.t)e.toxic=null;
       else if(q.next<=s.t){harm(e,e,q.d,q.n,false);q.next=s.t+.75;}
@@ -282,7 +286,7 @@ export function traps(sim,T){
       if(!t.pilot)continue;
       const k=t.kind,n=rank(t),i=slot(t);
       if(G.support(k)){
-        if(k===G.DASH&&gap(p,t)<=radius(t))sprint(t,n);
+        if(k===G.DASH&&gap(p,t)<=radius(t))sprint(n,true);
         continue;
       }
       if(!ready(t))continue;

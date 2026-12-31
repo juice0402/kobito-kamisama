@@ -81,11 +81,11 @@ export function createSim(map, T, setup={}) {
     }
     return best;
   };
-  sim.mine = (kx, ky) => {
+  sim.mine = (kx, ky, moving=false) => {
     if (s.phase || s.mineCd > 0) return null;
     const v = sim.vein(kx, ky); if (!v) return null;
     if(v.node<2)s.first.found|=1<<v.node;
-    s.mineCd = T.mineCd / sim.gadgets.mine({x:kx,y:ky}) * (a.hero===2 ? T.minerBoost : 1)/(1+E.bonus(3)*.4); v.hits++;
+    s.mineCd = T.mineCd / sim.gadgets.mine({x:kx,y:ky},moving) * (a.hero===2 ? T.minerBoost : 1)/(1+E.bonus(3)*.4); v.hits++;
     // 枯渇後も時間をかけて手で端材を拾える。採掘機だけで再生産するにはLv.5が必要。
     const scrap=v.res<2 && !r.stock[v.node];
     const pop = v.hits % (T.mineHits*(scrap?T.scrapHits:1))===0 && s.piles[v.node]<T.pileMax;
