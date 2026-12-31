@@ -104,6 +104,8 @@ export function plant(m, zones, { hash, noise, plain, free, put, habitat, densit
   };
   const solid = (x, y, r) => { for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) if (!plain(x + u, y + v)) return false; return true; };
   const nodeGap = (x, y) => Math.min(...nodes.map(n => Math.hypot(x - n.x, y - n.y) - n.rad));
+  // 採取場の手前（画面の下）は、木や岩を立てない＝掘る山と、手前に出てくる資源が木にかくれない
+  const apron = (x, y) => nodes.some(n => (n.kind === 'common' || n.kind === 'rare') && Math.abs(x - n.x) < 4.4 && y > n.y && y - n.y < n.rad + 4.4);
   let id = 0;
 
   // ① 大きな目印：大きい扇ごとに1つ。道と採取場から いちばん奥まった所に立てる。
@@ -148,10 +150,10 @@ export function plant(m, zones, { hash, noise, plain, free, put, habitat, densit
   for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {
     const i = x + y * W, b = biome[i], zone = b ? 0 : zoneAt(x, y);
     if ((!b && !zone) || hash(seed + 921, x, y) >= (b ? .02 : .034) || dRoad[i] < 3 || !solid(x, y, 1) || !far(x, y, 0, 2) || onTrail(x, y)) continue;
-    if (nodeGap(x, y) < 3.5 || marks.concat(finds).some(q => Math.hypot(q.x - x, q.y - y) < (b ? 9 : 7.5)) || !free(x, y, 1.3)) continue;
+    if (nodeGap(x, y) < 3.5 || marks.concat(finds).some(q => Math.hypot(q.x - x, q.y - y) < (b ? 9 : 7.5)) || !free(x, y, 1.75)) continue;
     id++; owner[i] = id; finds.push({ x, y });
-    habitat(x, y, 1.2);
-    put('find', x, y, .62, { b, zone, find: Math.floor(hash(seed + 923, x, y) * 3) });
+    habitat(x, y, 1.6);
+    put('find', x, y, 1, { b, zone, find: Math.floor(hash(seed + 923, x, y) * 3) });
   }
 
   // ②'' おもちゃの目印の足場：四地域の道のそばと、トイベースのまわりに、ぽつんと1つ立つ物を先に置く
@@ -191,7 +193,7 @@ export function plant(m, zones, { hash, noise, plain, free, put, habitat, densit
       const X = x + u, Y = y + v, j = X + Y * W;
       // 遺跡は柱の列（1マスおき）。ほかは丸いかたまり
       if (key === 'ruins' && kind[0] === 'pillar' ? (hash(seed + 911, x, y) < .5 ? v : u) || (u + v) % 2 : Math.hypot(u, v) > radius + (hash(seed + 907, X, Y) - .5) * .5) continue;
-      if (!plain(X, Y) || biome[j] !== b || (!b && zoneAt(X, Y) !== zone) || dRoad[j] < 2 || owner[j] || onTrail(X, Y)) continue;
+      if (!plain(X, Y) || biome[j] !== b || (!b && zoneAt(X, Y) !== zone) || dRoad[j] < 2 || owner[j] || onTrail(X, Y) || apron(X, Y)) continue;
       if (hash(seed + 909, X, Y) > spec.keep && (u || v)) continue;
       cells.push([X, Y]);
     }
@@ -218,6 +220,7 @@ export function plant(m, zones, { hash, noise, plain, free, put, habitat, densit
       if (!far(x, y, 0, 2)) continue;
       const q = hash(seed + 9, x, y), row = SINGLES[b].find(e => q <= e[1]);
       const px = x + (hash(seed + 13, x, y) - .5) * .5, py = y + (hash(seed + 15, x, y) - .5) * .5;
+      if (row[2] && apron(px, py)) continue;
       if (row[2]) habitat(px, py, row[2]);
       if (row[2] && !free(px, py, row[2])) continue;
       if (row[2]) owner[i] = -1;

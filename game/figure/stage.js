@@ -20,7 +20,7 @@ import {TAU,both,gear,ink,red,gold,ivory,aqua,mint,lemon} from './shape.js'
 import {actionParts,field,fight,health} from './duel.js'
 import {flight} from '../royalMoves.js'
 import {buildField,fieldPlan,grove,resource} from './field.js'
-import {harvest,CHIP} from './harvest.js'
+import {harvest,mound,CHIP} from './harvest.js'
 import {hatches} from './harbor.js'
 import {festival,outfit} from './festival.js'
 import {baseSigns} from './base.js'
@@ -163,15 +163,15 @@ export function figureView(stage,S,k){
         continue
       }
       const rare=o.res,type=o.type
-      // ネジの場所は、のこりが減るほど低くなる。かれたら さびた色の切り株（手で端材は拾える）。
+      // ネジの山は、のこりが減るほど低くなる。かれたら さびた色（手で端材は拾える）。
       const left=rare?digs.left(sim,o.node??=sim.resNodes.findIndex(n=>n.id===o.site)):1
       const scale=o.scale*(cover(o.x,o.z,1)?.49:1)*(rare?.62+.38*left:1)
       if(!sky||o.res)p.shade(o.x,o.z,.812*scale)
-      // いま掘っている1本だけが、回りながら少しずつ抜けてくる（1こ出ると、すとんと もどる）。
+      // いま掘っている山だけが、掘るたびに ぐっとつぶれて、ぷるんともどる（資源は harvest.js が手前へ放り出す）。
       const dig=rare&&vein&&abs(o.x-vein.x+cx)<.01&&abs(o.z-vein.y+cy)<.01
-      const twist=dig?max(0,s.mineCd/TUNE.mineCd):0,pull=dig?digs.progress(sim,vein):0
-      p.at(o.x,.014+twist*.16+pull*.46,o.z,rare?.29+twist*1.38+pull*7.5:o.angle,scale)
-      if(rare)p.add((left?'res':'resDry')+type,b=>resource(b,type,!left))
+      const beat=dig?max(0,s.mineCd/TUNE.mineCd):0,sway=.14*beat*sin(beat*11)
+      p.at(o.x,.014,o.z,rare?o.x*5+o.z*3+sway:o.angle,scale,0,0,1+.2*beat,1-.34*beat,1+.2*beat)
+      if(rare)p.add((left?'heap':'heapDry')+type,b=>mound(b,type,!left))
       else if(o.cluster&&!sky)p.add('propBush'+type,b=>{grove(b,type);thicket(b,type)})
       else p.add('prop'+type,b=>grove(b,type))
     }
@@ -367,7 +367,7 @@ export function figureView(stage,S,k){
     outdoor(p,sim,S.map,local,sky,reduced?.matches)
     patrolling=field(p,kings,sim,S.map,sky,local,t,reduced?.matches)
     festival(p,sim,cx,cy,local,reduced?.matches?0:t)
-    k.hop=sky?0:digs.hop()
+    k.hop=sky?0:digs.hop();k.wide=s.trip.ice>0
     footRing(p,nearX,nearZ,t,sky,s.trip.ice);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)
     if(!sky)for(const c of s.farm.camps)wildlife(c)

@@ -70,8 +70,13 @@ export function createKobito(scene, getMap, getView, figures=false) {
 
   function mates(dt) {
     let lx = K.x, ly = K.y;
-    for (const m of K.mates) {
+    for (const [i, m] of K.mates.entries()) {
       if (m.busy) continue;   // 仕事中（運んで いる）＝位置は 世界の しくみが 決める
+      if (K.wide) {   // 足が 遅い 間（stage.js が 入れる）：足元の 輪を かくさない ように、主人公の 奥へ さがる
+        const k = Math.min(1, dt * 6);
+        m.x += (K.x + [-.85, .85, 0][i] - m.x) * k; m.y += (K.y - (i === 2 ? 2.2 : 1.55) - m.y) * k;
+        lx = m.x; ly = m.y; continue;
+      }
       const ox = lx - m.x, oy = ly - m.y, d = Math.hypot(ox, oy);
       if (d > m.gap) {
         const k = (d - m.gap) / d * Math.min(1, dt * 7); m.x += ox * k; m.y += oy * k;

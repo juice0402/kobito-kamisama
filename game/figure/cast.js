@@ -91,7 +91,8 @@ export function footRing(p,x,z,time,sky,ice=0){
 export function hero(p,k,x,z,time,sky,id,skin=0){
   const w=sin(time*12)*k.moving, scale=sky?1.45:1.02
   p.shade(x,z,.852*scale)
-  p.at(x,.094+abs(w)*.091+(k.hop||0),z,k.face,scale,0,w*.056)
+  // k.aim・k.lean：掘る間の向きと前かがみ（harvest.js が入れる・絵だけ）
+  p.at(x,.094+abs(w)*.091+(k.hop||0),z,k.aim??k.face,scale,k.lean||0,w*.056)
   p.add('coat',coat)
   const tidy=k.tidy||0,rise=.012*sin(3*time)-.031*tidy
   const tilt=-.042+.029*sin(time*3)+.076*tidy,roll=-.027*w-.123*tidy
