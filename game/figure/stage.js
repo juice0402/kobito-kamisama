@@ -364,7 +364,7 @@ export function figureView(stage,S,k){
     outdoor(p,sim,S.map,local,sky,reduced?.matches)
     patrolling=field(p,kings,sim,S.map,sky,local,t,reduced?.matches)
     festival(p,sim,cx,cy,local,reduced?.matches?0:t)
-    footRing(p,nearX,nearZ,t,sky);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
+    footRing(p,nearX,nearZ,t,sky,s.trip.ice);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)
     if(!sky)for(const c of s.farm.camps)wildlife(c)
     if(!sky)wildlife(sim.life.scout.camp)

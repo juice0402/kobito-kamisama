@@ -3,6 +3,7 @@
 import './trailsCheck.mjs';
 import './lookCheck.mjs';
 import './pressureCheck.mjs';
+import './ringCheck.mjs';
 import { TUNE } from '../game/data/tune.js';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
