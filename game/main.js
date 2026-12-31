@@ -45,6 +45,8 @@ stageEl.parentElement.classList.toggle('figures',figures);
 const stage = createStage(stageEl, { sea: figures?0x54bbcc:0x2f7fc1, antialias: q.get('aa')!=='0' });   // ?aa=0＝ふちのなめらかさを切る（実機で重さをくらべるとき。?perf=1 といっしょに）
 let drawn=0;
 const readout=q.get('perf')==='1'?meter(stage.renderer):null;
+// ?perf=2＝実機の自動しんだん（1秒ごとに1つだけ止めて fps をはかる・game/perfLab.js）。ふだんは読みこまない
+const lab=q.get('perf')==='2'?(await import('./perfLab.js')).perfLab(stage.renderer,$('app')):null;
 const vb = figures?null:classic[0].createVoxBatch(stage.scene), pace = createPace(stage.renderer, { adapt: !figures });
 const resolution=figures?battleResolution(stage.renderer):null;
 const views = createViews(stage, stageEl, TUNE);
@@ -265,18 +267,20 @@ function drawArrow() {
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = pace.step(now); if(dt<0)return;
-  if(!S.playing||work.preview()!==null){resolution?.(now,null);room.paint(now);return}
+  if(!S.playing||work.preview()!==null){resolution?.(now,null);if(lab)lab.on=false;room.paint(now);return}
   if(work.paused())return;
   if(opening.busy()){   // カットインの間：世界は止めたまま。最初の重い1こまだけ、帯のうしろで先に描いておく
     // 試合の画の細かさへは、帯のうしろで描く最初のこまで切りかえる（帯がはけるこまで画面を作りなおさない・はかるのは帯がはけてから）
     if(opening.backstage()){if(!staged){staged=true;resolution?.(now,sim);}hours?.(sim,dt);simView.draw(sim,0,kobito.mates[0].model,S.view==='kami');hud();stage.renderer.render(stage.scene,stage.cam);drawn++;}
     return;
   }
-  staged=false;resolution?.(now,sim);
+  staged=false;
+  if(!lab)resolution?.(now,sim);
+  else{if(!lab.on){lab.on=true;resolution?.(now,sim);lab.arm();}lab.tick(now,!!sim.raids.warning()||sim.s.enemies.length>0);}   // しんだんの間は倍率を動かさない
   if (S.solo && S.role === 'kobito' && S.view === 'kami') dt *= TUNE.mapSlow;   // ソロで 全体図を 開いている 間は ゆっくり
   S.time += dt;
   if (hours) hours(sim, dt);   // 空と海の色：襲撃の段階に合わせて 昼 → 夕方 → 夜
-  if (S.playing) {   // 世界の しくみ：動かす 端末は 計算・写しは なめらかに
+  if (S.playing&&!lab?.off.sim) {   // 世界の しくみ：動かす 端末は 計算・写しは なめらかに
     const bv=kobito.mates[0],b=sim.s.bv, fighter=kobito.mates[1];
     if (host()) { sim.mine(kobito.x, kobito.y, kobito.walking); sim.step(dt, { kx: kobito.x, ky: kobito.y, moving:kobito.moving>.02, tx:fighter.x,ty:fighter.y, mates:kobito.mates, bx: bv.x, by: bv.y });
       if (!S.solo) sendState(false);
@@ -295,11 +299,11 @@ function frame(now) {
 
   if(S.time-lastPin>12)pin.visible=false;
   if (pin.visible) { pin.userData.t += dt; pin.position.y = Math.abs(Math.sin(pin.userData.t * 3)) * .25; const s = 1 + Math.sin(pin.userData.t * 4) * .12; pin.userData.ring.scale.set(s, s, 1); pin.userData.ring.position.y = .03 - pin.position.y; }
-  if(!profile.quiet)clicks(sim.s,S.playing&&S.view==='kobito');
-  drawFx(sim,dt); work.render();
-  simView.draw(sim, dt, kobito.mates[0].model, S.view === 'kami'); hud();room.score(sim);
+  if(!profile.quiet&&!lab?.off.snd)clicks(sim.s,S.playing&&S.view==='kobito');
+  if(!lab?.off.fx)drawFx(sim,dt); work.render();
+  if(!lab?.off.view)simView.draw(sim, dt, kobito.mates[0].model, S.view === 'kami'); if(!lab?.off.hud)hud();room.score(sim);
   drawArrow();
-  vb?.sync(); stage.renderer.render(stage.scene, stage.cam); drawn++; readout?.(now);
+  vb?.sync(); if(!lab?.off.draw)stage.renderer.render(stage.scene, stage.cam); drawn++; readout?.(now); lab?.done();
 }
 
 window.addEventListener('resize', () => setView(S.view));
