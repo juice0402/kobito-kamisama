@@ -1,0 +1,124 @@
+/* 出撃のカットイン（game/opening.js）。動かすのは transform と opacity だけ＝うしろで世界を作る重い1こまがあっても止まらない。
+   時刻は opening.js の LEAD・BEAT・GOAL・HOLD と合わせる。絵は art/bosses.webp（2列×2行・tools/bossSheet.mjs）。
+   縦長：帯は横の4段（左右から交互に）。横長：帯は縦の4本（上から）。字は白＋えんじ（黄色は自分だけの色）。 */
+#opening{position:absolute;inset:0;z-index:11;overflow:hidden;contain:strict;--lead:.24s;--beat:.28s;--goal:1.5s;--out:2.8s;--tilt:-7deg;--back:7deg}
+#opening[hidden]{display:none}
+#opening.done{pointer-events:none}
+#opening:before{
+ content:"";position:absolute;inset:0;
+ background:
+  radial-gradient(circle at 6px 6px,#98e9dc12 2px,transparent 2.5px) 50% 50%/24px 24px,
+  radial-gradient(120% 78% at 50% 36%,#1d456c,#0d2239 60%,#071527)
+}
+#opening.run:before{animation:opVeil .34s var(--out) ease-in forwards}
+#opening .reel{position:absolute;inset:0}
+#opening.run .reel{animation:opShakeA .22s calc(var(--lead) + 3*var(--beat) + .1s) linear,opShakeB .18s calc(var(--goal) + .09s) linear}
+#opening>u{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#opening.run>u{animation:opBlinkA .24s calc(var(--lead) + 3*var(--beat) + .1s) ease-out,opBlinkB .2s calc(var(--goal) + .08s) ease-out}
+
+/* 帯：斜めの枠の中で、ボスだけまっすぐに戻す */
+#opening .bands{position:absolute;left:-16%;right:-16%;top:calc(var(--st) + 4.5%);height:67%;display:grid;grid-template-rows:repeat(4,1fr);gap:max(6px,.9vh);transform:skewY(var(--tilt))}
+#opening .band{
+ --d:calc(var(--lead) + var(--i)*var(--beat));--x:63%;
+ position:relative;overflow:hidden;visibility:hidden;font-style:normal;
+ background:linear-gradient(100deg,var(--a),var(--b) 78%);
+ border:solid #071a30;border-width:3px 0;box-shadow:inset 0 3px #ffffff59,inset 0 -5px #0000003d
+}
+#opening .band.r{--x:39%;background:linear-gradient(260deg,var(--a),var(--b) 78%)}
+#opening .k0{--a:#35245f;--b:#a877d6;--px:0%;--py:0%;--fy:40%;--fx:49%}
+#opening .k1{--a:#1b5f9e;--b:#86daf4;--px:100%;--py:0%;--fy:39%;--fx:48%}
+#opening .k2{--a:#0c5344;--b:#43c48c;--px:0%;--py:100%;--fy:37%;--fx:57%}
+#opening .k3{--a:#4a2531;--b:#ea7a3f;--px:100%;--py:100%;--fy:47%;--fx:37%}
+#opening.run .band{visibility:visible;animation:opInL .2s var(--d) cubic-bezier(.2,.9,.3,1) both,opOutL .3s var(--out) cubic-bezier(.6,0,.9,.4) forwards}
+#opening.run .band.r{animation-name:opInR,opOutR}
+/* 流れる線（帯の向きへ走る） */
+#opening .band:before{
+ content:"";position:absolute;inset:0 -30%;opacity:.8;
+ background:
+  linear-gradient(90deg,transparent,#fff6 35%,transparent) 8% 16%/38% 3px no-repeat,
+  linear-gradient(90deg,transparent,#fff4 40%,transparent) 64% 30%/30% 2px no-repeat,
+  linear-gradient(90deg,transparent,#fff5 30%,transparent) 30% 52%/44% 4px no-repeat,
+  linear-gradient(90deg,transparent,#fff3 50%,transparent) 88% 68%/26% 2px no-repeat,
+  linear-gradient(90deg,transparent,#fff5 35%,transparent) 48% 84%/36% 3px no-repeat
+}
+#opening.run .band:before{animation:opRushL 2.7s var(--d) linear both}
+#opening.run .band.r:before{animation-name:opRushR}
+/* 着いた瞬間の白い光 */
+#opening .band:after{content:"";position:absolute;inset:0;background:#fff;opacity:0}
+#opening.run .band:after{animation:opBlinkA .26s calc(var(--d) + .11s) ease-out}
+#opening .band s{position:absolute;left:var(--x);top:50%;height:236%;aspect-ratio:1;text-decoration:none;transform:translate(-50%,calc(-1*var(--fy)))}
+#opening.run .band s{animation:opDriftL 2.8s var(--d) linear both}
+#opening.run .band.r s{animation-name:opDriftR}
+#opening .band b{position:absolute;inset:0;transform:skewY(var(--back))}
+/* ボスの絵と、そのうしろの黒いかげ（止まった絵なので、動かしても重くならない） */
+#opening .band b:before,#opening .band b:after{content:"";position:absolute;inset:0;background:url(art/bosses.webp) var(--px) var(--py)/200% 200% no-repeat}
+#opening .band b:before{filter:brightness(0);opacity:.3;transform:translate(3.2%,2.4%)}
+#opening.run .band b{animation:opPop .32s calc(var(--d) + .1s) cubic-bezier(.2,.8,.3,1) both}
+
+/* 勝利条件 */
+#opening .goal{position:absolute;left:0;right:0;top:77%;margin:0;display:grid;justify-items:center;gap:max(7px,1vh);transform:rotate(-4deg);visibility:hidden}
+#opening.run .goal{visibility:visible;animation:opLeave .26s var(--out) ease-in forwards}
+#opening .goal small{
+ padding:.2em 1em .2em 1.32em;font-size:clamp(13px,4vw,21px);letter-spacing:.32em;line-height:1.3;color:#fff6df;
+ background:#071a30;border:2px solid #fff6df;border-radius:99px
+}
+#opening.run .goal small{animation:opTag .2s calc(var(--goal) - .1s) ease-out both}
+#opening .goal strong{
+ display:block;padding:.24em .62em .3em;font-size:clamp(26px,9.4vw,56px);font-weight:900;line-height:1.15;letter-spacing:.04em;white-space:nowrap;color:#fff;
+ background:linear-gradient(#c42e4b,#8b1834);border:3px solid #fff6df;border-radius:5px;
+ box-shadow:0 6px 0 #4b0e20,0 13px 20px #0009;text-shadow:0 2px 0 #4b0e20,0 0 2px #4b0e20;transform:skewX(-9deg)
+}
+#opening.run .goal strong{animation:opSlam .26s var(--goal) cubic-bezier(.2,.9,.3,1) both}
+#opening .goal em{display:block;font-style:normal;transform:skewX(9deg)}
+
+@keyframes opVeil{to{opacity:0}}
+@keyframes opInL{from{transform:translateX(-108%)}62%{transform:translateX(2.4%)}to{transform:none}}
+@keyframes opInR{from{transform:translateX(108%)}62%{transform:translateX(-2.4%)}to{transform:none}}
+@keyframes opOutL{to{transform:translateX(112%)}}
+@keyframes opOutR{to{transform:translateX(-112%)}}
+@keyframes opRushL{from{transform:translateX(-22%)}to{transform:translateX(22%)}}
+@keyframes opRushR{from{transform:translateX(22%)}to{transform:translateX(-22%)}}
+@keyframes opDriftL{from{transform:translate(-56%,calc(-1*var(--fy)))}to{transform:translate(-46%,calc(-1*var(--fy)))}}
+@keyframes opDriftR{from{transform:translate(-44%,calc(-1*var(--fy)))}to{transform:translate(-54%,calc(-1*var(--fy)))}}
+@keyframes opPop{from{transform:skewY(var(--back)) scale(1.3)}to{transform:skewY(var(--back)) scale(1)}}
+@keyframes opBlinkA{from{opacity:.85}to{opacity:0}}
+@keyframes opBlinkB{from{opacity:.45}to{opacity:0}}
+@keyframes opShakeA{0%{transform:translate(0,7px)}25%{transform:translate(-5px,-6px)}50%{transform:translate(4px,4px)}75%{transform:translate(-2px,-2px)}to{transform:none}}
+@keyframes opShakeB{0%{transform:translate(0,6px)}35%{transform:translate(3px,-4px)}70%{transform:translate(-2px,2px)}to{transform:none}}
+@keyframes opTag{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes opSlam{from{opacity:0;transform:skewX(-9deg) scale(2.7)}55%{opacity:1;transform:skewX(-9deg) scale(.93)}to{opacity:1;transform:skewX(-9deg) scale(1)}}
+@keyframes opLeave{to{opacity:0;transform:rotate(-4deg) scale(1.25)}}
+
+/* 横長（iPad を横にしたとき）：帯は縦の4本・ぜんぶ上から */
+@media(min-aspect-ratio:11/10){
+ #opening{--tilt:-8deg;--back:8deg}
+ #opening .bands{left:3%;right:3%;top:-14%;height:90%;grid-template:1fr/repeat(4,1fr);gap:max(6px,.9vw);transform:skewX(var(--tilt))}
+ #opening .band,#opening .band.r{background:linear-gradient(190deg,var(--a),var(--b) 78%);border-width:0 3px;box-shadow:inset 3px 0 #ffffff59,inset -5px 0 #0000003d}
+ #opening.run .band{animation-name:opInT,opOutT}
+ #opening.run .band.r{animation-name:opInT,opOutB}
+ #opening .band:before{inset:-30% 0;background:
+  linear-gradient(transparent,#fff6 35%,transparent) 16% 8%/3px 38% no-repeat,
+  linear-gradient(transparent,#fff4 40%,transparent) 34% 64%/2px 30% no-repeat,
+  linear-gradient(transparent,#fff5 30%,transparent) 56% 30%/4px 44% no-repeat,
+  linear-gradient(transparent,#fff5 35%,transparent) 84% 48%/3px 36% no-repeat}
+ #opening.run .band:before,#opening.run .band.r:before{animation-name:opRushT}
+ #opening .band s,#opening .band.r s{left:50%;top:57%;height:auto;width:182%;transform:translate(calc(-1*var(--fx)),-50%)}
+ #opening.run .band s,#opening.run .band.r s{animation-name:opDriftT}
+ #opening .band b{transform:skewX(var(--back))}
+ #opening.run .band b{animation-name:opPopW}
+ #opening .goal{top:auto;bottom:calc(var(--sb) + 4.5%)}
+ #opening .goal strong{font-size:clamp(22px,min(5.4vw,9.5vh),58px)}
+ #opening .goal small{font-size:clamp(12px,min(2.4vw,4.6vh),24px)}
+}
+@keyframes opInT{from{transform:translateY(-112%)}62%{transform:translateY(2%)}to{transform:none}}
+@keyframes opOutT{to{transform:translateY(114%)}}
+@keyframes opOutB{to{transform:translateY(-114%)}}
+@keyframes opRushT{from{transform:translateY(-22%)}to{transform:translateY(22%)}}
+@keyframes opDriftT{from{transform:translate(calc(-1*var(--fx)),-54%)}to{transform:translate(calc(-1*var(--fx)),-47%)}}
+@keyframes opPopW{from{transform:skewX(var(--back)) scale(1.3)}to{transform:skewX(var(--back)) scale(1)}}
+
+/* 動きを減らす設定：帯と字を止めた絵で出し、時間が来たら消す（opening.js が HOLD で隠す） */
+@media(prefers-reduced-motion:reduce){
+ #opening.run:before,#opening.run .reel,#opening.run>u,#opening.run .band,#opening.run .band:before,#opening.run .band:after,
+ #opening.run .band s,#opening.run .band b,#opening.run .goal,#opening.run .goal small,#opening.run .goal strong{animation:none}
+}

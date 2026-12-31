@@ -38,7 +38,9 @@ async def check_motion(pg,ok):
         const free=id=>getComputedStyle(q(id)).pointerEvents==='none'&&getComputedStyle(q(id)).visibility==='visible';
         if(!free('#boxMotion')||!__k.S.playing)bad.push('出撃中の操作');
         const rect=mapBtn.getBoundingClientRect();
-        if(!mapBtn.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))bad.push('出撃中の全体図ボタン');
+        // 箱のふたは指をじゃましない。出撃のカットイン（opening.js）だけは、出ている間 わざと指を受ける（世界を止めているため）
+        const under=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+        if(!mapBtn.contains(under)&&!under?.closest('#opening'))bad.push('出撃中の全体図ボタン');
         await tap('#mapBtn','#viewFrame');
         for(const a of anim())a.currentTime=75;
         if(!free('#viewFrame')||getComputedStyle(boxMotion).visibility!=='hidden')bad.push('全体図への切替');

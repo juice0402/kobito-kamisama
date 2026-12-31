@@ -30,6 +30,7 @@ import { DEFAULT_HAND, validHand, GOD, pageCards } from './data/builds.js';
 import { acceptOrder,num } from './economy.js';
 import { mountRoles } from './roleUi.js';
 import { battleFx,toyClicks } from './battleFx.js';
+import {mountOpening} from './opening.js';
 
 const clicks=toyClicks();
 let deckReady=false,seq=0, lastPin=-9;
@@ -61,8 +62,11 @@ const hours = figures ? daylight(stage) : null;
 const loader=islandLoader(TUNE,figures?simView:null,()=>S.world,
   ()=>!S.playing&&!document.hidden&&!$('playPanel').hidden);
 let round=0;
+// 出撃のカットイン（ボス4体 → 勝利条件）。本番の出撃だけ：下見・練習・?scene= の直リンクでは出さない（?intro=1 で出す・?intro=0 で出さない）
+const opening=mountOpening($('app'),()=>profile.quiet), cutIn=q.get('intro')?q.get('intro')==='1':sceneName==='start';
+const curtain=()=>{ if(cutIn&&S.playing&&!S.practice&&!S.drill)opening.play(); };
 function newWorld(seed,run) {
-  room.reset(); S.coopRun=run;
+  opening.stop(); room.reset(); S.coopRun=run;
   S.round=S.solo?'s'+Date.now().toString(36)+'.'+(++round):'p'+seed+'.'+run;
   work.close(); deckReady=false;seq=0;lastPin=-9;S.page=0;S.from=null;S.ask=null;
   if(S.drill){seed=drillSeed;S.practice=true;}
@@ -164,11 +168,11 @@ function hud() {
 
 const toTitle = () => {
   if(S.drill){S.drill=0;S.seed=S.menuSeed||islands.number}
-  meeting.leave(); room.home(); work.close(); S.playing = false; S.solo = true; S.role = 'kobito'; setView('kobito'); };
+  opening.stop(); meeting.leave(); room.home(); work.close(); S.playing = false; S.solo = true; S.role = 'kobito'; setView('kobito'); };
 const ui = mountUi({
   onSolo: () => {
     S.practice=false; S.solo = true; S.role = 'kobito'; S.playing = true; S.view='kobito';
-    newWorld(S.drill?drillSeed:islands.launch());
+    newWorld(S.drill?drillSeed:islands.launch()); curtain();
   },
   onPeek: () => { S.practice=true; S.solo = true; S.role = 'kami'; S.playing = true; S.view='kami'; newWorld(islands.number); },
   onPair: () => pair.open(),
@@ -205,7 +209,7 @@ const pair = mountPair({
     if(meeting.receive(m))return;
     if(['st','cmd','hand'].includes(m.k) && m.run!==S.coopRun)return;
     if (m.k === 'pin') placePin(+m.x, +m.y, true);
-    else if (m.k === 'st') { if (S.role==='kami' && m.seed===S.seed && sim.load(m)){if(num(m.skin,3))S.skin=m.skin;seq=Math.max(seq,sim.s.run.served)} }
+    else if (m.k === 'st') { if (S.role==='kami' && m.seed===S.seed && sim.load(m)){if(sim.s.t>4)opening.stop();if(num(m.skin,3))S.skin=m.skin;seq=Math.max(seq,sim.s.run.served)} }
     else if (m.k==='hand' && host() && m.seed===S.seed && !deckReady && validHand(m.hand) && num(m.god,GOD.length)) {
       deckReady=true; if(num(m.bless,5))sim.s.run.bless=m.bless; sim.s.run.god=m.god; sim.s.trip.hand=[...m.hand]; sendState(true);
     } else if(m.k==='cmd' && host() && m.seed===S.seed && Number.isSafeInteger(m.seq) && m.seq>sim.s.run.served) {
@@ -230,7 +234,7 @@ const roles=mountRoles(S,()=>sim,ui,cancelPlacement);
 const work=mountWorkshop(S,()=>sim,command,()=>{stick.reset();cancelPlacement();},ui.toast);
 const room=mountRoom({S,setup,work,ui,renderer:stage.renderer});
 const meeting=rendezvous({S,work,room,ui,pair,sync:resync,launch:(seed,role,run)=>{
-  S.practice=false;S.playing=true;S.role=S.view=role;newWorld(seed,run);
+  S.practice=false;S.playing=true;S.role=S.view=role;newWorld(seed,run);curtain();
 }});
 const drawFx=battleFx($('battleFx'),S,views);
 
@@ -263,6 +267,11 @@ function frame(now) {
   let dt = pace.step(now); if(dt<0)return;
   if(!S.playing||work.preview()!==null){resolution?.(now,null);room.paint(now);return}
   if(work.paused())return;
+  if(opening.busy()){   // カットインの間：世界は止めたまま。最初の重い1こまだけ、帯のうしろで先に描いておく
+    resolution?.(now,null);
+    if(opening.backstage()){hours?.(sim,dt);simView.draw(sim,0,kobito.mates[0].model,S.view==='kami');hud();stage.renderer.render(stage.scene,stage.cam);drawn++;}
+    return;
+  }
   resolution?.(now,sim);
   if (S.solo && S.role === 'kobito' && S.view === 'kami') dt *= TUNE.mapSlow;   // ソロで 全体図を 開いている 間は ゆっくり
   S.time += dt;
@@ -294,7 +303,7 @@ function frame(now) {
 }
 
 window.addEventListener('resize', () => setView(S.view));
-const remap = () => { if (S.solo) newWorld(S.practice?S.seed:islands.launch()); else pair.restart(); };   // ふたりの 間は ホストだけ（部屋が 新しい タネを 配る）
+const remap = () => { if (S.solo) { newWorld(S.practice?S.seed:islands.launch()); curtain(); } else pair.restart(); };   // ふたりの 間は ホストだけ（部屋が 新しい タネを 配る）
 mountTunePanel({
   btn: $('tuneBtn'), tune: TUNE, rows: TUNE_ROWS, label: 'トイボックス大作戦・調整', toast: ui.toast,
   onChange: k => { if (['mapW', 'mapH', 'roadBend', 'density', '*'].includes(k)) { if(S.solo&&S.playing)newWorld(S.seed);else loader.cancel(); } else setView(S.view); },
