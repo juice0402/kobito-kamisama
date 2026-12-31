@@ -99,7 +99,7 @@ export function checkEconomy(ok) {
     const sim=make({traps:[i,(i+1)%4]}), e=put(sim,0,18,40);
     ok(!sim.arsenal.trap(0,e.x,e.y)&&sim.arsenal.trap(0,e.x,e.y)==='wait','罠の連打防止 '+i);
     sim.step(.05,base);
-    ok(!sim.s.traps.length && (e.p>18||e.hp<40||e.slow||e.freeze),'罠の発動 '+i);
+    ok(sim.s.traps.length===1 && (e.p>18||e.hp<40||e.slow||e.freeze),'罠の発動 '+i);
   }
   for(const who of ['足元','仲間','攻撃塔','つみき','落雷','巻込']){
     const sim=make(),s=sim.s,e=put(sim,0,18,1);
@@ -210,7 +210,7 @@ export function checkEconomy(ok) {
       B.add({x:12+i%10,y:22+Math.floor(i/10)},i<T.turretMax?0:i<T.turretMax+B.limit()?8:-1);
       Object.assign(s.turrets.at(-1),{jam:1.2,ink:true,a:2,broken:7});
     }
-    for(let i=0;i<T.trapMax;i++)s.traps.push({x:15+i,y:29,kind:i%4});
+    for(let i=0;i<T.trapMax;i++)s.traps.push({x:15+i,y:29,kind:0});
     for(let i=0;i<T.workshopMax;i++)r.stations.push({x:15+i,y:32,id:i%2?11:12,level:3});
     r.belts=[0,1];a.rigs=r.belts.map(node=>({node,level:5,left:1}));
     E.ask(23,42);E.progress(18);

@@ -56,7 +56,7 @@ export function wanderer(sim,map,T){
     }
     e.weak=!!(e.freeze||e.wait||!q);
     if(d>7)return;
-    const j=s.traps.findIndex(t=>gap(t,e)<T.trapRadius);
+    const j=s.traps.findIndex(t=>!t.pilot&&gap(t,e)<T.trapRadius);
     if(j>=0)sim.arsenal.trigger(s.traps.splice(j,1)[0],e);
     if(e.hp>0)sim.farm.targets.push(e);
   };

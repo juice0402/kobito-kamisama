@@ -141,7 +141,7 @@ async def check_loadout(pg,ok):
                         const button=key==='sets'?openSets:q('[data-open="'+key+'"],[data-slot="'+key+'"]');
                         button.click();
                         if(!workshop.classList.contains('picking'))return '開けない '+key;
-                        const pages=key==='equip-0'?3:q('[data-turn]')?2:1;
+                        const pages=Number(q('.kitPager span')?.textContent.split('/')[1]||1);
                         for(let i=0;i<pages;i++){
                             error=test();if(error)return key+' '+i+' '+error;
                             if(i+1<pages)q('[data-turn="1"]').click();

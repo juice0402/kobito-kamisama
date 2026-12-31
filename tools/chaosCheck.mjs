@@ -19,7 +19,8 @@ const tally={loads:0,bytes:0,fights:0,retreats:0,upgrades:0};
 for(let seed=1;seed<=seeds;seed++){
   let state=(seed*2654435761)>>>0;
   const random=()=>(state=(state*1664525+1013904223)>>>0)/2**32;
-  const map=makeMap(seed),host=createSim(map,TUNE),guest=createSim(makeMap(seed),TUNE);
+  const map=makeMap(seed),loadout={traps:[(seed-1)%26,seed%26],pets:[(seed-1)%8,seed%8]},
+    host=createSim(map,TUNE,loadout),guest=createSim(makeMap(seed),TUNE);
   const posts=host.posts.posts,home=map.spawn;
   let x=home.x,y=home.y,goal={x,y},since=0,stay=0,fighting=false;
   for(let i=0;i<20*60*9&&!host.s.phase;i++){
@@ -51,8 +52,12 @@ for(let seed=1;seed<=seeds;seed++){
       host.mine(x,y);
       host.step(dt,{kx:x,ky:y,bx:x,by:y,moving:far>=.3,tx:x,ty:y});
       const act=random();
-      if(act<.04)host.arsenal.drop(x+random()-.5,y+random()-.5,random()<.5?0:1);
-      else if(act<.06)host.arsenal.trap(random()<.5?0:1,x,y);
+      if(host.s.tidy&&act<.3){
+        const b=host.s.tidy;
+        host.arsenal.drop(b.x+1.8,b.y,0);
+        if(act<.1)host.build(b.x,b.y,3);
+      }else if(act<.04)host.arsenal.drop(x+random()-.5,y+random()-.5,random()<.5?0:1);
+      else if(act<.06&&(!host.s.traps.length||i%900<90))host.arsenal.trap(random()<.5?0:1,x,y);
       else if(act<.065)host.arsenal.recall(random()<.3);
       else if(act<.07)host.arsenal.protect(Math.floor(random()*3));
       else if(act<.10){
@@ -100,6 +105,8 @@ for(let seed=1;seed<=seeds;seed++){
     if(host.s.cores!==guest.s.cores||host.s.phase!==guest.s.phase||host.s.hp!==guest.s.hp)note('進みぐあいがちがう',[seed,i]);
     if(String(host.s.trip.ranks)!==String(guest.s.trip.ranks))note('強化がちがう',[seed,i,host.s.trip.ranks,guest.s.trip.ranks]);
     if(host.s.turrets.length!==guest.s.turrets.length||host.s.traps.length!==guest.s.traps.length)note('砲台か罠の数がちがう',[seed,i]);
+    const packed=guest.snap(),source=host.snap();
+    if(String(packed.tr)!==String(source.tr)||String(packed.gt)!==String(source.gt))note('罠・バディ・回収のずれ',[seed,i,packed.gt,source.gt]);
     try{guest.mirror(.25);guest.s.ev.length=0;}
     catch(error){note('写しの間の動きで落ちた',[seed,i,String(error.stack).slice(0,300)]);}
   }

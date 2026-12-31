@@ -201,7 +201,7 @@ export function farm(sim,map,T,setup){
       move(c,e,dt,p,active);
       if(!active)continue;
       f.engaged=true;
-      const j=s.traps.findIndex(t=>distance(t,e)<T.trapRadius);
+      const j=s.traps.findIndex(t=>!t.pilot&&distance(t,e)<T.trapRadius);
       if(j>=0)sim.arsenal.trigger(s.traps.splice(j,1)[0],e);
       if(e.hp>0)F.targets.push(e);
     }
@@ -254,7 +254,7 @@ export function farm(sim,map,T,setup){
   };
   F.bolt=(p,n)=>{
     for(const c of [...camps,f.big])if(c&&c.engaged>s.t&&distance(c,hero())<T.wildReach+1)for(const e of c.toys)
-      if(distance(e,p)<T.boltRadius){e.freeze=T.stun;e.tell=null;F.strike(e,p,n);}
+      if(distance(e,p)<T.boltRadius){e.freeze=T.stun;e.tell=null;F.strike(e,p,n*(e.loose>s.t?e.mult:1));sim.buddies.touch(e,8);}
   };
   function settle(c){
     if(!c.toys.some(e=>e.hp<=0))return;

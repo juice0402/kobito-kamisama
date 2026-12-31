@@ -80,7 +80,7 @@ export function createLoadout(build,save){
       return '<button data-'+(slot==null?key:'change')+'="'+i+'" aria-pressed="'+picked+'" '+(locked?'disabled':'')+'>'+
         (data?art(data,i):color(tab,i))+'<b>'+name+'</b><small>'+(swap?'入替 ・ ':'')+hint+'</small></button>';
     });
-    const help=key==='pets'?'ビーバーがいない時は自分で納品':key==='equip'?'つみき砲・ネジ工場・ベルトは標準装備':'';
+    const help=key==='traps'?'各1台・再タップで移設。留守中は回収ロボに注意':key==='pets'?'ビーバーがいない時は自分で納品':key==='equip'?'つみき砲・ネジ工場・ベルトは標準装備':'';
     const nav=pages>1?'<div class="kitPager"><button data-turn="-1" aria-label="前の候補">‹</button>'+
       '<span aria-live="polite">'+(page+1)+' / '+pages+'</span><button data-turn="1" aria-label="次の候補">›</button></div>':'';
     return {title,done,html:'<div class="kitChoices">'+buttons.join('')+'</div>'+

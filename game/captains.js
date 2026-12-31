@@ -149,7 +149,7 @@ export function captains(sim,map,T) {
       if(e.air>0 || e.freeze || c.broken || c.weak || id==='nest') {c.active=0;continue;}
       c.active=Math.max(0,c.active-dt);
       if((id==='box'||id==='bear'||id==='doll')&&c.calls>=T.maxCalls&&!c.active)continue;
-      if ((c.time-=dt)<=0) {
+      if ((c.time-=dt*(e.rewind>s.t?e.clock:1))<=0) {
         c.time=stats(e)[2]; c.active=T.effectTime; act[id](e);
       }
       if (!c.active) continue;

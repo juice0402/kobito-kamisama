@@ -1,4 +1,4 @@
-import {entries} from './data/collection.js';
+import {entries,catalogRows} from './data/collection.js';
 import {HERO,PET,GUN,TRAP,CARDS} from './data/builds.js';
 
 // 小さな箱を上面・側面・正面で描く。カードとボタンは同じ絵を使う。
@@ -163,7 +163,7 @@ const sheet=new URL('./art/catalog.webp',import.meta.url).href;
 for(const [i,e] of entries.entries()){
   const x=i%10*40,y=Math.floor(i/10)*40;
   art[e.key]='<svg width="40" height="40" overflow="hidden" viewBox="'+x+' '+y+' 40 40">'+
-    '<image href="'+sheet+'" width="400" height="400"/></svg>';
+    '<image href="'+sheet+'" width="400" height="'+(catalogRows*40)+'"/></svg>';
 }
 export function modelArt(data,i,fallback){
   const key=family.has(data)?family.get(data)+i:'';

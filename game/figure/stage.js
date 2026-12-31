@@ -1,3 +1,4 @@
+import {appliances,companions,status} from './gearView.js'
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
 import {thicket} from './gardens.js'
 import {tide} from './coast.js'
@@ -24,10 +25,10 @@ import {harvest,mound,CHIP} from './harvest.js'
 import {hatches} from './harbor.js'
 import {festival,outfit} from './festival.js'
 import {baseSigns} from './base.js'
-import {hero,pal,footRing} from './cast.js'
+import {hero,footRing} from './cast.js'
 import {boot,mitten,key,dress,wild} from './toys.js'
 import {bodyFor,reserveArmy} from './army.js'
-import {castle,hands,flag,gunBase,turret,trap,facility} from './workshop.js'
+import {castle,hands,flag,gunBase,turret,facility} from './workshop.js'
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
 const {min,max,hypot,sin,cos,abs,atan2,PI}=Math
 const approach=(a,b,r)=>a+atan2(sin(b-a),cos(b-a))*min(1,r)
@@ -224,7 +225,7 @@ export function figureView(stage,S,k){
     p.shade(x,z,(boss?2.014:.724)*sz)
     if(e.dig){p.at(x,.045,z,q.angle);p.add('dig',ridge);return}
     const swing=sin(q.phase),hop=e.leap>0?.87*sin(e.leap/.94*PI):.073*abs(swing)
-    const lift=e.air>0?2.9*e.air/sim.events.drop:e.kind===5&&!cap?.broken?.62+.122*sin(4*t):0
+    const lift=e.bubble>sim.s.t?.53:e.air>0?2.9*e.air/sim.events.drop:e.kind===5&&!cap?.broken?.62+.122*sin(4*t):0
     const push=Number.isFinite(e.push)?e.push:q.angle+PI
     const f=reduced?.matches?0:flight(w),spin=w?.move===7?TAU*f:0
     const y=.066+(boss?showtime.lift(e)+(w?.move===2?2.36*sin(PI*f):0):hop+lift),snap=showtime.hit(e)
@@ -252,6 +253,7 @@ export function figureView(stage,S,k){
       if(cap)crank(p,sim,e,reduced?.matches?0:t)
       p.watch()
     }
+    if(!sky)status(p,e,sim.s.t)
     if(e.freeze)p.add('frozen',b=>b.ring(0,0,0,.7,.082,aqua),0,.245,0,0,boss?2.65:1)
     // 歩幅に合わせてバーを上下させない。跳躍や飛行、ボスの登場は本体に追従する。
     health(p,x,boss||e.leap>0?y:.066+lift,z,sz,e.hp/e.max,sky,boss?2:cap?e.kind:0,e.style)
@@ -308,9 +310,7 @@ export function figureView(stage,S,k){
     }
     for(const rig of s.trip.rigs)show(5,sim.resNodes[rig.node],rig.level,!sim.life.surge.jammed(rig.node)&&(s.run.stock[rig.node]>0||rig.level>=5))
     for(const f of s.run.stations)show(f.id,f,f.level)
-    for(const o of s.traps){
-      p.at(o.x-cx,.053,o.y-cy);p.add('trap'+o.kind,b=>trap(b,o.kind||0))
-    }
+    appliances(p,sim,cx,cy,local,sky,reduced?.matches)
     for(const q of guns.values())q.shown=false
     for(const o of s.turrets){
       const x=o.x-cx,z=o.y-cy,type=o.type
@@ -320,7 +320,7 @@ export function figureView(stage,S,k){
       guns.set(id,q);q.shown=true
       q.size=min(1.07,q.size+dt*4.25);q.a=approach(q.a,o.a,dt*19)
       const r=max(0,((o.flash||0)-.08)/.16)
-      const size=q.size*(sky?1.59:1)*(type>0&&sim.industry.aura(15,o)?1.4:1)
+      const size=q.size*(sky?1.59:1)*(type>0&&sim.gadgets.giant(o)?1.35:type>0&&sim.industry.aura(15,o)?1.4:1)
       p.shade(x,z,.815*size)
       p.at(x,.062,z,q.a,size,0,o.broken?1.057:0)
       if(type)pieces.track(id,null,x,z)
@@ -369,7 +369,7 @@ export function figureView(stage,S,k){
     festival(p,sim,cx,cy,local,reduced?.matches?0:t)
     k.hop=sky?0:digs.hop();k.wide=s.trip.ice>0
     footRing(p,nearX,nearZ,t,sky,s.trip.ice);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
-    for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)
+    companions(p,sim,k,cx,cy,local,sky,reduced?.matches,t)
     if(!sky)for(const c of s.farm.camps)wildlife(c)
     if(!sky)wildlife(sim.life.scout.camp)
     if(s.farm.big)wildlife(s.farm.big)

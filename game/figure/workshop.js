@@ -168,21 +168,7 @@ export function turret(s,type){
   if(type===6||type===7)for(const i of both)s.box(i*.35,0,.34,.73,.136,.137,oak,.031,[0,i*.49,0])
   if(type===8)s.cyl(0,.368,-.03,.213,.55,ink,front)
 }
-export function trap(s,i){
-  s.box(0,.104,0,.813,.164,.812,ink)
-  for(const a of both)s.box(a*.221,.182,0,.103,.095,.84,lemon)
-  for(let j=0;j<3;j++)s.box(0,.221+j*.088,0,.451,.081,.121,'b3dcf7',0,[0,0,j%2?-.293:.293])
-  const color=[gold,red,aqua,'ee77d1'][i]
-  s.plate(0,.427,0,[3,4,4,4,4,4,4,3],.158,.114,color)
-  s.box(0,.502,0,.629,.074,.612,ivory)
-  if(i===2)s.cone(0,.54,0,.464,0,.546,'66d7ff')
-  else if(i===1){
-    s.cyl(0,.613,0,.32,.284,red)
-    s.cone(0,.733,0,.431,0,.263,lemon)
-  }else if(i===3){
-    for(const a of both)s.box(a*.137,.717,0,.141,.417,.135,color,0,[0,0,-a*.175])
-  }else for(const a of both)s.box(a*.127,.557,0,.329,.077,.119,gold,0,[0,-a*.524,0])
-}
+export {gadget as trap} from './gadgets.js'
 const paints={4:lemon,5:'f38f39',7:blue,8:red,9:aqua,10:'c17ed6',11:lemon,12:oak,14:mint,15:'f9ac48',
   16:'50ce8c',17:'ae79ee',21:red,22:blue,23:'ec858c',26:mint}
 export function facility(s,id){

@@ -1,3 +1,5 @@
+import {gadgets} from './traps.js';
+import {buddySpecial,buddyUltra} from '../growth.js';
 import {royals,royalId} from '../royals.js';
 import {HERO,PET,GUN,TRAP,CARDS,equipment} from './builds.js';
 import {toys} from './captains.js';
@@ -88,7 +90,7 @@ addSet('gun',GUN,[
  '一秒間に何度も発射する。｜数える係が二人に増えた。','音量は三段階。｜大、特大、隣室用。','電気が次々と伝わる。｜手をつないで見学しないこと。','触れたものを冷やす。｜夏場は麦茶を担当する。',
  '誕生日会に呼ばれた。｜ろうそくは一本で足りた。','長い矢を発射する。｜収納時は引き出しの対角線を使う。','発射した弾が戻ってくる。｜受取印が必要である。','はるか先の標的も見逃さない。｜探していた眼鏡は砲身にあった。'
 ]);
-addSet('trap',TRAP,['荷重に反応して飛び出す。｜説明書を置いてはいけない。','打ち上げ場所は厳選する。｜洗濯物の有無を確認する。','踏むとその場で凍る。｜冬は見分けがつかない。','本物と区別がつかない。｜本物もそう述べている。']);
+addSet('trap',TRAP.slice(0,4),gadgets.map(g=>g[6]));
 const facilities={
   0:'標的を自動で探す。｜鏡の前では一日が終わる。',4:'夜道を明るく照らす。｜消灯時刻は午後八時。',
   5:'ネジを生産するための工場。｜建設には大量のネジが必要。',6:'輪ゴム一本で稼働する。｜輪ゴムは弁当箱から調達する。',
@@ -122,6 +124,14 @@ for(let i=1;i<royals.length;i++){
 add('hero',10,...HERO[10],'仕掛けの位置はすべて記憶している。｜昨日の分は除く。','worker');
 
 add('tower',13,CARDS[13][0],CARDS[13][1]+'。歯車1個で速達にできる。','行き先はトイベースに限る。｜お母さんへのお届けは玄関まで。','belt');
+for(let i=4;i<TRAP.length;i++)add('trap',i,TRAP[i][0],TRAP[i][1],gadgets[i][6],TRAP[i][2]);
+for(const e of entries){
+  const id=e.id;
+  if(e.group==='trap')e.hint+='。各1台。放置するとロボが回収。Lv.4 '+gadgets[id][2]+'／Lv.5 '+gadgets[id][3];
+  if(e.group==='pet')e.hint+='。Lv.4 '+buddySpecial[id]+'／Lv.5 '+buddyUltra[id];
+}
+add('enemy',8,'おかたづけロボ','遠くの罠を持ち帰る。タレットや落雷で取り戻せる。','片づけは一日一回。｜別の部屋に運んでいるだけという説もある。','blocks');
+export const catalogRows=Math.ceil(entries.length/10);
 export function available(e,p){
   if(e.group==='hero')return p.unlocked(0,e.id);
   if(['pet','gun','trap','tower'].includes(e.group))return true;
@@ -131,6 +141,7 @@ export function available(e,p){
 export function observe(sim,p,sky,map){
   const {s}=sim,r=s.run,near=o=>Math.hypot(r.heroX-o.x,r.heroY-o.y)<6.3;
   const ids=['place0','place1','part0','part2','part3'];
+  if(s.tidy&&(sky||near(s.tidy)))ids.push('enemy8');
   if(s.trip.rigs.length)ids.push('award2');
   if(s.res[2]+s.res[3])ids.push('part1');
   if(s.cores)ids.push('place3');

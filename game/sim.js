@@ -85,7 +85,7 @@ export function createSim(map, T, setup={}) {
     if (s.phase || s.mineCd > 0) return null;
     const v = sim.vein(kx, ky); if (!v) return null;
     if(v.node<2)s.first.found|=1<<v.node;
-    s.mineCd = T.mineCd * (a.hero===2 ? T.minerBoost : 1)/(1+E.bonus(3)*.4); v.hits++;
+    s.mineCd = T.mineCd / sim.gadgets.mine({x:kx,y:ky}) * (a.hero===2 ? T.minerBoost : 1)/(1+E.bonus(3)*.4); v.hits++;
     // 枯渇後も時間をかけて手で端材を拾える。採掘機だけで再生産するにはLv.5が必要。
     const scrap=v.res<2 && !r.stock[v.node];
     const pop = v.hits % (T.mineHits*(scrap?T.scrapHits:1))===0 && s.piles[v.node]<T.pileMax;
@@ -94,7 +94,7 @@ export function createSim(map, T, setup={}) {
       const n=Math.min(amount,T.pileMax-s.piles[v.node],v.res<2&&!scrap?r.stock[v.node]:amount);
       if(v.res<2&&!scrap) r.stock[v.node]-=n;
       s.piles[v.node]+=n;
-      if(n)sim.life.mail.mined(v);
+      if(n){sim.life.mail.mined(v);sim.gadgets.mined({x:kx,y:ky});}
     }
     s.ev.push({ k: pop ? 'pop' : 'hit', x: v.x, y: v.y, res: v.res });
     return v;
@@ -110,7 +110,7 @@ export function createSim(map, T, setup={}) {
   const fullest = () => { let k = -1; s.piles.forEach((n, i) => { if (n > 0 && (k < 0 || n > s.piles[k])) k = i; }); return k; };
   function beaver(dt, ctx) {
     if(!r.pets.includes(0))return;
-    const b=s.bv, speed=T.beaverSpeed*E.speed()*(1+.25*E.bonus(4)+.1*E.beaverRank())*(E.beaverRank()===T.rankMax?1.65:1);
+    const b=s.bv, speed=T.beaverSpeed*sim.gadgets.house(b)*E.speed()*(1+.25*E.bonus(4)+.1*E.beaverRank())*(E.beaverRank()===T.rankMax?1.65:1);
     if (b.st === 0) { b.x = ctx.bx; b.y = ctx.by; const k = fullest(); if (k >= 0) { b.st = 1; b.node = k; } return; }
     if (b.st === 1) {
       const n = resNodes[b.node];
@@ -175,7 +175,7 @@ export function createSim(map, T, setup={}) {
     s.shots.length = 0;
     if (s.phase) return;
     s.t += dt; s.mineCd -= dt;
-    sim.arsenal.expire();
+    sim.arsenal.expire(dt);
     E.tick(dt,ctx); sim.industry.tick(dt);
     sim.posts.approach(ctx.kx,ctx.ky);
     sim.events.prepare();advanceWave(dt); C.tick(dt,ctx); co.delayDen?.(); sim.farm.tick(dt);
@@ -198,14 +198,14 @@ export function createSim(map, T, setup={}) {
         else if(gait)formation.step(e,v,dt);
       }
       if(e.air>0)continue;
-      const j = e.leap>0||!s.traps.length?-1:s.traps.findIndex(t => Math.hypot(t.x-e.x,t.y-e.y) < T.trapRadius);
+      const j = e.leap>0||!s.traps.length?-1:s.traps.findIndex(t => !t.pilot && Math.hypot(t.x-e.x,t.y-e.y) < T.trapRadius);
       if (j >= 0) {
         sim.arsenal.trigger(s.traps.splice(j,1)[0],e);
       }
       if (e.kind!==BOSS && e.p <= stops[e.r]) { e.arrived=true; e.hp = 0; s.hp = Math.max(0, s.hp - 1); s.ev.push({ k: 'hurt', x: e.x, y: e.y }); }
     }
     sim.arsenal.tick(dt,ctx);
-    sim.trip.tick(dt,ctx);sim.life.finish();sim.farm.finish();sim.life.mail.stars();C.finish();
+    sim.trip.tick(dt,ctx);sim.gadgets.finish();sim.life.finish();sim.farm.finish();sim.life.mail.stars();C.finish();
     // 同時撃破時は先に地域を攻略済みにし、報酬の順番も変えない。
     // 撃破のないフレームでは配列を作り直さない。
     let deaths=false;
