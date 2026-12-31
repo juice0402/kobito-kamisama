@@ -1,8 +1,18 @@
 // 時計はエンジンのまま。試合中、実際に描いているフレームの間隔だけで3Dの解像度を選ぶ。
 // ボタン・地面の予告・カメラはCSSの寸法を使う。端末名、敵の数や同期時刻には依存しない。
 export function scales(w,h,dpr){
-  const full=Math.min(2,dpr||1),levels=[full]
-  const pixels=Math.max(1,w*h)
+  const full=Math.min(2,dpr||1),pixels=Math.max(1,w*h)
+  // 画面を広く使う端末では、最初の重いコマから上限を守る。視野は変えない。
+  if(pixels>=560000){
+    const levels=[],floor=Math.min(full,.75)
+    for(const budget of [1650000,1220000,900000,700000]){
+      const target=Math.floor(100*Math.sqrt(budget/pixels))/100
+      const ratio=Math.max(floor,Math.min(full,target))
+      if(!levels.length||levels.at(-1)-ratio>=.045)levels.push(ratio)
+    }
+    return levels
+  }
+  const levels=[full]
   // 大きな画面では倍率だけでなく総画素も抑える。小さい画面は細部を残す。
   for(const [fraction,budget] of [[.84,1850000],[.71,1250000],[.6,850000]]){
     const target=Math.min(full*fraction,Math.sqrt(budget/pixels))
@@ -13,7 +23,7 @@ export function scales(w,h,dpr){
 }
 
 export function battleResolution(renderer){
-  let levels,level=0,dirty=true,playing=false
+  let levels,level=0,dirty=true,playing=false,native
   let last,skip=0,elapsed=0,frames=0,slow=0,fast=0,retry=10000,raised=0
   // 下げても速くならない端末（省電力で毎秒30コマに止められている・計算のほうが重い）を粗いままにしない。
   // いちばん下の段でもまだ遅いとき、下りる途中で見た速さとくらべ、1割も伸びていない段まで戻して、しばらく下げない。
@@ -29,24 +39,25 @@ export function battleResolution(renderer){
   function apply(i){
     level=i
     judged=false
-    if(renderer.getPixelRatio()!==levels[i])renderer.setPixelRatio(levels[i])
+    // ホームと模型の拡大は端末本来の倍率へ。試合の上限とは切り離す。
+    const target=playing?levels[i]:native
+    if(renderer.getPixelRatio()!==target)renderer.setPixelRatio(target)
     reset()
   }
   window.addEventListener('resize',()=>{dirty=true})
   document.addEventListener('visibilitychange',reset)
   return (now,sim)=>{
-    if(dirty){
-      levels=scales(innerWidth,innerHeight,window.devicePixelRatio)
+    const active=!!sim
+    if(dirty||active!==playing){
+      const continuing=active&&playing
+      playing=active
+      native=Math.min(2,window.devicePixelRatio||1)
+      levels=scales(innerWidth,innerHeight,native)
       dirty=false
-      seen=[];check=null
-      apply(sim?Math.min(level,levels.length-1):0)
+      seen=[];check=null;proven=false;locked=calm=0;hold=60000;retry=10000;raised=0
+      apply(continuing?Math.min(level,levels.length-1):0)
     }
-    if(!sim){
-      if(playing){seen=[];check=null;proven=false;locked=calm=0;hold=60000;apply(0);retry=10000;raised=0}
-      playing=false
-      return
-    }
-    playing=true
+    if(!playing)return
     if(levels.length===1||document.hidden)return
     const dt=now-last
     last=now

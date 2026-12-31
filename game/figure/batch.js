@@ -1,7 +1,7 @@
 // 静物は区画単位、可動部は等しい型ごとに1回。毎フレーム書き直すのは行列のみ。
 import {T} from '../../engine/core.js'
 import {Shape,TAU} from './shape.js'
-import {faceRanges,projectPart} from './visibility.js'
+import {faceRanges,projectPart,drawFaces} from './visibility.js'
 import {outline,packOutline} from './outline.js'
 import {sceneryMaterial} from '../battleFocus.js'
 
@@ -36,6 +36,8 @@ function contact(s,show=false){
 export function paint(stage,show=false){
   const {scene,renderer,sun}=stage
   if(renderer)renderer.shadowMap.enabled=false
+  // 海は島の裏にも広がる。不透明な地面の後に描き、奥の海を深度テストで落とす。
+  if(stage.seaMesh)stage.seaMesh.renderOrder=1
   sun.castShadow=false
   sun.intensity=2.04
   for(const l of scene.children){
@@ -73,8 +75,8 @@ export function paint(stage,show=false){
   }
   // 初回にだけ面のまとまりを登録。輪郭も含め、同じ並びの記録を使い回す。
   function record(geo,mat,bricks,name,loose=false){
-    const e={geo,mat,bricks,name,count:0,start:0,end:0,mesh:null,growing:null,original:null,ranges:null,rims:null,pieces:null}
-    if(!show&&!loose&&mat!==shadow&&geo.index.count>=144)e.ranges=faceRanges(e,!!name)
+    const e={geo,mat,bricks,name,count:0,dirty:Infinity,mask:0,mesh:null,growing:null,original:null,ranges:null,rims:null,pieces:null}
+    if(!show&&!loose&&mat!==shadow&&geo.index.count>=36)e.ranges=faceRanges(e,!!name)
     return e
   }
   const cache=(key,build)=>{
@@ -96,7 +98,20 @@ export function paint(stage,show=false){
   function instance(e,m){
     if(!e.count)active.push(e)
     const slot=e.count++
-    if(e.mesh&&slot<e.mesh.instanceMatrix.count){e.mesh.setMatrixAt(slot,m);return}
+    if(e.mesh&&slot<e.mesh.instanceMatrix.count){
+      // 同じ姿勢の木・設備や止まった模型は、前のコマの行列をそのまま使う。
+      // Float32 にした値で比較する。動き出した型の残りは比較せず、続けて書く。
+      const a=e.mesh.instanceMatrix.array,k=slot*16
+      if(e.dirty===Infinity){
+        const b=m.elements
+        let j=0
+        if(slot<e.mesh.count)while(j<16&&a[k+j]===Math.fround(b[j]))j++
+        if(j===16)return
+        e.dirty=k
+      }
+      m.toArray(a,k)
+      return
+    }
     if(!e.growing||slot*16===e.growing.length){
       const buf=new Float32Array(Math.max(4,slot*2)*16)
       if(slot)buf.set(e.growing||e.mesh.instanceMatrix.array)
@@ -109,6 +124,7 @@ export function paint(stage,show=false){
     const mesh=e.mesh=new T.InstancedMesh(e.geo,e.mat,e.growing.length/16)
     if(e.name)mesh.name=e.name
     mesh.matrixAutoUpdate=false
+    e.dirty=0
     mesh.instanceMatrix.array=e.growing
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.frustumCulled=false
@@ -180,16 +196,24 @@ export function paint(stage,show=false){
     at(x+.08*r,.058,z-.07*r,0,r,0,0,1,1,depth)
     add('contact',footShadow)
   }
-  function bone(key,p){
-    place(key,()=>p.shape,matrix.multiplyMatrices(base.matrix,p.matrix))
-  }
+  const rigs=new WeakMap()
   // 既に焼いた骨格は、2回目以降CPU側の頂点配列を組み立てない。
   function rig(prefix,model){
-    model.parts.forEach((p,i)=>{
-      const key=prefix+i
-      if(!entries.has(key))entries.set(key,record(geometry(p.shape),matte))
-      bone(key,p)
-    })
+    // 同じ型の左右の手足、4つの車輪を1回にまとめる。関節の姿勢は個別。
+    const source=model.model||model // 撃破演出は姿勢だけを控え、元の型を使う
+    let keys=rigs.get(source)
+    if(!keys){
+      const made=new Map()
+      keys=source.parts.map(({shape},i)=>{
+        if(made.has(shape))return made.get(shape)
+        const key=prefix+i
+        made.set(shape,key)
+        if(!entries.has(key))entries.set(key,record(geometry(shape),matte))
+        return key
+      })
+      rigs.set(source,keys)
+    }
+    for(let i=0;i<keys.length;i++)place(keys[i],null,matrix.multiplyMatrices(base.matrix,model.parts[i].matrix))
   }
   let active=[],last=[]
   function flush(){
@@ -200,13 +224,15 @@ export function paint(stage,show=false){
       e.mesh.visible=true
       e.mesh.count=e.count
       const buf=e.mesh.instanceMatrix
-      if(buf.updateRanges.length)buf.clearUpdateRanges()
-      if(buf.count>=16&&e.count<buf.count)buf.addUpdateRange(0,e.count*16)
-      buf.needsUpdate=true
-      if(e.ranges){
-        const start=projection?e.ranges[e.start]:0
-        e.geo.setDrawRange(start,projection?e.ranges[e.end]-start:e.geo.index.count)
+      if(e.dirty!==Infinity){
+        // 描く前に続けて flush された古い範囲があれば、未転送の先頭も含める。
+        const start=buf.updateRanges.length?Math.min(e.dirty,buf.updateRanges[0].start):e.dirty
+        buf.clearUpdateRanges()
+        buf.addUpdateRange(start,e.count*16-start)
+        buf.needsUpdate=true
+        e.dirty=Infinity
       }
+      if(e.ranges){drawFaces(e,projection);e.mask=0}
       e.count=0
     }
     const tmp=last;last=active;active=tmp;active.length=0
@@ -217,7 +243,7 @@ export function paint(stage,show=false){
     if(e.pieces)return e.pieces
     const groups=[[],[]],{geo:g,bricks}=e
     if(bricks)for(let i=0;i<bricks.length;i++){
-      const {start,y,z}=bricks[i],end=bricks[i+1]?.start??g.index.count
+      const {start,y,z}=bricks[i],end=bricks[i+1]?.start??e.original?.length??g.index.count
       const upper=key.startsWith('gun')?z>.29:y>(key.startsWith('base')?.28:.65)
       for(let k=start;k<end;k++)groups[+upper].push((e.original||g.index.array)[k])
     }
@@ -239,5 +265,5 @@ export function paint(stage,show=false){
     const e=entries.get(id)
     if(!projection||projectPart(e,m,projection))instance(e,m)
   }
-  return {at,add,healthPlane,shade,rig,flush,matte,scenery,shadow,rimPlane,watch,pieces,loose,prepare,offset:m=>{parent=m}}
+  return {at,add,healthPlane,shade,rig,flush,matte,scenery,shadow,decor,rimPlane,watch,pieces,loose,prepare,offset:m=>{parent=m}}
 }

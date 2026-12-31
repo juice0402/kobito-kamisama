@@ -13,7 +13,7 @@ globalThis.innerWidth = 768;
 globalThis.innerHeight = 1024;
 try {
   const levels = scales(768, 1024, 2);
-  assert.deepEqual(levels, [2, 1.53, 1.26, 1.04], 'iPad mini の段');
+  assert.deepEqual(levels, [1.44, 1.24, 1.06, .94], 'iPad mini の段');
 
   // fpsAt(段, 秒)：その段で出る毎秒のコマ数。flank(秒)：2方向の襲撃中か。
   // 返すもの：level＝さいごの段／changes＝切りかえた回数／share[段]＝その段にいた時間の割合。
@@ -93,11 +93,23 @@ try {
     for (let i = 0; i < 300; i++) { now += 1000 / (ratio === levels[0] ? 40 : 60); step(now, sim); }
     assert(ratio < levels[0]);
     step(now += 16, null);
-    assert.equal(ratio, levels[0], 'ホームでは元の細かさ');
+    assert.equal(ratio, 2, 'ホームでは元の細かさ');
     for (let i = 0; i < 300; i++) { now += 1000 / (ratio === levels[0] ? 40 : 60); step(now, sim); }
     assert(ratio < levels[0], '次の試合でも、重ければ下げる');
   }
-  console.log('PRESSURE OK 14 scenes');
+  for (const [w,h] of [[768,1024],[1024,768],[1024,1366],[1366,1024],[820,1180]]) {
+    const steps=scales(w,h,2);
+    assert.equal(steps.length,4);
+    for(let i=0;i<steps.length;i++){
+      const v=steps[i],area=Math.floor(w*v)*Math.floor(h*v);
+      assert(v>=.75&&(!i||v<steps[i-1]));
+      assert(area<=[1650000,1220000,900000,800000][i]);
+    }
+    assert.deepEqual(steps,scales(h,w,2));
+  }
+  assert.deepEqual(scales(390,844,3),[2,1.68,1.42,1.2]);
+  assert.equal(scales(1024,1366,1)[0],1);
+  console.log('PRESSURE OK 14 scenes + 5 tablet layouts');
 } finally {
   for (const [k, d] of saved) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k];
 }

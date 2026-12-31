@@ -1,7 +1,8 @@
-// 地形の頂点は島を作るときに一度だけ並べる。列ごとに1回の描画で、
-// カメラを動かしたときは最初と最後の区画だけを選び直す。
+// 島の面は一度だけ作り、画面内にある面の番号のみを描く。
+// 境界まで動く間は同じ配列を GPU に残し、毎コマの書き込みを避ける。
 import {T} from '../../engine/core.js'
 import {Shape} from './shape.js'
+import {mapDetail} from './overview.js'
 
 const {min,max,abs,floor}=Math
 export function terrainBands(){
@@ -15,96 +16,142 @@ export function terrainBands(){
   }
   function* build(group,material,plaza){
     const bands=[]
-    function add(shapes){
-      // 先に必要な長さだけ数え、元の区画から転送用の配列に直接書き込む。
-      let size=0,south=0,east=0
-      for(const {norm,ind} of shapes)for(let i=0;i<ind.length;i+=6){
-        const j=ind[i]*3
-        if(norm[j]===-1||norm[j+1]===-1||norm[j+2]===-1)continue
-        size+=12
-        if(norm[j]!==1)south+=6
-        if(norm[j+2]!==1)east+=6
-      }
+    function add(shapes,size){
       if(!size)return
       const g=new T.BufferGeometry(),bounds=[]
-      for(const name of ['position','normal','color'])g.setAttribute(name,new T.Float32BufferAttribute(size,3))
-      const {position:{array:P},normal:{array:N},color:{array:C}}=g.attributes
-      const index=new Array(south+east)
-      let cursor=0,front=0,side=south
-      function quad(i,v){
-        index[i]=v;index[i+1]=v+1;index[i+2]=v+2
-        index[i+3]=v;index[i+4]=v+2;index[i+5]=v+3
-      }
+      // 16ビットの面番号に収める。特大の区画だけは32ビットに退避。
+      g.setIndex([size])
+      const Index=g.index.constructor
+      g.setIndex(new Index(size*1.5,1).setUsage(T.DynamicDrawUsage))
+      for(const name of ['position','normal','color'])g.setAttribute(name,new T.Float32BufferAttribute(size*3,3))
+      const {position:{array:pos},normal:{array:nrm},color:{array:col}}=g.attributes
+      const flags=new Uint8Array(size/4)
+      let cursor=0
       for(const part of shapes){
-        const {pos,norm,col,ind}=part
-        const start=front
+        const {pos:P,norm:N,col:C,ind}=part
+        const start=cursor
         let left=Infinity,right=-Infinity,near=Infinity,far=-Infinity,low=Infinity,high=-Infinity
-        // Shape の地形は独立した四角形。両方の視点で裏を向く面は頂点も保持しない。
         for(let i=0;i<ind.length;i+=6){
-          const j=ind[i]*3,nx=norm[j],ny=norm[j+1],nz=norm[j+2]
+          const j=ind[i]*3,nx=N[j],ny=N[j+1],nz=N[j+2]
           if(nx===-1||ny===-1||nz===-1)continue
-          const v=cursor/3
           for(let a=j;a<j+12;a+=3){
-            const x=pos[a],y=pos[a+1],z=pos[a+2]
+            const x=P[a],y=P[a+1],z=P[a+2]
             left=min(left,x);right=max(right,x);near=min(near,z);far=max(far,z)
             low=min(low,y);high=max(high,y)
-            P[cursor]=x;P[cursor+1]=y;P[cursor+2]=z
-            N[cursor]=norm[a];N[cursor+1]=norm[a+1];N[cursor+2]=norm[a+2]
-            C[cursor]=col[a];C[cursor+1]=col[a+1];C[cursor+2]=col[a+2]
-            cursor+=3
+            pos[cursor]=x;nrm[cursor]=N[a];col[cursor++]=C[a]
+            pos[cursor]=y;nrm[cursor]=N[a+1];col[cursor++]=C[a+1]
+            pos[cursor]=z;nrm[cursor]=N[a+2];col[cursor++]=C[a+2]
           }
-          // 南から見ると真東、東から見ると真南の面は幅がゼロ。
-          if(nx!==1){quad(front,v);front+=6}
-          if(nz!==1){quad(side,v);side+=6}
+          // 南からは東の面が、東からは南の面が線になる。
+          flags[cursor/12-1]=(nx===1?0:1)|(nz===1?0:2)|(mapDetail(pos,cursor-12)?4:0)
         }
-        if(start!==front)bounds.push({left,right,near,far,low,high,start,end:front})
+        if(cursor>start)bounds.push({left,right,near,far,low,high,start,end:cursor})
       }
-      g.setIndex(index)
+      if(!cursor)return
       const mesh=new T.Mesh(g,material)
-      g.setDrawRange(0,south)
-      // 区画の実際の端（枝先や橋の張り出しを含む）で判定する。
-      mesh.frustumCulled=false
-      mesh.matrixAutoUpdate=false
+      mesh.frustumCulled=mesh.matrixAutoUpdate=false
       group.add(mesh)
-      bands.push({mesh,south,bounds})
+      bands.push({mesh,bounds,flags})
+    }
+    let shapes=[],size=0
+    function append(part){
+      let n=0
+      const {ind,norm}=part
+      for(let i=0;i<ind.length;i+=6){
+        const j=ind[i]*3
+        if(norm[j]!==-1&&norm[j+1]!==-1&&norm[j+2]!==-1)n+=4
+      }
+      if(size+n>=65535){add(shapes,size);shapes=[];size=0}
+      shapes.push(part);size+=n
     }
     for(const rows of columns.values()){
-      add([...rows.keys()].sort((a,b)=>a-b).map(key=>rows.get(key)))
+      for(const key of [...rows.keys()].sort((a,b)=>a-b))append(rows.get(key))
       rows.clear()
       yield
     }
     columns.clear()
-    add([plaza])
-    const clip=new T.Matrix4()
-    return cam=>{
-      const valid=cam.isOrthographicCamera
-      const sideways=valid&&abs(cam.matrixWorld.elements[8])>.001
+    append(plaza)
+    add(shapes,size)
+    const clip=new T.Matrix4(),prev=new T.Matrix4()
+    let lastMap
+    // 地上では半マス弱の余白に達するまで同じ番号を使う。全体図は縦横の切替時だけ。
+    function select(cam,sky=false){
+      const valid=cam?.isOrthographicCamera
       const m=valid&&clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements
-      for(const {mesh,south,bounds} of bands){
-        const g=mesh.geometry
-        if(!valid||sideways){
-          mesh.visible=true
-          g.setDrawRange(sideways?south:0,sideways?g.index.count-south:south)
-          continue
-        }
-        // 南向きの投影では画面の横軸は X、縦軸は Y と -Z。境界に丸めの余白を持たせる。
-        let start=south,end=0
+      const side=valid&&abs(m[8])>.001
+      const ground=valid&&!sky&&!side&&m[0]>0&&m[5]>0&&m[9]<0
+      const mx=ground?m[0]*.42:0,my=ground?-m[9]*.42:0
+      if(valid){
+        const p=prev.elements
+        // 移動中、画角が同じでも左右端の引き算で末尾に丸め誤差が出る。
+        if(lastMap===sky&&abs(m[0]-p[0])<1e-9&&abs(m[5]-p[5])<1e-9&&
+           abs(m[8]-p[8])<1e-9&&abs(m[9]-p[9])<1e-9&&
+           abs(m[12]-p[12])<=mx&&abs(m[13]-p[13])<=my)return
+        prev.copy(clip)
+      }
+      lastMap=valid?sky:undefined
+      const axis=side?2:1
+      const u=1.001+mx,v=1.001+my
+      for(const {mesh,bounds,flags} of bands){
+        const g=mesh.geometry,buf=g.index,idx=buf.array,P=g.attributes.position.array
+        let k=0
         for(const b of bounds){
-          if(m[0]*b.right+m[12]<-1.001||m[0]*b.left+m[12]>1.001||
-             m[5]*b.high+m[9]*b.near+m[13]<-1.001||m[5]*b.low+m[9]*b.far+m[13]>1.001)continue
-          start=min(start,b.start);end=b.end
+          let edge=false
+          if(ground){
+            const l=m[0]*b.left+m[12],r=m[0]*b.right+m[12]
+            const high=m[5]*b.high+m[9]*b.near+m[13],low=m[5]*b.low+m[9]*b.far+m[13]
+            if(r< -u||l>u||high< -v||low>v)continue
+            edge=l< -u||r>u||high>v||low< -v
+          }
+          for(let j=b.start;j<b.end;j+=12){
+            const f=flags[j/12]
+            if(!(f&axis)||sky&&(f&4))continue
+            if(edge){
+              // 端にかかる区画だけ、四隅の投影を調べる。橋や枝のはみ出しも残す。
+              let outside=15
+              for(let a=j;a<j+12&&outside;a+=3){
+                const x=m[0]*P[a]+m[12],y=m[5]*P[a+1]+m[9]*P[a+2]+m[13]
+                outside&=(x< -u?1:x>u?2:0)|(y< -v?4:y>v?8:0)
+              }
+              if(outside)continue
+            }
+            const a=j/3
+            idx[k++]=a;idx[k++]=a+1;idx[k++]=a+2
+            idx[k++]=a;idx[k++]=a+2;idx[k++]=a+3
+          }
         }
-        mesh.visible=end>start
-        g.setDrawRange(start,max(0,end-start))
+        mesh.visible=k>0
+        g.setDrawRange(0,k)
+        if(k){
+          buf.clearUpdateRanges();buf.addUpdateRange(0,k);buf.needsUpdate=true
+        }
       }
     }
+    select(null)
+    return select
   }
   return {chunk,build}
 }
 
-// 模型の面番号を [-X, +Z, 上と斜面, +X, -Z, 下] の順に一度だけまとめる。
-// この順なら、南・東のどちらの視点も上と手前を連続した範囲で描ける。
-// 分解用には積み木順の面番号を残す。輪郭は裏面を使うので向きを反転。
+// 見えている各部品が必要とする向きをビットで足し合わせる。反対向きの兵が
+// 混ざっても描画は型ごとに1回。裏左の面が両端に分かれないよう、番号だけ末尾に重ねる。
+// 0=-X、1=+Z、2=上と斜面、3=+X、4=-Z、5=底。どの区間も同じ面を2回含めない。
+const order=[5,0,1,2,3,4,2,0,1]
+const spans=Array.from({length:64},(_,need)=>{
+  let start=0,end=6
+  for(let i=0;i<order.length;i++){
+    let mask=0
+    for(let j=i;j<order.length&&j-i<end-start;j++){
+      const bit=1<<order[j]
+      if(mask&bit)break
+      mask|=bit
+      if((mask&need)===need){if(j+1-i<end-start){start=i;end=j+1}break}
+    }
+  }
+  return [start,end]
+})
+
+// 分解には積み木順の面番号を残す。輪郭は裏面を使うので向きを反転。
 export function faceRanges(e,reverse=false){
   const g=e.geo,{array:idx}=g.index,n=g.attributes.normal.array
   const buckets=[[],[],[],[],[],[]],ends=[0],sign=reverse?-1:1
@@ -115,10 +162,15 @@ export function faceRanges(e,reverse=false){
     buckets[slot].push(idx[i],idx[i+1],idx[i+2])
   }
   let count=0
-  for(const bucket of buckets){
-    idx.set(bucket,count);count+=bucket.length;ends.push(count)
-  }
+  for(const i of order)ends.push(count+=buckets[i].length)
+  const packed=new g.index.constructor(count,1)
+  for(let i=0;i<order.length;i++)packed.array.set(buckets[order[i]],ends[i])
+  g.setIndex(packed)
   return ends
+}
+export function drawFaces(e,projection){
+  const [i,j]=spans[projection?e.mask:63],r=e.ranges
+  e.geo.setDrawRange(r[i],r[j]-r[i])
 }
 
 // 輪郭は視線に沿って移動するので、画面上の軸と面の向きは本体と共通。
@@ -130,10 +182,6 @@ function overlaps(s,u0,v0,ux,uy,uz,vx,vy,vz){
   if(u>0&&u*u>r2*(ux*ux+uy*uy+uz*uz))return false
   const v=abs(v0+vx*x+vy*y+vz*z)-1.002
   return v<=0||v*v<=r2*(vx*vx+vy*vy+vz*vz)
-}
-function include(entry,first,last){
-  entry.start=entry.count?min(entry.start,first):first
-  entry.end=entry.count?max(entry.end,last):last
 }
 // 戻り値の下位ビットは本体、次のビットは縁。
 export function projectPart(entry,pose,m,rim){
@@ -150,9 +198,9 @@ export function projectPart(entry,pose,m,rim){
   }
   if(visible&&entry.ranges){
     const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx
-    const first=x<0?0:z>0?1:2,last=y<0?6:z<0?5:x>0?4:3
-    if(visible&1)include(entry,first,last)
-    if(visible&2)include(rim,first,last)
+    const mask=4|(x<0?1:x>0?8:0)|(z>0?2:z<0?16:0)|(y<0?32:0)
+    if(visible&1)entry.mask|=mask
+    if(visible&2)rim.mask|=mask
   }
   return visible
 }
