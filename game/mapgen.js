@@ -6,6 +6,7 @@ import {island} from './island.js';
 import {TUNE} from './data/tune.js';
 import {trail} from './trails.js';
 import {firstPaths,reserved} from './routePlan.js';
+import {zoning,plant,finishZones} from './biomes.js';
 // 地図を作る計算だけ（three を使わない・同じタネからは必ず同じ地図＝2人の画面でそろう）
 // 形：まん中にホーム。道は8本＝四隅（ボス）・左右（一般資源）・上下（貴重資源）
 export const TILE = { sea: 0, land: 1, road: 2, plaza: 3, site: 4 };
@@ -107,34 +108,25 @@ export function makeMap(seed, o = {}) {
   const spawn={x:cx,y:cy+2.9};
   const tracks=firstPaths({W,H,cx,cy,spawn,props,tile,roads,nodes,blocks},TILE);
   const habitatBlocks=blocks.slice();
-  const DECO = [
-    [['tree', .7, .32], ['rock', .82, .5], ['flower', 1, 0]],
-    [['spire', .5, .42], ['ember', 1, .4]],
-    [['pine', .5, .32], ['icicle', .8, .36], ['snowrock', 1, .5]],
-    [['palm', .6, .28], ['bush', 1, 0]],
-    [['pillar', .45, .36], ['rubble', .75, .4], ['lamp', 1, .2]],
-  ];
+  // 木・岩は「林」「岩場」のかたまりで置く。まん中の草の島は、森・岩場・花畑の小さなバイオームに分ける（game/biomes.js）。
   const plain = (x, y) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (!inside(x + a, y + b) || tile[idx(x + a, y + b)] !== TILE.land) return false; return true; };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = idx(x, y); if (tile[i] !== TILE.land || !plain(x, y)) continue;
-    const h = hash(seed + 7, x, y), d = dens * (.45 + noise(seed + 3, x * .12, y * .12) * 1.3);
-    if (h < d) {
-      const q = hash(seed + 9, x, y), row = DECO[biome[i]].find(e => q <= e[1]);
-      const px=x+(hash(seed+13,x,y)-.5)*.5, py=y+(hash(seed+15,x,y)-.5)*.5;
-      if(row[2])habitatBlocks.push({x:px,y:py,r:row[2]});
-      // 装飾の抽選列と既存の90秒試遊の生息地を保つ。
-      if(row[2]&&reserved(tracks,px,py,row[2]))r();
-      else put(row[0],px,py,row[2],{b:biome[i]});
-    } else if (biome[i] === BIOME.grass && h > .93) put(h > .965 ? 'flower' : 'tuft', x + (h - .96) * 6, y, 0, { b: 0 });
-  }
+  const zones = zoning({seed,W,H,cx,cy,tile,biome,nodes}, {hash,noise,TILE});
+  const marks = plant({seed,W,H,cx,cy,biome,nodes}, zones, {hash,noise,plain,density:dens,put,
+    free:(x,y,br)=>!reserved(tracks,x,y,br), habitat:(x,y,br)=>habitatBlocks.push({x,y,r:br})});
 
-  const map={seed,W,H,cx,cy,tile,biome,nodes,roads,props,blocks,spawn,tracks,habitatBlocks};
+  const map={seed,W,H,cx,cy,tile,biome,nodes,roads,props,blocks,spawn,tracks,habitatBlocks,marks};
   island(map,rnd32(seed^0xc0973),TILE);
   // 旧ボスの箱があった中心も歩ける。地表の床扉に衝突判定は付けない。
   map.blocks=map.blocks.filter(b=>!bosses.some(n=>b.x===n.x&&b.y===n.y));
   headlands(map,TILE,BIOME,rnd32(seed^0x65c21));
   scenery(map);
   districts(map,TILE,BIOME,rnd32(seed^0x3677));
+  finishZones(map,zones,{hash,TILE});
+  // 目印と見つけ物は絵と当たりが1組。入江・岬・地域の建物づくりで絵が外されたら、当たりも外す（見えない壁を残さない）。
+  const fixed=o=>o.k==='big'||o.k==='find',at=o=>o.x+W*o.y;
+  const held=new Set(props.filter(fixed).map(at)),alive=new Set(map.props.filter(fixed).map(at));
+  map.blocks=map.blocks.filter(o=>!held.has(at(o))||alive.has(at(o)));
+  map.marks=marks.filter(o=>alive.has(at(o)));
   return map;
 }
 

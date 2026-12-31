@@ -93,11 +93,11 @@
 - game/pair.js：部屋の画面（作る・コードで入る・QR・役・はじめる・出る前の確かめ）と、ゲームの間のつなぎ（start・stop・mate・resync）。招待は「この住所＋?room=コード」
 - game/data/net.js：通信の数字（NET）。**送る中身を変えたら NET.ver を上げる**（ちがう版どうしは同じ部屋に入れない）
 - game/qr.js：QR を作る計算だけ（world-reroll から写した）
-- 世界の知らせ（link.world、2000字まで）は下の k26 の節を参照。送信間隔は NET.stHz、静かなときは NET.stIdle 秒。
+- 世界の知らせ（link.world、2000字まで）は下の k27 の節を参照。送信間隔は NET.stHz、静かなときは NET.stIdle 秒。
 - server/（kobito-api＝Cloudflare Workers＋Durable Objects）：src/logic.js＝部屋のきまり（計算だけ・席2つ・合鍵で同じ席にもどる・役はいつもちがう・はじめるのはホスト・30分だれもいなければ消す・部屋を作る回数の上限）／src/room.js＝部屋1つ（つなぎは休める形・ping は部屋を起こさずに答える・位置と知らせは読まずに保存せずに通すだけ）／src/index.js＝入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかは試しのページ）／test/＝きまりのテスト
 - 2台でためすページ：https://kobito-api.juice-juice-0402.workers.dev （main に入ると .github/workflows/server.yml が出す。リポジトリの Secrets＝CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID が要る）
 
-## 出発と戦闘（NET.ver は k26）
+## 出発と戦闘（NET.ver は k27）
 - game/data/builds.js はこびと・神さま・装備・カードの台帳。ID は配列順。game/workshop.js、workshop.css が出発準備と旅の中のメニュー。編成は kobito.workshop.build.1 に保存。旧編成とマイセットの order は互換用に残し、出発時に適用しない。ソロの作戦中は停止、加護・信仰の選択中は進行。ふたりのときは常に進む。
 - game/roleUi.js と role.css は役別の表示と手札の棚。手札は設備6＋奇跡2。5枚ずつ戦闘・支援・基本の3段。つみき砲・採掘機・ベルト・強化・移設・ばね罠は全員共通。強化は対象を指で押したときに費用を表示。game/supportView.js は設備の模型、砂ぼこり、ベルト。
 - game/statusEffects.js はトイベースの耐久値の下にサポート・ワイルドトイの効果をまとめる。常時は絵のみ、時間制はゲーム内の残り秒数を併記。2種類の追い風は同じ絵に集約し、パイロットはタップで説明を確認できる。頭上の文字と輪は表示しない。
@@ -147,7 +147,7 @@
 - game/itinerary.js は気候・便の時刻と荷物。game/airmail.js は着地できる足場、選択、応援、帰り便の迎撃と救援。game/fieldLife.js から呼ぶ。game/figure/airmail.js の模型・動き・天気は計算を変えない。game/arsenal.js は修理と罠、game/sim.js は手掘りと分裂前の中隊長の追撃。
 - node tools/itineraryCheck.mjs と tools/seedCheck.py は通常の仕組み・画面の点検から実行。tools/figureCheck.mjs で全便の模型、tools/pairCheck.py で交代後の選択、tools/chaosCheck.mjs でランダムな受取を検査。
 
-## ふたりの同期（NET.ver は k26）
+## ふたりの同期（NET.ver は k27）
 
 - st.am は通常 [救援済み便番号、未使用なら0]。配達中だけ続けて便番号、2地点の圧縮座標、状態（下位2ビットは未選択0・選択1/2、4が連携、8が浮き輪）、受取時刻と拠点での作動時刻（各×10、未作動0）。荷物と初動の時刻・色はタネから復元。写しでは報酬・ダメージ・修理を繰り返さない。
 

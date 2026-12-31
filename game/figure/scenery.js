@@ -240,14 +240,17 @@ const meadow=[
  ['92cddf','daf9ff','85b8d7','ffffff'],['319467','7bc447','2a755c','ff9e68'],
  ['b99270','ebc087','976d55','ffe588']
 ]
+// 草の島の小さなバイオーム（森・岩場・花畑・砂浜）は、葉の色と小花の色を変える。
+const wild=[meadow[0],['4f8f49','6fae52','477f45','f3e9d2'],['a7a586','d2cca8','9d9a7c','f4f1e2'],
+ ['8fca55','c4e670','86c14f','ffb3d1'],['e0cf96','f6ebc2','d8c589','ffffff']]
 export function heather(m,chunk,pond){
-  const {W,H,cx,cy,tile,biome,seed}=m
+  const {W,H,cx,cy,tile,biome,seed}=m,zone=m.zone||[]
   for(let z=2;z<H-2;z+=3)for(let x=2;x<W-2;x+=3){
     const v=hash(seed+197,x,z),i=x+z*W
     if(v>.67||tile[i]!==TILE.land)continue
     if([1,-1,W,-W].some(j=>tile[i+j]!==TILE.land))continue
     if(pond&&Math.abs(x-cx)<4&&Math.abs(z-pond.y)<2.55)continue
-    const s=chunk(x,z),a=x-cx,d=z-cy,palette=meadow[biome[i]]
+    const s=chunk(x,z),a=x-cx,d=z-cy,area=biome[i]?0:zone[i]|0,palette=biome[i]?meadow[biome[i]]:wild[area]
     // 先の細い葉をずらし、ひとまとまりごとに花を添える。
     const fleck=(x,z,w,l,y,c)=>s.quad([x,y,z],[x,y,z+l],[x+w,y,z+l],[x+w,y,z],c)
     for(let k=0;k<4;k++){
@@ -255,7 +258,7 @@ export function heather(m,chunk,pond){
       fleck(u,t,.353,.212,-.005,palette[k%2])
       if(k%2)fleck(u+.073,t-.122,.148,.122,-.005,palette[2])
       // 広い草地の小花は天面だけ。道沿いの花には field.js で茎と芯を付ける。
-      if(v<.33&&k!==2){
+      if((area===3?v<.6:area===1||area===2||area===4?v<.12:v<.33)&&k!==2){
         fleck(u+.08,t+.031,.218,.173,.017,k?palette[3]:ivory)
         fleck(u+.159,t+.064,.095,.094,.027,k?ivory:gold)
       }

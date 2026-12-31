@@ -8,6 +8,7 @@ import {districtBases} from './districts.js'
 import {bridges} from './harbor.js'
 import {trailSteps} from './verge.js'
 import {ground} from './voxel.js'
+import {wilds,fixture,yard} from './wilds.js'
 import {terrainBands} from './visibility.js'
 import {Shape,gear,TAU,front,both,ink,navy,brass,oak,lemon,ivory,mint,aqua,gold,red} from './shape.js'
 
@@ -16,12 +17,20 @@ const turf=[
  ['ba6e64','d78465','c97860'],['abdfe8','b2e3ee','c4ebef'],
  ['4dae85','66bf83','59b688'],['c59996','d6b394','d7af8d']]
 const edge=['398353','984753','85bcd0','247d61','9b716f']
+// まん中の草の島は、小さなバイオーム（map.zone＝game/biomes.js）で地面の色を変える：草原・森・岩場・花畑・砂浜。
+export const zoneTurf=[turf[0],
+ ['5d9f52','58994f','62a355','5a9c58','67a85a'],
+ ['bdb894','b6b28f','c3bd99','b1ae8c','c7c19c'],
+ ['a8d86a','a2d468','aedb70','b3dd6e','9fd066'],
+ ['ecdca4','e6d59c','f0e1ad','e9d8a0','f3e5b4'],
+ ['d3b98c','cdb285','d9c094','c8ad80','dcc59b']]
+const zoneEdge=['398353','2f6f48','8f8a6c','4f9a4c','cdb981','a98a5c']
 export const region=['','ed4934','66ccee','16a987','976ac3']
 const {sin,cos,abs,hypot}=Math
 
 // 表面は遊べる高さのまま。外周に芝、土、焦げ茶の木口を出す。
-function mat(s,x,z,w,d,b,v,coast,shade){
-  const colors=turf[b],c=colors[Math.floor(shade*colors.length)]
+function mat(s,x,z,w,d,b,v,coast,shade,zone=0){
+  const colors=b?turf[b]:zoneTurf[zone],c=colors[Math.floor(shade*colors.length)]
   const y=-.022,l=x-w/2,r=x+w/2,t=z-d/2,u=z+d/2
   // 岸の側面は高さを分けた帯だけにする。芝の裏にもう1枚の天面を置かない。
   if(coast){
@@ -32,7 +41,7 @@ function mat(s,x,z,w,d,b,v,coast,shade){
     }
     band(-.865,-.4125,b===2?'8cbec9':'976348')
     band(-.4125,-.2435,b===2?'aedbe8':'c78951')
-    band(-.2435,y,edge[b])
+    band(-.2435,y,b?edge[b]:zoneEdge[zone])
   }
   s.quad([l,y,t],[l,y,u],[r,y,u],[r,y,t],c,[0,1,0],1.065)
   // 同じ調子で小さな斑をつくる。道より低いので土の上には出ない。
@@ -53,7 +62,7 @@ function block(s,x,y,z,w,h,d,c){
 function garden(s,p,x,z){
   const a=p.v*TAU
   if(p.k==='flower'){
-    const c=p.b===3?'ffbd9a':'fff9da'
+    const c=p.zone===3?['ffb3d1','c7b0ff','ffffff','ffd9c2'][Math.floor(p.v*4)]:p.b===3?'ffbd9a':'fff9da'
     block(s,x,.091,z,.341,.079,.119,c)
     block(s,x,.095,z,.117,.077,.333,c)
     block(s,x,.149,z,.131,.084,.13,gold)
@@ -213,14 +222,14 @@ export function fieldPlan(scene,m,paint){
   }
 }
 function* assemble(scene,m,paint){
-  const group=new T.Group(),props=[],{W,H,cx,cy,tile,biome}=m
+  const group=new T.Group(),props=[],{W,H,cx,cy,tile,biome}=m,zone=m.zone||new Uint8Array(tile.length)
   const {chunk,build}=terrainBands()
   const done=new Uint8Array(tile.length)
   for(let z=0;z<H;z++)for(let x=0;x<W;x++){
     if(!x&&z%8===0)yield
     const i=x+z*W
     if(done[i]||!tile[i])continue
-    const ok=j=>!done[j]&&tile[j]&&biome[j]===biome[i]
+    const ok=j=>!done[j]&&tile[j]&&biome[j]===biome[i]&&zone[j]===zone[i]
     let w=1,d=1
     while(w<3&&x+w<W&&ok(i+w))w++
     outer:while(d<3&&z+d<H){
@@ -233,7 +242,7 @@ function* assemble(scene,m,paint){
     for(let j=0;!coast&&j<w;j++)coast=!tile[i-W+j]||!tile[i+d*W+j]
     const v=hash(m.seed,x,z)
     mat(chunk(x,z),x-cx+(w-1)/2,z-cy+(d-1)/2,w,d,biome[i],v,coast,
-      .74*noise(m.seed+17,x*.14,z*.14)+.26*v)
+      .74*noise(m.seed+17,x*.14,z*.14)+.26*v,zone[i])
   }
   const roads=new Shape(.144,24)
   const pond=crossing(m), accents=details(m)
@@ -244,6 +253,8 @@ function* assemble(scene,m,paint){
   heather(m,chunk,pond)
   yield
   const farms=yield* gardens(m,chunk,pond,clear)
+  yield* wilds(m,chunk,pond,clear,farms)
+  for(const n of m.nodes)if(n.kind==='common'||n.kind==='rare')yard(chunk(n.x,n.y),n,n.x-cx,n.y-cy)
   bridges(m,chunk)
   yield
   const sea=yield* shoreline(m,chunk)
@@ -270,17 +281,19 @@ function* assemble(scene,m,paint){
     if(n++%128===0)yield
     if(p.k==='home'||p.k==='core')continue
     const x=p.x-cx,z=p.y-cy
+    if(p.k==='big'||p.k==='find'){fixture(chunk(p.x,p.y),p,x,z);continue}
     if(p.k==='flower'||p.k==='tuft'){
       if(pond&&abs(x)<3.23&&abs(p.y-pond.y)<1.82)continue
       if(farms.some(q=>abs(p.x-q.x)<1.58&&abs(p.y-q.y)<1.49))continue
       const s=chunk(p.x,p.y);garden(s,p,x,z)
-      if(p.k==='flower'&&p.v<.47)clump(s,x,z,p.v)
+      if(p.k==='flower'&&p.v<(p.zone===3?.16:.47))clump(s,x,z,p.v)
       continue
     }
     const toy=accents.get(p)
     if(toy){props.push({x,z,chip:p.chip,...toy});continue}
     const type=p.res||p.k
-    const cluster=p.chip!=null&&noise(m.seed+381,p.x*.107,p.y*.107)>.466
+    // かたまり（林・岩場）の中の1本ずつには茂みを足さない。ぽつんと立つ物だけ、根元に茂みを寄せる。
+    const cluster=p.chip!=null&&!p.clump&&noise(m.seed+381,p.x*.107,p.y*.107)>.466
     props.push({x,z,type,cluster,chip:p.chip,scale:.78+p.v*.43,angle:cluster?0:p.v*TAU,res:p.res})
   }
   yield

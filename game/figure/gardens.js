@@ -155,6 +155,8 @@ export function* gardens(m,chunk,pond,clear){
     if(y===3&&x%4===3)yield
     const k=x+y*W,b=biome[k],v=hash(seed+573,x,y)
     if(tile[k]!==1||v>.39||[1,-1,W,-W].some(i=>tile[k+i]!==1))continue
+    // 畑と段々の植えこみは、草原と花畑にだけ（森・岩場・砂浜には置かない）
+    if(!b&&m.zone&&m.zone[k]!==0&&m.zone[k]!==3)continue
     if(m.mills.some(q=>hypot(x-q.x,y-q.y)<5)||obstacles.some(p=>abs(x-p.x)<3.3&&abs(y-p.y)<3.3&&hypot(x-p.x,y-p.y)<3.3))continue
     if(pond&&abs(x-pond.x)<4&&abs(y-pond.y)<2.9)continue
     if(!b&&v<.236&&farms.length<12&&farms.every(p=>hypot(p.x-x,p.y-y)>8)&&

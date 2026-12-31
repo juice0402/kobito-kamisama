@@ -100,7 +100,15 @@ for (const seed of [7, 123, 4242, 11]) {
   const mir=createSim(map,TUNE),order=[0,1,2,3].map(i=>(i+seed)%4);
   let worst=0,big=0,shots=0;
   const arrived=[],seen=new Set();
+  // 空の差し入れ・ばね・突風は、敵を1こまで数マス動かす。写しは次の便り（0.25秒おき）まで知りようがないので、
+  // 動かされた敵だけ、次の便りが届くまで「ずれ」に数えない（ふつうの歩きのずれは、今までどおり1マス未満）。
+  const spot=new Map(),jolted=new Set();
   patrol(sim,map,order,{sample:({s},frame)=>{
+    for(const e of s.enemies){
+      const o=spot.get(e.id);
+      if(o&&Math.hypot(o.x-e.x,o.y-e.y)>1.5)jolted.add(e.id);
+      spot.set(e.id,{x:e.x,y:e.y});
+    }
     for(const e of s.enemies)if(e.kind===2&&!seen.has(e.id)){
       seen.add(e.id);arrived.push(e.r-sim.enemyRoad);
     }
@@ -109,6 +117,7 @@ for (const seed of [7, 123, 4242, 11]) {
       const raw=JSON.stringify(sim.snap());
       big=Math.max(big,Buffer.byteLength(raw)+12);
       ok(mir.load(JSON.parse(raw)),tag+'写しが受けとれない '+s.t);
+      jolted.clear();
       mir.s.ev.length=0;
       // オペレーターは写しに映る巻き上げ状態を見てから2秒後に1度だけ介入。
       // 建設だけの場合も fieldLifeBalance で全順を比較する。
@@ -121,7 +130,7 @@ for (const seed of [7, 123, 4242, 11]) {
     mir.mirror(.05);
     for(const e of mir.s.enemies){
       const o=s.enemies.find(x=>x.id===e.id);
-      if(o)worst=Math.max(worst,Math.hypot(o.x-e.x,o.y-e.y));
+      if(o&&!jolted.has(e.id))worst=Math.max(worst,Math.hypot(o.x-e.x,o.y-e.y));
     }
   }});
   ok(mir.load(JSON.parse(JSON.stringify(sim.snap()))),tag+'終了の写し');
