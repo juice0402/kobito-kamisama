@@ -6,18 +6,18 @@
 //   森・岩場・花畑の小さなバイオーム（map.zone）にする。道ぞいとトイベースのまわりは、ひらけた草原（建てる・戦う場所）。
 // - 木と岩は、ばらまかずに「林」「岩場」のかたまりで置く。かたまりの間には、かならず2マスの通り道を残す。
 // - 扇ごとに1つ、遠くから見える大きな目印（大樹・岩の塔・藤だな）。こわせない・通れない。
-export const ZONE = { meadow: 0, woods: 1, crag: 2, bloom: 3, sand: 4, site: 5 };
+export const ZONE = { meadow: 0, woods: 1, crag: 2, bloom: 3, sand: 4, site: 5, trail: 6 };
 const NAMES = ['meadow', 'woods', 'crag', 'bloom', 'sand'];
 
 // かたまりの決まり（p：芯になる割合・r：半径のはば・keep：中のマスに置く割合・kinds：[種類, 当たり半径]）
 const CLUMPS = {
-  woods: { p: .2, r: [1.2, 2.1], keep: .9, kinds: [['tree', .32]] },
-  crag: { p: .16, r: [.9, 1.7], keep: .84, kinds: [['rock', .5]] },
+  woods: { p: .32, r: [1.3, 2.4], keep: .9, kinds: [['tree', .32]] },
+  crag: { p: .22, r: [1, 1.8], keep: .84, kinds: [['rock', .5]] },
   bloom: { p: .011, r: [.8, 1.15], keep: .9, kinds: [['tree', .32]] },
   lava: { p: .075, r: [.85, 1.5], keep: .86, kinds: [['spire', .42], ['spire', .42], ['ember', .4]] },
   ice: { p: .08, r: [.95, 1.75], keep: .88, kinds: [['pine', .32], ['pine', .32], ['icicle', .36], ['snowrock', .5]] },
   jungle: { p: .1, r: [1.05, 1.9], keep: .9, kinds: [['palm', .28]] },
-  ruins: { p: .08, r: [.85, 1.45], keep: .8, kinds: [['pillar', .36], ['pillar', .36], ['rubble', .4]] },
+  ruins: { p: .15, r: [.85, 1.45], keep: .8, kinds: [['pillar', .36], ['pillar', .36], ['rubble', .4]] },
 };
 // かたまりの外に ぽつんと立つ物（草原の1本の木など）。数はひかえめ。
 const SINGLES = [
@@ -124,11 +124,30 @@ export function plant(m, zones, { hash, noise, plain, free, put, habitat, densit
     put('big', best.x, best.y, 1.05, { b: 0, zone, big: mark.kind });
   });
 
+  // ①' ふみ分け道：目印から いちばん近い道まで、1マスの土の道をのばす（絵は地面の色だけ）。この上には木も岩も置かない。
+  const trail = new Uint8Array(W * H);
+  for (const mark of marks) {
+    let x = mark.x, y = mark.y;
+    for (let n = 0; n < 48 && dRoad[x + y * W] > .5; n++) {
+      if (Math.max(Math.abs(x - mark.x), Math.abs(y - mark.y)) > 1) trail[x + y * W] = 1;
+      let next = null, low = Infinity;
+      for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {
+        const X = x + u, Y = y + v;
+        if ((!u && !v) || X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1 || dRoad[X + Y * W] >= dRoad[x + y * W]) continue;
+        const cost = dRoad[X + Y * W] + hash(seed + 931, X, Y) * .7;
+        if (cost < low) { low = cost; next = [X, Y]; }
+      }
+      if (!next) break;
+      [x, y] = next;
+    }
+  }
+  const onTrail = (x, y) => { for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) if (trail[x + u + (y + v) * W]) return true; return false; };
+
   // ②' 小さな見つけ物（たき火・石の輪・ピクニック・氷の家など）：かたまりの間の空き地に、はなして置く。通れない・こわせない。
   const finds = [];
   for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {
     const i = x + y * W, b = biome[i], zone = b ? 0 : zoneAt(x, y);
-    if ((!b && !zone) || hash(seed + 921, x, y) >= (b ? .02 : .034) || dRoad[i] < 3 || !solid(x, y, 1) || !far(x, y, 0, 2)) continue;
+    if ((!b && !zone) || hash(seed + 921, x, y) >= (b ? .02 : .034) || dRoad[i] < 3 || !solid(x, y, 1) || !far(x, y, 0, 2) || onTrail(x, y)) continue;
     if (nodeGap(x, y) < 3.5 || marks.concat(finds).some(q => Math.hypot(q.x - x, q.y - y) < (b ? 9 : 7.5)) || !free(x, y, 1.3)) continue;
     id++; owner[i] = id; finds.push({ x, y });
     habitat(x, y, 1.2);
@@ -149,7 +168,7 @@ export function plant(m, zones, { hash, noise, plain, free, put, habitat, densit
       const X = x + u, Y = y + v, j = X + Y * W;
       // 遺跡は柱の列（1マスおき）。ほかは丸いかたまり
       if (key === 'ruins' && kind[0] === 'pillar' ? (hash(seed + 911, x, y) < .5 ? v : u) || (u + v) % 2 : Math.hypot(u, v) > radius + (hash(seed + 907, X, Y) - .5) * .5) continue;
-      if (!plain(X, Y) || biome[j] !== b || (!b && zoneAt(X, Y) !== zone) || dRoad[j] < 2 || owner[j]) continue;
+      if (!plain(X, Y) || biome[j] !== b || (!b && zoneAt(X, Y) !== zone) || dRoad[j] < 2 || owner[j] || onTrail(X, Y)) continue;
       if (hash(seed + 909, X, Y) > spec.keep && (u || v)) continue;
       cells.push([X, Y]);
     }
@@ -169,7 +188,7 @@ export function plant(m, zones, { hash, noise, plain, free, put, habitat, densit
   // ③ ぽつんと立つ物と草花。かたまりのそば（2マス）には置かない＝かたまりの形をくずさない。
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = x + y * W, b = biome[i];
-    if (!plain(x, y) || owner[i]) continue;
+    if (!plain(x, y) || owner[i] || trail[i]) continue;
     const h = hash(seed + 7, x, y), zone = b ? 0 : zoneAt(x, y);
     const d = density * (.45 + noise(seed + 3, x * .12, y * .12) * 1.3) * (b ? .16 : zone ? .05 : .1);
     if (h < d) {
@@ -183,18 +202,57 @@ export function plant(m, zones, { hash, noise, plain, free, put, habitat, densit
     } else if (!b && zone === ZONE.bloom ? h > .62 : !b && zone === ZONE.meadow && h > .93)
       put(zone === ZONE.bloom ? (h > .7 ? 'flower' : 'tuft') : h > .965 ? 'flower' : 'tuft', x + (h - .96) * (zone === ZONE.bloom ? 1.1 : 6), y, 0, { b: 0, zone });
   }
-  return marks;
+  return { marks, trail };
+}
+
+// 入江と岬が決まったあとに見る：林や岩場が海ぎわをふさいで、とじこめられた草地（3マス以上）を作っていたら、
+// ふさいでいる木・岩をどかす（採取場・目印・見つけ物は動かさない）。道さがし（fieldPath）と同じ「半径+0.4・たてよこ」で数える。
+export function openUp(m, TILE) {
+  const { W, H, tile } = m;
+  const loose = o => { const p = m.props.find(q => q.x === o.x && q.y === o.y); return p && !p.res && !p.node && !['home', 'core', 'big', 'find'].includes(p.k); };
+  for (let pass = 0; pass < 4; pass++) {
+    const open = Uint8Array.from(tile, Boolean), by = new Map();
+    for (const b of m.blocks) {
+      const r = b.r + .4;
+      for (let y = Math.max(0, Math.ceil(b.y - r)); y <= Math.min(H - 1, b.y + r); y++)
+        for (let x = Math.max(0, Math.ceil(b.x - r)); x <= Math.min(W - 1, b.x + r); x++)
+          if ((x - b.x) ** 2 + (y - b.y) ** 2 < r * r) { open[y * W + x] = 0; by.set(y * W + x, b); }
+    }
+    const seen = new Uint8Array(W * H), fill = (start, mark, keep) => {
+      const pool = [start], cells = []; seen[start] = mark;
+      while (pool.length) {
+        const k = pool.pop(), x = k % W; cells.push(k);
+        for (const d of [1, -1, W, -W]) {
+          const j = k + d;
+          if (j < 0 || j >= W * H || seen[j] || !open[j] || !keep(j) || (d === 1 && x === W - 1) || (d === -1 && !x)) continue;
+          seen[j] = mark; pool.push(j);
+        }
+      }
+      return cells;
+    };
+    fill(Math.round(m.spawn.x) + Math.round(m.spawn.y) * W, 1, () => true);
+    const drop = new Set();
+    for (let i = 0; i < open.length; i++) {
+      if (!open[i] || seen[i] || tile[i] !== TILE.land) continue;
+      const cells = fill(i, 2, j => tile[j] === TILE.land);
+      if (cells.length < 3) continue;
+      for (const k of cells) for (const d of [1, -1, W, -W]) { const b = by.get(k + d); if (b && loose(b)) drop.add(b); }
+    }
+    if (!drop.size) return;
+    m.props = m.props.filter(p => ![...drop].some(b => b.x === p.x && b.y === p.y));
+    m.blocks = m.blocks.filter(b => !drop.has(b));
+  }
 }
 
 // 海や岬まで決まったあとに、マスごとの小さなバイオームを書きこむ（絵と飾りが読む）。海ぎわの草は砂浜。
-export function finishZones(m, zones, { hash, TILE }) {
+export function finishZones(m, zones, { hash, TILE, trail }) {
   const { W, H, tile, biome, seed } = m, zone = m.zone = new Uint8Array(W * H);
   const dSea = fromTiles(W, H, i => !tile[i]);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = x + y * W;
     if (!tile[i] || biome[i]) continue;
     const edge = x < 1 || y < 1 || x >= W - 1 || y >= H - 1 ? 0 : dSea[i];
-    zone[i] = tile[i] === TILE.site ? ZONE.site : tile[i] === TILE.land && edge < 1.5 + (hash(seed + 77, x, y) - .5) * 1.5 ? ZONE.sand : tile[i] === TILE.land ? zones.zoneAt(x, y) : ZONE.meadow;
+    zone[i] = tile[i] === TILE.site ? ZONE.site : tile[i] === TILE.land && trail[i] ? ZONE.trail : tile[i] === TILE.land && edge < 1.5 + (hash(seed + 77, x, y) - .5) * 1.5 ? ZONE.sand : tile[i] === TILE.land ? zones.zoneAt(x, y) : ZONE.meadow;
   }
   m.themes = Array.from(zones.themes);
 }

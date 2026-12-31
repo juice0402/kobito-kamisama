@@ -20,6 +20,7 @@ import {TAU,both,gear,ink,red,gold,ivory,aqua,mint,lemon} from './shape.js'
 import {actionParts,field,fight,health} from './duel.js'
 import {flight} from '../royalMoves.js'
 import {buildField,fieldPlan,grove,resource} from './field.js'
+import {harvest,CHIP} from './harvest.js'
 import {hatches} from './harbor.js'
 import {festival,outfit} from './festival.js'
 import {baseSigns} from './base.js'
@@ -46,7 +47,7 @@ const plank=s=>{
 }
 export function figureView(stage,S,k){
   const p=paint(stage),kings=[],cache=new Map(),guns=new Map()
-  const draft=blueprint(stage.scene),showtime=celebration(p),pieces=breakup(p)
+  const draft=blueprint(stage.scene),showtime=celebration(p),pieces=breakup(p),digs=harvest()
   const reserve=typeof requestAnimationFrame==='function'?reserveArmy(p):null
   const parts=[],rays=[],free=[]
   let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,patrolling=[],seen=0,animals=0,stress=0
@@ -78,7 +79,7 @@ export function figureView(stage,S,k){
     cx=S.map.cx;cy=S.map.cy
     cache.clear();guns.clear();parts.length=rays.length=0
     seen=animals=0;castleScale=1
-    draft(null);S.blueprint=null;showtime.reset();pieces.reset()
+    draft(null);S.blueprint=null;showtime.reset();pieces.reset();digs.reset()
   }
   function puff(x,z,c,n=6,kind='spark'){
     if(!local(x,z))return
@@ -88,14 +89,17 @@ export function figureView(stage,S,k){
         color:c,life:kind==='spark'?.24:.71,kind,angle:v}))
     }
   }
-  function fx(s){
+  function fx(s,sim){
     const quiet=pieces.crowded()
     for(const e of s.ev){
       const x=e.x-cx,z=e.y-cy
       if(e.k==='build')puff(x,z,mint,9)
       if(e.k==='splinter'&&!sky&&!reduced?.matches)puff(x,z,'cf8b5b',quiet?2:6,'nut')
       if(e.k==='hurt')puff(x,z,red,13)
-      if(e.k==='dep'&&(!sky||!e.wild)||!sky&&['pop','hit','pulse','fix'].includes(e.k))puff(x,z,lemon,4)
+      if(e.k==='dep'&&(!sky||!e.wild)||!sky&&['pulse','fix'].includes(e.k))puff(x,z,lemon,4)
+      // 掘るたびに資源の色のかけら。1こ出たら多めに飛ばし、かけらを荷台へ送る（harvest.js）。
+      if(!sky&&e.k==='hit'){puff(x,z,CHIP[e.res],quiet?1:3,'nut');digs.hit()}
+      if(!sky&&e.k==='pop'){puff(x,z,CHIP[e.res],quiet?2:6,'nut');digs.hit();digs.pop(sim,e)}
       if(!sky&&!quiet&&e.k==='wild')puff(x,z,WILD[e.id][1],3,e.id===10?'cotton':'nut')
       if(!sky&&!quiet&&e.k==='die'&&!toyOf[e.kind]&&e.kind!==2)puff(x,z,gold,3)
     }
@@ -148,6 +152,7 @@ export function figureView(stage,S,k){
         p.add('steam',b=>b.ball(0,0,0,.45,.38,.45,ivory),i*.64+.41*u,3.27+1.32*u,-1.26,.1,sin(PI*u))
       }
     }
+    const vein=sky||s.phase?null:sim.vein(k.x,k.y)
     for(const o of world.props){
       if(!local(o.x,o.z)||sim.life.gone(o.chip))continue
       if(o.kind){
@@ -158,12 +163,15 @@ export function figureView(stage,S,k){
         continue
       }
       const rare=o.res,type=o.type
-      const scale=o.scale*(cover(o.x,o.z,1)?.49:1)
+      // ネジの場所は、のこりが減るほど低くなる。かれたら さびた色の切り株（手で端材は拾える）。
+      const left=rare?digs.left(sim,o.node??=sim.resNodes.findIndex(n=>n.id===o.site)):1
+      const scale=o.scale*(cover(o.x,o.z,1)?.49:1)*(rare?.62+.38*left:1)
       if(!sky||o.res)p.shade(o.x,o.z,.812*scale)
-      const dig=rare&&!sky&&hypot(o.x-nearX,o.z-nearZ)<TUNE.mineReach
-      const twist=dig?max(0,s.mineCd/TUNE.mineCd):0
-      p.at(o.x,.014+twist*.23,o.z,rare?.29+twist*1.38:o.angle,scale)
-      if(rare)p.add('res'+type,b=>resource(b,type))
+      // いま掘っている1本だけが、回りながら少しずつ抜けてくる（1こ出ると、すとんと もどる）。
+      const dig=rare&&vein&&abs(o.x-vein.x+cx)<.01&&abs(o.z-vein.y+cy)<.01
+      const twist=dig?max(0,s.mineCd/TUNE.mineCd):0,pull=dig?digs.progress(sim,vein):0
+      p.at(o.x,.014+twist*.16+pull*.46,o.z,rare?.29+twist*1.38+pull*7.5:o.angle,scale)
+      if(rare)p.add((left?'res':'resDry')+type,b=>resource(b,type,!left))
       else if(o.cluster&&!sky)p.add('propBush'+type,b=>{grove(b,type);thicket(b,type)})
       else p.add('prop'+type,b=>grove(b,type))
     }
@@ -186,12 +194,7 @@ export function figureView(stage,S,k){
       p.at(x-cx,.085,y-cy,atan2(u-x,v-y),sky?1.87:1)
       p.add('route',mark)
     }
-    sim.resNodes.forEach((n,i)=>{
-      const x=n.x-cx,z=n.y-cy
-      if(!local(x,z))return
-      p.at(x,.057,z)
-      for(let j=0;j<s.piles[i];j++)p.add('res'+n.res,b=>resource(b,n.res),j%3*.503-.503,.245*Math.floor(j/3),0,0,.487)
-    })
+    digs.piles(p,sim,cx,cy,local,sky,resource)
   }
   function army(sim,e){
     const x=e.x-cx,z=e.y-cy,cap=e.cap,boss=e.kind===2
@@ -364,6 +367,7 @@ export function figureView(stage,S,k){
     outdoor(p,sim,S.map,local,sky,reduced?.matches)
     patrolling=field(p,kings,sim,S.map,sky,local,t,reduced?.matches)
     festival(p,sim,cx,cy,local,reduced?.matches?0:t)
+    k.hop=sky?0:digs.hop()
     footRing(p,nearX,nearZ,t,sky,s.trip.ice);hero(p,k,nearX,nearZ,t,sky,s.trip.hero,S.skin||0)
     for(const m of k.mates)if(local(m.x-cx,m.y-cy))pal(p,m,m.x-cx,m.y-cy,t,m.busy?1:k.moving,s.bv.carry,s.bv.res)
     if(!sky)for(const c of s.farm.camps)wildlife(c)
@@ -384,7 +388,8 @@ export function figureView(stage,S,k){
     }
     draft(sky&&!s.phase&&S.blueprint?.selection===S.card?S.blueprint:null)
     showtime.finish(dt,sky)
-    machines(sim);pieces.finish(dt);fx(s);p.flush()
+    digs.draw(p,sim,k,cx,cy,dt,t,sky,resource)
+    machines(sim);pieces.finish(dt);fx(s,sim);p.flush()
   }
   return {build,plan,reset,draw,loadTest:n=>{stress=min(64,max(0,n|0))},
     count:()=>({patrolling,enemies:seen,wild:animals,parts:parts.length,loose:pieces.count(),rays:rays.length,turrets:guns.size,stress})}

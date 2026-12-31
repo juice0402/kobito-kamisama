@@ -14,17 +14,18 @@ import {Shape,gear,TAU,front,both,ink,navy,brass,oak,lemon,ivory,mint,aqua,gold,
 
 const turf=[
  ['92c459','8cc15a','8cc25d','94ca5e','9bcc65'],
- ['ba6e64','d78465','c97860'],['abdfe8','b2e3ee','c4ebef'],
+ ['85605f','8f6964','7b595b'],['abdfe8','b2e3ee','c4ebef'],
  ['4dae85','66bf83','59b688'],['c59996','d6b394','d7af8d']]
-const edge=['398353','984753','85bcd0','247d61','9b716f']
+const edge=['398353','5f3f47','85bcd0','247d61','9b716f']
 // まん中の草の島は、小さなバイオーム（map.zone＝game/biomes.js）で地面の色を変える：草原・森・岩場・花畑・砂浜。
 export const zoneTurf=[turf[0],
  ['5d9f52','58994f','62a355','5a9c58','67a85a'],
  ['bdb894','b6b28f','c3bd99','b1ae8c','c7c19c'],
  ['a8d86a','a2d468','aedb70','b3dd6e','9fd066'],
  ['ecdca4','e6d59c','f0e1ad','e9d8a0','f3e5b4'],
- ['d3b98c','cdb285','d9c094','c8ad80','dcc59b']]
-const zoneEdge=['398353','2f6f48','8f8a6c','4f9a4c','cdb981','a98a5c']
+ ['d3b98c','cdb285','d9c094','c8ad80','dcc59b'],
+ ['c9c27f','c3bc79','cfc886','bdb672','d4cd8c']]
+const zoneEdge=['398353','2f6f48','8f8a6c','4f9a4c','cdb981','a98a5c','398353']
 export const region=['','ed4934','66ccee','16a987','976ac3']
 const {sin,cos,abs,hypot}=Math
 
@@ -108,24 +109,27 @@ export function grove(s,k){
     }
   }else if(k==='pillar'||k==='lamp'){
     s.cyl(0,.45,0,.5,.94,'a66f60',null,.06,7)
-    s.cyl(0,1,0,.7,.19,lemon,null,.033,7)
+    s.cyl(0,1,0,.7,.19,'f0dcc0',null,.033,7)
     if(k==='lamp')s.ball(0,1.17,0,.48,.51,.48,ivory)
   }else if(k==='spire'||k==='icicle'){
-    for(const i of both)s.cone(i*.16,0,0,.59,.07,i>0?1.4:1,k==='spire'?'95424e':aqua,6,[0,0,-i*.17])
+    for(const i of both)s.cone(i*.16,0,0,.59,.07,i>0?1.4:1,k==='spire'?'6e4a55':aqua,6,[0,0,-i*.17])
   }else{
-    const c=k==='bush'?mint:k==='snowrock'?'edf8ff':k==='ember'?'ec6044':k==='rubble'?'bb8266':'9299a0'
+    // 火の岩は暗い岩に明るい火（敵の赤と同じ色にしない）
+    const c=k==='bush'?mint:k==='snowrock'?'edf8ff':k==='ember'?'5f444a':k==='rubble'?'bb8266':'9299a0'
     s.box(-.08,.214,0,.784,.46,.709,c)
-    s.box(-.104,.481,-.071,.513,.17,.486,c)
+    s.box(-.104,.481,-.071,.513,.17,.486,k==='ember'?'7a565a':c)
     s.box(.312,.146,.221,.381,.309,.392,k==='bush'?'6cc84e':c)
-    s.box(-.247,.57,.035,.172,.061,.172,k==='bush'?'94d13c':'c6d4dc')
+    s.box(-.247,.57,.035,.172,.061,.172,k==='bush'?'94d13c':k==='ember'?'ffa94d':'c6d4dc')
+    if(k==='ember')s.box(.12,.44,.2,.2,.05,.14,'ff9d3c')
   }
 }
 
-export function resource(s,res){
+export function resource(s,res,dry=false){
   if(res==='wood'||res==='iron'){
-    s.cyl(0,.35,0,.32,.59,'7a99b4',null,0,8)
-    for(let i=0;i<3;i++)s.cyl(0,.158+.152*i,0,.407,.077,'cce4ee',[.11,0,.09],0,8)
-    s.cyl(0,.698,0,.703,.248,'dce8f1',null,.039,6)
+    // かれた場所は、さびた色（のこりが もどれば銀色にもどる）
+    s.cyl(0,.35,0,.32,.59,dry?'8c7466':'7a99b4',null,0,8)
+    for(let i=0;i<3;i++)s.cyl(0,.158+.152*i,0,.407,.077,dry?'b39a86':'cce4ee',[.11,0,.09],0,8)
+    s.cyl(0,.698,0,.703,.248,dry?'c4ad98':'dce8f1',null,.039,6)
     s.box(0,.826,0,.437,.017,.079,ink,0)
     s.box(0,.826,0,.079,.017,.437,ink,0)
   }else{
@@ -294,7 +298,7 @@ function* assemble(scene,m,paint){
     const type=p.res||p.k
     // かたまり（林・岩場）の中の1本ずつには茂みを足さない。ぽつんと立つ物だけ、根元に茂みを寄せる。
     const cluster=p.chip!=null&&!p.clump&&noise(m.seed+381,p.x*.107,p.y*.107)>.466
-    props.push({x,z,type,cluster,chip:p.chip,scale:.78+p.v*.43,angle:cluster?0:p.v*TAU,res:p.res})
+    props.push({x,z,type,cluster,chip:p.chip,scale:.78+p.v*.43,angle:cluster?0:p.v*TAU,res:p.res,site:p.node})
   }
   yield
   const windowOnField=yield* build(group,paint.scenery,roads)

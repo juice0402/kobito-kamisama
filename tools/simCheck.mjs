@@ -198,6 +198,9 @@ checkCaptains(ok);
     const copy=createSim(map,T),sim=createSim(map,T),s=sim.s,a=s.trip, id=sim.regions.indexOf(['lava','jungle','ruins'].includes(mode)?mode:'ice');
     const r=sim.enemyRoad+id, [x,y]=sim.at(r,21), local={...ctx,kx:x,ky:y};
     const giant={id:1,r,p:21,x,y,hp:30,max:30,kind:2,freeze:0};
+    // ここで見るのは予告の同期だけ。島によっては道のすぐ横にワイルドトイの巣があり、電池がはじけてボスが止まる
+    // （fieldLife の habitat）ので、そばの巣は空にしておく。
+    for(const c of s.farm.camps)if(Math.hypot(c.x-x,c.y-y)<6)c.toys.length=0;
     s.enemies.push(giant);sim.step(.05,local);
     ok(a.warning && copy.load(sim.snap()) && !!copy.s.trip.warning,mode+' 予告を同期');
     if(mode==='jungle') ok(a.warning.r===T.jungleRadius,'密林の範囲');
