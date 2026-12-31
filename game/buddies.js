@@ -15,7 +15,8 @@ export function buddies(sim,T,hit){
   const a=s.aides={runEnd:0,dashEnd:0,dash:0,scout:null,honey:null,guard:false};
   const rank=id=>petRank(s,id),cd=Array(8).fill(0);
   let rider,round=0,hero,targets=[],streak=-1,combo=0,scan=0,lock=0;
-  const sprint=[0,0],needles=[];
+  const sprint=[0,0],needles=[],supportCd=Array(8).fill(0);
+  let nextPull=0;
   const boost=t=>1+I.aura(10,t)*.4+E.bonus(4)*.33+(r.god===6?.2:0);
   const damage=(t,n)=>n*boost(t)*(sim.farm.active(BEAR)?2:1)*sim.gadgets.petPower(t);
   const strike=(t,e,n,id,chain=false)=>{
@@ -60,7 +61,7 @@ export function buddies(sim,T,hit){
     combo=s.t+4;streak=pair?-1:kind;
   }
   function scout(n){
-    if(s.t>=scan){
+    if(s.t>=scan||a.scout&&!grounded(a.scout.e)){
       scan=s.t+.2;
       const threats=s.enemies.filter(e=>e.kind!==2&&grounded(e)&&gap(e,home)<=[12,15,18,20,24][n]);
       threats.sort((x,y)=>gap(x,home)-gap(y,home)||Number(!!y.cap)-Number(!!x.cap)||x.id-y.id);
@@ -84,7 +85,8 @@ export function buddies(sim,T,hit){
       o.slow=Math.max(o.slow||0,1.8);
   }
   function elephant(n){
-    if(cd[5]>0)return;
+    if(cd[5]>0||s.t<nextPull||!s.enemies.length)return;
+    nextPull=s.t+.2;
     const troops=s.enemies.filter(soldier);
     let best=[],trap;
     for(const t of s.traps){
@@ -108,22 +110,26 @@ export function buddies(sim,T,hit){
     }
     cd[5]=n===4?4:6;a.trunk={angle:face(hero,trap||best[0]),until:s.t+.35};
   }
-  function prick(p,n,second,list){
+  function prick(p,n,second,list,selected=false){
     const radius=second&&n===4?3.2:2.6;
-    const near=list.filter(e=>grounded(e)&&!e.robot&&gap(p,e)<=radius).sort((x,y)=>gap(x,p)-gap(y,p));
+    const near=list.filter(e=>grounded(e)&&!e.robot&&(selected||gap(p,e)<=radius)).sort((x,y)=>gap(x,p)-gap(y,p));
+    if(near.length)a.prick={...p,until:s.t+.28,radius};
     for(const e of near.slice(0,5))strike(p,e,[1.5,2,2.5,3,6][n]*(second&&n<4?.7:1),6);
   }
-  function trigger(t,list){
+  function trigger(t,list,selected){
     const n=rank(6);
-    if(n<0||!offensive(t.kind))return;
+    if(n<0)return;
+    const slot=r.traps.indexOf(t.kind);
+    if(slot>=0)r.trapCd[slot]*=1-[.2,.25,.3,.35,.5][n];
+    if(!offensive(t.kind)&&t.kind>3)return;
     const p={x:t.x,y:t.y};
-    prick(p,n,false,list);
+    prick(p,n,false,list,selected);
     if(n>=3)needles.push({p,n,time:s.t+.7});
   }
   function start(dt,ctx,all){
     targets=all;hero={x:ctx.kx,y:ctx.ky};rider=mount(s);
     const delta=dt*sim.gadgets.house(hero);
-    for(let i=0;i<cd.length;i++)cd[i]-=delta;
+    for(let i=0;i<cd.length;i++){cd[i]-=delta;supportCd[i]-=delta;}
     sprint[0]-=delta;sprint[1]-=delta;
     if(rank(2)>=0)scout(rank(2));
     if(rank(4)>=0)mark();
@@ -135,18 +141,19 @@ export function buddies(sim,T,hit){
   }
   function fight(ctx,select){
     for(const id of r.pets){
-      if(!id||cd[id]>0||id===7&&rider||id===4&&a.honey)continue;
+      if(!id||supportCd[id]>0||id===7&&rider||id===4&&a.honey||
+        id===2&&a.scout?.leap>s.t||id===5&&a.trunk?.until>s.t)continue;
       const t=ctx.mates?.find(m=>m.id===id)||{x:ctx.tx??ctx.kx,y:ctx.ty??ctx.ky};
       const n=rank(id),max=n===4;
       if(id===6&&a.guard){
         const b=s.tidy;
         strike({x:b.x,y:b.y+.6},b,max?2:1.3,6);
-        cd[id]=1.3;continue;
+        supportCd[id]=1.3;continue;
       }
       const e=select(t,T.petRange);
       if(!e)continue;
-      if(id!==1){strike(t,e,[.45,.55,.65,.8,1.2][n],id,true);cd[id]=1.55;continue;}
-      cd[id]=T.turtleCd/(boost(t)*(max?1.35:1));
+      if(id!==1){strike(t,e,[.45,.55,.65,.8,1.2][n],id,true);supportCd[id]=1.55;continue;}
+      supportCd[id]=T.turtleCd/(boost(t)*(max?1.35:1));
       const power=T.petAtk*(max?4:1+n*.3);
       strike(t,e,power,1,true);
       if(n>=3)strike(t,e,power,1);

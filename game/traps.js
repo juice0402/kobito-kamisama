@@ -36,9 +36,9 @@ export function traps(sim,T){
     const v=aura(id,p);return v===5?max:v?start+step*(v-1):0;
   };
   const normal={range:0,far:0,big:0,fast:0,quick:false};
-  const fields=r.traps.some(k=>k===G.RADIO||k===G.GIANT||k===G.WINDUP);
+  const weaponField=k=>k===G.RADIO||k===G.GIANT||k===G.WINDUP;
   function gun(t){
-    if(!fields||!s.traps.length)return normal;
+    if(!s.traps.length||!r.traps.some(weaponField))return normal;
     const radio=aura(G.RADIO,t),giant=aura(G.GIANT,t),boost=aura(G.WINDUP,t);
     return {range:radio===5?4:radio?.9+.44*radio:0,far:radio===5?.65:radio===4?.35:0,
       big:giant,fast:boost===5?1.28:boost?.23+.13*boost:0,quick:boost>=4};
@@ -195,6 +195,9 @@ export function traps(sim,T){
     const reach=k===G.ROCKET?(s.trip.hero===6?4:2.6)+(special?1.4:0):rad;
     const group=list||[e,...s.enemies.filter(o=>o!==e&&active(o)&&gap(t,o)<=reach)];
     const duration=h<0?1:1.15+.06*h;
+    // ばねで押し返した兵も最初の針に当たる。追い針は発動時に選び直す。
+    const barrage=nextNeedle[i]<=s.t;
+    const pins=barrage&&h>=0&&k===G.SPRING?near(t,2.6):null;
     if(k<=G.BAIT||k===G.VACUUM)sim.captains.spring(e);
     if(k===G.ROCKET){
       ray(t,e);pulse(e);
@@ -274,8 +277,8 @@ export function traps(sim,T){
     const period=G.gadgets[k][4];
     clocks[i]=s.t+period/(1+(h<0?0:.12+.07*h));
     casts[i]=s.t+.33;
-    if(nextNeedle[i]<=s.t){
-      sim.life.mail.trap(t);sim.buddies.trigger(t,all);
+    if(barrage){
+      sim.life.mail.trap(t);sim.buddies.trigger(t,pins||all,!!pins);
       nextNeedle[i]=s.t+2.5;
     }
   }

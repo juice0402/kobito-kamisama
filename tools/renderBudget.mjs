@@ -12,11 +12,11 @@ import assert from 'node:assert/strict'
 
 globalThis.document={documentElement:{}}
 globalThis.getComputedStyle=()=>({getPropertyValue:n=>({'--top-h':innerHeight<=660?56:62,'--bot-h':innerHeight<540?141:innerHeight<=660?150:innerWidth>=680?186:172}[n]||0)})
-function start(seed,w=390,h=844){
+function start(seed,w=390,h=844,kit=defaultBuild()){
   globalThis.innerWidth=w;globalThis.innerHeight=h
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,400)
   const stage={scene,cam,sun:new T.DirectionalLight(),shadowBox(){},renderer:{shadowMap:{},setSize(){}}}
-  const map=makeMap(seed),sim=createSim(map,TUNE,defaultBuild()),S={map,time:.2}
+  const map=makeMap(seed),sim=createSim(map,TUNE,kit),S={map,time:.2}
   const k=createKobito(scene,()=>map,()=>S.world,true),view=figureView(stage,S,k)
   const v=createViews(stage,{clientWidth:w,clientHeight:h,parentElement:{classList:{toggle(){}},style:{setProperty(){}}}},TUNE)
   S.world=view.build(map);view.reset();k.reset();k.equip(sim.s.run.pets);v.setMap(map)
@@ -156,5 +156,21 @@ for(const [w,h] of [[768,1024],[1024,768]]){
   assert(raid.total<52000&&stress.total<100000&&raid.calls<=88&&stress.calls<=88)
   assert.equal(run.view.count().enemies,72)
   assert.equal(run.sim.s.enemies.length,24)
+  run.S.world.dispose()
+}
+
+// 調教師・3匹・永続罠2台・乗車。既存の挟撃と同じ画角を使う。
+for(const [w,h] of [[768,1024],[1024,768]]){
+  const run=start(7,w,h,{hero:5,pets:[7,6,5],traps:[4,7]})
+  flank(run)
+  const {s}=run.sim
+  s.trip.ranks.fill(4)
+  const pos=run.map.spawn
+  s.traps=[{x:pos.x-3,y:pos.y,pilot:true,kind:4},{x:pos.x+3,y:pos.y,pilot:true,kind:7}]
+  s.aides.prick={x:pos.x-3,y:pos.y,until:.14,radius:3.2}
+  const kit=sample(run,false,pos)
+  console.log('BUDDIES + TWO FRONTS',w,h,JSON.stringify(kit))
+  assert.equal(run.view.count().enemies,24)
+  assert(kit.total<59000&&kit.calls<96)
   run.S.world.dispose()
 }

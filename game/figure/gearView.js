@@ -8,7 +8,11 @@ import {trapRank,petRank} from '../growth.js';
 import {mount} from '../buddies.js';
 import {heading} from '../traps.js';
 const {sin,cos,abs,max,min}=Math;
-const light=c=>s=>{s.lit=true;s.box(0,0,0,1,1,1,c);};
+const lights=new Map();
+function light(c){
+  if(!lights.has(c))lights.set(c,s=>{s.lit=true;s.box(0,0,0,1,1,1,c);});
+  return lights.get(c);
+}
 const pad=s=>{
   for(let i=0;i<12;i++){
     const a=TAU*i/12;
@@ -17,6 +21,25 @@ const pad=s=>{
 };
 function dust(p,c,x,y,z,angle,w,h,d){
   p.add('clutch'+c,light(c),x,y,z,angle,1,0,0,w,h,d);
+}
+// 回転軸が同じ羽根と飾りは本体と一緒に焼く。判定の角度は静かな演出でも変えない。
+function body(s,id,tier,rotor,size){
+  gadget(s,id);
+  if(tier)for(const i of both){
+    s.box(.469*i,.253,0,.115,.194,.21,ivory,0);
+    if(tier===2)s.box(.469*i,.43,0,.096,.16,.129,'91f4ca',0);
+  }
+  if(!rotor)return;
+  const n=id===G.FAN?1:1<<tier;
+  const h=id===G.SAW?.55:id===G.FAN?.78:.64;
+  for(let j=0;j<n;j++){
+    const a=TAU*j/n;
+    for(let i=0;i<5;i++){
+      const u=(i+.5)/5,d=(.57+(G.gadgets[id][5]-.65)*u)/size;
+      s.box(sin(a)*d,h/size,cos(a)*d,id===G.FAN?.09:.23,(1-u)*.21+.063,
+        id===G.SAW?.43:.258,i%2?colors[id]:ivory,0,[0,a,0]);
+    }
+  }
 }
 export function appliances(p,sim,cx,cy,local,sky,quiet){
   const {s,home}=sim,b=s.tidy,time=quiet?0:s.t;
@@ -40,29 +63,15 @@ export function appliances(p,sim,cx,cy,local,sky,quiet){
     const size=(sky?1.52:1)*(n===4?1.17:1);
     if(!held)p.shade(x,z,.82*size);
     p.at(x,.061+lift*(sky?1.7:1.05)+flash*.39,z,a,size);
-    p.add('trap'+id,s=>gadget(s,id));
-    if(slot<0)continue;
-    if(n>=3)for(const i of both){
-      dust(p,ivory,.469*i,.253,0,0,.115,.194,.21);
-      if(n===4)dust(p,'91f4ca',.469*i,.43,0,0,.096,.16,.129);
-    }
-    if(sky)continue;
+    const tier=n===4?2:n>=3?1:0,rotor=moving&&!sky;
+    p.add('gadget'+id+'-'+tier+(rotor?'turn':''),s=>body(s,id,tier,rotor,size));
+    if(slot<0||sky)continue;
     const r=G.trapRange(id,n,petRank(s,6));
     p.at(x,.075,z,a);
     if(!held&&(G.support(id)||G.offensive(id)||id===G.ICE||id===G.VACUUM))
       p.add('gadgetZone',pad,0,.006,0,0,r);
-    if(moving){
-      const blades=id===G.FAN?1:n===4?4:n>=3?2:1;
-      const h=id===G.SAW?.55:id===G.FAN?.78:.64;
-      for(let j=0;j<blades;j++){
-        const rot=TAU*j/blades;
-        for(let i=0;i<5;i++){
-          const u=(i+time*3%1)/5,d=.57+(r-.65)*u;
-          dust(p,i%2?c:ivory,sin(rot)*d,h+lift+.084*sin(time*4+i),cos(rot)*d,rot,
-            id===G.FAN?.09:.23,(1-u)*.21+.063,id===G.SAW?.43:.258);
-        }
-      }
-    }else if(id===G.VENT&&sim.gadgets.casts[slot]+.49>s.t){
+    if(moving)continue;
+    if(id===G.VENT&&sim.gadgets.casts[slot]>0&&sim.gadgets.casts[slot]+.49>s.t){
       p.add('venting',light('ff9852'),0,.52+lift,0,time,1,0,0,.48,.92,.48);
     }else if(flash||id===G.TOXIN||id===G.VACUUM||G.support(id)){
       for(let i=0;i<6;i++){
@@ -75,6 +84,15 @@ export function appliances(p,sim,cx,cy,local,sky,quiet){
   if(!sky)for(const o of sim.gadgets.fog)if(local(o.x-cx,o.y-cy)){
     p.at(o.x-cx,.22,o.y-cy,time*.52);
     for(const i of both)dust(p,colors[G.TOXIN],i*.86,.06,.24,i,.265,.125,.18);
+  }
+  const spike=s.aides.prick;
+  if(!sky&&!quiet&&spike?.until>s.t&&local(spike.x-cx,spike.y-cy)){
+    const f=(spike.until-s.t)/.28,r=spike.radius*(1-.89*f);
+    p.at(spike.x-cx,.34+sin(f*Math.PI)*.51,spike.y-cy,0);
+    for(let j=0;j<8;j++){
+      const a=j*TAU/8;
+      dust(p,ivory,r*sin(a),0,r*cos(a),a,.09,.09,.34*f+.14);
+    }
   }
   const h=s.aides.honey;
   if(h&&(!sky||h.e.kind===2||h.e.cap)&&local(h.e.x-cx,h.e.y-cy)){
@@ -112,7 +130,10 @@ export function companions(p,sim,k,cx,cy,local,sky,quiet,now){
   }
 }
 export function status(p,e,now){
-  if(e.bubble>now)p.add('bubbleFilm',s=>s.ring(0,0,0,.714,.09,'92ecff',[1.25,0,0]),0,.62,0);
+  if(e.bubble>now)for(const i of both){
+    dust(p,'92ecff',i*.48,.78,.31,.18*i,.168,.436,.21);
+    dust(p,ivory,i*.28,1.13,.31,.18*i,.245,.149,.14);
+  }
   const color=e.toxic?.end>now?'a0ee43':e.paint?.end>now?'ee81bc':e.loose>now?'d5acff':null;
   if(color)dust(p,color,.273,.657,.342,.4,.211,.245,.19);
 }

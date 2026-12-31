@@ -9,10 +9,13 @@ function permutations(a){
 }
 const rules=Number(process.argv[3]||3),orders=permutations(['ice','lava','jungle','ruins']);
 const n=Number(process.argv[2]||24),all=process.argv[4]==='orders';
+// 第4引数に 7,4 などを指定して、同じタネで編成を比較する。
+const pets=process.argv[5]?.split(',').map(Number);
 const runs=[];
 let checks=0,big=0;
 for(let seed=1;seed<=n;seed++){
-  const map=makeMap(seed),sim=createSim(map,TUNE,{rules}),guest=createSim(map,TUNE,{rules});
+  const map=makeMap(seed),sim=createSim(map,TUNE,{rules,pets}),guest=createSim(map,TUNE,{rules});
+  if(pets)assert.deepEqual(sim.s.run.pets,pets);
   const order=orders[(seed-1)%24],corners=order.map(v=>sim.regions.indexOf(v));
   function sample({s,arsenal:B},frame){
     if(frame%80&&!s.phase)return;
