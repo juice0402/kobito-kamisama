@@ -20,7 +20,7 @@ SHAPE = """()=>{const e=document.getElementById('opening'),w=innerWidth,h=innerH
   const seen=([l,t,r,b])=>Math.max(0,Math.min(r,w)-Math.max(l,0))*Math.max(0,Math.min(b,h)-Math.max(t,0));
   return {bands:[...e.querySelectorAll('.band')].map(n=>seen(box(n))/(w*h)),art:[...e.querySelectorAll('.band b')].map(n=>seen(box(n))),
     line:box(e.querySelector('strong')),tag:box(e.querySelector('small')),w,h}}"""
-UNFREEZE = "()=>{const e=document.getElementById('opening');e.hidden=true;e.classList.remove('run','done')}"
+UNFREEZE = "()=>{const e=document.getElementById('opening');e.hidden=true;e.classList.remove('run','done');getComputedStyle(e).display}"   # 読むことで、前の動きを片づけさせる
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
