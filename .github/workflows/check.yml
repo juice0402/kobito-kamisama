@@ -34,4 +34,5 @@ jobs:
       - run: npm ci
         working-directory: server
       - run: python3 tools/playCheck.py
+      - run: python3 tools/openingCheck.py          # 出撃のカットイン（出る・世界が止まる・消える・字がはみ出さない）
       - run: python3 tools/pairCheck.py || python3 tools/pairCheck.py   # 機械の 当たり外れで 落ちる ことが あるので 1回だけ 回し直す

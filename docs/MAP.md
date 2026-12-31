@@ -113,6 +113,13 @@
 - game/data/captains.js は kind 4〜13 の中隊長の台帳と抽選。game/captains.js は弱点・接触・妨害・召喚の判定。game/captainView.js は外装・全体図の印、game/battleFx.js は地面の予告・雷・コア。強制設備はなく、こびとは移動で接触（離れて再度）、神さまは札を外して本体または印をタップ。違う役で追撃すると追加ダメージ。近くの兵も巻き込む。
 - 最初は通常兵のみ、以後は直前の隊長を除き、増援型を同じ隊で重ねない。上限と能力値は game/data/tune.js。設備への妨害は短時間に制限。tools/captainCheck.mjs（simCheckから呼ぶ）で単独・協力・全組合せを点検。追加時は6条件と実機の視認性・負荷を別途確認。
 
+## 出撃のカットイン（12/31・sim と通信は変えない）
+- game/opening.js・game/opening.css：本番の出撃（ソロ・ふたり・もう一度）のはじめに、ボス4体の斜めの帯（氷雪 → 密林 → 溶岩 → 遺跡）→ 勝利条件。mountOpening(app, quiet) → play・stop・busy・backstage。言葉は game/data/text.js の openGoal・openLine、音は opening.js がコードで作る（自分の AudioContext を1つ持つ＝battleFx.js の toyClicks とまとめるのは、あとで）
+- game/main.js の curtain() が出撃で呼び（下見・90秒の練習・?scene= の直リンクでは呼ばない。?intro=1 で出る・?intro=0 で出ない）、frame() は opening.busy() の間 世界を止める（10分の時計と襲撃は、帯がはけはじめてから）。backstage() が true の こまだけ、帯のうしろで世界を描く＝最初の重い1こまを先に済ませる。オペレーターがとちゅうで入りなおしたとき（届いた世界の時計が4秒より先）は、すぐ消す
+- 時刻は opening.js の LEAD・BEAT・GOAL・HOLD と opening.css の --lead・--beat・--goal・--out を合わせる。帯の順は ORDER（royals.js の番号）。動かすのは transform と opacity だけ。縦長は横の4段・横長は縦の4本。出ている間は指を受ける（tools/motionCheck.py は、箱のふたが指をじゃましないことだけを見る）
+- game/art/bosses.webp：ボス4体の絵（2列×2行・royals.js の番号順・opening.css の .k0〜.k3）。`node tools/bossSheet.mjs | convert pam:- -resize 1536x1536 -quality 90 game/art/bosses.webp` で模型から焼く（姿をえらぶときは --try 番号）。ボスの模型を変えたら焼きなおす
+- python3 tools/openingCheck.py [--shot]：本物のページで点検（出る・世界が止まる・消える・下見と練習と直リンクで出ない・5つの画面の大きさで字がはみ出さない・動きを減らす設定）。--shot で tools/out/opening.png
+
 ## 道から外れた場所と進軍
 
 - game/mapgen.js → island.js は8本の道と最初の採取場所を保ち、海を掘り込み、木橋と床扉を置く。headland.js が四隅に岬を足す。中央の4扉と浜や内陸の最大8扉のうち選ばれた所だけ予告で開く。figure/harbor.js が地形と開閉を描く。
@@ -196,6 +203,7 @@
 
 ## 場面を呼ぶ URL
 - ?scene=solo（こびと）・kami（神さま役の画面）・map（ソロの全体図）・なし＝タイトル
+- &intro=1（直リンクでも出撃のカットインを出す）・&intro=0（タイトルからの出撃でも出さない）
 - &seed=数字（地図のタネ）・&dev=1（調整パネル・window.__k）・&lang=ja・?room=コード（部屋に入る）・&api=住所（部屋のサーバーを変える）
 
 ## 確かめの道具
