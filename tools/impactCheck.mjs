@@ -1,5 +1,6 @@
 // 命中・状態変化は計算済みの座標だけを使用。混戦、空振り、静かな表示でも同じ結果。
 import './gestureCheck.mjs'
+import './groundCheck.mjs'
 import assert from 'node:assert/strict'
 import {T} from '../engine/core.js'
 import {makeMap} from '../game/mapgen.js'

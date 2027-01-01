@@ -229,7 +229,6 @@ export function figureView(stage,S,k){
     if(boss){
       fight(p,kings,sim,e,q,showtime,sky,sz,dt,t,reduced?.matches)
       if(a.opening)p.add('weakSpot',b=>gear(b,0,0,0,.53,mint),0,3.494,.948,0,1.06+.13*sin(t*9),-.7,t*2)
-      if(e.hp<=e.max*TUNE.bossRage)p.add('halo',halo,0,.073,0,0,2.64+.21*sin(10*t))
     }else{
       const body=q.body
       pieces.track(e.id,sky?'map':cap?'captain':'enemy',x,z)
@@ -249,7 +248,11 @@ export function figureView(stage,S,k){
       p.watch()
     }
     if(!sky)status(p,e,sim.s.t)
-    if(e.freeze)p.add('frozen',b=>b.ring(0,0,0,.7,.082,aqua),0,.245,0,0,boss?2.65:1)
+    // 凍結・怒りの輪はジャンプ、のけぞり、回転から独立させる。
+    const rage=boss&&e.hp<=e.max*TUNE.bossRage
+    if(e.freeze||rage)p.at(x,.061,z,0,sz)
+    if(rage)p.add('halo',halo,0,0,0,0,2.64+.21*sin(10*t),0,0,1,.08,1)
+    if(e.freeze)p.add('frozen',b=>b.ring(0,0,0,.7,.082,aqua),0,0,0,0,boss?2.65:1,0,0,1,.07,1)
     // 歩幅に合わせてバーを上下させない。跳躍や飛行、ボスの登場は本体に追従する。
     health(p,x,boss||e.leap>0?y:.066+lift+arrival.rise,z,sz,e.hp/e.max,sky,boss?2:cap?e.kind:0,e.style)
   }

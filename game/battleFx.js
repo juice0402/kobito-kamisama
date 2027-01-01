@@ -1,6 +1,7 @@
 import {TUNE} from './data/tune.js';
 import {blastTime} from './figure/impacts.js';
 import * as G from './data/traps.js';
+import {groundFx} from './figure/groundFx.js';
 import {targetRings,groundSlam,counter} from './finishView.js';
 import {combatFocus} from './battleFocus.js';
 import {signalRing,silhouettes} from './fieldMarks.js';
@@ -10,7 +11,8 @@ import {cue,stars,ping} from './coopView.js';
 import { fieldHints } from './farmView.js';
 import { terrainFx } from './supportView.js';
 import { captainSignals } from './captainView.js';
-export function battleFx(canvas,S,views) {
+export function battleFx(canvas,S,views,scene) {
+  const ground=scene?groundFx(scene,views.C):null;
   const g=canvas.getContext('2d');
   let lastBoss;
   let current, idle, bolts=0, impacts=0, flashes=[], cores=0;
@@ -18,13 +20,9 @@ export function battleFx(canvas,S,views) {
     const [X,Z]=S.world.toWorld(x,y);
     return views.C.project({x:X,y:height,z:Z});
   };
-  const ring=(x,y,r,color,amount=1)=>{
-    const [u,v]=screen(x,y),[p,q]=screen(x+r,y),[i,j]=screen(x,y+r);
-    // カメラの向きは0か90度。画面上の円でなく地面の円を使う。
-    g.beginPath();
-    g.ellipse(u,v,Math.hypot(p-u,i-u),Math.hypot(q-v,j-v),0,-Math.PI/2,Math.PI*(2*amount-.5));
-    g.lineWidth=2.5; g.strokeStyle=color; g.stroke();
-  };
+  // 地面だけを3Dへ。頭上の印・文字・火花は従来どおり2D。静止見本は地面を焼き込み済み。
+  screen.ground=ground;
+  const ring=(x,y,r,color,amount=1)=>ground?.ring(x,y,r,color,amount,g.globalAlpha,g.getLineDash());
   const route=trail(g,screen,ring,S);
   const focus=combatFocus();
   const hints=fieldHints(g,screen,ring,S);
@@ -42,7 +40,12 @@ export function battleFx(canvas,S,views) {
   }
   // 地上では足跡・蒸気と短い演出が動く。全体図の再出現秒は毎秒だけ更新。
   const sweeping=sim=>S.view!=='kami'||sim.s.farm.big||sim.s.trip.arena>=0;
-  return (sim,dt)=>{
+  function clear(){
+    idle=null;
+    ground?.begin();
+    g.clearRect(0,0,canvas.width,canvas.height);
+  }
+  const draw=(sim,dt)=>{
     const {trip:a}=sim.s;
     if (current!==sim) {
       current=sim; idle=null; bolts=impacts=cores=0; flashes=[];
@@ -59,7 +62,7 @@ export function battleFx(canvas,S,views) {
     const hasCaptain=sim.s.enemies.some(e=>e.cap);
     S.labels=null;
     if (!S.playing) {
-      idle=null; if(!canvas.hidden) canvas.hidden=true;
+      if(!canvas.hidden){clear();canvas.hidden=true;}
       return;
     }
     if(canvas.hidden) canvas.hidden=false;
@@ -76,6 +79,7 @@ export function battleFx(canvas,S,views) {
       idle=key;
     }else idle=null;
     g.clearRect(0,0,canvas.width,canvas.height);
+    ground?.begin(S.world);
     S.markBoxes=silhouettes(sim.s,screen,S.view==='kami');
     terrainFx(g,sim,screen,ring,S);
     // 全体図には道しるべを出さない。地上の道の矢印（襲撃が来る道の予告）は残す。
@@ -105,9 +109,12 @@ export function battleFx(canvas,S,views) {
     g.globalAlpha=1;
     if(flashes.length) flashes=flashes.filter(f=>f.t>0);
     if(r.request)signalRing(g,screen,r.request,S.view==='kami',S.markBoxes);
-    // 反撃、落雷、合図、連携の上に危険範囲と着弾までの目盛りを置く。
+    // 地面どうしが重なる時は危険範囲と時計を最後に描く。
     if(w)targetRings(g,w,screen,ring);
+    ground?.end();
   };
+  draw.clear=clear;
+  return draw;
 }
 
 // 玩具の衝突音。最初のタッチで一度だけ作り、同じ瞬間の命中は重い一音にまとめる。

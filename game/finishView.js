@@ -5,24 +5,15 @@ import {TUNE} from './data/tune.js';
 
 const cream='#fff6d8',mint='#8ffadd',navy='#162841',gold='#ffd45a';
 const hues=['#eb9b80','#9fe7ff','#98e8a7','#ff8152'];
-// 同じ向きの楕円をひとつのパスにする。重なる所でも透明度を足さない。
+// 通常兵・野生・中隊長・ボスとも、判定と同じ世界座標を渡す。
 export function danger(g,areas,screen,progress,soft=false){
-  g.save();
-  g.beginPath();
-  for(const {x,y,r} of areas){
-    const [u,v]=screen(x,y),[p,q]=screen(x+r,y),[i,j]=screen(x,y+r);
-    const a=Math.hypot(p-u,i-u),b=Math.hypot(q-v,j-v);
-    g.moveTo(u+a,v);g.ellipse(u,v,a,b,0,0,2*Math.PI);
-  }
-  g.fillStyle='rgba(218,12,48,'+((soft?.085:.226)+progress*(soft?.095:.187))+')';
-  g.fill();
-  if(areas.length===1){g.lineWidth=2;g.strokeStyle='#b5243f';g.stroke();}
-  g.restore();
+  screen.ground?.area(areas,progress,soft);
 }
 export function targetRings(g,w,screen,ring){
   const progress=Math.min(1,1-w.left/w.duration);
   danger(g,zones(w),screen,progress);
-  const r=Math.min(.67,w.r*.59);
+  // 足元に隠しても残り時間を読めるように、予告面の内側へ時計を広げる。
+  const r=w.r*(w.move===7?.68:.84);
   const v=w.move===8?1.85:0;
   // 複線の間は安全。時計も左右の線路の上にだけ載せる。
   for(const d of v?[-v,v]:[0]){

@@ -97,6 +97,70 @@ async def check_tablet(page, base, ok):
         await tablet.close()
 
 
+async def check_raid_floor(page):
+    """両方の進路が実際の3D描画に出ていること。手前に模型がある点は除外できる。"""
+    await page.wait_for_function("""() => {
+      const {stage,renderer:r,S,views}=__k,fx=stage.scene.getObjectByName('groundFx')
+      if(!fx?.visible||!fx.material.depthTest)return false
+      const roads=S.map.roads.slice(0,4).filter((_,i)=>warnedRoads&(1<<i))
+      if(roads.length!==2)return false
+      const gl=r.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight
+      const read=visible=>{
+        fx.visible=visible
+        r.render(stage.scene,stage.cam)
+        const pixels=new Uint8Array(w*h*4)
+        gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+        return pixels
+      }
+      const before=read(false),after=read(true)
+      return roads.every(road=>road.pts.slice(6).some(([x,y])=>{
+        const [X,Z]=S.world.toWorld(x,y),[u,v]=views.C.project({x:X,y:.06,z:Z})
+        const i=4*((h-1-Math.floor(v*h/innerHeight))*w+Math.floor(u*w/innerWidth))
+        return after[i]>after[i+1]&&after[i+1]>after[i+2]&&after[i]>before[i]+12
+      }))
+    }""",timeout=8000)
+
+
+async def check_floor_depth(page,ok):
+    """同じ姿勢のまま赤い面と反撃の輪を足す。地面が変わりパイロットは変わらない。"""
+    result=await page.evaluate("""async()=>{
+      const {groundFx}=await import('./game/figure/groundFx.js')
+      const {T}=await import('./engine/core.js')
+      const {S,kobito:k,views,stage,renderer:r}=__k
+      const root=new T.Group(),fx=groundFx(root,views.C),{x,y}=k
+      stage.scene.add(root)
+      const gl=r.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight
+      const [X,Z]=S.world.toWorld(x,y),[u,v]=views.C.project({x:X,y:1.25,z:Z})
+      const px=Math.floor(u*w/innerWidth),py=h-1-Math.floor(v*h/innerHeight)
+      const read=()=>{
+        r.render(stage.scene,stage.cam)
+        const pixels=new Uint8Array(w*h*4)
+        gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+        return pixels
+      }
+      try{
+        const a=read()
+        fx.begin(S.world)
+        fx.area([{x,y,r:3}],1,false)
+        fx.ring(x,y,1.5,'#8ffadd')
+        fx.end()
+        const b=read()
+        let floor=0,actor=0
+        for(let i=0;i<a.length;i+=4)if(Math.abs(a[i+1]-b[i+1])>4)floor++
+        for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){
+          const n=4*((py+j)*w+px+i)
+          if(a[n]!==b[n]||a[n+1]!==b[n+1]||a[n+2]!==b[n+2])actor++
+        }
+        return {floor,actor,error:gl.getError()}
+      }finally{
+        stage.scene.remove(root)
+        const mesh=root.children[0]
+        mesh.geometry.dispose();mesh.material.dispose()
+      }
+    }""")
+    ok(result['floor']>150 and not result['actor'] and not result['error'], '予告を足しても顔の画素が変わらない '+str(result))
+
+
 async def check_figures(page, base, ok):
     subprocess.run(['node', 'tools/figureCheck.mjs'], cwd=Path(__file__).resolve().parent.parent, check=True)
     subprocess.run(['node', 'tools/prepareCheck.mjs'], cwd=Path(__file__).resolve().parent.parent, check=True)
@@ -108,6 +172,7 @@ async def check_figures(page, base, ok):
     await page.goto(base + '?scene=solo&seed=7&dev=1&perf=1')
     await page.wait_for_function('window.__boot && __k.renderer.info.render.calls')
     await page.evaluate('__k.sim.s.left=180')
+    await check_floor_depth(page,ok)
     for mode in ['home', 'battle', 'stress', 'map']:
         if mode == 'battle':
             await page.evaluate("""() => {

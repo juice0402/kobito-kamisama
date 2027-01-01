@@ -89,6 +89,7 @@ function newWorld(seed,run) {
     const order=S.map.nodes.slice(1,5).map(n=>n.biome);
     order.unshift(...order.splice(+q.get('corner'),1));build.order=order;
   }
+  drawFx.clear();
   sim=createSim(S.map,TUNE,build); simView.reset(sim); st = { t: -9, sig: '' }; hudSig = '';
   if(sim.coop.spawn)S.map.spawn=sim.coop.spawn;
   views.setMap(S.map);
@@ -238,7 +239,7 @@ const room=mountRoom({S,setup,work,ui,renderer:stage.renderer});
 const meeting=rendezvous({S,work,room,ui,pair,sync:resync,launch:(seed,role,run)=>{
   S.practice=false;S.playing=true;S.role=S.view=role;newWorld(seed,run);curtain();
 }});
-const drawFx=battleFx($('battleFx'),S,views);
+const drawFx=battleFx($('battleFx'),S,views,stage.scene);
 
 // こびとの 画面で、ピンが 画面の 外に ある とき：はしに 矢印
 const playerMark = $('playerMark');
