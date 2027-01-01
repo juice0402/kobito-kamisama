@@ -1,5 +1,6 @@
 // type 0=資源で建てた攻撃塔、-1=つみき砲、1〜8=こびとの装備。
 // 手動回収と上限時の入替で、装填・故障・妨害の残り時間は同じ枠に引き継ぐ。
+import {leadGun,lines,covers,linkReach} from './dispatch.js';
 import {traps,boostHit} from './traps.js';
 import {buddies} from './buddies.js';
 import {tidy} from './tidy.js';
@@ -104,7 +105,7 @@ export function arsenal(sim,map,T) {
   };
   const freeze=(e,n)=>{e.slow=Math.max(e.slow||0,n);};
   B.trigger=sim.gadgets.fire;
-  let targets=[];
+  let targets=[],lead,reach=0,linkedBoost=0,armor=0;
   const target=(t,range,prefer)=>{
     let best=null,score=Infinity;
     for(const e of targets) {
@@ -122,9 +123,17 @@ export function arsenal(sim,map,T) {
     if(e.dig||e.hp<=0)return;
     const before=e.hp;
     dmg*=boostHit(s,e);
+    if(t.type<=0&&e.kind!==2&&e.wild===undefined&&!e.robot){
+      // 時間で増す襲撃兵の装甲。指揮範囲では貫通。罠・バディ・パイロットは従来通り。
+      if(covers(lead,t,reach))dmg*=1+linkedBoost;
+      else if(!t.type)dmg*=1-armor;
+    }
     const weak=t.type===8&&!!(e.cap?.weak||e.weak||e.kind===2&&a.opening);
     if(e.kind===2){
       if(a.opening>0)dmg*=T.openingBonus;
+      if(t.type!==undefined&&covers(lead,e,reach)&&covers(lead,t,reach)){
+        dmg*=mobile(t)?1+T.bossAssist*(a.opening?2:1):1+linkedBoost;
+      }
       if(e.duel&&!a.opening&&!e.freeze){
         const dot=Math.sin(e.duel.face)*(t.x-e.x)+Math.cos(e.duel.face)*(t.y-e.y);
         // 盾は正面だけ。囲んで反対側のゼンマイを狙える。
@@ -212,6 +221,11 @@ export function arsenal(sim,map,T) {
     }
   };
   B.tick=(dt,ctx)=>{
+    lead=sim.coop.drill?null:leadGun(s);
+    const power=lead?lines(s):0;
+    reach=linkReach(power,T);
+    linkedBoost=T.relayBoost+power*T.lineBoost;
+    armor=sim.coop.drill?0:T.towerArmor*Math.min(1,Math.max(0,(s.t-T.armorBegin)/(T.armorFull-T.armorBegin)));
     const pilot={x:ctx.kx,y:ctx.ky};
     sim.tidy.tick(dt,pilot);
     targets=sim.farm.targets.length?s.enemies.concat(sim.farm.targets):s.enemies;

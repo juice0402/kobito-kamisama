@@ -1,3 +1,4 @@
+import {commandToys} from './dispatch.js'
 import {tracers} from './shots.js'
 import {gestures} from './gestures.js'
 import {entrances} from './entrances.js'
@@ -35,7 +36,7 @@ import {hero,footRing} from './cast.js'
 import {boot,mitten,key,dress} from './toys.js'
 import {poseWild} from './wildToys.js'
 import {bodyFor,reserveArmy} from './army.js'
-import {castle,hands,flag,gunBase,turret,facility} from './workshop.js'
+import {castle,hands,flag,gunBase,turret} from './workshop.js'
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
 const {min,max,hypot,sin,cos,abs,atan2,PI}=Math
 const approach=(a,b,r)=>a+atan2(sin(b-a),cos(b-a))*min(1,r)
@@ -53,6 +54,7 @@ const plank=s=>{
 }
 export function figureView(stage,S,k){
   const p=paint(stage),kings=[],cache=new Map(),guns=new Map()
+  const command=commandToys(p)
   const draft=blueprint(stage.scene),showtime=celebration(p),pieces=breakup(p),digs=harvest()
   const reserve=typeof requestAnimationFrame==='function'?reserveArmy(p):null
   const parts=[],rays=tracers(stage.scene),free=[],moves=gestures(),enter=entrances(p)
@@ -84,7 +86,7 @@ export function figureView(stage,S,k){
   function reset(){
     reserve?.reset()
     cx=S.map.cx;cy=S.map.cy
-    cache.clear();guns.clear();parts.length=0;rays.reset();moves.reset()
+    command.reset();cache.clear();guns.clear();parts.length=0;rays.reset();moves.reset()
     seen=animals=0;castleScale=1
     draft(null);S.blueprint=null;showtime.reset();pieces.reset();digs.reset()
   }
@@ -284,27 +286,9 @@ export function figureView(stage,S,k){
   }
   function machines(sim){
     const s=sim.s
-    const show=(id,o,level,working=true)=>{
-      const x=o.x-cx,z=o.y-cy
-      if(!local(x,z))return
-      p.shade(x,z,.978)
-      p.at(x,.067,z,0,(sky?1.532:1)*(1+.049*(level-1))*(cover(x,z,1)?.51:1))
-      p.add('station'+id,b=>facility(b,id))
-      if(o.mod)p.add('mod'+o.mod,b=>b.ring(0,0,0,.766,.063,o.mod===1?gold:mint),0,.172,0)
-      if(id===7)p.add('clock',hands,0,1.468,.393,0,.853,0,-t*1.3)
-      else if([5,11,12,17,23,26].includes(id)){
-        const run=working&&!reduced?.matches
-        p.add('cog',cog,0,.85,id===5?.304:.572,0,.715,0,run?t*1.58:0)
-        if(run&&(id===5||id===12)){
-          for(let j=0;j<2;j++){
-            const u=(t*.84+j*.5+x*.37+z*.17+100)%1
-            p.add('steam',b=>b.ball(0,0,0,.45,.38,.45,ivory),.26+.36*u,1.74+u,-.18,0,Math.sin(Math.PI*u)*.83)
-          }
-        }
-      }
-    }
-    for(const rig of s.trip.rigs)show(5,sim.resNodes[rig.node],rig.level,!sim.life.surge.jammed(rig.node)&&(s.run.stock[rig.node]>0||rig.level>=5))
-    for(const f of s.run.stations)show(f.id,f,f.level)
+    const dashboard=sky&&!sim.coop.drill
+    if(dashboard)command.begin(sim,reduced?.matches)
+    command.stations(sim,cx,cy,local,cover,sky,dashboard,reduced?.matches,t)
     appliances(p,sim,cx,cy,local,sky,reduced?.matches,action)
     for(const q of guns.values())q.shown=false
     for(const o of s.turrets){
@@ -321,6 +305,7 @@ export function figureView(stage,S,k){
       p.at(x,.062,z,q.a,size,0,o.broken?1.057:0,1+squash*.33,1-squash,1+squash*.33)
       if(type)pieces.track(id,null,x,z)
       p.add('base'+type,b=>gunBase(b,type))
+      if(dashboard)command.gun(o,r)
       p.add('gun'+type,b=>turret(b,type),0,type===-1?.559:.735,-kick*.176,0,1,-kick*.167,o.jam?.67:o.ink?-.3:0)
       p.watch()
       const rank=type>0?gunRank(s,type-1):0
@@ -352,7 +337,7 @@ export function figureView(stage,S,k){
     dt=delta;t=S.time;sky=overview
     p.scenery.userData.focus.value=sky?0:S.battleFocus??Number(inCombat(s,k.x,k.y))
     nearX=k.x-cx;nearZ=k.y-cy
-    if(lastSky!==sky){parts.length=0;rays.reset();cache.clear();lastSky=sky}
+    if(lastSky!==sky){command.reset();parts.length=0;rays.reset();cache.clear();lastSky=sky}
     windowOnField(stage.cam)
     p.rimPlane()
     if(!s.phase)reserve?.next(sim.waves[s.wave],sky)

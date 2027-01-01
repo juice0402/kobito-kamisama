@@ -1,3 +1,5 @@
+import {consoleDeck} from './operator.js';
+import {practicePilot,trainingKit} from './practicePilot.js';
 // はじまり：世界を 作る・2つの 視点（こびと／神さま）・ソロと ふたり・毎こまの 流れ
 // 場面を 呼ぶ URL：?scene=solo（こびと）・kami（神さまの 画面）・map（ソロの 全体図）・&seed=数字・&dev=1（調整パネル）・?room=コード（部屋に 入る）
 import { T, createStage } from '../engine/core.js';
@@ -56,6 +58,7 @@ const islands=seedChoice(q.get('seed'));
 const S = { figures, seed: islands.number, map: null, world: null, role: 'kobito', view: 'kobito', solo: true, playing: false, time: 0, cores: 0, wood: 0, iron: 0, card: -1, pin: null };
 let sent = { t: 0, x: 0, y: 0, m: 0 }, sim = null, st = { t: -9, sig: '' }, hudSig = '';
 const host = () => S.solo || S.role === 'kobito';   // 世界を 動かす 端末（ソロ・こびと役）。神さま役は 写し
+let partner=null;
 const kobito = createKobito(stage.scene, () => S.map, () => S.world, figures);
 const pin = makePin(stage.scene), kpos = new T.Vector3(), arrow = $('pinArrow');
 const simView = figures?figureView(stage,S,kobito):classic[2].createSimView(stage.scene, () => S.world);
@@ -84,6 +87,7 @@ function newWorld(seed,run) {
     if(figures)S.world.terrainKey=key;
   }
 
+  const training=S.solo&&S.role==='kami'&&S.practice&&!S.drill;
   const build=S.solo || !host() ? {...setup,bless:profile.bless,drill:S.drill} : {...setup,god:0,hand:DEFAULT_HAND,drill:S.drill};
   // 旧セーブとマイセットの順番は今回の地図に持ち込まない。
   build.order=null;
@@ -92,10 +96,11 @@ function newWorld(seed,run) {
     order.unshift(...order.splice(+q.get('corner'),1));build.order=order;
   }
   drawFx.clear();
-  sim=createSim(S.map,TUNE,build); simView.reset(sim); st = { t: -9, sig: '' }; hudSig = '';
+  sim=createSim(S.map,TUNE,training?trainingKit(build):build); simView.reset(sim); st = { t: -9, sig: '' }; hudSig = '';
   if(sim.coop.spawn)S.map.spawn=sim.coop.spawn;
   views.setMap(S.map);
   kobito.reset();kobito.equip(sim.s.run.pets);
+  partner=training?practicePilot(sim,S.map,kobito):null;
   pin.visible=false;S.pin=null;setView(S.view);
   if(S.playing&&!S.practice)islands.played(seed);
 }
@@ -153,6 +158,7 @@ function hud() {
   const r=s.run;
   const {blocked,trapBlocked}=local?sim.arsenal.atFeet(...feet(kobito)):{blocked:'',trapBlocked:['','']};
   roles.pin(sim,views);
+  panel(sim);
   const sig = [r.guns,r.traps,Math.ceil(r.trapCd[0]),Math.ceil(r.trapCd[1]),trapBlocked,s.tidy?.slot,s.tidy?.phase,r.pets,s.trip.ranks,r.coins,r.perks,r.bless,
     r.faith,r.choice,Math.ceil(r.lock),Math.ceil(r.ask),Math.ceil(r.move),Math.ceil(r.miracle),sim.economy.home(),
     s.res,S.view,S.page,S.ask,S.from?.x,sim.arsenal.count(),sim.arsenal.limit(),...s.trip.hand,s.trip.hero,
@@ -235,6 +241,7 @@ function command(kind,value) {
     else pair.sendWorld(m);
   }
 }
+const panel=consoleDeck(S,views,()=>sim,tryBuild,cancelPlacement,ui);
 const roles=mountRoles(S,()=>sim,ui,cancelPlacement);
 const work=mountWorkshop(S,()=>sim,command,()=>{stick.reset();cancelPlacement();},ui.toast);
 const room=mountRoom({S,setup,work,ui,renderer:stage.renderer});
@@ -296,7 +303,8 @@ function frame(now) {
     const v = S.view === 'kobito' ? stick.vec() : { x: 0, y: 0, m: 0 }, [dx, dy] = views.C.screenToWorldDir(v.x * v.m, v.y * v.m);
     kobito.step(dt, dx, dy, sim.trip.speed(),sim.life.blocks);
     if (!S.solo && S.time - sent.t >= 1 / NET.hz) sendPos(false);   // 歩いて いる 間だけ 送る（止まったら 1回 送って 休む）
-  } else if (S.playing && !S.solo) kobito.stepRemote(dt);
+  } else if (partner&&!sim.s.phase)partner(dt);
+  else if (S.playing && !S.solo) kobito.stepRemote(dt);
   else kobito.draw(dt);
   views.follow(kobito.model.position, dt);
 
@@ -323,12 +331,12 @@ function practice(){
 }
 $('btnDrill').onclick=practice;
 mountSeedMenu(islands,loader);
-if(!['solo','map','kami','coop'].includes(sceneName)){room.reset();setView(S.view);}
+if(!['solo','map','kami','operator','coop'].includes(sceneName)){room.reset();setView(S.view);}
 if(sceneName==='coop'){
   if(['1','2','3'].includes(q.get('test')))$('drillMode').value=q.get('test');
   practice();
 }else if (sceneName === 'solo' || sceneName === 'map') { ui.start('solo'); if (sceneName === 'map') setView('kami'); }
-else if (sceneName === 'kami') ui.start('peek');
+else if (sceneName === 'kami'||sceneName==='operator') ui.start('peek');
 else if (sceneName === 'prep') work.prepare(0);
 if (isDev) window.__k = { stage, hours, renderer:stage.renderer, get drawn(){return drawn;}, get sim() { return sim; }, simView, S, kobito, views, stick, pin, pair, newWorld, setView, placePin, step: (n, dt = .05) => { for (let i = 0; i < n; i++) { const v = stick.vec(); kobito.step(dt, v.x, v.y, TUNE.speed); } views.follow(kobito.model.position, 1); } };
 requestAnimationFrame(frame);

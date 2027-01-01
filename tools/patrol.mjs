@@ -23,7 +23,7 @@ export function walker(map){
 }
 
 // あらかじめ決めたテスト用の訪問順。ゲームに予約やコイン、特別な装備は渡さない。
-export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050}={}){
+export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050,operator}={}){
   const {s,arsenal:B,trip:A,posts,economy:E}=sim,r=s.run,a=s.trip;
   const p={...map.spawn},dt=.05;
   let revision=-1,walk,manual=-1;
@@ -76,7 +76,7 @@ export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050}={}){
   }
   function tick(moving=false){
     if(over())return;
-    if(frame%20===0)engineer();
+    if(frame%20===0){if(operator)operator(sim,engineer);else engineer();}
     if(plan!=='rush'&&plan!=='hold')sim.mine(p.x,p.y,moving);
     sim.step(dt,{kx:p.x,ky:p.y,bx:p.x,by:p.y});
     wild+=s.ev.filter(e=>e.k==='wild').length;

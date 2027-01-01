@@ -45,6 +45,9 @@ export const TUNE = {
   prices:{7:[3],8:[0,3],9:[3,1],10:[4],11:[2,3],12:[4,2],13:[3,1],14:[4,0,0,1],15:[3,3,1],16:[2,2],
     17:[3,4,0,1],21:[0,4],22:[2,4,1],23:[4,3,1],26:[3,2]},
   // 砲台
+  // 最後に置いたつみき砲が指揮する。ベルトと工場を両端でつなぐと射程内の砲が増える。
+  relayRange: 6.2, lineRange: 1.1, relayBoost: .44, lineBoost: .12, bossAssist: .22,
+  armorBegin: 180, armorFull: 375, towerArmor: .62,
   turretCost: 2,     // 砲台の値段（ネジ）
   turretRange: 4.6,  // 届く遠さ（マス）
   turretCd: .8,      // 撃つ間（秒）
