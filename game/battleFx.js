@@ -16,9 +16,11 @@ export function battleFx(canvas,S,views,scene) {
   const g=canvas.getContext('2d');
   let lastBoss;
   let current, idle, bolts=0, impacts=0, flashes=[], cores=0;
+  const at={x:0,y:0,z:0};   // 毎回 新しい入れ物を作らない（project は すぐ写して使うので 使い回せる）
   const screen=(x,y,height=.06)=>{
     const [X,Z]=S.world.toWorld(x,y);
-    return views.C.project({x:X,y:height,z:Z});
+    at.x=X;at.y=height;at.z=Z;
+    return views.C.project(at);
   };
   // 地面だけを3Dへ。頭上の印・文字・火花は従来どおり2D。静止見本は地面を焼き込み済み。
   screen.ground=ground;
@@ -114,6 +116,7 @@ export function battleFx(canvas,S,views,scene) {
     ground?.end();
   };
   draw.clear=clear;
+  draw.warm=()=>ground?.warm();   // 足元の予告のシェーダーを、出撃のはじめに先に作らせる
   return draw;
 }
 

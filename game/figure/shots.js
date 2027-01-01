@@ -26,7 +26,16 @@ export function tracers(scene){
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.setColorAt(0,tone);mesh.instanceColor.setUsage(T.DynamicDrawUsage)
   scene.add(mesh)
-  let count=0,last,lastContact,contactTick=-1
+  let count=0,last,lastContact,contactTick=-1,warming=false
+  // 最初の1発で シェーダーを作ると、襲撃が始まった こまが 一瞬 止まる。出撃の はじめ（カットインの うしろ）に、
+  // 大きさ0の 1つを 1回だけ 描いて 先に作らせる。描けたら すぐ しまう（本物の弾が出ていたら さわらない）。
+  mesh.onAfterRender=()=>{if(warming){warming=false;mesh.visible=false;mesh.count=0}}
+  function warm(){
+    if(mesh.visible)return
+    count=0;bit(0,0,0,0,0,0,0,0)
+    send(mesh.instanceMatrix);send(mesh.instanceColor)
+    mesh.count=1;mesh.visible=warming=true
+  }
   function reset(){
     while(live.length)spare.push(live.pop())
     last=lastContact=null;contactTick=-1;mesh.visible=false;mesh.count=0
@@ -165,7 +174,7 @@ export function tracers(scene){
       }
     }
     last=shots[0]
-    count=0
+    count=0;warming=false
     const packed=live.length>10
     let keep=0,featured=0
     for(const r of live){
@@ -185,5 +194,5 @@ export function tracers(scene){
     mesh.visible=count>0;mesh.count=count
     if(count){send(mesh.instanceMatrix);send(mesh.instanceColor)}
   }
-  return {draw,reset,count:()=>live.length}
+  return {draw,reset,warm,count:()=>live.length}
 }

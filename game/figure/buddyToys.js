@@ -2,6 +2,7 @@
 import {both,front,ivory,ink,navy,brass,gold,lemon,mint} from './shape.js'
 import {beaver,beaverTail,turtle} from './blocks.js'
 import {poseAngle,freight} from './gestures.js'
+import {kinds} from './kinds.js'
 const {sin,cos,abs,max}=Math
 const snow='fff9ed',peach='ff9793',choco='723826',honey='e19548',caramel='ba5d28'
 const cream='ffdfa4',lavender='a091d2',blue='79bcdf',denim='465988',teal='13a492'
@@ -240,6 +241,8 @@ function paw(s,id){
   else if(id===4)s.box(0,0,0,.095,.158,.104,'47304a')
   else s.ball(0,0,0,.205,.195,.273,c)
 }
+// 体と足の 鍵・組み立て方は 型ごとに1回だけ作る（毎こま 字と関数を作らない＝kinds.js）
+const BODY=kinds('buddy',companion),PAW=kinds('paw',paw),porterBody=s=>beaver(s,true)
 export function pal(p,m,x,z,t,walking,cargo,res,act){
   const id=m.id,w=t?sin(t*11+id)*walking:0,fly=id===4
   const rise=fly?.647+.093*sin(t*7):abs(w)*(id===3?.147:.076)
@@ -252,8 +255,9 @@ export function pal(p,m,x,z,t,walking,cargo,res,act){
   const facing=poseAngle(act,m.face)
   p.at(x,.073+(m.hop||0)+rise+bounce,z,facing,1,lean-.21*kick,w*.066,
     1+dip*.34,1-dip,1+dip*.34+.19*leap)
-  if(porter)p.add('porter',s=>beaver(s,true))
-  else p.add('buddy'+id,s=>companion(s,id))
+  const body=BODY(id),foot=PAW(id)
+  if(porter)p.add('porter',porterBody)
+  else p.add(body[0],body[1])
   joints(p,id,t,w,walking,act)
   const pair=id===3||id===7||fly
   for(const i of both)for(const j of both){
@@ -261,7 +265,7 @@ export function pal(p,m,x,z,t,walking,cargo,res,act){
     const u=id===3?abs(w):w*i*j
     const px=id===7?.212:fly?.17:id===3?.281:.318
     const pz=pair?(fly?-.137:.081):.231*j
-    p.add('paw'+id,s=>paw(s,id),px*i,(fly?.285:.115)+max(0,u)*.105+.09*leap,pz+u*.105+.14*j*leap,
+    p.add(foot[0],foot[1],px*i,(fly?.285:.115)+max(0,u)*.105+.09*leap,pz+u*.105+.14*j*leap,
       i*.078,1,.034*j-u*.26-j*.61*leap)
   }
   if(id===1)p.add('shellGun',s=>{

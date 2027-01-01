@@ -26,6 +26,8 @@ import {actionParts,field,fight,health} from './duel.js'
 import {flight} from '../royalMoves.js'
 import {buildField,fieldPlan,grove,resource} from './field.js'
 import {harvest,mound,CHIP} from './harvest.js'
+import {kinds} from './kinds.js'
+const MARK=kinds('landmark',landmark),HEAP=kinds('heap',(b,t)=>mound(b,t,false)),DRY=kinds('heapDry',(b,t)=>mound(b,t,true)),BUSH=kinds('propBush',(b,t)=>{grove(b,t);thicket(b,t)}),PROP=kinds('prop',grove)
 import {hatches} from './harbor.js'
 import {festival,outfit} from './festival.js'
 import {baseSigns} from './base.js'
@@ -153,7 +155,7 @@ export function figureView(stage,S,k){
         const size=o.scale*(cover(o.x,o.z,1.31)?.38:1)
         if(!sky)p.shade(o.x,o.z,1.08*size)
         p.at(o.x,.007,o.z,0,size)
-        p.add("landmark"+o.kind,b=>landmark(b,o.kind))
+        const q=MARK(o.kind);p.add(q[0],q[1])
         continue
       }
       const rare=o.res,type=o.type
@@ -165,9 +167,8 @@ export function figureView(stage,S,k){
       const dig=rare&&vein&&abs(o.x-vein.x+cx)<.01&&abs(o.z-vein.y+cy)<.01
       const beat=dig?max(0,s.mineCd/TUNE.mineCd):0,sway=.14*beat*sin(beat*11)
       p.at(o.x,.014,o.z,rare?o.x*5+o.z*3+sway:o.angle,scale,0,0,1+.2*beat,1-.34*beat,1+.2*beat)
-      if(rare)p.add((left?'heap':'heapDry')+type,b=>mound(b,type,!left))
-      else if(o.cluster&&!sky)p.add('propBush'+type,b=>{grove(b,type);thicket(b,type)})
-      else p.add('prop'+type,b=>grove(b,type))
+      const q=rare?(left?HEAP:DRY)(type):o.cluster&&!sky?BUSH(type):PROP(type)
+      p.add(q[0],q[1])
     }
     for(const c of s.farm.camps){
       if(sky&&c.kind<6)continue
@@ -393,6 +394,6 @@ export function figureView(stage,S,k){
     digs.draw(p,sim,k,cx,cy,dt,t,sky,resource)
     machines(sim);pieces.finish(dt);fx(s,sim);p.flush()
   }
-  return {build,plan,reset,draw,loadTest:n=>{stress=min(64,max(0,n|0))},
+  return {build,plan,reset,draw,warm:rays.warm,loadTest:n=>{stress=min(64,max(0,n|0))},
     count:()=>({patrolling,enemies:seen,wild:animals,parts:parts.length,loose:pieces.count(),rays:rays.count(),turrets:guns.size,stress})}
 }
