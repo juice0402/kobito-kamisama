@@ -11,8 +11,9 @@ const same=(a,b)=>a&&b&&a.node===b.node&&a.id===b.id&&a.cost===b.cost;
 
 export function consoleDeck(S,views,getSim,commit,reset,ui){
   const shelf=el('opDeck'),note=el('opNote'),guard=el('opGuard'),line=el('opLine'),aid=el('opAid');
+  const app=el('app');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let current,stamp=-1,card,lastLine,lastLane=-1,previous,held=null;
+  let current,stamp=-1,card,page,lastLine,lastLane=-1,previous,held=null;
   const playing=()=>S.playing&&S.view==='kami'&&!getSim().s.phase&&!getSim().coop.drill;
   function direction(p){
     const [x,z]=S.world.toWorld(p.x,p.y);
@@ -52,10 +53,11 @@ export function consoleDeck(S,views,getSim,commit,reset,ui){
     if(sim!==current){
       current=sim;stamp=-1;previous=null;held=null;
       shelf.hidden=!!sim.coop.drill;
+      delete app.dataset.coach;
     }
     if(!playing())return;
-    if(s.t>=stamp&&s.t-stamp<.12&&S.card===card)return;
-    stamp=s.t;card=S.card;
+    if(s.t>=stamp&&s.t-stamp<.12&&S.card===card&&S.page===page)return;
+    stamp=s.t;card=S.card;page=S.page;
     const n=lines(s),lead=leadGun(s),boss=s.enemies.find(e=>e.kind===2);
     const target=boss||{x:r.heroX,y:r.heroY};
     const active=covers(lead,target,linkReach(n));
@@ -69,17 +71,32 @@ export function consoleDeck(S,views,getSim,commit,reset,ui){
     const cost=q?.cost||'完成';
     const area=q&&cost.length<=4?direction(q)+'・':'';
     key(line,q?.name||'工場 Lv.5',area+cost,!!q&&!shortage(s.res,q.price),modelArt(CARDS,q?.id??5));
-    const linked=s.turrets.reduce((m,t)=>m+Number(t.type===0&&covers(lead,t,linkReach(n))),0);
+    let towers=0,linked=0;
+    for(const t of s.turrets)if(t.type===0){
+      towers++;
+      if(covers(lead,t,linkReach(n)))linked++;
+    }
     const alert=sim.raids.warning(),trails=sim.raids.trails(),two=!!(trails&(trails-1));
     const danger=!!r.alert||!!alert;
     const empowered=lane>=0&&covers(lead,point(sim,lane),6);
     // 通知は手元だけ。タップ位置や個々の撃破を通常兵の探知に使わない。
-    let msg;
-    if(card>=0)msg=card===6?'道のそばに設置。最後の1基が指揮砲':card===1?'強化する設備を選んでね':card===27?(S.from?'移設先を選んでね':'動かす設備を選んでね'):CARDS[card][0]+'　'+CARDS[card][1];
+    // 資源を工場だけに使い切らないよう、手札にある防衛手段を案内する。
+    const slot=a.hand.indexOf(0),tool=slot>=0?0:2,tab=slot>1?1:0;
+    const offer=lead&&empowered&&(a.rigs.length||danger)&&!shortage(s.res,sim.industry.cost(tool))&&
+      (tool===0 ? linked<2&&towers<TUNE.turretMax : !s.traps.some(t=>!t.pilot));
+    let msg,coach='';
+    if(card===0&&lead)msg='指揮砲の少し横をタップして攻撃塔を建てよう';
+    else if(card===2)msg='敵が通る道の上をタップしてばね罠を設置';
+    else if(card>=0)msg=card===6?'道のそばに設置。最後の1基が指揮砲':card===1?'強化する設備を選んでね':card===27?(S.from?'移設先を選んでね':'動かす設備を選んでね'):CARDS[card][0]+'　'+CARDS[card][1];
     else if(!lead&&lane>=0)msg='まずは「つみき砲」で来る道を守ろう';
     else if(boss&&a.warning&&a.hand.includes(3)&&!r.miracle&&!shortage(s.res,sim.industry.cost(3)))msg='ボスの大技！ 落雷を当てると中断';
     else if(two)msg='２方向から襲撃！ 指揮砲の候補は'+where;
     else if(danger&&!empowered&&lane>=0)msg=where+'から襲撃！ '+(s.t>=TUNE.armorBegin?'指揮砲で装甲を貫こう':'つみき砲で攻撃塔を強化');
+    else if(offer){
+      coach=page===tab?'card'+tool:'tab'+tab;
+      const label=page===tab?'':'「'+(tab?'支援':'戦闘')+'」の';
+      msg=label+(tool===2?'ばね罠を道の上に置こう':linked?'攻撃塔を指揮砲のそばにもう１基':'攻撃塔を選んで指揮砲のそばに置こう');
+    }
     else if(boss&&active)msg=a.opening?'今がチャンス！ 反撃の威力アップ':'援護中　指揮砲の近くでタレット強化';
     else if(boss&&!danger)msg='ボスと交戦中！ 援護か、次の防衛か';
     else if(!a.rigs.length&&q&&!line.disabled)msg='ネジが届いたよ。工場で自動採取しよう';
@@ -92,7 +109,8 @@ export function consoleDeck(S,views,getSim,commit,reset,ui){
     else if(danger&&empowered&&s.t>=TUNE.armorBegin)msg='装甲を貫通中　指揮砲 ＋ 攻撃塔 '+linked+'基';
     else msg='指揮砲　攻撃塔 '+linked+'基を強化　　工場接続 '+n+'/2';
     put(note,msg);
-    const kind=danger?'guard':boss?'aid':!line.disabled?'line':!lead?'guard':'';
+    if(app.dataset.coach!==coach)app.dataset.coach=coach;
+    const kind=coach||card>=0?'':lane>=0&&!empowered?'guard':boss&&!active?'aid':!line.disabled?'line':'';
     if(shelf.dataset.focus!==kind)shelf.dataset.focus=kind;
     if(previous&&previous.n<n&&!reduce.matches&&line.animate)
       line.querySelector('i').animate([{transform:'rotate(-20deg)'},{transform:'rotate(20deg) scale(1.17)'},{transform:'none'}],{duration:340});

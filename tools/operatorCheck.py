@@ -27,6 +27,12 @@ async def check_operator(pg, base, ok):
     for total in [1,2]:
         await pg.click('#opLine')
         await pg.wait_for_function('n=>__k.sim.s.trip.rigs.length===n',arg=total,timeout=7000)
+    await pg.wait_for_function('app.dataset.coach==="card0" && opNote.textContent.includes("攻撃塔")',timeout=7000)
+    await pg.click('#rail [data-page="2"]')
+    await pg.wait_for_function('app.dataset.coach==="tab0"', timeout=7000)
+    await pg.click('#rail [data-page="0"]')
+    await pg.click('#cards [data-card="0"]')
+    await pg.wait_for_function('__k.S.card===0 && opNote.textContent.includes("タップ")', timeout=7000)
     await pg.wait_for_function('opLine.innerText.includes("ベルト")')
     await pg.click('#opLine')
     await pg.wait_for_function('__k.sim.s.run.belts.length===1',timeout=7000)

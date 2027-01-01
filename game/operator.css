@@ -40,6 +40,13 @@
 #rail #opDeck[data-focus=aid] #opAid:enabled{
  --tile:#ffd45a;--rim:#fff1b2;--sub:#6d390e;color:#38231c;text-shadow:0 1px #fff3be
 }
+/* 案内は棚の枠だけ。選択済みの金色とは分ける。 */
+.operatorPanel #app[data-coach=card0] #cards [data-card="0"]:not(.on),
+.operatorPanel #app[data-coach=card2] #cards [data-card="2"]:not(.on),
+.operatorPanel #app[data-coach=tab0] #rail [data-page="0"],
+.operatorPanel #app[data-coach=tab1] #rail [data-page="1"]{
+ outline:2px solid #85ffdf;outline-offset:1px;box-shadow:0 0 10px #52ffd299
+}
 #opDeck button:focus-visible{outline:3px solid white}
 .operatorPanel #app.v-kami #hint:not([hidden]){bottom:calc(var(--sb) + var(--bot-h) - 33px);z-index:5}
 /* 縦長の画面では上の効果欄（55〜99px）にも場所を空け、両端の島の縮尺と合図の照準を保つ。 */
