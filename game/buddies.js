@@ -20,8 +20,10 @@ export function buddies(sim,T,hit){
   const boost=t=>1+I.aura(10,t)*.4+E.bonus(4)*.33+(r.god===6?.2:0);
   const damage=(t,n)=>n*boost(t)*(sim.farm.active(BEAR)?2:1)*sim.gadgets.petPower(t);
   const strike=(t,e,n,id,chain=false)=>{
-    const before=e.hp;
+    const before=e.hp,index=s.shots.length;
     hit(t,e,damage(t,n)*(e.kind===2?T.bossHit[rank(id)]:1));
+    // 描画で発射した本人を向かせる。追加弾・蜜・追い針では振り直さない。
+    if(chain&&s.shots.length>index)s.shots[index].buddy=id;
     if(chain&&e.hp<before)touch(e,4);
   };
   // 1=砲 2=罠 4=バディ 8=オペレーター。追加弾と蜜そのものは数えない。

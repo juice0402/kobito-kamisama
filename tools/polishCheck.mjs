@@ -10,7 +10,9 @@ import {details,landmark,clump,shore,crossing,heather,toys} from '../game/figure
 import {planAt,blueprint} from '../game/figure/blueprint.js'
 import {entrance,celebration} from '../game/figure/celebration.js'
 import {makeRoyal} from '../game/figure/regents.js'
-import {showroom} from '../game/figure/showcase.js'
+import {deskPose,showroom} from '../game/figure/showcase.js'
+import {hero} from '../game/figure/cast.js'
+import {coat,head} from '../game/figure/blocks.js'
 import {checkSurfaces} from './surfaceCheck.mjs'
 
 for(const name of [...Object.keys(toys),'pond','flowers']){
@@ -118,7 +120,50 @@ function desk(t,react,quiet=false){
 }
 assert.notDeepEqual(desk(3),desk(3,.27))
 assert.deepEqual(desk(2,9,true),desk(8,9,true))
+assert.deepEqual(desk(2,.33,true),desk(8,.33,true))
 desk(7.5)
+// あごと肩ひもを胴の座標で比較する。顔を横へ逃がして交差を隠す動きも検出。
+{
+  function vertices(build){
+    const s=new Shape(.071,16),points=[]
+    build(s)
+    for(let i=0;i<s.pos.length;i+=3)points.push(new T.Vector3().fromArray(s.pos,i))
+    return points
+  }
+  const straps=vertices(coat).filter(v=>v.z>.39&&v.y>.8)
+  const chin=vertices(head).filter(v=>v.y<.81&&v.z>.38)
+  assert(straps.length&&chin.length)
+  const top=Math.max(...straps.map(v=>v.y))
+  const point=new T.Vector3(),angle=new T.Euler()
+  let raised=0
+  const pen={shade(){},at(){},add(key,build,x,y,z,yaw,size,rx,rz){
+    if(key==='head0'){
+      angle.set(rx,yaw,rz,'YXZ')
+      assert(Math.abs(rz)<.02,'手につられて首を傾けない')
+      for(const v of chin)assert(point.copy(v).applyEuler(angle).y+y>top,'あごが肩ひもに沈む')
+      point.set(0,.85,0).applyEuler(angle)
+      assert(Math.abs(point.x+x)<.005&&Math.abs(point.z+z)<.005,'首の支点がずれる')
+    }
+    if(key==='flipper'){
+      point.set(0,-.54,0).applyEuler(angle.set(rx,yaw,rz,'YXZ'))
+      if(point.y+y>1){
+        assert(Math.abs(point.x+x)>.71,'手先が顔の裏に隠れる')
+        raised|=x>0?1:2
+      }
+    }
+  }}
+  // 13秒の繰り返しと境目、手を上げる途中と左右を見ている途中の連打。
+  for(const taps of [false,true]){
+    const k={moving:0}
+    for(let j=0;j<420;j++){
+      const t=j/30,previous=k.face
+      deskPose(k,t,taps?(j%11)/30:9,Math.floor(j/11)%3-1,false,false)
+      if(j)assert(Math.abs(k.face-previous)<.055,'タップで急に振り向く')
+      hero(pen,k,0,0,t,false,0)
+    }
+    if(!taps)assert.equal(raised,3,'左右とも手先をほっぺの横まで上げる')
+  }
+}
 console.log('POLISH OK 24 maps, controls, construction, boss, link, desk')
 
 import {skillArc} from '../game/skillArc.js'
