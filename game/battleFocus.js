@@ -49,5 +49,8 @@ export function sceneryMaterial(matte,calm=0,shared){
       float muted = dot(vColor.rgb, vec3(.2126,.7152,.0722));
       vColor.rgb = mix(vColor.rgb, vec3(muted)*vec3(.83,.87,.95), .27*uBattleFocus*(1.-CALM)+CALM);`.replaceAll('CALM',calm.toFixed(3)));
   };
+  // 落ちつかせる量ごとに シェーダーを分ける。three.js は onBeforeCompile の「字」を鍵にするので、何もしないと
+  // 量がちがう材料どうしが1つのシェーダーを共有して、先に描かれた材料の量になる（木と岩の色が試合ごとに変わっていた・1/1）。
+  m.customProgramCacheKey=()=>'scenery'+calm.toFixed(3);
   return m;
 }
