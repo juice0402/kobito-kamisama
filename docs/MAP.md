@@ -4,7 +4,7 @@
 
 ## トイボックス大作戦の入口
 - ゲームの正式な呼び名と決定は docs/PLAN.md。以下の作業メモには旧称と通信の識別子も残る。kobito はパイロット、kami はオペレーター。
-- game/toyRoom.js と game/toyRoom.css がホーム、あそぶ、ショップ、設定と結果。game/workshop.js は編成とワークベンチの入口。game/loadout.js と game/loadout.css は出発前の2役の編成。?scene=prep で直接開き、枠ごとに候補を6件ずつ表示。game/rendezvous.js が既存の部屋の中で準備と再戦の合意を扱う。
+- game/toyRoom.js と game/toyRoom.css がホーム、あそぶ、ショップ、設定と結果。game/workshop.js は編成とワークベンチの入口。game/loadout.js と game/loadout.css は出発前の2役の編成。?scene=prep で直接開き、枠ごとに候補を6件ずつ表示。パイロットは戦場の左からタレット2・罠2、バディは別段。罠は data/traps.js の offensive・support で攻撃・妨害・強化に絞り込む。オペレーターは data/builds.js の pageCards から戦闘・支援の手札を再現し、共通の2枠を固定表示。選択中の枠・絞り込み・変更後の強調は保存しない。tools/roomCheck.py で配置・入替を点検。game/rendezvous.js が既存の部屋の中で準備と再戦の合意を扱う。
 - 絵はぜんぶコードから作る（AI の絵・外の素材は置かない＝しょーくん 12/29）。おもちゃ部屋の背景は game/figure/roomArt.js（窓、机、棚を立体で組んだ縦横の静止画）、結果の画面の空と丘は game/toyRoom.css の .final .hill、メニュー絵は game/art/menu.webp（4列×2行・tools/voxelSheet.mjs --menu で模型から焼く・並びは同ファイルの MENU と .a0〜.a7）。game/figure/showcase.js は戦場と同じ造形の展示。game/figurines.js が回転、拡大と図録の操作。game/data/collection.js の並びに合わせたサムネイルが game/art/catalog.webp（10列）。項目追加時は模型と一覧の順をそろえる。
 - game/profile.js が端末のメダル、解放、発見とマイセットを toybox.room.1 に保存。従来の編成保存は別途維持。game/materials.js が産地別の4枠をネジ、歯車として合算。game/data/net.js は k26（入江・床扉・特殊襲撃と自由に移動する中隊長・ボスの巡回、追跡と帰還、岬の巣）。準備、役割交代、初期サポート、ヘルメットの番号も両端末で同じ版を使う。
 - tools/toyCheck.mjs は simCheck.mjs から、tools/roomCheck.py は playCheck.py から動く。ふたりの準備・再戦・役割交代は tools/pairCheck.py。

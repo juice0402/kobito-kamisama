@@ -89,9 +89,73 @@ async def check_result_layout(pg,ok):
     finally:
         await pg.set_viewport_size(viewport)
 
+async def check_loadout_slots(pg,ok):
+    # 候補の絞り込み・ページ移動では編成が変わらず、入替を2回すると元へ戻る。
+    result=await pg.evaluate("""async()=>{
+        const {setup}=await import('./game/workshop.js');
+        const {CARDS,TRAP,pageCards}=await import('./game/data/builds.js');
+        const q=sel=>workBody.querySelector(sel), all=sel=>[...workBody.querySelectorAll(sel)];
+        const slot=k=>q('[data-slot="'+k+'"]'), change=i=>q('[data-change="'+i+'"]');
+        const before=JSON.stringify(setup), bad=[];
+        const tab=i=>workTabs.children[i].click();
+        function checkHand(){
+            const rows=all('.hand .kitSlots');
+            if(rows.length!==2||all('.kitFixed').length!==2||q('button.kitFixed')||all('[data-slot^="pray-"]').length!==2)
+                bad.push('手札の固定枠・スペシャル');
+            rows.forEach((r,i)=>{
+                const names=[...r.querySelectorAll('b')].map(v=>v.textContent);
+                if(names.join()!==pageCards(setup.hand,i).map(id=>CARDS[id][0]).join())bad.push('手札順 '+i);
+            });
+        }
+        const equipped=setup.traps[1];
+        slot('traps-1').click();
+        const seen=[];
+        for(let i=1;i<=3;i++){
+            q('[data-filter="'+i+'"]').click();
+            const pages=Number(q('.kitPager span')?.textContent.split('/')[1]||1);
+            for(let j=0;j<pages;j++){
+                if(q('.kitCurrent b').textContent!==TRAP[equipped][0]||!workTitle.textContent.includes('右端'))bad.push('変更先が消えた');
+                seen.push(...all('[data-change]').map(b=>+b.dataset.change));
+                if(j+1<pages)q('[data-turn="1"]').click();
+            }
+        }
+        if(seen.length!==TRAP.length||!TRAP.every((_,i)=>seen.includes(i)))bad.push('罠の分類に重複・不足');
+        // 絞り込みと前後のページをランダムに行き来しても、変更前の装備を保つ。
+        let seed=31;
+        for(let j=0;j<32;j++){
+            const nav=all('[data-filter],[data-turn]');
+            seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+            nav[Math.floor(seed*nav.length/4294967296)].click();
+            if(!q('[data-change]')||q('.kitCurrent b')?.textContent!==TRAP[equipped][0]||
+               JSON.stringify(setup)!==before)bad.push('罠の連続操作 '+j);
+        }
+        workDone.click();
+        if(JSON.stringify(setup)!==before)bad.push('戻るだけで編成が変わった');
+        for(const side of [0,1]){
+            tab(side);
+            const key=side?'equip-0':'guns-0',items=side?setup.hand:setup.guns;
+            if(side)checkHand();
+            for(let j=0;j<2;j++){
+                const [a,b]=items;
+                slot(key).click();
+                const pages=Number(q('.kitPager span')?.textContent.split('/')[1]||1);
+                for(let k=1;k<pages&&!change(b);k++)q('[data-turn="1"]').click();
+                if(!change(b)?.textContent.includes('交換'))bad.push('入替先の表示 '+key);
+                change(b).click();
+                if(items[0]!==b||items[1]!==a||!slot(key).classList.contains('kitUpdated'))bad.push('入替 '+key);
+                if(side)checkHand();
+            }
+        }
+        tab(0);
+        if(JSON.stringify(setup)!==before)bad.push('2回の交換で元に戻らない');
+        return bad;
+    }""")
+    ok(not result,'出撃と同じ装備位置・罠の絞り込み・入替 '+str(result))
+
 async def check_loadout(pg,ok):
     viewport=pg.viewport_size
     await pg.click('#btnPrep')
+    await check_loadout_slots(pg,ok)
     # 以前の順序指定を持つセットも、装備だけはそのまま使える。
     await pg.evaluate("""async()=>{
         const {setup}=await import('./game/workshop.js');
@@ -136,6 +200,11 @@ async def check_loadout(pg,ok):
                     workTabs.children[tab].click();
                     if(!q('#preview')?.offsetHeight)return '模型の場所';
                     let error=test();if(error)return error;
+                    if(!tab){
+                        const buttons=['guns-0','guns-1','traps-0','traps-1'].map(k=>rect(q('[data-slot="'+k+'"]')));
+                        if(buttons.some((b,i)=>i&&(b.left<buttons[i-1].right-1||Math.abs(b.top-buttons[0].top)>1)))
+                            return '左からタレット2・罠2';
+                    }
                     const slots=tab?['god','equip-0','pray-0','initial']:['hero','guns-0','traps-0','pets-2'];
                     for(const key of [...slots,'skin','sets']){
                         const button=key==='sets'?openSets:q('[data-open="'+key+'"],[data-slot="'+key+'"]');

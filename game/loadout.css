@@ -4,7 +4,7 @@
  --accent:var(--pilot);--tint:#dcf5eb;--wash:#bbe5d4;
  --half:clamp(255px,42vw,340px);--pad:clamp(7px,1.52dvh,16px);
  --head:clamp(44px,6.4dvh,58px);--foot:clamp(46px,7.4dvh,66px);
- --rack:clamp(236px,43dvh,420px);--gap:clamp(6px,1.15dvh,12px);
+ --rack:clamp(242px,46dvh,485px);--gap:clamp(6px,1.15dvh,12px);
  position:fixed;inset:0;display:grid;grid-template:var(--head) 50px minmax(0,1fr) var(--foot)/1fr auto;
  gap:var(--pad);width:100%;height:100%;max-width:none;max-height:none;margin:0;
  padding:max(7px,var(--st)) max(11px,var(--sr),50% - var(--half)) max(15px,var(--sb)) max(11px,var(--sl),50% - var(--half));
@@ -12,7 +12,7 @@
  background:linear-gradient(var(--night) calc(max(7px,var(--st)) + var(--head) + 5px),transparent 0),
   radial-gradient(ellipse at 50% 32%,transparent 22%,#10345727 95%)
 }
-#workshop.prepare[data-tab="1"]{--accent:var(--operator);--tint:#ffebd8;--wash:#ffcca8;--rack:clamp(242px,46dvh,442px)}
+#workshop.prepare[data-tab="1"]{--accent:var(--operator);--tint:#ffebd8;--wash:#ffcca8;--rack:clamp(254px,49dvh,510px)}
 #workshop.prepare::backdrop{background:none}
 #workshop.prepare header{display:contents}
 #workshop.prepare #workTitle{
@@ -53,7 +53,7 @@
  background:#fff8ce;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 64%,50% 100%,37% 64%,0 50%,37% 36%)
 }
 #preview:after{left:76%;top:43%;transform:scale(.68);background:#fff}
-#workshop.prepare .kitSlots i[data-art=wind],#workshop.prepare .kitChoices i[data-art=wind]{
+#workshop.prepare #workBody i[data-art=wind]{
  background:#287494;border-radius:32%;padding:2px
 }
 .kitRack{
@@ -86,27 +86,72 @@
  box-shadow:inset 0 2px #ffffff92,0 2px #0003;outline:1px solid #0002
 }
 .kitHead .swatch{width:15px;position:absolute;left:calc(50% - 3em);top:calc(50% - 1.15em)}
+#workshop.prepare:not(.picking) #workTitle:after{
+ content:"タップで変更";color:#c1d4e2;font-size:clamp(11px,3.25vw,15px);letter-spacing:.01em;text-shadow:none
+}
 .kitGrid,.kitSlots,.kitGroup{display:grid;gap:var(--gap);min-height:0}
-.kitGrid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
-[data-tab="1"] .kitGrid{grid-template-rows:minmax(0,1.79fr) minmax(0,1fr)}
-.kitGroup{grid-template-rows:auto minmax(0,1fr);gap:4px}
+.kitGrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1.4fr) minmax(0,1fr)}
+[data-tab="1"] .kitGrid{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr)) clamp(44px,6.6dvh,72px)}
+.kitGroup{grid-template-rows:auto minmax(0,1fr);gap:4px;--stripe:#158171}
+.kitGroup.traps{--stripe:#b46426}
+.kitGroup.pets{grid-column:1/-1;--stripe:#5266aa}
+.kitGroup.hand{--stripe:#b46426}
+.kitGroup.hand+.hand{--stripe:#267594}
 .kitLabel{
- display:flex;align-items:center;gap:6px;justify-content:center;
- font-size:clamp(12px,3.52vw,16px);letter-spacing:.03em;line-height:1.22
+ display:flex;align-items:center;gap:6px;font-size:clamp(12px,3.66vw,17px);line-height:1.14;
+ color:var(--night);letter-spacing:.03em;padding:0 2px
 }
-.kitLabel:before,.kitLabel:after{content:"";height:2px;background:#e4d4ba;flex:1;border-radius:2px}
-.kitGroup.equip{grid-column:1/-1}
-.kitGroup.pray{grid-column:1/3}
-.kitSlots{grid-auto-rows:minmax(0,1fr)}
-.equip .kitSlots{grid-template-columns:repeat(3,minmax(0,1fr))}
-.pray .kitSlots{grid-template-columns:repeat(2,minmax(0,1fr))}
-#workshop.prepare .kitSlots button{
+.kitLabel:before{content:"";width:5px;height:1em;background:var(--stripe);border-radius:4px}
+.kitLabel:after{content:"";flex:1;height:2px;background:#e7d8bd;order:1}
+.kitLabel>span{display:flex;align-items:center;gap:4px;order:2;color:#4c5f70;font-size:.85em}
+.kitSlots{grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:clamp(4px,.9dvh,9px)}
+#workshop.prepare .kitSlots :is(button,.kitFixed){
  display:flex;align-items:center;justify-content:center;flex-direction:column;container-type:size;
- gap:2px;line-height:1.15;padding:1px
+ position:relative;line-height:1.12;gap:3px;padding:2px 1px;text-align:center
 }
-#workshop.prepare .kitSlots b{white-space:nowrap}
-#workshop.prepare .kitSlots :is(i,.mini){width:min(68px,90cqw,100cqh - 1.38em);aspect-ratio:1}
+#workshop.prepare #workBody .kitSlots button{padding:2px 1px;border-color:#dbccb2;box-shadow:inset 0 1px white,0 3px #d5bf99}
+#workshop.prepare #workBody .kitSlots .kitUpdated{
+ border-color:#d09114;background:#fff2bb;box-shadow:inset 0 0 0 2px #ffcd43,0 3px #c58e22
+}
+/* 模型と名前で同じ文字サイズを参照し、タレットと罠には2行分を確保する。 */
+.kitSlots{--label:clamp(10px,18.8cqw,17px)}
+.kitSlots :is(.mini,i){width:clamp(17px,min(83cqw,100cqh - 2.24 * var(--label) - 7px),94px);aspect-ratio:1}
+.kitSlots b{font-size:var(--label);text-wrap:balance;overflow-wrap:anywhere}
+.kitGroup:is(.guns,.traps) .kitSlots b{height:2.24em;flex:none}
+.traps .kitSlots b span{display:inline-block;white-space:nowrap}
+.hand .kitSlots{--label:clamp(10px,23cqw,16px)}
+.hand .kitSlots :is(.mini,i){width:clamp(15px,min(74cqw,100cqh - 1.12 * var(--label) - 5px),78px)}
+.kitStar{
+ display:block;background:#574988;color:white;font-size:clamp(9px,2.5vw,12px);
+ border-radius:5px;line-height:1.4;padding:0 4px;letter-spacing:.02em
+}
+.kitSlots .kitStar{position:absolute;top:1px;right:1px;z-index:1}
+.kitStar+.mini,.kitStar+i{transform:translate(-6%,6%)}
+.kitFixed{color:#526479;background:#e1e4e5;border-radius:10px;box-shadow:inset 0 2px 3px #223e551c;border:1px dashed #92a1aa}
+.kitFixed :is(.mini,i){filter:saturate(.32);opacity:.74}
+.kitFixed:before,.kitLock{
+ content:"";width:13px;height:15px;background:#526479;
+ clip-path:polygon(8% 42%,21% 42%,21% 19%,33% 6%,67% 6%,79% 19%,79% 42%,65% 42%,65% 24%,60% 18%,40% 18%,35% 24%,35% 42%,92% 42%,92% 94%,8% 94%)
+}
+.kitFixed:before{position:absolute;top:3px;right:3px;z-index:1}
+#workshop.prepare #workBody .kitSupport{
+ display:flex;align-items:center;justify-content:flex-start;gap:clamp(4px,1.65vw,12px);padding:2px 8px;background:#fff9ef;line-height:1.15
+}
+.kitSupport>span{font-size:.85em;color:#805032}
+.kitSupport b,.kitSupport>span{flex:none}
+.kitSupport small{flex:1;text-align:left;text-wrap:balance}
+.kitSupport :is(i,.mini){width:clamp(26px,4.7dvh,48px);flex:none;aspect-ratio:1}
+.kitSupport:after{content:"";width:7px;height:7px;border:solid #916135;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:3px}
+#workshop.prepare #workBody .pets button{display:grid;grid-template-columns:auto auto;gap:1px 4%;align-content:center;justify-content:center}
+.pets .kitSlots :is(i,.mini){grid-row:1/3;width:min(35cqw,90cqh,76px)}
+.pets :is(b,small){justify-self:start;white-space:nowrap}
+.pets .kitSlots{--label:clamp(11px,11.8cqw,18px);--job:clamp(10px,10cqw,14px)}
+.pets .kitSlots:has(>:nth-child(3)){--label:clamp(11px,13cqw,18px)}
+#workshop.prepare #workBody .pets small{font-size:var(--job)}
+#workshop.prepare #workBody .pets .kitSlots:has(>:nth-child(3)) button{display:flex;gap:1px}
+.pets .kitSlots:has(>:nth-child(3)) :is(i,.mini){width:clamp(16px,min(80cqw,100cqh - 1.12 * var(--label) - 1.25 * var(--job) - 6px),64px)}
 #workshop.prepare #workBody i svg{filter:drop-shadow(0 1px 1px #132c4630)}
+#workshop.prepare #workBody button:focus-visible{outline:3px solid #2367bd;outline-offset:1px}
 /* 変更時は同じ場所を選択に使う。決定前なら編成へそのまま戻れる。 */
 #workshop.prepare.picking{background:linear-gradient(var(--night) calc(max(7px,var(--st)) + var(--head) + 5px),var(--wash) 0)}
 #workshop.prepare.picking #workTitle{grid-column:1/-1}
@@ -114,27 +159,46 @@
 #workshop.prepare.picking #workBody{
  grid-row:2/4;display:flex;flex-direction:column;gap:var(--gap);padding-top:5px
 }
-.kitChoices,.kitSets{display:grid;gap:var(--pad);flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
-.kitChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
-#workshop.prepare .kitChoices button{
- display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;container-type:size;
- border-radius:16px;padding:5px 3px
+/* 選択中は変更前の模型と効果を残す。 */
+.kitCurrent{
+ display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:14px;
+ background:var(--night);box-shadow:0 3px #0b274435;color:white;line-height:1.25
 }
-#workshop.prepare .kitChoices :is(.mini,i){width:min(72px,45cqw,100cqh - 4.5em);aspect-ratio:1}
-#workshop.prepare .kitChoices .swatch{max-width:46px;margin:4px 0}
-#workshop.prepare .kitChoices b{font-size:clamp(14px,4vw,19px)}
+.kitCurrent>:is(.mini,i){width:clamp(34px,6.9dvh,69px);aspect-ratio:1;flex:none}
+.kitCurrent>.swatch{width:26px;margin-inline:5px}
+.kitCurrent div{flex:1}
+.kitCurrent b{font-size:clamp(15px,4.4vw,20px)}
+#workshop.prepare #workBody .kitCurrent small{display:block;color:#d4e6f7}
+.kitCurrent span,.kitBadge{
+ padding:3px 7px;border-radius:6px;font-size:clamp(10px,3.2vw,14px);line-height:1.25;color:var(--night);background:#ffda63
+}
+.kitFilters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#workshop.prepare #workBody .kitFilters button{color:var(--night);background:#ffffffa3;border:0;box-shadow:0 2px #142f4940}
+#workshop.prepare #workBody .kitFilters [aria-pressed=true]{background:var(--night);color:white;box-shadow:0 2px #142f4966}
+.kitChoices,.kitSets{display:grid;gap:var(--pad);flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+.kitChoices{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+.kitChoices:has(>:last-child:nth-child(-n+4)){grid-template-rows:repeat(2,minmax(0,1fr))}
+#workshop.prepare #workBody .kitChoices button{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;container-type:size;
+ border-radius:16px;padding:3px 4px;line-height:1.18
+}
+.kitChoices :is(.mini,i){width:clamp(18px,min(54cqw,100cqh - 4.2em),94px);aspect-ratio:1}
+@media(min-height:661px){
+ .kitChoices:has(.kitBadge) :is(.mini,i){margin-top:20px;width:clamp(20px,min(54cqw,100cqh - 4em - 22px),88px)}
+ .kitChoices .kitBadge{top:4px;left:50%;transform:translateX(-50%);white-space:nowrap}
+}
+.kitChoices .swatch{max-width:46px;margin:4px 0}
+.kitChoices b{font-size:clamp(12px,10.8cqw,19px)}
 .kitChoices small{text-wrap:balance}
 #workshop.prepare #workBody .kitChoices button[aria-pressed=true]{
- color:var(--night);border-color:#ffe485;box-shadow:inset 0 0 0 2px #ffd45a,0 0 0 2px var(--night),0 4px var(--night)
+ color:var(--night);background:#fff5c6;border-color:#ffe485;box-shadow:inset 0 0 0 2px #ffd45a,0 0 0 2px var(--night),0 4px var(--night)
 }
-.kitChoices button[aria-pressed=true]:after{
- content:"";width:11px;height:6px;position:absolute;top:11px;left:9px;
- border:solid var(--night);border-width:0 0 3px 3px;transform:rotate(-45deg)
-}
+.kitBadge{position:absolute;top:6px;left:6px}
+.kitChoices [aria-pressed=false] .kitBadge{background:#dceff9;color:#1f5377}
 #workshop.prepare #workBody .kitChoices :disabled{opacity:1;background:#edf2f4;color:#617080}
 .kitHint{text-align:center;font-size:clamp(12px,3.6vw,16px)}
-.kitPager{display:flex;align-items:center;gap:12px;justify-content:center;font-variant-numeric:tabular-nums}
-#workshop.prepare #workBody .kitPager button{min-width:54px;font-size:26px;line-height:1;padding:0}
+.kitPager{display:flex;align-items:center;gap:14px;justify-content:center;font-variant-numeric:tabular-nums}
+#workshop.prepare #workBody .kitPager button{min-width:82px;font-size:clamp(13px,3.8vw,17px);padding:0 7px}
 .kitSets section{
  display:grid;grid-template-columns:1fr 29% 29%;align-items:center;border-radius:15px;gap:var(--gap);
  background:var(--milk);padding:var(--gap);box-shadow:var(--lip)
@@ -144,17 +208,40 @@
 .setLabel :is(i,.mini){width:clamp(25px,8vw,40px)}
 #workshop.prepare #workBody [data-store]{background:#ffdc66;border-color:#ffc735;box-shadow:0 2px #bc8825}
 
-@media(max-height:630px){
+@media(max-height:660px){
  #workshop.prepare[open]{--gap:6px;--pad:7px}
  #workshop.prepare #workBody .kitHead button[data-open]{min-height:46px;gap:1px;padding:2px 5px}
  #workshop.prepare #workBody .kitHead b{font-size:14px}
- #workshop.prepare .kitChoices button{gap:2px}
- #workshop.prepare .kitChoices :is(.mini,i){width:clamp(20px,100cqh - 4.25em,54px)}
  #workshop.prepare #workBody small{font-size:11px}
+ #workshop.prepare #workBody .kitChoices button{font-size:12px;gap:2px}
  .kitGroup{gap:3px}
  .kitLabel{font-size:12px}
  .kitHead .swatch{top:calc(50% - 1.08em)}
- #workshop.prepare #workBody .kitChoices button{font-size:12px}
+ .kitCurrent{padding:4px 9px}
+ .kitBadge{padding:1px 4px;top:3px;left:3px}
+ .kitHint{font-size:12px}
+ .kitSlots .kitStar{top:-1px;right:-1px;font-size:9px;padding:0 3px}
+ .kitFixed:before{top:1px;right:1px;width:10px;height:12px}
+}
+@media(max-height:570px){
+ #workshop.prepare[open]{--gap:4px;--pad:6px}
+ .kitChoices+.kitHint{display:none}
+ .kitCurrent{gap:6px}
+ .kitCurrent b{font-size:13px}
+ .kitCurrent>:is(.mini,i){width:29px}
+ .kitChoices b{font-size:clamp(11px,9cqw,14px)}
+ #workshop.prepare #workBody .kitChoices small{line-height:1.13}
+
+ #workshop.prepare #workBody .kitChoices button{border-radius:10px;gap:1px;padding:2px}
+ .pets .kitSlots:has(>:nth-child(3)) small{display:none}
+ .pets .kitSlots:has(>:nth-child(3)) :is(i,.mini){width:min(60cqw,100cqh - 1.12 * var(--label) - 6px)}
+}
+@media(max-height:660px) and (orientation:portrait), (min-height:591px) and (max-height:660px){
+ #workshop.prepare #workBody .kitChoices button{display:grid;grid-template-columns:26% 1fr;gap:1px 2px;align-content:center;padding:2px}
+ .kitChoices :is(.mini,i){grid-row:1/4;width:min(85cqh,26cqw,56px)}
+ .kitChoices .swatch{margin:0}
+ .kitChoices b{font-size:clamp(11px,8cqw,16px)}
+ .kitBadge{position:static;font-size:10px;padding:1px 3px}
 }
 @media(orientation:landscape) and (min-width:560px){
  #workshop.prepare[open]{--half:min(47vw,570px);--rack:57%}
@@ -162,21 +249,22 @@
  #workshop.prepare #workBody .kitRack button{font-size:clamp(12px,1.75vw,17px)}
  #workshop.prepare .kitHead [data-open]:first-child b{font-size:clamp(16px,2vw,22px)}
  #workshop.prepare #workBody .kitRack small{font-size:clamp(11px,1.5vw,15px)}
- .kitChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .kitChoices{grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr))}
 }
 @media(orientation:landscape) and (max-height:590px){
  #workshop.prepare[open]{
-  --head:48px;--pad:7px;--gap:5px;--half:48vw;--foot:44px;
+  --head:48px;--pad:6px;--gap:4px;--half:48vw;--foot:44px;
   grid-template:var(--head) minmax(0,1fr) var(--foot)/1fr auto auto;
   padding-top:max(4px,var(--st));padding-bottom:max(10px,var(--sb))
  }
  #workshop.prepare #workTitle{font-size:16px;gap:4px}
+ #workshop.prepare:not(.picking) #workTitle:after{display:none}
  #workshop.prepare #workTabs{grid-area:1/2/2/3;padding:2px;width:46vw}
  #workshop.prepare #workTabs button{font-size:clamp(13px,2.4vw,16px);gap:4px}
  #workshop.prepare #openSets{grid-column:3;padding:0 8px;font-size:13px}
- #workshop.prepare #workBody{grid-area:2/1/3/-1;padding-top:2px}
+ #workshop.prepare #workBody{grid-area:2/1/3/-1;padding-top:0}
  #workshop.prepare #workDone{grid-area:3/1/4/-1;font-size:17px}
- #workshop.prepare:not(.picking) #workBody{grid-template-columns:34% 1fr;grid-template-rows:minmax(0,1fr) auto;gap:var(--gap)}
+ #workshop.prepare:not(.picking) #workBody{grid-template-columns:32% 1fr;grid-template-rows:minmax(0,1fr) auto;gap:var(--gap)}
  #workshop.prepare #preview{grid-area:1/1/2/2}
  .kitRack{display:contents}
  .kitHead{grid-area:2/1/3/2;grid-template-columns:1fr}
@@ -184,25 +272,32 @@
  #workshop.prepare #workBody .kitHead button[data-open=skin]{flex-direction:row;gap:5px}
  .kitHead .swatch{position:static}
  #workshop.prepare .kitHead [data-open=skin] b{padding-left:0}
- .kitGrid{
-  grid-area:1/2/3/3;background:var(--milk);padding:6px 6px 8px;border-radius:14px;box-shadow:var(--lip)
- }
+ .kitGrid{grid-area:1/2/3/3;background:var(--milk);padding:5px 5px 7px;border-radius:14px;box-shadow:var(--lip)}
  #workshop.prepare #workBody .kitSlots button{font-size:clamp(12px,1.9vw,16px)}
- #workshop.prepare .kitChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
- #workshop.prepare.picking #workBody{grid-row:2/3;display:grid;grid-template:1fr auto/1fr auto}
- .kitChoices,.kitSets{grid-area:1/1/2/-1}
- .kitHint{grid-area:2/1;align-self:center;font-size:12px}
- .kitPager{grid-area:2/2}
- #workshop.prepare #workBody .kitChoices button{display:grid;grid-template-columns:29% 1fr;gap:0 3px;align-content:center;padding:3px}
- #workshop.prepare .kitChoices :is(.mini,i){grid-row:1/3;width:min(90cqh,28cqw,65px)}
- #workshop.prepare .kitChoices b{font-size:14px}
- .kitChoices button[aria-pressed=true]:after{top:6px;left:6px;width:7px;height:4px;border-width:0 0 2px 2px}
+ #workshop.prepare.picking #workBody{grid-row:2/3;display:grid;grid-template:1fr auto auto/30% 1fr}
+ .kitChoices{grid-area:1/2/4/3;grid-template:repeat(3,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
+ .kitSets{grid-area:1/1/2/-1}
+ .kitHint{grid-area:2/1/3/-1;align-self:center;font-size:12px}
+ .kitChoices+.kitHint{display:none}
+ .kitCurrent{grid-area:1/1;padding:4px;justify-content:center;text-align:center;flex-direction:column;gap:3px}
+ .kitCurrent span{order:-1;padding:1px 4px}
+ .kitFilters{grid-area:2/1;grid-template-columns:1fr 1fr;gap:4px}
+ .kitPager{grid-area:3/1;gap:6px}
+ #workshop.prepare #workBody .kitPager button{min-width:44px;padding:0 2px;font-size:11px}
+ .kitPager span{font-size:11px;white-space:nowrap}
+ #workshop.prepare #workBody .kitChoices button{display:grid;grid-template-columns:24% 1fr;gap:0 3px;align-content:center;padding:2px}
+ .kitChoices :is(.mini,i){grid-row:1/4;width:min(85cqh,24cqw,64px)}
+ .kitChoices .swatch{margin:0}
+ .kitChoices b{font-size:clamp(11px,7.8cqw,16px)}
+ .kitBadge{position:static;font-size:10px;padding:0 3px}
  .kitSets section{grid-template-columns:1fr 24% 24%;padding:3px 7px}
  .setLabel{display:flex;align-items:center;justify-content:space-around}
  .setLabel :is(i,.mini){width:28px}
 }
-#workshop.prepare .traps .kitSlots b{font-size:clamp(9px,10.4cqw,15px)}
-#workshop.prepare .kitChoices b{font-size:min(10.5cqw,17px)}
-@media(max-height:525px) and (min-width:540px){
- #workshop.prepare .kitChoices b{font-size:clamp(10px,7cqw,15px)}
+@media(orientation:landscape) and (max-height:400px){
+ .kitCurrent{gap:1px;flex-direction:row}
+ .kitCurrent span{display:none}
+ .kitCurrent:has(+.kitFilters) :is(.mini,i){display:none}
+ .kitCurrent:has(+.kitFilters) small{display:none}
+ .kitCurrent:has(+.kitFilters) span{display:block;font-size:10px}
 }
