@@ -1,5 +1,6 @@
 import {tracers} from './shots.js'
 import {gestures} from './gestures.js'
+import {entrances} from './entrances.js'
 import {barrel,recoil} from './impacts.js'
 import {appliances,companions,status} from './gearView.js'
 // 表示専用。戦闘・移動・抽選・便りには書き込まない。
@@ -52,7 +53,7 @@ export function figureView(stage,S,k){
   const p=paint(stage),kings=[],cache=new Map(),guns=new Map()
   const draft=blueprint(stage.scene),showtime=celebration(p),pieces=breakup(p),digs=harvest()
   const reserve=typeof requestAnimationFrame==='function'?reserveArmy(p):null
-  const parts=[],rays=tracers(stage.scene),free=[],moves=gestures()
+  const parts=[],rays=tracers(stage.scene),free=[],moves=gestures(),enter=entrances(p)
   let action
   let world,cx,cy,dt,t,sky,nearX,nearZ,rangeX,rangeZ,lastSky,patrolling=[],seen=0,animals=0,stress=0
   const low=new T.Vector3(),high=new T.Vector3(),ray=new T.Vector3()
@@ -215,15 +216,16 @@ export function figureView(stage,S,k){
     if(!e.freeze)q.phase+=dt*(boss?3.9+2*(e.duel?.pace||0):e.sprint>0?19:e.kind===1?12:e.march?11:8)
     if((boss||cap)&&!local(x,z))return
     const sz=(sky?1.55:1)*(boss?.696:cap?1.285:e.child?.581:e.kind===1?.837:.873)
-    p.shade(x,z,(boss?2.014:.724)*sz)
+    const arrival=enter.troop(e,q,x,z)
+    p.shade(x,z,(boss?2.014:.724)*sz*(1-.29*arrival.rise))
     if(e.dig){p.at(x,.045,z,q.angle);p.add('dig',ridge);return}
     const swing=sin(q.phase),hop=e.leap>0?.87*sin(e.leap/.94*PI):.073*abs(swing)
     const lift=e.bubble>sim.s.t?.53:e.air>0?2.9*e.air/sim.events.drop:e.kind===5&&!cap?.broken?.62+.122*sin(4*t):0
     const push=Number.isFinite(e.push)?e.push:q.angle+PI
     const f=reduced?.matches?0:flight(w),spin=w?.move===7?TAU*f:0
-    const y=.066+(boss?showtime.lift(e)+(w?.move===2?2.36*sin(PI*f):0):hop+lift),snap=showtime.hit(e)
-    p.at(q.hit?x+sin(push)*q.hit:x,y,q.hit?z+cos(push)*q.hit:z,q.angle+spin,sz,e.tell?-.32:e.sprint>0?.28:0,
-      q.hit*1.03+(cap?.weak?.11*sin(t*17):0),1+q.hit+snap,1-q.hit-snap,1+q.hit+snap)
+    const y=.066+(boss?showtime.lift(e)+(w?.move===2?2.36*sin(PI*f):0):hop+lift+arrival.rise),snap=showtime.hit(e)+arrival.squeeze
+    p.at(q.hit?x+sin(push)*q.hit:x,y,q.hit?z+cos(push)*q.hit:z,q.angle+spin,sz*arrival.size,(e.tell?-.32:e.sprint>0?.28:0)+arrival.pitch,
+      q.hit*1.03+(cap?.weak?.11*sin(t*17):0)+arrival.roll,1+q.hit+snap,1-q.hit-snap,1+q.hit+snap)
     if(boss){
       fight(p,kings,sim,e,q,showtime,sky,sz,dt,t,reduced?.matches)
       if(a.opening)p.add('weakSpot',b=>gear(b,0,0,0,.53,mint),0,3.494,.948,0,1.06+.13*sin(t*9),-.7,t*2)
@@ -233,15 +235,15 @@ export function figureView(stage,S,k){
       pieces.track(e.id,sky?'map':cap?'captain':'enemy',x,z)
       p.add(body.id,body.build)
       if(cap)dress(p,e,t)
-      if(e.event||e.air||e.sack)outfit(p,sim,e,reduced?.matches?0:t)
+      if(e.event||e.air||e.sack||arrival.fold<1)outfit(p,sim,e,reduced?.matches?0:t,arrival.fold)
       if(e.kind!==8){
         const step=cos(q.phase)
         for(const i of both){
-          p.add('boot',boot,i*.145,.135+max(0,i*step)*.081,.045+i*swing*.117)
-          if(cap||body.arms)p.add('mitten',mitten,i*(cap?.388:.33),.509,0,0,1,i*swing*.634)
+          p.add('boot',boot,i*.145,.135+max(0,i*step)*.081+.125*arrival.reach,.045+i*swing*.117)
+          if(cap||body.arms)p.add('mitten',mitten,i*(cap?.388:.33),.509,0,0,1,i*swing*.634,i*arrival.reach*1.15)
         }
       }
-      if(body.wind)p.add('key',key,0,.507,-.424,0,cap?1.4:.92,0,q.phase*.48)
+      if(body.wind)p.add('key',key,0,.507,-.424,0,cap?1.4:.92,0,q.phase*.48+arrival.spin)
       actionParts(p,e,reduced?.matches?0:t)
       if(cap)crank(p,sim,e,reduced?.matches?0:t)
       p.watch()
@@ -249,32 +251,27 @@ export function figureView(stage,S,k){
     if(!sky)status(p,e,sim.s.t)
     if(e.freeze)p.add('frozen',b=>b.ring(0,0,0,.7,.082,aqua),0,.245,0,0,boss?2.65:1)
     // 歩幅に合わせてバーを上下させない。跳躍や飛行、ボスの登場は本体に追従する。
-    health(p,x,boss||e.leap>0?y:.066+lift,z,sz,e.hp/e.max,sky,boss?2:cap?e.kind:0,e.style)
+    health(p,x,boss||e.leap>0?y:.066+lift+arrival.rise,z,sz,e.hp/e.max,sky,boss?2:cap?e.kind:0,e.style)
   }
   function wildlife(c){
     for(const e of c.toys){
       const x=e.x-cx,z=e.y-cy,id=c.kind
       if(!local(x,z)||(!sky&&c.cold&&id<12))continue
-      if(e.scout===false&&!e.fleeing&&e.hp===e.max){
-        p.at(x,.035,z,0,1,0,.15*sin(3*t))
-        p.add('leaves',b=>{
-          for(let i=-1;i<=1;i++)b.ball(i*.16,.19,i*.024,.21,.57,.22,i?'65a944':'b7d954',[0,0,-i*.53],5)
-        })
-        continue
-      }
+      const arrival=enter.wild(c,e,x,z,t)
+      if(!arrival)continue
       animals++
       const scale=(id===12?1.68:id>=13?1.3:e.scout&&!e.fleeing?.83:id===0?.68:id>=6?1.08:.9)*(sky?1.62:1)
       const hop=(e.rover||e.flee)&&!e.freeze&&!reduced?.matches?.27*abs(sin(t*10)):0
-      const hit=e.hit||0,flying=id===4||id===14
-      p.shade(x,z,.824*scale)
-      p.at(x,.07+hop+(flying?.82:.08)+sin(8*t+id)*.076,z,e.face||0,scale,e.tell?-.29:0,
-        e.freeze?.24:.061*sin(7*t),1+hit,1-hit,1+hit)
+      const hit=(e.hit||0)+arrival.squeeze,flying=id===4||id===14
+      p.shade(x,z,.824*scale*(1-.29*arrival.rise))
+      p.at(x,.07+hop+(flying?.82:.08)+sin(8*t+id)*.076+arrival.rise,z,e.face||0,scale*arrival.size,e.tell?-.29:arrival.pitch,
+        e.freeze?.24:.061*sin(7*t)+arrival.roll,1+hit,1-hit,1+hit)
       pieces.track(e,'wild',x,z)
       const still=reduced?.matches||e.freeze
       const move=still?0:id===3?min(1,max(0,8-hypot(nearX-x,nearZ-z))):1
       poseWild(p,id,e.slot,still?0:t,move)
       if(e.rover)clockBunny(p,reduced?.matches?0:t)
-      if(!id)p.add('key',key,0,.453,-.398,0,1,0,reduced?.matches?0:t*4)
+      if(!id)p.add('key',key,0,.453,-.398,0,1,0,reduced?.matches?0:t*4+arrival.spin)
       p.watch()
       if(!id&&e.scout&&!e.fleeing){
         p.add('resiron',b=>resource(b,'iron'),-.09,.05,.64+.07*sin(t*3),t,.47,t*3)
@@ -357,6 +354,7 @@ export function figureView(stage,S,k){
     if(!s.phase)reserve?.next(sim.waves[s.wave],sky)
     seen=animals=0
     pieces.start(s,sky)
+    enter.begin(sim,sky,reduced?.matches)
     showtime.start(sim,dt,sky,S.map)
     if(!sky)for(const e of s.ev)if(e.k==='pop')digs.pop(sim,e)
     action=moves.step(sim,digs,sky||reduced?.matches)

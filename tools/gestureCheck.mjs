@@ -1,4 +1,5 @@
 // 成功した操作と実際の特技だけでポーズを変える。写しと操作の座標は表示前後で一致。
+import './entranceCheck.mjs'
 import assert from 'node:assert/strict'
 import {makeMap} from '../game/mapgen.js'
 import {createSim} from '../game/sim.js'
