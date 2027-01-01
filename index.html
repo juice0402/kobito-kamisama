@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="game/upgrades.css">
 <link rel="stylesheet" href="game/seedMenu.css">
 <link rel="stylesheet" href="game/opening.css">
+<link rel="stylesheet" href="game/operator.css">
 </head>
 <body>
 <div id="app" class="title v-kobito">
@@ -64,6 +65,12 @@
   </div>
 
   <div id="rail">
+    <div id="opDeck" role="group" aria-label="すぐに配置">
+      <div id="opNote">まずは「つみき砲」で来る道を守ろう</div>
+      <button id="opGuard" type="button"><i data-art="blocks"></i><b>つみき砲</b><small>無料</small></button>
+      <button id="opLine" type="button" disabled><i data-art="drill"></i><b>ネジ工場</b><small>ネジ2</small></button>
+      <button id="opAid" type="button"><i data-art="worker"></i><b>相棒援護</b><small>無料・つみき砲</small></button>
+    </div>
     <button data-page="0" data-t="battle"></button><button data-page="1" data-t="support"></button><button data-page="2" data-t="basic"></button>
     <button id="grace"><i data-art="wind"></i><b data-t="bless"></b></button>
   </div>
@@ -137,12 +144,11 @@
         </details>
         <button id="btnSolo" class="ticket"><em class="pic a5"></em><span data-t="solo"></span></button>
         <button id="btnPair" class="ticket"><span class="duo"><em class="pic a5"></em><em class="pic a6"></em></span><span data-t="pair"></span></button>
+        <button type="button" id="btnPeek"><i data-art="blocks"></i><b data-t="peek"></b><small>相棒は自動操作 ・ 等速</small></button>
         <div class="drill"><button class="yes" id="btnDrill">▶ 90秒の練習</button>
           <select id="drillMode" aria-label="90秒の練習方法"><option value="3">連携＋準備</option><option value="2">連携のみ</option><option value="1">従来の隊列</option></select>
         </div>
-        <details id="extraPractice"><summary>練習・地図</summary>
-          <button id="btnPeek" data-t="peek"></button>
-        </details>
+
       </div>
     </section>
     <section id="settings" class="drawer" hidden>

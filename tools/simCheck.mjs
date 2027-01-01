@@ -1,3 +1,4 @@
+import './operatorCheck.mjs';
 import './buddyCheck.mjs';
 import './trapCheck.mjs';
 import './fieldLifeCheck.mjs';
