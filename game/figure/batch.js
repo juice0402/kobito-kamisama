@@ -52,6 +52,13 @@ export function paint(stage,show=false){
   const scenery=show?matte:sceneryMaterial(matte)
   // 木・岩・目印の小物は いつも落ちついた色に。資源・巣・ワイルドトイ・敵は あざやかなまま（しょーくん 12/30）。
   const decor=show?matte:sceneryMaterial(matte,.4,scenery.userData.focus)
+  // まとめ描き（柵と巣の石・木と岩と目印）は、1つ描き（地形＝scenery・全体図の林＝decor）と材料を分ける。
+  // 同じ材料を両方で使うと、切りかわるたびに three.js が シェーダーの鍵を作りなおす（地上でも全体図でも 毎こま2回）。
+  // 同じシェーダーなので、見た目も作られる数も同じ（tools/perfProbe.py shader で見る）。
+  // 気をつける所（前からの作り・docs/TABLET.md）：sceneryMaterial の材料は「落ちつかせる量」がちがっても シェーダーを1つ共有する
+  // （鍵が同じ字になる）＝先に描かれた材料の量になる。three.js は材料の番号の小さい順に描くので、前と同じ順（柵 → 木と岩）で作る。
+  const fenced=show?matte:sceneryMaterial(matte,0,scenery.userData.focus)
+  const propped=show?matte:sceneryMaterial(matte,.4,scenery.userData.focus)
   const shadow=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false})
   const glow=new T.MeshBasicMaterial({vertexColors:true})
   const entries=new Map(), root=new T.Group(), base=new T.Group(), part=new T.Group()
@@ -88,7 +95,7 @@ export function paint(stage,show=false){
       if(!show&&/^(army|officer|wild|gun|base)/.test(key))s.bricks=[]
       build(s)
       const land=/^(fence|nest)/.test(key),calm=/^(prop|landmark)/.test(key)
-      entry=record(geometry(s),s.alpha?shadow:s.lit?glow:calm?decor:land?scenery:matte,s.bricks)
+      entry=record(geometry(s),s.alpha?shadow:s.lit?glow:calm?propped:land?fenced:matte,s.bricks)
       entries.set(key,entry)
     }
     return entry

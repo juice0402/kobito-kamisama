@@ -63,7 +63,9 @@ const hours = figures ? daylight(stage) : null;
 
 const loader=islandLoader(TUNE,figures?simView:null,()=>S.world,
   ()=>!S.playing&&!document.hidden&&!$('playPanel').hidden);
-let round=0,staged=false;
+let round=0,staged=false,warmed=false;
+// あとから初めて使う絵（弾・足元の予告）のシェーダーを、最初に描く こま（カットインの うしろ）で 先に作らせる＝最初の1発・最初の予告の こまが 止まらない
+const warmUp=()=>{if(warmed)return;warmed=true;simView.warm?.();drawFx.warm?.();};
 // 出撃のカットイン（ボス4体 → 勝利条件）。本番の出撃だけ：下見・練習・?scene= の直リンクでは出さない（?intro=1 で出す・?intro=0 で出さない）
 const opening=mountOpening($('app'),()=>profile.quiet), cutIn=q.get('intro')?q.get('intro')==='1':sceneName==='start';
 const curtain=()=>{ if(cutIn&&S.playing&&!S.practice&&!S.drill)opening.play(); };
@@ -272,7 +274,7 @@ function frame(now) {
   if(work.paused())return;
   if(opening.busy()){   // カットインの間：世界は止めたまま。最初の重い1こまだけ、帯のうしろで先に描いておく
     // 試合の画の細かさへは、帯のうしろで描く最初のこまで切りかえる（帯がはけるこまで画面を作りなおさない・はかるのは帯がはけてから）
-    if(opening.backstage()){if(!staged){staged=true;resolution?.(now,sim);}hours?.(sim,dt);simView.draw(sim,0,kobito.mates[0].model,S.view==='kami');hud();stage.renderer.render(stage.scene,stage.cam);drawn++;}
+    if(opening.backstage()){if(!staged){staged=true;resolution?.(now,sim);}hours?.(sim,dt);simView.draw(sim,0,kobito.mates[0].model,S.view==='kami');hud();warmUp();stage.renderer.render(stage.scene,stage.cam);drawn++;}
     return;
   }
   staged=false;
@@ -304,7 +306,7 @@ function frame(now) {
   if(!lab?.off.fx)drawFx(sim,dt); work.render();
   if(!lab?.off.view)simView.draw(sim, dt, kobito.mates[0].model, S.view === 'kami'); if(!lab?.off.hud)hud();room.score(sim);
   drawArrow();
-  vb?.sync(); if(!lab?.off.draw)stage.renderer.render(stage.scene, stage.cam); drawn++; readout?.(now); lab?.done();
+  vb?.sync(); warmUp(); if(!lab?.off.draw)stage.renderer.render(stage.scene, stage.cam); drawn++; readout?.(now); lab?.done();
 }
 
 window.addEventListener('resize', () => setView(S.view));

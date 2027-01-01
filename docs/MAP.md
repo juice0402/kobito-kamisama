@@ -210,7 +210,8 @@
 - &seed=数字（地図のタネ）・&dev=1（調整パネル・window.__k）・&lang=ja・?room=コード（部屋に入る）・&api=住所（部屋のサーバーを変える）
 
 ## 確かめの道具
-- python3 tools/perfProbe.py <cpu|dom|gpu|boot> [battle|map|calm] [幅x高さx倍率]：重さの内訳を本物のページではかる（cpu＝CPU を4倍おそくして1こまの JS を関数ごと・dom＝HUD の書きかえ・gpu＝GPU への書きこみと描く物と重ね塗り・boot＝起動と出撃）。作業場は GPU がソフト描画なので fps は実機とちがう＝内訳と前後のくらべに使う。12/31 の数字は docs/TABLET.md
+- 引っかかりを出さない作り（1/1）：あとから初めて使う絵（弾 figure/shots.js・足元の予告 figure/groundFx.js）のシェーダーは、最初に描く こまで 先に作らせる（main.js の warmUp → simView.warm・drawFx.warm。大きさ0の物を1回だけ描いて すぐ しまう）。新しく「試合のとちゅうで初めて出る材料」を足したら、warm を足して python3 tools/perfProbe.py shader で 0こ を見る。同じ材料を まとめ描き（InstancedMesh）と1つ描き（Mesh）の両方で使わない（batch.js の fenced・propped）。毎こま たくさん呼ぶ p.add の 鍵と組み立て方は figure/kinds.js で型ごとに1回だけ作る
+- python3 tools/perfProbe.py <cpu|dom|gpu|boot|alloc|spike|shader> [battle|map|calm] [幅x高さx倍率]：重さの内訳を本物のページではかる（cpu＝CPU を4倍おそくして1こまの JS を関数ごと・dom＝HUD の書きかえ・gpu＝GPU への書きこみと描く物と重ね塗り・boot＝起動と出撃・alloc＝1こまに取るメモリ〔ゴミ集めのもと〕・spike＝ふつうに出撃して70秒の「とびぬけて長いこま」と その中の関数・shader＝試合のとちゅうで作られるシェーダーと 鍵の作りなおし〔どちらも 0 がよい〕）。作業場は GPU がソフト描画なので fps は実機とちがう＝内訳と前後のくらべに使う。12/31 の数字は docs/TABLET.md
 - 試しのページ（2台でためすページ）は server/tools/public.mjs が作る：写した index.html に、game/main.js からたどれるモジュールをぜんぶ modulepreload に書き足す（import を1段ずつ待たない。リポジトリの index.html はそのまま・server/test/public.test.mjs）
 - node tools/simCheck.mjs：しくみ（掘る・運ぶ・砲台・波・勝ち負け・写しが そろう・便りの 大きさ）→「しくみの 点検 OK」
 - node tools/chaosCheck.mjs [タネの数] [--rich]：でたらめな操作（ボスに近づく・逃げる・また挑む・置く・罠・回収・保護・強化）で、パイロットとオペレーターの同期を回す。落ちない・便りが断られない・1,900字より小さい・ボスと進みぐあいと強化がそろう →「でたらめ同期の点検 OK」（12タネで約2秒・PR ごとに GitHub でも回る）。通信（state.js・stronghold.js・raids.js）をさわったら回す。新しい操作を足したら、この道具にも1行足す

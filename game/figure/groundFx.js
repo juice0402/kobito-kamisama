@@ -45,8 +45,17 @@ export function groundFx(scene,C){
   mesh.renderOrder=1
   scene.add(mesh)
   let pos,color,index,vertices=0,indices=0,capacity=0,ox=0,oz=0
-  const ink=new T.Color()
-  let opacity=1,previous=[],parts
+  const ink=new T.Color(),inks=new Map()
+  let opacity=1,previous=[],parts,warming=false
+  // 最初の予告で シェーダーを作ると、その こまが 一瞬 止まる。出撃の はじめ（カットインの うしろ）に、
+  // 面積0・透明の 三角を 1回だけ 描いて 先に作らせる。描けたら すぐ しまう。
+  mesh.onAfterRender=()=>{if(warming){warming=false;mesh.visible=false}}
+  function warm(){
+    if(mesh.visible)return
+    begin();reserve(3);paint('#000000',0)
+    for(let i=0;i<3;i++)point(0,0)
+    triangle(0,1,2);end();warming=true
+  }
   // 平常時は確保しない。混戦で足りないときだけ倍にする。
   function reserve(extra){
     if(vertices+extra<=capacity)return
@@ -69,7 +78,7 @@ export function groundFx(scene,C){
   }
   function begin(world){
     vertices=indices=0
-    mesh.visible=false
+    mesh.visible=warming=false
     if(world)[ox,oz]=world.toWorld(0,0)
   }
   function end(){
@@ -82,13 +91,22 @@ export function groundFx(scene,C){
       attr.needsUpdate=true
     }
   }
+  // 色の字（#rrggbb か #rrggbbaa）を読むのは 色ごとに1回だけ。毎こま 字を切って読み直さない（ゴミを出さない）。
   function paint(hex,alpha){
-    ink.setStyle(hex.slice(0,7))
-    opacity=clamp(alpha)*(hex.length===9?parseInt(hex.slice(7),16)/255:1)
+    let c=inks.get(hex)
+    if(!c){
+      ink.setStyle(hex.slice(0,7))
+      inks.set(hex,c=[ink.r,ink.g,ink.b,hex.length===9?parseInt(hex.slice(7),16)/255:1])
+    }
+    ink.r=c[0];ink.g=c[1];ink.b=c[2]
+    opacity=clamp(alpha)*c[3]
   }
+  // 配列へ じかに書く（小数を1つずつ関数へ渡すと、Chrome ではその数だけ小さなゴミが出る）。入る値は前と同じ。
   function point(x,z){
-    pos.setXYZ(vertices,x+ox,floor,z+oz)
-    color.setXYZW(vertices++,ink.r,ink.g,ink.b,opacity)
+    const a=pos.array,c=color.array,i=vertices*3,j=vertices*4
+    a[i]=x+ox;a[i+1]=floor;a[i+2]=z+oz
+    c[j]=ink.r;c[j+1]=ink.g;c[j+2]=ink.b;c[j+3]=opacity
+    vertices++
   }
   function triangle(i,j,k){
     const a=index.array
@@ -149,5 +167,5 @@ export function groundFx(scene,C){
       }
     }
   }
-  return {begin,end,ring,area,road}
+  return {begin,end,ring,area,road,warm}
 }
