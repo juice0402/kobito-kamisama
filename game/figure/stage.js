@@ -379,6 +379,6 @@ export function figureView(stage,S,k){
     digs.draw(p,sim,k,cx,cy,dt,t,sky,resource)
     machines(sim);pieces.finish(dt);fx(s,sim);p.flush()
   }
-  return {build,plan,reset,draw,warm:rays.warm,loadTest:n=>{stress=min(64,max(0,n|0))},
+  return {build,plan,reset,draw,warm:()=>{rays.warm();p.warm()},loadTest:n=>{stress=min(64,max(0,n|0))},
     count:()=>({patrolling,enemies:seen,wild:animals,parts:parts.length,loose:pieces.count(),rays:rays.count(),turrets:guns.size,stress})}
 }

@@ -55,8 +55,8 @@ export function paint(stage,show=false){
   // まとめ描き（柵と巣の石・木と岩と目印）は、1つ描き（地形＝scenery・全体図の林＝decor）と材料を分ける。
   // 同じ材料を両方で使うと、切りかわるたびに three.js が シェーダーの鍵を作りなおす（地上でも全体図でも 毎こま2回）。
   // 同じシェーダーなので、見た目も作られる数も同じ（tools/perfProbe.py shader で見る）。
-  // 気をつける所（前からの作り・docs/TABLET.md）：sceneryMaterial の材料は「落ちつかせる量」がちがっても シェーダーを1つ共有する
-  // （鍵が同じ字になる）＝先に描かれた材料の量になる。three.js は材料の番号の小さい順に描くので、前と同じ順（柵 → 木と岩）で作る。
+  // 落ちつかせる量：木・岩・目印（propped）と全体図の林（decor）は .4・地形（scenery）と柵・巣の石（fenced）は 0。
+  // 量ごとに別のシェーダーになる（battleFocus.js の customProgramCacheKey）＝下の warm で、出撃のはじめに先に作らせる。
   const fenced=show?matte:sceneryMaterial(matte,0,scenery.userData.focus)
   const propped=show?matte:sceneryMaterial(matte,.4,scenery.userData.focus)
   const shadow=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false})
@@ -272,5 +272,24 @@ export function paint(stage,show=false){
     const e=entries.get(id)
     if(!projection||projectPart(e,m,projection))instance(e,m)
   }
-  return {at,add,healthPlane,shade,rig,flush,matte,scenery,shadow,decor,rimPlane,watch,pieces,loose,prepare,offset:m=>{parent=m}}
+  // 出撃のはじめに1回：まだ描いていない材料のシェーダーを先に作らせる（あとで木・柵・全体図の林が はじめて映る こまが止まらない）。
+  // 大きさ0の物を1回だけ描いて、描けたら外す。木と岩（propped）・柵と巣の石（fenced）・全体図の林（decor の1つ描き）。
+  function warm(){
+    if(show)return
+    const zero=new T.Matrix4().makeScale(0,0,0)
+    const once=mesh=>{
+      mesh.frustumCulled=false
+      mesh.onAfterRender=()=>{mesh.removeFromParent();mesh.dispose?.()}
+      root.add(mesh)
+    }
+    let geo
+    for(const e of entries.values())if(e.mat===matte){geo=e.geo;break}
+    if(geo)for(const mat of [propped,fenced]){
+      const mesh=new T.InstancedMesh(geo,mat,1)
+      mesh.setMatrixAt(0,zero);once(mesh)
+    }
+    const groves=scene.getObjectByName('mapGroves')
+    if(groves){const mesh=new T.Mesh(groves.geometry,decor);mesh.scale.setScalar(0);once(mesh)}
+  }
+  return {at,add,healthPlane,shade,rig,flush,matte,scenery,shadow,decor,rimPlane,watch,pieces,loose,prepare,warm,offset:m=>{parent=m}}
 }
