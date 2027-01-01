@@ -78,9 +78,10 @@ for(const how of ['tap','contact','late','defeat','timeout']){
 }
 {
   const sim=fresh(),{s,life}=sim;
+  s.t=50;sim.farm.tick(0);
   const c=s.farm.camps.find(o=>[CRAB,RED].includes(o.kind)&&gap(o,sim.home)>13);
   const toy=c.toys[0],e=soldier(sim,{x:toy.x,y:toy.y});
-  s.t=50;life.tick(.05,sim.home);
+  life.tick(.05,sim.home);
   assert(e.freeze&&e.hp<e.max&&c.awake>s.t&&toy.fright>s.t);
   const boss={kind:2,hp:1,x:c.x,y:c.y,freeze:0};
   s.enemies=[boss];s.t+=5;life.tick(.05,sim.home);assert.equal(toy.flee,boss);
