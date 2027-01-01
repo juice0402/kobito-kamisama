@@ -14,6 +14,8 @@ export function checkFarm(ok) {
       step(sim,typeof p==='function'?p(i):p);sim.s.ev.length=0;
     }
   };
+  // 全種類を対象にする戦闘試験は、通常の開幕を経て巣がそろってから始める。
+  const hunt=()=>{const a=make();run(a,map.spawn,7);return a;};
   ok(NET.ver==='k28','永続罠とバディの通信版');
   const starts=new Set();
   for(const [W,H] of [[36,56],[48,80],[T.mapW,T.mapH],[64,110]])for(let seed=1;seed<=40;seed++){
@@ -26,7 +28,7 @@ export function checkFarm(ok) {
   }
   ok(starts.size===6,'近場の種類の変化');
   for(let k=0;k<12;k++){
-    const a=make(),b=make(),c=camp(a,k),s=a.s;
+    const a=hunt(),b=make(),c=camp(a,k),s=a.s;
     const snap=JSON.stringify(a.snap()),e=c.toys[0],x=e.x;
     e.x+=.2;
     ok(snap===JSON.stringify(a.snap()),'通常の野良・強化対象の個別位置は同期不要');
@@ -54,6 +56,7 @@ export function checkFarm(ok) {
     ok(!a.arsenal.trap(1,c.x,c.y),'巣に花火罠');
     step(a,c);
     ok(c.back&&s.run.coins===9&&s.traps.length===1&&s.traps[0].kind===1,'ネズミをまとめて撃破');
+    run(a,map.spawn,7);
     const crab=camp(a,CRAB).toys[0];crab.face=0;
     a.farm.strike(crab,{x:crab.x,y:crab.y+1},1);const first=crab.hp;
     a.farm.strike(crab,{x:crab.x,y:crab.y-1},1);
@@ -77,7 +80,7 @@ export function checkFarm(ok) {
   // 実際に上がった威力・採取量・報酬・歩速を比較。取得しただけの飾りは不可。
   for(let k=RED;k<REX;k++){
     const score=buff=>{
-      const a=make(),s=a.s;
+      const a=hunt(),s=a.s;
       if(buff)s.farm.until[k-RED]=50;
       if(k===CAT){a.economy.loot({hp:0,kind:0,x:0,y:0});return s.run.coins;}
       if(k===GREEN){const v=a.veins[0];v.hits=T.mineHits-1;a.mine(v.x,v.y);return s.piles[v.node];}
@@ -91,7 +94,7 @@ export function checkFarm(ok) {
     ok(score(true)>score(false),'強化の実効値 '+WILD[k][0]);
   }
   {
-    const a=make(),s=a.s, c=camp(a,RED), e=c.toys[0];
+    const a=hunt(),s=a.s, c=camp(a,RED), e=c.toys[0];
     const t={x:e.x+2,y:e.y,type:1};
     s.run.heroX=e.x+1;s.run.heroY=e.y;
     const start=e.hp;a.farm.strike(e,t,1);const front=e.hp;

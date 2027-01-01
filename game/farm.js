@@ -102,7 +102,12 @@ export function farm(sim,map,T,setup){
       return e;
     });
   }
-  for(const c of camps)spawn(c);
+  // arrange 済みの島では先頭がネズミ、次が貯金箱。初回だけ地上の時刻で
+  // 順に開く。共有する復活時刻 back には入れず、待つ間は当たり判定も作らない。
+  for(const [i,c] of camps.entries()){
+    if(!sim.first||setup.farmPreview||c.kind===MOUSE)spawn(c);
+    else c.born=c.kind===PIG?1.5:5+(i-2)*.12;
+  }
   function start() {
     if(!events.length||s.t<f.next||f.big||s.enemies.some(e=>e.p<11||e.kind===2))return;
     const p=events[f.round%events.length];
@@ -179,6 +184,11 @@ export function farm(sim,map,T,setup){
     if(c.back){
       if(c.back>s.t)return;
       spawn(c);
+    }else if(!c.cycle){
+      if(s.t+1e-8<c.born&&(c.kind!==PIG||distance(p,sim.first.mouse)>=3.3))return;
+      spawn(c);
+      // 先回りして巣で待っている人も、一歩動き直さずに交戦できる。
+      engage(c,p);
     }
     const d=distance(c,p);
     if(d>13&&!(c.awake>s.t)){

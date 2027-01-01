@@ -32,7 +32,7 @@ export function cue(g,sim,screen,ring,S){
       score=d*priority;best=p;icon=mark;
     };
     if(!sky){
-      for(const c of s.farm.camps)if(!c.back)consider(c,c.kind>=6?.7:1.2,'✦');
+      for(const c of s.farm.camps)if(c.toys.length)consider(c,c.kind>=6?.7:1.2,'✦');
       for(const v of sim.veins)if(v.res>1||r.stock[v.node])consider(v,r.stock[v.node]&&s.res[0]+s.res[1]<4?.58:1.3,'⬡');
     }
     if(coop.drill){

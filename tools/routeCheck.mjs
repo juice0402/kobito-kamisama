@@ -5,6 +5,8 @@ import {createSim} from '../game/sim.js';
 import {TUNE as T} from '../game/data/tune.js';
 import {screws} from '../game/materials.js';
 import {distance as gap} from '../game/economy.js';
+import {MOUSE,PIG} from '../game/data/farm.js';
+import {nearestCamp} from '../game/fieldMarks.js';
 function trip(map,lane,gun=0,setup={}){
  const order=map.nodes.slice(1,5).map(n=>n.biome);order.unshift(...order.splice(lane,1));
  return createSim(map,T,{order,guns:[gun,(gun+1)%8],...setup})
@@ -34,6 +36,35 @@ function free(m,p){
   const u=m.tile[Math.round(p.y)*m.W+Math.round(p.x)];
   return (u===TILE.land||u===TILE.road)&&m.blocks.every(b=>gap(p,b)>b.r+.4);
 }
+// 出撃直後に立ち止まる、ネズミを追いかける、ほかの巣へ先回りする。
+for(const lane of [0,1,2,3]){
+  const m=makeMap(7),sim=trip(m,lane),{s,first:p}=sim,camps=s.farm.camps;
+  const live=()=>camps.filter(c=>c.toys.length).map(c=>c.kind);
+  const before=sim.farm.snap();
+  assert.deepEqual(live(),[MOUSE]);
+  assert.equal(camps[0].toys.filter(e=>e.scout).length,1);
+  assert.equal(gap(camps[0].toys[0],p.lead),0);
+  for(let i=1;i<=99;i++){
+    tick(sim,m.spawn);
+    assert.deepEqual(live(),i<30?[MOUSE]:[MOUSE,PIG]);
+    assert.deepEqual(sim.farm.snap(),before);
+    if(i>=30)assert.equal(gap(camps[1].toys[0],p.piglet),0);
+  }
+  tick(sim,m.spawn);
+  assert(live().length>2&&live().length<camps.length);
+  for(let i=0;i<40;i++)tick(sim,m.spawn);
+  assert(camps.every(c=>c.cycle===1&&c.toys.length&&!c.back));
+  assert.equal(s.run.coins,0);
+  const fast=trip(m,lane);
+  walk(fast,{...m.spawn},p.lead);
+  assert(fast.s.t<1.5&&fast.s.farm.camps[1].toys.length===1);
+  const early=trip(m,lane),other=early.s.farm.camps.find(c=>c.kind===6);
+  tick(early,other);
+  early.farm.action(other);
+  assert(!other.toys.length&&!other.engaged&&!nearestCamp([other],other,null,early.s.t));
+  for(let i=0;i<139;i++)tick(early,other);
+  assert(other.engaged&&other.cycle===1);
+}
 let minGap=99,clears=0,valid=0,first=0;
 const coverage=[0,0,0,0],short=[0,0,0,0],shots=[];
 for(let seed=1;seed<=1000;seed++){
@@ -52,7 +83,7 @@ for(let seed=1;seed<=1000;seed++){
     const d=Math.min(...road.map(([x,y])=>gap(gate,{x,y})));
     if(d<=T.gunStats[0][2])coverage[lane]++;
     if(d<=3.7)short[lane]++;
-    const a=trip(m,lane,4),camps=a.s.farm.camps;
+    const a=trip(m,lane,4,{farmPreview:true}),camps=a.s.farm.camps;
     assert.equal(a.first,p);
     assert.equal(camps.filter(c=>!c.cape).length,12);
     assert.equal(camps.filter(c=>c.cape).length,m.capes.length);
@@ -72,7 +103,7 @@ for(let seed=1;seed<=1000;seed++){
     if(seed>32)continue;
     // 実時間の移動、装填、射程、ヒット、報酬。バディを離し初号機の射撃だけで判定する。
     for(let gun=0;gun<8;gun++){
-      const sim=gun===4?a:trip(m,lane,gun),{s}=sim,hero={...m.spawn},den=s.farm.camps[0];
+      const sim=trip(m,lane,gun),{s}=sim,hero={...m.spawn},den=s.farm.camps[0];
       tick(sim,hero);assert.equal(gap(den.toys[0],lead),0);
       walk(sim,hero,gate);
       assert.equal(sim.arsenal.drop(gate.x,gate.y),'');
