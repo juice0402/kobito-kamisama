@@ -101,9 +101,15 @@ export function hero(p,k,x,z,time,sky,id,skin=0,hand){
   p.at(x,.094+abs(w)*.091+(k.hop||0)+jump*.51+.092*lay,z,(k.aim??k.face)+.38*move+.13*scoop,
     scale,pitch,w*.056-.12*lay-.088*scoop,1+squat*.35,1-squat,1+squat*.35)
   p.add('coat',coat)
-  const tidy=k.tidy||0,rise=.012*sin(3*time)-.031*tidy-.028*down
-  const tilt=-.042+.029*sin(time*3)+.076*tidy+.041*lay-.056*got,roll=-.027*w-.123*tidy+.046*scoop
-  p.add('head'+skin,s=>head(s,skin),0,rise,0,0,1,tilt,roll)
+  // 机では手を振っても首を引き込まない。足元原点の頭を首の高さ .85 で回し、
+  // あごの下端を肩ひもの上に保つ。戦場とコレクションは従来の姿勢。
+  const breath=sin(3*time)
+  const tilt=k.desk?-.034+.012*breath:-.042+.029*breath+.041*lay-.056*got
+  const roll=-.027*w+.046*scoop
+  const neck=.85,ct=k.desk?Math.cos(tilt):1,st=k.desk?sin(tilt):0
+  const rise=k.desk?.084+.005*breath+neck*(1-ct):.012*breath-.028*down
+  const fore=k.desk?-neck*st:0
+  p.add('head'+skin,s=>head(s,skin),0,rise,fore,0,1,tilt,roll)
   // 装備の高さは原型に焼き、首と同じ支点で回す。歩くたびに帽子を突き抜けない。
   p.add('visor'+id,s=>{
     badge(s,id)
@@ -111,16 +117,16 @@ export function hero(p,k,x,z,time,sky,id,skin=0,hand){
       s.pos[j+1]+=1.795
       s.pos[j+2]+=.075
     }
-  },0,rise,0,0,1,tilt,roll)
+  },0,rise,fore,0,1,tilt,roll)
   if(id===10)p.add('windHat',s=>{
     for(const i of both)s.ring(.126*i,0,0,.114,.033,lemon,front)
     s.cyl(0,-.124,0,.07,.21,gold)
-  },0,2.035+rise,0,time*1.7)
+  },0,2.035*ct+rise,2.035*st+fore,time*1.7)
   for(const i of both){
     // 肩はつなぎの上、紺色の胴の内側。手を振るときも歩くときも支点は動かさない。
-    const wave=i<0?Number(k.wave||0):0
-    const lift=.375+(i>0?2.454*tidy+(k.cheer||0)*1.23:wave*(1.93+.198*sin(time*7)))
-    const swing=.187*wave+.585*i*w*(1-up)-(i>0?.49*tidy:0)
+    const wave=i<0?Number(k.wave||0):k.salute||0
+    const lift=.375+1.85*wave+(i>0?(k.cheer||0)*1.23:0)
+    const swing=.187*wave+.585*i*w*(1-up)
     const reach=(dig+i*scoop)*.5
     p.add('flipper',flipper,i*.384,.745,.031,0,1,
       swing-.46*jump-(i>0?1.16:.27)*lay-1.23*reach,
