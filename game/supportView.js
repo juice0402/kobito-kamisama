@@ -81,15 +81,7 @@ export function terrainFx(g,sim,screen,ring,S){
     for(let i=0;i<4;i++){
       const lane=sim.enemyRoad+i,part=sim.raids.sector(i);
       if(part)column(g,sim,screen,S,lane,part);
-      if(next&(1<<i)){
-        // 開く箱から拠点に向かう道に短い予告。砂煙が来るまで点滅させない。
-        const pts=S.map.roads[lane].pts;
-        g.save();g.beginPath();g.moveTo(...screen(...pts[4]));
-        for(let j=5;j<pts.length;j++)g.lineTo(...screen(...pts[j]));
-        g.lineCap='round';g.lineJoin='round';
-        g.lineWidth=7;g.strokeStyle='#9a401757';g.stroke();
-        g.lineWidth=3;g.strokeStyle='#ffce61da';g.stroke();g.restore();
-      }
+      if(next&(1<<i))screen.ground?.road(S.map.roads[lane].pts);
     }
   }
   for(const i of r.belts) {

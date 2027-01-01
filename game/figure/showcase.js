@@ -49,6 +49,29 @@ function sunbeam(p,t,width,px,h){
   }
 }
 const pulse=(t,d)=>t>0&&t<d?sin(PI*t/d)**2:0;
+const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
+const follow=(from,to,step)=>step?Math.max(from-step,Math.min(from+step,to)):to;
+
+// 机の上の挨拶。両手を広げる反応が入ったら、途中の挨拶からなめらかに移る。
+export function deskPose(k,t,react,friend,quiet,short){
+  const clock=quiet||short?-1:t%13;
+  // 連続タップで時計が戻った瞬間も、前の姿勢から動かせる範囲に収める。
+  const elapsed=t-k.last,dt=clock>=0&&k.desk&&elapsed>0&&elapsed<=.11?elapsed:0;
+  k.last=t;k.desk=!short;
+  const tap=short?0:quiet?Number(react<.65):follow(k.cheer,pulse(react,1.02),dt*3.2);
+  const left=pulse(clock-5.5,2.7),right=pulse(clock-10,1.86);
+  // 本人なら正面、バディならその子の方へ。見回している間にタップしても向きを飛ばさない。
+  k.lookLeft=follow(k.lookLeft,left*(1-tap)+(friend===0?tap:0),dt*3.2);
+  k.lookRight=follow(k.lookRight,right*(1-tap)+(friend===1?tap:0),dt*3.2);
+  const turn=.64*(right-left)*(1-tap)+.4*tap*(friend===0?-1:friend===1?1:0);
+  k.face=follow(k.face,-.036+(quiet?0:.126*sin(t*.84)+turn),dt*1.6);
+  const hello=clock<0?0:ease((2.16-clock)/.46)+ease((clock-12.54)/.46);
+  const salute=ease((clock-2.6)/.46)*ease((4.16-clock)/.51);
+  k.wave=quiet?tap:(hello*(1-tap)+tap)*(.96+.04*sin(t*7));
+  k.salute=salute*(1-tap)*(.92+.08*cos((clock-3.06)*10));
+  k.cheer=tap;
+  k.hop=quiet||short?0:follow(k.hop,pulse(react,.52)*.181,dt*1.1);
+}
 
 // 机上の小さな草原。足の接地面、色の帯、飾りが重ならない段に積む。
 function desk(s){
@@ -144,7 +167,7 @@ export function showroom(){
     }else if(g==='part'&&i<2)p.add('part'+i,s=>resource(s,i?'gold':'iron'));
     else p.add('medal'+(g==='award'?5:i),s=>badge(s,g==='award'?5:i),0,.042+.057*w,0);
   }
-  const chosen={face:0,moving:0,wave:true};
+  const chosen={moving:0};
   function draw({w,h,t,entry,setup,skin,view,yaw,zoom=1,focus,fit=1,centerX=.5,react=9,friend=-1,quiet=false}){
     const album=!!entry||view==='album',short=view==='play';
     const px=album?Math.min(w*.197,h*.118)*zoom*fit:Math.min(w*.153,h*(short?.075:.103))*fit;
@@ -163,17 +186,8 @@ export function showroom(){
       p.offset(null);
     }else if(!album){
       p.shade(.12,.63,3.62,.75);p.at(0,0,0);p.add('desk',desk);
-      const lively=!album&&!short&&!quiet,clock=lively?t%13:-1;
-      if(lively)sunbeam(p,t,width,px,h);
-      const tap=short?0:quiet?Number(react<.65):pulse(react,1.02);
-      const look=tap||pulse(clock-5.5,2.7)||pulse(clock-10,1.86);
-      const to=friend>=0&&tap?friend:clock>=9?1:0;
-      chosen.face=(quiet?0:.126*sin(t*.84))-.036+(to===0?-1:1)*look*.84;
-      chosen.tidy=pulse(clock-2.6,1.16);
-      const hello=clock<0?0:clock<2.16?Math.min(1,(2.16-clock)*4):Math.max(0,(clock-12.7)/.3);
-      chosen.wave=Math.max(hello,tap);
-      chosen.hop=quiet?0:pulse(react,.52)*.181;
-      chosen.cheer=tap;
+      if(!short&&!quiet)sunbeam(p,t,width,px,h);
+      deskPose(chosen,t,react,friend,quiet,short);
       if(quiet&&view==='home')t=0;
       arm.position.set(0,.586,.04);arm.scale.setScalar(1.54);arm.updateMatrix();p.offset(arm.matrix);
       hero(p,chosen,0,0,t,false,setup.hero,skin);p.offset(null);
@@ -181,7 +195,8 @@ export function showroom(){
         const x=[-1.80,1.76,.903][i],z=i===2?1.536:.305;
         arm.position.set(x,.597,z);arm.scale.setScalar(i===2?.93:1.27);arm.updateMatrix();p.offset(arm.matrix);
         const hop=quiet||short?0:pulse(react-.11-i*.097,.59)*.284;
-        const face=-.213*x+.101*sin(t+i)+(i===to?-Math.sign(x)*.72*look:0);
+        const look=i===0?chosen.lookLeft:i===1?chosen.lookRight:0;
+        const face=-.213*x+.101*sin(t+i)-Math.sign(x)*.72*look;
         pal(p,{id:setup.pets[i],face,hop},0,0,t,.19,0,0);p.offset(null);
       }
     }

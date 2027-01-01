@@ -9,7 +9,7 @@ from roomCheck import check_room, check_loadout, check_result_layout
 from finishCheck import check_finish
 from strongholdCheck import check_strongholds
 from routeCheck import check_route
-from figureCheck import check_figures
+from figureCheck import check_figures, check_raid_floor
 from polishCheck import check_polish, arc_layout
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -327,15 +327,7 @@ async def main():
           s.left=5;
           window.warnedRoads=__k.sim.raids.warning();
         }""")
-        await pg.wait_for_function("""() => {
-          const k=__k,g=battleFx.getContext('2d');
-          return k.S.map.roads.slice(0,4).filter((_,i)=>warnedRoads&(1<<i)).filter(road=>{
-            const [x,z]=k.S.world.toWorld(...road.pts[16]);
-            const [u,v]=k.views.C.project({x,y:.06,z});
-            const [r,gold,b,a]=g.getImageData(Math.round(u),Math.round(v),1,1).data;
-            return a>120&&r>gold&&gold>b;
-          }).length===2;
-        }""",timeout=8000)
+        await check_raid_floor(pg)
         await pg.evaluate("""() => {
           const k=__k,c={kx:0,ky:0,bx:0,by:0};
           for(let i=0;i<400&&(!k.sim.s.enemies.length||k.sim.s.queue);i++)k.sim.step(.05,c);

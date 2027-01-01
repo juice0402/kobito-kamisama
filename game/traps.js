@@ -55,16 +55,34 @@ export function traps(sim,T){
     const v=aura(G.DRILL,p);
     if(v>=4)sprint(v-1);
   }
-  function ray(t,e,trap,n,echo=false){
-    if(s.shots.length<T.shotMax)s.shots.push({x:t.x,y:t.y,ex:e.x,ey:e.y,trap,ultra:n===4,echo});
+  // 飛び道具の枠を使わない、地上の描画専用の接触点。tick ごとに同じ12枠を再利用。
+  const contacts={count:0,items:[],tick:0};
+  function contact(t,e,trap,n,hit=false){
+    for(let i=0;i<contacts.count;i++){
+      const c=contacts.items[i];
+      if(c.trap===trap&&c.ex===e.x&&c.ey===e.y){
+        c.hit||=hit;c.finish=e.hp<=0;return;
+      }
+    }
+    if(contacts.count>=12)return;
+    const c=contacts.items[contacts.count++]??={};
+    c.x=t.x;c.y=t.y;c.ex=e.x;c.ey=e.y;c.trap=trap;c.ultra=n===4;
+    c.hit=hit;c.high=e.kind===2||!!e.cap;c.finish=e.hp<=0;
   }
-  function harm(t,e,power,n,source=true){
-    if(!active(e))return;
+  function ray(t,e,trap,n,echo=false,hit=true){
+    if(s.shots.length<T.shotMax)s.shots.push({x:t.x,y:t.y,ex:e.x,ey:e.y,trap,ultra:n===4,echo,
+      hit,finish:e.hp<=0,high:e.kind===2||!!e.cap});
+  }
+  function harm(t,e,power,n,source=true,detail){
+    if(!active(e))return false;
     const before=e.hp;
     power*=boostHit(s,e);
     if(e.wild!==undefined)sim.farm.strike(e,t,power);
     else e.hp=Math.round((e.hp-power*(e.kind===2?T.bossHit[n]:1))*100)/100;
-    if(source&&e.hp<before)sim.buddies.touch(e,2);
+    if(e.hp>=before)return false;
+    if(source)sim.buddies.touch(e,2);
+    if(detail!==undefined)contact(t,e,detail,n,true);
+    return true;
   }
   function freeze(e,sec){
     if(e.kind===2){
@@ -84,17 +102,18 @@ export function traps(sim,T){
       if(other.type>0&&gap(m,other)<=radius(m)&&--slots===0)return;
     }
     const n=level-1,d=dmg*(.34+n*.08)*strength(m);
-    ray(m,e,G.MIRROR,n);
+    const before=e.hp;
     for(let j=0;j<(level===5?2:1);j++){
       harm(m,e,d,n,j===0);
       if(id===3)slow(e,1);
       if([1,2,4,5].includes(id))for(const o of near(e,id===2?3:1.8)){
         if(o===e)continue;
-        harm(m,o,d*.6,n,false);
+        harm(m,o,d*.6,n,false,G.MIRROR);
         if(id===2)break;
       }
       if(id===6)harm(m,e,d*.6,n,false);
     }
+    ray(m,e,G.MIRROR,n,false,e.hp<before);
   }
   function poison(e,n,d,spread){
     if(!e.toxic||e.toxic.end<=s.t)e.toxic={next:s.t};
@@ -102,7 +121,7 @@ export function traps(sim,T){
   }
   function blast(p,rad,d,n){
     pulse(p);
-    for(const e of near(p,rad))harm(p,e,d,n,false);
+    for(const e of near(p,rad))harm(p,e,d,n,false,p.kind);
   }
   // 印を外してから二次効果を処理する。同じ個体を再度爆発させない。
   function finish(){
@@ -117,13 +136,17 @@ export function traps(sim,T){
         if(tox?.spread&&tox.end>s.t&&fog.length<8)fog.push({x:e.x,y:e.y,...tox,end:s.t+2.8});
         if(cold?.end>s.t){
           pulse(e);
-          for(const o of near(e,2.6))cold.n===4?freeze(o,1.25):slow(o,2.2);
+          for(const o of near(e,2.6)){
+            const old=cold.n===4?o.freeze:o.slow;
+            cold.n===4?freeze(o,1.25):slow(o,2.2);
+            if((cold.n===4?o.freeze:o.slow)>(old||0))contact(e,o,G.ICE,cold.n);
+          }
         }
         if(ink?.end>s.t){
           pulse(e);
           for(const o of near(e,ink.n===4?3.3:2.35)){
             if(ink.n>=3)o.paint=ink;
-            harm(e,o,ink.d,ink.n,false);
+            harm(e,o,ink.d,ink.n,false,G.PAINT);
             if(o.hp<=0)again=true;
           }
         }
@@ -137,7 +160,7 @@ export function traps(sim,T){
       if(q.at>s.t)continue;
       delayed.splice(i,1);
       if(q.bait){
-        for(const o of near(q,q.r))if(troop(o))sim.roam.pull(o,q,1.5);
+        for(const o of near(q,q.r))if(troop(o)){sim.roam.pull(o,q,1.5);contact(q,o,G.BAIT,q.n);}
       }else blast(q,q.r,q.d,q.n);
     }
     for(let i=fog.length-1;i>=0;i--){
@@ -151,21 +174,21 @@ export function traps(sim,T){
     for(const e of all)if(e.toxic&&active(e)){
       const q=e.toxic;
       if(q.end<=s.t)e.toxic=null;
-      else if(q.next<=s.t){harm(e,e,q.d,q.n,false);q.next=s.t+.75;}
+      else if(q.next<=s.t){harm(e,e,q.d,q.n,false,G.TOXIN);q.next=s.t+.75;}
     }
   }
   function control(t,e,n,d,k,power){
     const ultra=n===4,special=n>=3;
     const mul=power*(1+.3*n),hedge=hedgehog(),duration=hedge<0?1:1.15+.06*hedge;
+    const x=e.x,y=e.y,cold=e.freeze||0,sticky=e.slow||0;
     if(k===G.SPRING){
-      if(e.wild!==undefined){freeze(e,1.35);e.tell=null;harm(t,e,d*(special?.75:.55),n);return;}
+      if(e.wild!==undefined){freeze(e,1.35);e.tell=null;harm(t,e,d*(special?.75:.55),n,true,k);return;}
       if(e.kind!==2){
-        const x=e.x,y=e.y;
         sim.roam.push(e,T.trapPush*mul);
         if(ultra)for(const o of all)if(o!==e&&active(o)){
           const dx=e.x-x,dy=e.y-y;
           const f=Math.min(1,Math.max(0,((o.x-x)*dx+(o.y-y)*dy)/(dx*dx+dy*dy||1)));
-          if(Math.hypot(x+f*dx-o.x,y+f*dy-o.y)<1.2)harm(t,o,d*.6,n,false);
+          if(Math.hypot(x+f*dx-o.x,y+f*dy-o.y)<1.2)harm(t,o,d*.6,n,false,k);
         }
       }
     }
@@ -178,8 +201,9 @@ export function traps(sim,T){
       if(troop(e))sim.roam.pull(e,t,1.35+.26*n);
       if(special)freeze(e,.65);
     }
-    if(special)harm(t,e,d*.75,n);
-    else if(e.wild!==undefined)harm(t,e,d*.55,n);
+    if(special)harm(t,e,d*.75,n,true,k);
+    else if(e.wild!==undefined)harm(t,e,d*.55,n,true,k);
+    if(e.x!==x||e.y!==y||e.freeze>cold||e.slow>sticky)contact(t,e,k,n);
   }
   function fire(t,e,list){
     if(!t.pilot){
@@ -200,33 +224,39 @@ export function traps(sim,T){
     const pins=barrage&&h>=0&&k===G.SPRING?near(t,2.6):null;
     if(k<=G.BAIT||k===G.VACUUM)sim.captains.spring(e);
     if(k===G.ROCKET){
-      ray(t,e,k,n);pulse(e);
+      const before=e.hp;
+      pulse(e);
       sim.life.crash([{x:e.x,y:e.y,r:reach}]);
       const hits=near(e,reach);
       if(!hits.includes(e))hits.push(e);
       if(!list)for(const o of group)if(!hits.includes(o))hits.push(o);
-      for(const o of hits)harm(t,o,d,n);
+      for(const o of hits)harm(t,o,d,n,true,o===e?undefined:k);
+      ray(t,e,k,n,false,e.hp<before);
       if(special){
         for(const o of near(e,reach+1.4).slice(0,ultra?5:3)){
-          ray(e,o,k,n,true);harm(t,o,d*.22,n,false);
+          ray(e,o,k,n,true,harm(t,o,d*.22,n,false));
         }
       }
     }else if(k<=G.BAIT){
       for(const o of special?group:[e])control(t,o,n,d,k,power);
-      if(ultra&&k===G.BAIT)delayed.push({...p,r:rad,bait:true,at:s.t+1.5});
+      if(ultra&&k===G.BAIT)delayed.push({...p,n,r:rad,bait:true,at:s.t+1.5});
     }else if(k===G.COIL){
       let cur=e,src=t;
       const chain=[];
       while(cur&&chain.length<3+n){
-        ray(src,cur,k,n);harm(t,cur,d*.52,n);chain.push(cur);src=cur;
+        ray(src,cur,k,n,false,harm(t,cur,d*.52,n));chain.push(cur);src=cur;
         cur=near(src,3.5).find(o=>!chain.includes(o));
       }
       if(special)freeze(src,1.25*duration);
-      if(ultra)for(const o of chain.reverse()){ray(src,o,k,n);harm(t,o,d*.45,n,false);src=o;}
+      if(ultra)for(const o of chain.reverse()){ray(src,o,k,n,true,harm(t,o,d*.45,n,false));src=o;}
     }else if(k===G.VENT){
-      delayed.push({...p,n,r:rad,d:d*1.44,at:s.t+.82});
-      if(ultra)delayed.push({...p,n,r:rad,d,at:s.t+1.55});
-      if(special)for(const o of group)freeze(o,1.35);
+      delayed.push({...p,n,kind:k,r:rad,d:d*1.44,at:s.t+.82});
+      if(ultra)delayed.push({...p,n,kind:k,r:rad,d,at:s.t+1.55});
+      if(special)for(const o of group){
+        const prev=o.freeze||0;
+        freeze(o,1.35);
+        if(o.freeze>prev)contact(t,o,G.ICE,n);
+      }
     }else if(k===G.BOX){
       const choices=[0,1,2,3,4];
       for(let j=0;j<(ultra?3:special?2:1);j++){
@@ -236,32 +266,41 @@ export function traps(sim,T){
           if(id===1)slow(o,3);
           if(id===2&&troop(o))sim.roam.push(o,2.4);
           if(id===3)poison(o,n,d*.12,false);
-          if(id===4)ray(t,o,k,n);
-          harm(t,o,d*(id===4?.92:.43),n,j===0);
+          const hit=harm(t,o,d*(id===4?.92:.43),n,j===0,id===4?undefined:k);
+          if(id===4)ray(t,o,k,n,false,hit);
         }
       }
     }else{
       const amount=ultra?5:special?3:1;
       for(const [j,o] of group.entries()){
-        if(k===G.FLAME||k===G.SAW)harm(t,o,d*(k===G.FLAME?.21:.34),n);
+        if(k===G.FLAME||k===G.SAW){
+          const hit=harm(t,o,d*(k===G.FLAME?.21:.34),n,true,k===G.SAW?k:undefined);
+          if(k===G.FLAME&&hit)ray(t,o,k,n);
+        }
         if(k===G.TOXIN)poison(o,n,d*.16,special);
         if(k===G.VACUUM&&troop(o)){
           sim.roam.pull(o,t,ultra?4:1.68+.35*n);
           if(special)freeze(o,.93*duration);
-          if(ultra)harm(t,o,d*.38,n);
+          contact(t,o,k,n);
+          if(ultra)harm(t,o,d*.38,n,true,k);
         }
-        if(k===G.SYRUP){slow(o,(3+.65*n)*duration);if(special)freeze(o,ultra?1.35:.62);}
+        if(k===G.SYRUP){slow(o,(3+.65*n)*duration);if(special)freeze(o,ultra?1.35:.62);contact(t,o,k,n);}
         if(k===G.BUBBLE&&j<amount){
           freeze(o,(1.8+.28*n)*duration);o.bubble=s.t+(o.freeze||0);
-          if(ultra)delayed.push({x:o.x,y:o.y,n,r:1.55,d:d*.29,at:o.bubble});
+          if(o.bubble>s.t)contact(t,o,k,n);
+          if(ultra)delayed.push({x:o.x,y:o.y,n,kind:k,r:1.55,d:d*.29,at:o.bubble});
         }
-        if(k===G.LOOSE){o.loose=s.t+(special?4.5:1.4)*duration;o.mult=1+power*[.16,.22,.28,.35,.61][n];}
+        if(k===G.LOOSE){o.loose=s.t+(special?4.5:1.4)*duration;o.mult=1+power*[.16,.22,.28,.35,.61][n];contact(t,o,k,n);}
         if(k===G.MAGNET&&troop(o)){
           const other=group.find(v=>v!==o&&troop(v));
-          if(other){sim.roam.pull(o,other,ultra?4:1.2+.35*n);if(special&&gap(o,other)<1.25)harm(t,o,d*.43,n);}
+          if(other){
+            sim.roam.pull(o,other,ultra?4:1.2+.35*n);contact(other,o,k,n);
+            if(special&&gap(o,other)<1.25)harm(t,o,d*.43,n,true,k);
+          }
         }
-        if(k===G.PAINT)o.paint={end:s.t+(4+n)*duration,d:d*.8,n};
+        if(k===G.PAINT){o.paint={end:s.t+(4+n)*duration,d:d*.8,n};contact(t,o,k,n);}
         if(k===G.REVERSE){
+          contact(t,o,k,n);
           o.rewind=s.t+2.4*duration;o.clock=.72-.09*n;
           if(special)slow(o,2.6);
           if(ultra){if(o.cap)o.cap.time+=.85;if(o.tell)o.tell.left+=.4;if(o.kind===2)s.trip.cooldown+=.62;}
@@ -270,7 +309,8 @@ export function traps(sim,T){
           const origin={x:o.x,y:o.y},a=heading(t,home,s.t);
           sim.roam.pull(o,{x:o.x+Math.sin(a)*3,y:o.y+Math.cos(a)*3},.57+.21*n);
           if(special)slow(o,1.15);
-          if(ultra&&gap(o,origin)<1.32)harm(t,o,d*.65,n);
+          contact(origin,o,k,n);
+          if(ultra&&gap(o,origin)<1.32)harm(t,o,d*.65,n,true,k);
         }
       }
     }
@@ -283,6 +323,7 @@ export function traps(sim,T){
     }
   }
   function tick(dt,p,targets){
+    contacts.count=0;contacts.tick++;
     all=targets;
     timeEffects();
     for(const t of s.traps){
@@ -314,6 +355,6 @@ export function traps(sim,T){
       fire(t,valid[0],valid);
     }
   }
-  return sim.gadgets={tick,finish,fire,ready,casts,gun,mine,mined,house,petPower,mirror,fog,
+  return sim.gadgets={tick,finish,fire,ready,casts,contacts,gun,mine,mined,house,petPower,mirror,fog,
     battery:t=>aura(G.POWER,t),giant:t=>aura(G.GIANT,t)};
 }

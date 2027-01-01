@@ -111,8 +111,14 @@ export function festival(p,sim,cx,cy,local,t){
     p.add('riskTrack',rug,0,0,2.65,0,1,0,0,1.42,1,2.65)
   }
 }
-export function outfit(p,sim,e,t){
+export function outfit(p,sim,e,t,fold=1){
   if(e.air>0)p.add('jumpSilk',canopy,0,0,0,0,1,0,.082*sin(3*t))
+  else if(fold<1){
+    // 接地でひもが緩み、傘は背中のほうへ畳む。すでにある型を1つだけ使う。
+    const u=fold*fold*(3-2*fold),width=1-u,height=width*width
+    p.add('jumpSilk',canopy,0,2.26*(1-height)-1.18*u,-.47*u,
+      .32*u,1,0,.082*sin(3*t)*width,width,height,width*(1-.36*u))
+  }
   if(e.sack)p.add('swag',sack,0,.81,-.61,.24,1,.13)
   if(!e.event||sim.events.active()!==e.event)return
   const age=sim.events.age()
