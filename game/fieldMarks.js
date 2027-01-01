@@ -72,7 +72,7 @@ export function signalRing(g,screen,m,sky,boxes){
 export function nearestCamp(camps,hero,previous,t){
   let selected,dist=4.35;
   for(const c of camps){
-    if(c.kind<6||c.kind>=12||c.back>t)continue;
+    if(c.kind<6||c.kind>=12||c.back>t||c.cycle===0)continue;
     const d=Math.hypot(c.x-hero.x,c.y-hero.y)-(previous===c ? .52 : 0);
     if(d<dist){selected=c;dist=d;}
   }

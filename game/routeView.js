@@ -113,24 +113,26 @@ export function trail(g,screen,ring,S){
       }
     }
     if(!s.first.found&&!carrying){
-      if(near(p.mouse)<3.3&&!state.shake)state.shake=t+2.2;
-      if(near(p.mouse)<5){
-        steps(p.mouse,p.pig,t);
-        if(t<state.shake){
-          const [x,y]=screen(p.mouse.x+p.side*1.93,p.mouse.y+.16);
-          for(let i=-1;i<=1;i++)dot(x+i*4,y-4,2,6,i?'#4c9635':'#a7dc49',i*.65+.3*Math.sin(t*14));
-        }
+      // 出口ではネジを持つ先頭のネズミへ。貯金箱が走り出す頃にネジへ渡す。
+      const [mice,pig]=s.farm.camps;
+      if(near(S.map.spawn)<2&&mice.toys.some(e=>e.scout&&!e.fleeing)){
+        steps(S.map.spawn,p.lead,t);
+        return;
       }
-      if(near(p.pig)<5.4){
+      if(!pig.cycle)return;
+      if(near(p.pig)<4.1){
         if(!B.canTrap(0,p.trap.x,p.trap.y)||!B.canTrap(1,p.trap.x,p.trap.y))ring(p.trap.x,p.trap.y,.36,'#f3bc77a0');
         for(const q of [.23,.49,.72,.88]){
           const [x,y]=screen(p.trap.x+(p.entry.x-p.trap.x)*q,p.trap.y+(p.entry.y-p.trap.y)*q);
           screw(x,y+Math.sin(5*t-6*q),.47+.3*q);
         }
-      }
-      if(near(S.map.spawn)<2)for(const i of [0,1]){
-        const [x,y]=screen(S.map.cx-p.side*(3.6+i*.84),S.map.spawn.y+.14*i);
-        screw(x,y,.52);
+      }else if(near(p.mouse)<5){
+        steps(p.mouse,p.piglet,t);
+        if(near(p.mouse)<3.3&&!state.shake)state.shake=t+2.2;
+        if(t<state.shake){
+          const [x,y]=screen(p.mouse.x+p.side*1.93,p.mouse.y+.16);
+          for(let i=-1;i<=1;i++)dot(x+i*4,y-4,2,6,i?'#4c9635':'#a7dc49',i*.65+.3*Math.sin(t*14));
+        }
       }
     }
   }

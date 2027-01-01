@@ -124,6 +124,7 @@ export function makeWildView(root,at) {
     const {farm:f,run:r,t}=sim.s,shown=new Set();
     function show(c){
       for(const e of c.toys){
+        if(e.scout===false&&!e.fleeing&&e.hp===e.max)continue;
         const k=c.kind,id=k*4+e.slot;
         if(!sky&&Math.hypot(e.x-r.heroX,e.y-r.heroY)>16)continue;
         if(!pool.has(id))pool.set(id,model(k,e.slot));
@@ -270,7 +271,7 @@ export function fieldHints(g,screen,ring,S) {
         }
       }
     };
-    for(const c of f.camps)camp(c);
+    for(const c of f.camps)if(c.cycle)camp(c);
     if(f.big)camp(f.big);
     if(!sky){
       for(const e of s.enemies)if(!e.cap&&e.kind!==2&&close(e,10)){

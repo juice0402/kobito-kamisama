@@ -135,6 +135,7 @@ async def main():
             await B.wait_for_function('window.__k.sim.s.run.alert>0 && __k.sim.s.enemies.length===0 && __k.simView.count().enemies===0 && window.__k.sim.s.wave === 1', timeout=8000)
             ok(await A.evaluate('__k.sim.s.enemies.length') > 0, 'こびと役に 敵が いない')
             # こびと側で強化対象を倒し、神さまには巣の再出現と効果だけを届ける。
+            await A.wait_for_function('__k.sim.s.farm.camps.find(c=>c.kind===6).toys.length',timeout=20000)
             await A.evaluate("""() => {
               const f=__k.sim.s.farm;
               const camp=f.camps.find(c=>c.kind===6);
