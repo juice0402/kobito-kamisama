@@ -113,11 +113,13 @@ async def check_raid_floor(page):
         return pixels
       }
       const before=read(false),after=read(true)
-      return roads.every(road=>road.pts.slice(6).some(([x,y])=>{
+      // 砂の道はもともと赤成分が上限に近く、金色を重ねると主に青成分が下がる。
+      return roads.every(road=>road.pts.slice(6).filter(([x,y])=>{
         const [X,Z]=S.world.toWorld(x,y),[u,v]=views.C.project({x:X,y:.06,z:Z})
         const i=4*((h-1-Math.floor(v*h/innerHeight))*w+Math.floor(u*w/innerWidth))
-        return after[i]>after[i+1]&&after[i+1]>after[i+2]&&after[i]>before[i]+12
-      }))
+        const delta=Math.max(...[0,1,2].map(k=>Math.abs(after[i+k]-before[i+k])))
+        return delta>12&&after[i]>190&&after[i]>after[i+1]&&after[i+1]>after[i+2]
+      }).length>=3)
     }""",timeout=8000)
 
 
