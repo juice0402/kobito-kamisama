@@ -108,6 +108,7 @@ function newWorld(seed,run) {
 function setView(view) {
   stick.reset(); cancelPlacement(); S.card = -1; S.from=null; S.ask=null;hudSig="";
   S.view = view; kpos.copy(kobito.model.position);
+  document.documentElement.classList.toggle('operatorPanel',view==='kami'&&!S.drill);
   views.set(view, kpos); ui.view(S);
 }
 

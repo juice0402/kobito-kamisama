@@ -61,7 +61,8 @@ export function assist(sim,follow=false){
 // 一手ごとに価格と場所を確定。畑の近くの塔が工場の代わりに強化されるのを防ぐ。
 export function production(sim){
   const {s,resNodes,industry:I}=sim,r=s.run;
-  const first=r.stock[1]>r.stock[0]?0:1;
+  // 採取が済んでいない産地を優先。枯れた工場はLv.5で端材の再生産に戻せる。
+  const first=r.stock[0]>=r.stock[1]?0:1;
   let next,priority=Infinity;
   for(const i of [first,1-first]){
     const p=resNodes[i],f=s.trip.rigs.find(o=>o.node===i);
