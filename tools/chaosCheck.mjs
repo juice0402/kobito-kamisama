@@ -4,6 +4,8 @@
 // 見ること：落ちない／便りが断られない／便りが 1,900字より小さい／ボス・進みぐあい・強化・砲台と罠の数がそろう。
 // 使い方：node tools/chaosCheck.mjs [タネの数=12] [--rich]（--rich はコインを足して強化をたくさん買う）
 //         さいごに「でたらめ同期の点検 OK」。通信（game/state.js・stronghold.js・raids.js）をさわったら回す。
+import {assist,defend,production,leadGun,lines} from '../game/dispatch.js';
+import {acceptOrder} from '../game/economy.js';
 import {makeMap} from '../game/mapgen.js';
 import {createSim} from '../game/sim.js';
 import {TUNE} from '../game/data/tune.js';
@@ -14,7 +16,7 @@ const note=(kind,detail)=>{
   if(!faults.has(kind))console.log('NG',kind,JSON.stringify(detail).slice(0,300));
   faults.set(kind,(faults.get(kind)||0)+1);
 };
-const tally={loads:0,bytes:0,fights:0,retreats:0,upgrades:0};
+const tally={loads:0,bytes:0,fights:0,retreats:0,upgrades:0,orders:0};
 
 for(let seed=1;seed<=seeds;seed++){
   let state=(seed*2654435761)>>>0;
@@ -69,6 +71,17 @@ for(let seed=1;seed<=seeds;seed++){
         const captain=guest.s.enemies.find(e=>e.id===guest.life.surge.id)||guest.s.enemies.find(e=>e.cap);
         if(captain)host.captains.tap(captain.x,captain.y,captain.id);
       }
+      // 近道の取り替えと、ひとつ前の写しからの発注。新しい乱数は消費しない。
+      if(act>=.117&&act<.128){
+        const action=act<.121?defend(guest):act<.125?assist(guest,true):production(guest);
+        if(action){
+          if(rich&&act>=.125)host.s.res[0]=Math.min(TUNE.stash,host.s.res[0]+3);
+          const {id,x,y}=action;
+          const m={seed,seq:host.s.run.served+1,op:[0,id,x,y]};
+          if(acceptOrder(host,m))tally.orders++;
+          if(acceptOrder(host,m))note('操作の重複',[seed,i]);
+        }
+      }
       const boss=host.s.enemies.some(e=>e.kind===2);
       if(boss&&!fighting)tally.fights++;
       if(!boss&&fighting&&host.s.trip.wounds.some(Boolean))tally.retreats++;
@@ -105,16 +118,19 @@ for(let seed=1;seed<=seeds;seed++){
     if(host.s.cores!==guest.s.cores||host.s.phase!==guest.s.phase||host.s.hp!==guest.s.hp)note('進みぐあいがちがう',[seed,i]);
     if(String(host.s.trip.ranks)!==String(guest.s.trip.ranks))note('強化がちがう',[seed,i,host.s.trip.ranks,guest.s.trip.ranks]);
     if(host.s.turrets.length!==guest.s.turrets.length||host.s.traps.length!==guest.s.traps.length)note('砲台か罠の数がちがう',[seed,i]);
+    const lead=s=>{const t=leadGun(s);return t?[t.x,t.y,lines(s)].join():'';};
+    if(lead(host.s)!==lead(guest.s))note('指揮砲の位置・接続がちがう',[seed,i]);
     const packed=guest.snap(),source=host.snap();
     if(String(packed.tr)!==String(source.tr)||String(packed.gt)!==String(source.gt))note('罠・バディ・回収のずれ',[seed,i,packed.gt,source.gt]);
     try{guest.mirror(.25);guest.s.ev.length=0;}
     catch(error){note('写しの間の動きで落ちた',[seed,i,String(error.stack).slice(0,300)]);}
   }
 }
-console.log(`便り ${tally.loads}通・最大 ${tally.bytes}字・ボス戦 ${tally.fights}回・離脱 ${tally.retreats}回・強化 ${tally.upgrades}回`);
+console.log(`便り ${tally.loads}通・最大 ${tally.bytes}字・ボス戦 ${tally.fights}回・離脱 ${tally.retreats}回・強化 ${tally.upgrades}回・操作盤 ${tally.orders}回`);
 if(faults.size){
   console.log('でたらめ同期の点検 NG',Object.fromEntries(faults));
   process.exit(1);
 }
+if(!tally.orders)throw new Error("操作盤の試験が実行されていない");
 if(!tally.fights||!tally.retreats)throw new Error('ボス戦か離脱が1回も起きていない（点検が空回り）');
 console.log('でたらめ同期の点検 OK');

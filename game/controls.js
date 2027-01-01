@@ -69,7 +69,7 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
   bindDrop('place',0,false);bindDrop('place2',1,false);
   bindDrop('trap',0,true);bindDrop('trap2',1,true);
 
-  // 神さまのカードは従来通り、地面で予告して離した場所に確定する。
+  // オペレーターのカードは、地面で予告して離した場所に確定する。
   function preview(e) {
     S.blueprint=null;aim.classList.remove("model");
     const x = e.clientX, y = e.clientY, sim = getSim();
@@ -90,6 +90,25 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason) 
     }
     hint.hidden = false; aim.hidden = !p;
     if (!p) { hint.textContent = t('cancel'); return; }
+    // 密集した設備を指で選べるように、対象のない時だけ短い距離を補正する。
+    // 同じ模型をプレビューしてからその座標で確定する。空いた地面への新設は動かさない。
+    if(drag.card===1||drag.card===27&&!S.from){
+      const I=sim.industry,here={x:p[0],y:p[1]};
+      const direct=drag.card===1?I.target(here):I.near(here);
+      if(!direct){
+        let best=20;
+        const offer=o=>{
+          const [a,b]=S.world.toWorld(o.x,o.y);
+          const [u,v]=views.C.project({x:a,y:0,z:b});
+          const d=Math.hypot(u-x,v-y);
+          if(d>=best)return;
+          best=d;p=[o.x,o.y];
+        };
+        for(const o of sim.s.turrets)if(!o.type)offer(o);
+        for(const o of sim.s.run.stations)offer(o);
+        if(drag.card===1)for(const o of sim.s.trip.rigs)offer(sim.resNodes[o.node]);
+      }
+    }
     const why = drag.card < 0 ? '' : sim.canBuild(...p,drag.card,S.from);
     if(!why&&S.figures&&drag.card>=0){
       const model=planAt(sim,drag.card,...p,S.from);

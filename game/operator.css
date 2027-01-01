@@ -1,0 +1,62 @@
+/* 操作盤の高さを全体図の投影にも渡す。小画面でも指を置ける高さは残す。 */
+:root.operatorPanel{--bot-h:234px;--deck:86px}
+#app #playPanel #btnPeek{
+ display:grid;grid-template-columns:46px 1fr;align-items:center;
+ border-radius:17px;border:2px solid #ffeac3;padding:6px 14px;
+ width:100%;margin:13px auto 7px;min-height:60px;text-align:left;
+ background:linear-gradient(#285779,#143250);color:#fff5da;
+ box-shadow:inset 0 2px #6499b6,0 4px #10283f;line-height:1.2
+}
+#btnPeek i{grid-row:span 2;width:37px;filter:drop-shadow(0 2px #10283f)}
+#btnPeek b{font-size:clamp(15px,4.5vw,20px)}
+#btnPeek small{font-size:12px;color:#9bffdf}
+#app #playPanel #btnPeek:active{transform:translateY(2px)}
+#rail{isolation:isolate}
+.operatorPanel #rail:before{content:'';position:absolute;inset:-3px -6px calc(-1 * var(--deck) - var(--sb) - 22px);background:#102c48ed;
+ border-top:2px solid #fff2cb;border-radius:18px 18px 0 0;box-shadow:0 -3px 9px #1023405c;z-index:-1;pointer-events:none}
+#opDeck{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 5px;margin-bottom:2px}
+#opDeck[hidden]{display:none}
+#opNote{grid-column:1/-1;color:#fffae9;font-size:clamp(11px,3.25vw,14px);line-height:22px;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;text-align:center;font-weight:800}
+#rail #opDeck button{
+ --tile:#2a536d;--rim:#92c5d9;--sub:#cbf7ff;min-width:0;min-height:46px;
+ display:grid;grid-template-columns:clamp(23px,7.6vw,38px) 1fr;align-items:center;column-gap:1px;
+ padding:3px 4px;border-radius:12px;border:1.5px solid var(--rim);
+ background:linear-gradient(#ffffff13,transparent 64%),var(--tile);
+ box-shadow:inset 0 2px #ffffff2b,inset 0 -3px #091d3438,0 2px #091c32;
+ color:#fff9e8;line-height:1.16;filter:none;text-shadow:0 1px #0b344b;white-space:nowrap;
+ font-size:clamp(12px,3.45vw,16px)
+}
+#opDeck i{grid-row:span 2;display:grid;align-items:center}
+#opDeck svg,#btnPeek svg{width:100%;height:auto;max-height:38px}
+#opDeck b{align-self:end;font-weight:900}
+#opDeck small{align-self:start;font-size:clamp(10px,2.79vw,12px);color:var(--sub);font-weight:800}
+#rail #opDeck #opGuard{--tile:#11685d;--rim:#88f5c4;--sub:#b8ffe3}
+#rail #opDeck #opAid{--tile:#694578;--rim:#ddbbff;--sub:#ffe0f2}
+#rail #opDeck button:is(#opGuard,#opLine,#opAid):disabled{--tile:#233f57;--rim:#52718b;--sub:#b3c9d8;color:#bfd2e1;opacity:1}
+#opDeck button:disabled i{filter:grayscale(.6);opacity:.72}
+#rail #opDeck:is([data-focus=guard]) #opGuard:enabled,
+#rail #opDeck[data-focus=line] #opLine:enabled,
+#rail #opDeck[data-focus=aid] #opAid:enabled{
+ --tile:#ffd45a;--rim:#fff1b2;--sub:#6d390e;color:#38231c;text-shadow:0 1px #fff3be
+}
+/* 案内は棚の枠だけ。選択済みの金色とは分ける。 */
+.operatorPanel #app[data-coach=card0] #cards [data-card="0"]:not(.on),
+.operatorPanel #app[data-coach=card2] #cards [data-card="2"]:not(.on),
+.operatorPanel #app[data-coach=tab0] #rail [data-page="0"],
+.operatorPanel #app[data-coach=tab1] #rail [data-page="1"]{
+ outline:2px solid #85ffdf;outline-offset:1px;box-shadow:0 0 10px #52ffd299
+}
+#opDeck button:focus-visible{outline:3px solid white}
+.operatorPanel #app.v-kami #hint:not([hidden]){bottom:calc(var(--sb) + var(--bot-h) - 33px);z-index:5}
+/* 縦長の画面では上の効果欄（55〜99px）にも場所を空け、両端の島の縮尺と合図の照準を保つ。 */
+@media(orientation:portrait) and (min-height:740px){:root.operatorPanel{--top-h:102px}}
+@media(min-width:680px){:root.operatorPanel{--bot-h:256px;--deck:104px}#rail #opDeck button{min-height:51px}}
+@media(max-width:355px){
+ #rail #opDeck button{font-size:11.5px;padding-inline:1px;column-gap:0;grid-template-columns:21px 1fr}
+ #opDeck small{font-size:10px;letter-spacing:-.35px}
+}
+@media(max-height:660px){:root.operatorPanel{--bot-h:222px;--deck:78px}#rail #opDeck button{min-height:44px}}
+@media(max-height:539px){:root.operatorPanel{--bot-h:196px;--deck:72px}#opNote{display:none}
+ .operatorPanel #app.v-kami #hint:not([hidden]){bottom:calc(var(--sb) + var(--bot-h))}}
+@media(prefers-reduced-motion:reduce){#app #playPanel #btnPeek:active{transform:none}}
