@@ -233,7 +233,8 @@ const pair = mountPair({
 
 const stick = mountStick($('stick'), () => S.playing && !sim.s.phase && S.view === 'kobito');
 
-const cancelPlacement = mountPlacement(S, views, kobito, () => sim, tryBuild, ui.toast, reason);
+const cancelPlacement = mountPlacement(S, views, kobito, () => sim, tryBuild, ui.toast, reason,
+  card => { S.from=null; S.card=card; ui.view(S); });   // 棚から ひっぱり出した カードを えらぶ・置いたら はなす
 
 function command(kind,value) {
   if(kind==='god'){

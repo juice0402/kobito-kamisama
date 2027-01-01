@@ -98,12 +98,5 @@ export function terrainFx(g,sim,screen,ring,S){
     g.globalAlpha=sky?.35:.24;
     ring(f.x,f.y,sim.industry.radius(f),'#fff5af');g.globalAlpha=1;
   }
-  if(sky){
-    for(const f of s.trip.rigs){
-      const n=sim.resNodes[f.node],[x,y]=screen(n.x,n.y);
-      g.fillStyle='#10243c';g.fillRect(x-14,y-26,28,14);
-      g.font='bold 10px sans-serif';g.textAlign='center';g.fillStyle='#ffe294';
-      g.fillText('Lv.'+f.level,x,y-15);
-    }
-  }
+  // ネジ工場の強さは「Lv.」の字でなく、下に重なった台の段（game/figure/dispatch.js）で見せる。
 }

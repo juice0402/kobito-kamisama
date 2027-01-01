@@ -151,6 +151,20 @@ export function groundFx(scene,C){
       if(i)band(vertices-4)
     }
   }
+  // オペレーターが つまんでいる間の「置ける地面」。ます目をつないだ面で、中心から はしへ うすくなる（list＝[x,y,x,y…]）。
+  function tiles(list,hex,alpha,cx,cy,span,half){
+    reserve(2*list.length)
+    const fade=span*.38
+    for(let i=0;i<list.length;i+=2){
+      const base=vertices
+      for(let k=0;k<4;k++){
+        const u=list[i]+(k&1?half:-half),v=list[i+1]+(k&2?half:-half)
+        paint(hex,alpha*clamp((span-Math.hypot(u-cx,v-cy))/fade))
+        point(u,v)
+      }
+      triangle(base,base+2,base+1);triangle(base+1,base+2,base+3)
+    }
+  }
   // 予告中の二方向とも、道そのものに細長い面を沿わせる。
   function road(pts){
     const first=4
@@ -167,5 +181,5 @@ export function groundFx(scene,C){
       }
     }
   }
-  return {begin,end,ring,area,road,warm}
+  return {begin,end,ring,area,road,tiles,warm}
 }

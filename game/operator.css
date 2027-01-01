@@ -60,3 +60,21 @@
 @media(max-height:539px){:root.operatorPanel{--bot-h:196px;--deck:72px}#opNote{display:none}
  .operatorPanel #app.v-kami #hint:not([hidden]){bottom:calc(var(--sb) + var(--bot-h))}}
 @media(prefers-reduced-motion:reduce){#app #playPanel #btnPeek:active{transform:none}}
+
+/* つまむ手つき（game/grab.js）：つまんでいる間は 字を出さない。置けない所は 輪も灰色。 */
+#app #aim.grab{color:transparent;text-shadow:none}
+#app #aim.grab.bad{border:2px dashed #b7c1ca;border-radius:50%;background:#1c2b3a4d;box-shadow:0 0 0 2px #1c2b3a66}
+#aim.grab.bad:before,#aim.grab.bad:after{display:none}
+#aim.grab:not(.model,.bad){background:#86f2ce33;border-style:solid}
+/* 棚から つまみ出した おもちゃ。地面に模型が見えるまで 指について動く。 */
+#held{position:fixed;z-index:9;width:52px;height:52px;margin:0;pointer-events:none;translate:-50% -88%;
+ display:grid;place-items:center;filter:drop-shadow(0 5px 0 #10243c59) drop-shadow(0 0 5px #fff6c480)}
+#held[hidden]{display:none}
+#held svg{width:100%;height:100%}
+#held.bad{filter:grayscale(1) opacity(.72)}
+#cards .card.held{transform:translateY(-5px)}
+#cards .card.held i{opacity:.42}
+@media (prefers-reduced-motion:no-preference){#held{animation:heldToy .19s ease-out}}
+@keyframes heldToy{from{scale:.72}to{scale:1}}
+/* 操作盤の地（#rail:before）が 棚のカードの上に かぶって、カードが ほとんど見えなかった → カードを 地より手前へ。 */
+.operatorPanel #app.v-kami #cards{z-index:5}
