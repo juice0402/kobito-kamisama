@@ -4,11 +4,23 @@
 // 見ること：落ちない／便りが断られない／便りが 1,900字より小さい／ボス・進みぐあい・強化・砲台と罠の数がそろう。
 // 使い方：node tools/chaosCheck.mjs [タネの数=12] [--rich]（--rich はコインを足して強化をたくさん買う）
 //         さいごに「でたらめ同期の点検 OK」。通信（game/state.js・stronghold.js・raids.js）をさわったら回す。
-import {assist,defend,production,leadGun,lines} from '../game/dispatch.js';
+import {production} from '../game/dispatch.js';
 import {acceptOrder} from '../game/economy.js';
 import {makeMap} from '../game/mapgen.js';
 import {createSim} from '../game/sim.js';
 import {TUNE} from '../game/data/tune.js';
+
+// 写しに見えている道のそばへ、棚の塔（つみき砲 6・攻撃塔 0）を置く発注。乱数は使わない。
+function beside(sim,id,k){
+  const road=sim.enemyRoad+sim.s.first.lane;
+  for(const n of [k,k+3,k-3,k+6]){
+    const [x,y]=sim.at(road,n),[u,v]=sim.at(road,n+1),f=1.8/(Math.hypot(v-y,u-x)||1);
+    for(const i of [1,-1]){
+      const p={x:Math.round((x+(v-y)*f*i)*10)/10,y:Math.round((y-(u-x)*f*i)*10)/10,id};
+      if(!sim.canBuild(p.x,p.y,id))return p;
+    }
+  }
+}
 
 const seeds=Number(process.argv[2])||12, rich=process.argv.includes('--rich');
 const faults=new Map();
@@ -73,7 +85,7 @@ for(let seed=1;seed<=seeds;seed++){
       }
       // 近道の取り替えと、ひとつ前の写しからの発注。新しい乱数は消費しない。
       if(act>=.117&&act<.128){
-        const action=act<.121?defend(guest):act<.125?assist(guest,true):production(guest);
+        const action=act<.121?beside(guest,6,12):act<.125?beside(guest,0,9):production(guest);
         if(action){
           if(rich&&act>=.125)host.s.res[0]=Math.min(TUNE.stash,host.s.res[0]+3);
           const {id,x,y}=action;
@@ -118,8 +130,8 @@ for(let seed=1;seed<=seeds;seed++){
     if(host.s.cores!==guest.s.cores||host.s.phase!==guest.s.phase||host.s.hp!==guest.s.hp)note('進みぐあいがちがう',[seed,i]);
     if(String(host.s.trip.ranks)!==String(guest.s.trip.ranks))note('強化がちがう',[seed,i,host.s.trip.ranks,guest.s.trip.ranks]);
     if(host.s.turrets.length!==guest.s.turrets.length||host.s.traps.length!==guest.s.traps.length)note('砲台か罠の数がちがう',[seed,i]);
-    const lead=s=>{const t=leadGun(s);return t?[t.x,t.y,lines(s)].join():'';};
-    if(lead(host.s)!==lead(guest.s))note('指揮砲の位置・接続がちがう',[seed,i]);
+    const block=s=>{const t=s.turrets.find(o=>o.type===-1);return t?[t.x,t.y].join():'';};
+    if(block(host.s)!==block(guest.s))note('つみき砲の位置がちがう',[seed,i]);
     const packed=guest.snap(),source=host.snap();
     if(String(packed.tr)!==String(source.tr)||String(packed.gt)!==String(source.gt))note('罠・バディ・回収のずれ',[seed,i,packed.gt,source.gt]);
     try{guest.mirror(.25);guest.s.ev.length=0;}

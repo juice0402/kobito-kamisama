@@ -33,7 +33,7 @@ export const TUNE = {
   carry: 3,          // ビーバーが1回に運ぶ数
   beaverSpeed: 3.8,  // ビーバーが運ぶ速さ（マス／秒）
   // k6。上限は機能ごとに独立。連射砲〜狙撃砲の [威力、間隔、射程]。
-  mobileMax:3, mobileLife:20, blockMax:3, blockDamage:.48, blockInterval:1.65, blockRange:3.9,
+  mobileMax:3, mobileLife:20, blockMax:1, blockDamage:.3, blockInterval:1.8, blockRange:3.4,
   gunStats:[[.72,.39,4.9],[2.4,1.55,4.6],[1.25,1.05,4.6],[1,.72,5],[.48,.34,3.7],[2.2,1.5,7],[1.1,1.32,5.1],[3,1.86,8]],
   dropDelay:.45, breakTime:8, trapWait:15, tidyAfter:60, tidySpread:31, tidyGrab:3, tidyHp:9, tidyAway:8, trapDmg:5, petRange:4.8, petAtk:1.1,
   homeShop:6, rankPrices, rankMax:rankPrices.length, customAt:3, rewards:[2,6,18],
@@ -45,9 +45,10 @@ export const TUNE = {
   prices:{7:[3],8:[0,3],9:[3,1],10:[4],11:[2,3],12:[4,2],13:[3,1],14:[4,0,0,1],15:[3,3,1],16:[2,2],
     17:[3,4,0,1],21:[0,4],22:[2,4,1],23:[4,3,1],26:[3,2]},
   // 砲台
-  // 最後に置いたつみき砲が指揮する。ベルトと工場を両端でつなぐと射程内の砲が増える。
-  relayRange: 6.2, lineRange: 1.1, relayBoost: .44, lineBoost: .12, bossAssist: .22,
-  armorBegin: 180, armorFull: 375, towerArmor: .62,
+  // 強くする塔（時計台 7・トーテム 8・アンテナ 9）の輪が、オペレーターの塔（つみき砲・攻撃塔）にも効く強さ。
+  // I.aura は Lv.1 で 1・Lv.3 で 1.5。つみき砲は無料・1基だけ・激弱（blockMax・blockDamage）。
+  towerFast: .5, towerStrong: .6, towerReach: 1.2,
+  faith: false,      // ひらめき（特典の3択）。false＝外してある
   turretCost: 2,     // 砲台の値段（ネジ）
   turretRange: 4.6,  // 届く遠さ（マス）
   turretCd: .8,      // 撃つ間（秒）

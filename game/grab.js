@@ -30,6 +30,16 @@ export function toyAt(sim,S,views,x,y){
   return best;
 }
 
+// どの塔にも「とどく輪」がある：撃つ塔＝弾がとどく遠さ・強くする塔と設備＝効く広さ（マス）。輪のない物は 0
+export function reachOf(sim,card){
+  if(card===6)return TUNE.blockRange;
+  if(card===0)return TUNE.turretRange;
+  return equipment.includes(card)?sim.industry.radius({id:card,level:1}):0;
+}
+// もう置いてある塔の輪（強化・支援の輪の中では のびる）
+export const reachNow=(sim,o)=>o.id!==undefined?sim.industry.radius(o):
+  (o.type===-1?TUNE.blockRange:TUNE.turretRange+(o.up?TUNE.upgradeRange:0))+sim.industry.aura(9,o)*TUNE.towerReach;
+
 // 重ねられる種類：攻撃塔・ネジ工場・持ちこんだ設備（罠・つみき砲・ベルト・ミラクルは重ねない）
 const stacks=card=>card===5||equipment.includes(card);
 

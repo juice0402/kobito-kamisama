@@ -182,7 +182,6 @@ export function mountWorkshop(S,getSim,act,reset,toast){
   $('upgradeBtn').onclick=()=>{
     if(S.playing&&S.view==='kobito'&&S.ask==null&&getSim().economy.home())show(0,false,null,true);
   };
-  $('grace').onclick=()=>show();
   $('ask').onclick=()=>{
     if(S.ask!=null){S.ask=null;toast(t('cancel'));}
     else if(!getSim().s.run.ask){S.ask=0;toast(t('sendSignal'));}

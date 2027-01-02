@@ -34,9 +34,6 @@ function pieces(root,selector,dir){
     run(el,[{opacity:.2,transform:'translateX('+dir*14+'%) scale(.68)'},{opacity:1,transform:'none'}],166,delay);
   });
 }
-export function turnHand(dir){
-  if(dir)pieces($('cards'),'.card>i',dir);
-}
 export function turnKit(dir){
   if(!dir)return;
   const body=$('workBody');
@@ -105,7 +102,7 @@ function arrive(id,previous){
   if(field(id)){
     if(field(previous))focus(id==='map');
     else if(previous==='tools'||previous==='leave'){
-      const button=previous==='leave'?'homeBtn':id==='map'?'grace':'wallet';
+      const button=previous==='leave'?'homeBtn':id==='map'?'opLine':'wallet';
       pop($(button).querySelector('i'));
       fade($('statusBar'),.62);
     }

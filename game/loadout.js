@@ -1,5 +1,5 @@
 // 編成だけの選択画面。装備の枠と候補のページは保存しない。
-import {HERO,GOD,PET,GUN,TRAP,GRACE,CARDS,equipment,miracles,pageCards} from './data/builds.js';
+import {HERO,GOD,PET,GUN,TRAP,GRACE,CARDS,equipment,miracles,shelf} from './data/builds.js';
 import {offensive,support} from './data/traps.js';
 import {profile,SKIN} from './profile.js';
 import {modelArt} from './icons.js';
@@ -22,18 +22,14 @@ const all=a=>a.map((_,i)=>i);
 const limit=6;
 // 画面上の位置だけを使う。出撃時のIDと保存した配列の順番は変えない。
 const positions={guns:['左端','中央左'],traps:['中央右','右端']};
-const handPages=['戦闘','支援'];
 const jobs=['自動運搬','自動射撃','警戒','移動・採掘','集中攻撃','引き寄せ','罠の強化','砲の強化'];
 const filters=['すべて','攻撃','妨害','強化'];
 const trapGroup=i=>offensive(i)?1:support(i)?3:2;
 const handKey=key=>key==='equip'||key==='pray';
 function slotName(key,n,hand){
   if(handKey(key)){
-    const id=hand[key==='pray'?n+6:n];
-    for(const [page,name] of handPages.entries()){
-      const index=pageCards(hand,page).indexOf(id);
-      if(index>=0)return name+'の'+(index+1)+'番';
-    }
+    const index=shelf(hand).indexOf(hand[key==='pray'?n+6:n]);
+    if(index>=0)return '棚の'+(index+1)+'番';
   }
   return positions[key]?.[n]??(n+1+'匹目');
 }
@@ -60,16 +56,16 @@ function pilotKit(b,recent){
     b[key].map((id,n)=>slot(key,n,id,b,recent)).join(''),key==='pets'?'自動で行動':'')).join('');
 }
 function operatorKit(b,recent){
-  // 実際の手札から並べる。強化とばね罠は全員共通で、保存する8枠には含めない。
-  const rows=handPages.map((name,p)=>section('hand',name,pageCards(b.hand,p).map(id=>{
+  // 全体図の棚と同じ並び：無料のつみき砲（固定）＋設備6。保存する8枠（設備6＋いまは使わないスペシャル2）の形は そのまま。
+  const row=section('hand','棚の塔',shelf(b.hand).map(id=>{
     const n=b.hand.indexOf(id);
     if(n<0)return '<div class="kitFixed" aria-label="'+CARDS[id][0]+'（固定）">'+
       art(CARDS,id)+'<b>'+CARDS[id][0]+'</b></div>';
-    return n<6?slot('equip',n,id,b,recent):slot('pray',n-6,id,b,recent);
-  }).join(''),p?'':'<i class="kitLock" aria-hidden="true"></i>固定　<span class="kitStar">SP</span>スペシャル'));
+    return slot('equip',n,id,b,recent);
+  }).join(''),'<i class="kitLock" aria-hidden="true"></i>固定');
   const [name,hint]=GRACE[profile.bless];
-  return rows.join('')+'<button class="kitSupport" data-open="initial">'+
-    '<span>初期サポート</span>'+art(GRACE,profile.bless)+'<b>'+name+'</b><small>'+hint+'</small></button>';
+  return row+'<button class="kitSupport" data-open="initial">'+
+    '<span>サポート</span>'+art(GRACE,profile.bless)+'<b>'+name+'</b><small>'+hint+'</small></button>';
 }
 function overview(tab,b,recent){
   const [name,hint]=tab?GOD[b.god]:HERO[b.hero],skin=profile.skin[tab],role=tab?'god':'hero';
