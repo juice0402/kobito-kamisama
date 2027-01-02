@@ -140,8 +140,9 @@ export function arsenal(sim,map,T) {
     if(source&&e.hp<before)sim.buddies.touch(e,source);
     e.push=Math.atan2(e.x-from.x,e.y-from.y);
     // このコマの描画専用。追撃・連鎖の始点は実際に当たった相手から取る。
+    // t は 塔とは かぎらない（バディの蜜の破裂では 敵が始点＝kind は敵の種類）。塔の種類の表は、オペレーターの塔（type 0）のときだけ引く。
     if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y,
-      gun:t.kind?T.towerKinds[t.kind].gun+1:t.type,echo:from!==t,back,ultra:mobile(t)&&gunRank(s,t.type-1)===T.rankMax,
+      gun:t.type===0&&T.towerKinds[t.kind]?T.towerKinds[t.kind].gun+1:t.type,echo:from!==t,back,ultra:mobile(t)&&gunRank(s,t.type-1)===T.rankMax,
       hit:e.hp<before,finish:e.hp<=0,weak,high:e.kind===2||!!e.cap});
   }
   // 攻撃の塔の種類ごとの効き（パイロットの砲の「強化なし」と同じ形）：1 まわりも爆発・2 連鎖・3 遅くする・5 貫く
