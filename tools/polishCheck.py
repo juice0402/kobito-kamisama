@@ -80,8 +80,7 @@ async def check_polish(pg,base,ok):
     await pg.click('#workDone')
     ok(await pg.evaluate('document.querySelectorAll("#acts button i svg").length===4 && !__k.sim.s.turrets.length'),'装備は固定、強化画面を開いてもタレットを置かない')
     await pg.click('#mapBtn')
-    await pg.click('[data-page="2"]')
-    await pg.click('#cards .card:first-child')
+    await pg.click('#cards [data-card="6"]')
     await pg.wait_for_function('__k.S.card===6')
     # 実際のカメラの投影を使い、HUDと重ならない広い空き地を選ぶ。
     point=await pg.evaluate("""()=>{

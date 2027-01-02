@@ -242,7 +242,7 @@ summary{padding:10px;cursor:pointer}
 #app[data-panel="2"].v-kami{--ribbon:linear-gradient(#885ba3,#432b69)}
 #app[data-panel="1"].v-kami .card{background-color:#185b92}
 #app[data-panel="2"].v-kami .card{background-color:#593466}
-@media(max-width:640px){.hp .gauge small{display:none}#rail #grace b{font-size:10px;white-space:normal;line-height:1.08}}
+@media(max-width:640px){.hp .gauge small{display:none}}
 @media(max-height:650px){
  #camera{grid-template-columns:44px 44px}
  #app #brand{top:calc(var(--ceiling) + 37px);width:min(69vw,32dvh)}

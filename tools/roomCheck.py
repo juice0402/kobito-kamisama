@@ -93,18 +93,19 @@ async def check_loadout_slots(pg,ok):
     # 候補の絞り込み・ページ移動では編成が変わらず、入替を2回すると元へ戻る。
     result=await pg.evaluate("""async()=>{
         const {setup}=await import('./game/workshop.js');
-        const {CARDS,TRAP,pageCards}=await import('./game/data/builds.js');
+        const {CARDS,TRAP,shelf}=await import('./game/data/builds.js');
         const q=sel=>workBody.querySelector(sel), all=sel=>[...workBody.querySelectorAll(sel)];
         const slot=k=>q('[data-slot="'+k+'"]'), change=i=>q('[data-change="'+i+'"]');
         const before=JSON.stringify(setup), bad=[];
         const tab=i=>workTabs.children[i].click();
         function checkHand(){
             const rows=all('.hand .kitSlots');
-            if(rows.length!==2||all('.kitFixed').length!==2||q('button.kitFixed')||all('[data-slot^="pray-"]').length!==2)
-                bad.push('手札の固定枠・スペシャル');
+            // 全体図の棚と同じ順：攻撃の塔2・バフの塔2（つみき砲は いつも持っていく）。スペシャルの枠は ない。
+            if(rows.length!==2||all('.kitFixed').length||all('[data-slot^="pray-"]').length||all('[data-slot^="equip-"]').length!==4)
+                bad.push('攻撃の塔2・バフの塔2（スペシャルの枠なし）');
             rows.forEach((r,i)=>{
                 const names=[...r.querySelectorAll('b')].map(v=>v.textContent);
-                if(names.join()!==pageCards(setup.hand,i).map(id=>CARDS[id][0]).join())bad.push('手札順 '+i);
+                if(names.join()!==shelf(setup.hand).slice(1+2*i,3+2*i).map(id=>CARDS[id][0]).join())bad.push('棚の順 '+i);
             });
         }
         const equipped=setup.traps[1];
@@ -205,7 +206,7 @@ async def check_loadout(pg,ok):
                         if(buttons.some((b,i)=>i&&(b.left<buttons[i-1].right-1||Math.abs(b.top-buttons[0].top)>1)))
                             return '左からタレット2・罠2';
                     }
-                    const slots=tab?['god','equip-0','pray-0','initial']:['hero','guns-0','traps-0','pets-2'];
+                    const slots=tab?['god','equip-0','equip-3','initial']:['hero','guns-0','traps-0','pets-2'];
                     for(const key of [...slots,'skin','sets']){
                         const button=key==='sets'?openSets:q('[data-open="'+key+'"],[data-slot="'+key+'"]');
                         button.click();

@@ -20,14 +20,9 @@ async def check_finish(pg, base, ok):
     ok(await pg.evaluate('__k.sim.s.trip.ranks[0]===3 && workBody.innerText.includes("双連装")'), '専用効果はその枠だけ自動で発動')
     await pg.click('#workDone')
     await pg.evaluate('__k.setView("kami")')
-    await pg.click('#grace')
-    await pg.click('[data-tab="1"]')
-    await pg.click('[data-express="0"]', timeout=7000)
-    await pg.click('[data-mod="0-2"]', timeout=7000)
-    ok(await pg.evaluate('''__k.sim.s.run.stations[0].mod===2&&__k.sim.s.run.freight===1&&
-         __k.sim.s.res[2]===0&&!workBody.querySelector("[data-mod]")&&workBody.scrollWidth<=workBody.clientWidth+1'''),
-       '320px の設備と歯車の支払い')
-    await pg.click('#workDone')
+    ok(await pg.evaluate('''!document.querySelector("#grace") && [opLine,...document.querySelectorAll("#cards .card")].every(e=>{
+         const b=e.getBoundingClientRect();return b.width>=38&&b.left>=0&&b.right<=innerWidth&&e.scrollWidth<=e.clientWidth+1})'''),
+       '320px の操作盤と棚（サポートの窓は なくした）')
     for area in range(4):
         await pg.evaluate('''i=>{
           const k=__k;

@@ -1,5 +1,5 @@
 import {planAt} from './figure/blueprint.js';
-import {START,lifted,toyAt,stackAt,reachGuide} from './grab.js';
+import {START,lifted,toyAt,stackAt,reachGuide,reachOf,reachNow} from './grab.js';
 // 下中央の固定スティック。別の指のボタン操作では方向を変えない。
 export function mountStick(el, enabled) {
   const knob = el.firstElementChild;
@@ -49,7 +49,7 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason, 
   function cancel() {
     if(drag?.mode==='move')S.from=null;
     drag?.el?.classList.remove('held');
-    S.blueprint=S.grab=null;aim.classList.remove("model","grab");
+    S.blueprint=S.grab=S.reach=null;aim.classList.remove("model","grab");
     drag = null; pressing = null; aim.hidden = hint.hidden = chip.hidden = true;
   }
   function bindDrop(id,slot,trap) {
@@ -77,7 +77,7 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason, 
   // オペレーターの指。mode＝tap（カードをえらんで地面）・shelf（棚から ひっぱり出す）・move（設備を ひっぱって引っこし）。
   // どれも 離した場所に確定する。つまんでいる間は 字を出さず、模型の色と 地面の面で見せる（game/grab.js）。
   function preview(e) {
-    S.blueprint=null;aim.classList.remove("model");
+    S.blueprint=S.reach=null;aim.classList.remove("model");
     const sim = getSim(), grab = drag.mode!=='tap', x = e.clientX;
     let y = e.clientY, card = drag.card, p, id, stack = false;
     if (onField(x,y)) {
@@ -152,6 +152,10 @@ export function mountPlacement(S, views, player, getSim, commit, toast, reason, 
     hint.textContent = why ? '× '+reason(why) : t(card === 3 ? 'readyBolt' : card===1 ? 'upgradeOK' : 'valid');
     if(!why && card===1)hint.textContent=t('upgradeOK')+' '+priceText(sim.industry.cost(1,{x:p[0],y:p[1]}));
     if(!why && card===27)hint.textContent=S.from?'移設先':'移す設備';
+    // えらんだ塔の「とどく輪」を ねらいの場所に出す（重ねる・引っこしのときは その塔の輪）。
+    const toy=stack?under:card===27&&S.from?sim.industry.near(S.from):null;
+    const reach=toy?reachNow(sim,toy):reachOf(sim,card);
+    if(reach)S.reach={x:p[0],y:p[1],r:reach,bad:!!why};
     return {x:p[0],y:p[1],card,id};
   }
   const begin=(e,el,more)=>{

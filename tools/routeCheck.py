@@ -72,13 +72,9 @@ async def check_route(pg, base, ok):
     await pg.wait_for_function('__k.sim.s.first.found===2')
     await pg.wait_for_function('__k.sim.s.res[0]+__k.sim.s.res[1]>=2', timeout=90000)
     await pg.click('#mapBtn')
-    await pg.click('#rail [data-page="2"]')
-    await pg.click('#cards [data-card="5"]')
-    x, y = await pg.evaluate("""() => {
-        const {sim,views,S}=__k, n=sim.resNodes[1],[x,z]=S.world.toWorld(n.x,n.y);
-        return views.C.project({x,y:0,z});
-    }""")
-    await pg.mouse.click(x, y)
-    await pg.wait_for_function('__k.sim.s.trip.rigs[0]?.node===1')
+    # ネジ工場は ただ1つのボタンから（産地は ボタンが えらぶ）
+    await pg.wait_for_function('!opLine.disabled')
+    await pg.click('#opLine')
+    await pg.wait_for_function('__k.sim.s.trip.rigs.length===1')
     ok(await pg.evaluate('__k.sim.s.wave===0 && __k.simView.count().wild===0'),
        '出発前にネジ工場を建設・通常巣の個体を非表示')

@@ -1,5 +1,5 @@
 // 編成だけの選択画面。装備の枠と候補のページは保存しない。
-import {HERO,GOD,PET,GUN,TRAP,GRACE,CARDS,equipment,miracles,pageCards} from './data/builds.js';
+import {HERO,GOD,PET,GUN,TRAP,GRACE,CARDS,equipment,miracles,shelf,attackCards,buffCards,deckHand} from './data/builds.js';
 import {offensive,support} from './data/traps.js';
 import {profile,SKIN} from './profile.js';
 import {modelArt} from './icons.js';
@@ -22,18 +22,14 @@ const all=a=>a.map((_,i)=>i);
 const limit=6;
 // 画面上の位置だけを使う。出撃時のIDと保存した配列の順番は変えない。
 const positions={guns:['左端','中央左'],traps:['中央右','右端']};
-const handPages=['戦闘','支援'];
 const jobs=['自動運搬','自動射撃','警戒','移動・採掘','集中攻撃','引き寄せ','罠の強化','砲の強化'];
 const filters=['すべて','攻撃','妨害','強化'];
 const trapGroup=i=>offensive(i)?1:support(i)?3:2;
 const handKey=key=>key==='equip'||key==='pray';
 function slotName(key,n,hand){
   if(handKey(key)){
-    const id=hand[key==='pray'?n+6:n];
-    for(const [page,name] of handPages.entries()){
-      const index=pageCards(hand,page).indexOf(id);
-      if(index>=0)return name+'の'+(index+1)+'番';
-    }
+    const index=shelf(hand).indexOf(hand[key==='pray'?n+6:n]);
+    if(index>=0)return '棚の'+(index+1)+'番';
   }
   return positions[key]?.[n]??(n+1+'匹目');
 }
@@ -60,16 +56,13 @@ function pilotKit(b,recent){
     b[key].map((id,n)=>slot(key,n,id,b,recent)).join(''),key==='pets'?'自動で行動':'')).join('');
 }
 function operatorKit(b,recent){
-  // 実際の手札から並べる。強化とばね罠は全員共通で、保存する8枠には含めない。
-  const rows=handPages.map((name,p)=>section('hand',name,pageCards(b.hand,p).map(id=>{
-    const n=b.hand.indexOf(id);
-    if(n<0)return '<div class="kitFixed" aria-label="'+CARDS[id][0]+'（固定）">'+
-      art(CARDS,id)+'<b>'+CARDS[id][0]+'</b></div>';
-    return n<6?slot('equip',n,id,b,recent):slot('pray',n-6,id,b,recent);
-  }).join(''),p?'':'<i class="kitLock" aria-hidden="true"></i>固定　<span class="kitStar">SP</span>スペシャル'));
+  // 全体図の棚と同じ順：つみき砲（いつも）＋攻撃の塔2＋バフの塔2。手札の はじめの4枠だけを見せる（保存する8枠の形は そのまま）。
+  const row=[0,2].map(k=>section('hand',k?'バフの塔':'攻撃の塔',
+    b.hand.slice(k,k+2).map((id,i)=>slot('equip',k+i,id,b,recent)).join(''),
+    k?'輪の中の味方を強くする':'<i class="kitLock" aria-hidden="true"></i>つみき砲は いつも持っていく')).join('');
   const [name,hint]=GRACE[profile.bless];
-  return rows.join('')+'<button class="kitSupport" data-open="initial">'+
-    '<span>初期サポート</span>'+art(GRACE,profile.bless)+'<b>'+name+'</b><small>'+hint+'</small></button>';
+  return row+'<button class="kitSupport" data-open="initial">'+
+    '<span>サポート</span>'+art(GRACE,profile.bless)+'<b>'+name+'</b><small>'+hint+'</small></button>';
 }
 function overview(tab,b,recent){
   const [name,hint]=tab?GOD[b.god]:HERO[b.hero],skin=profile.skin[tab],role=tab?'god':'hero';
@@ -108,7 +101,8 @@ function candidates(tab,pane,hand){
     const picked=current===i,locked=key==='skin'&&!profile.owned(tab,i);
     const [name,hint]=data?data[i]:[SKIN[tab][i],locked?'ショップで解放':picked?'使用中':'この色に変更'];
     const other=slot!=null&&!picked?list.indexOf(i):-1;
-    const swap=other<0?'':slotName(key,key==='pray'?other-6:other,hand)+'と交換';
+    // 棚に出ていない うめ草の枠（5・6枠目）にある物は、ふつうの候補として見せる
+    const swap=other<0||key==='equip'&&other>3?'':slotName(key,key==='pray'?other-6:other,hand)+'と交換';
     const badge=picked?'装備中':swap;
     return '<button data-'+(slot==null?key:'change')+'="'+i+'" aria-pressed="'+picked+'" '+(locked?'disabled':'')+'>'+
       (badge?'<span class="kitBadge">'+badge+'</span>':'')+
@@ -125,10 +119,11 @@ export function createLoadout(build,save){
     const index=key==='pray'?slot+6:slot;
     const current=key==='skin'?profile.skin[tab]:key==='initial'?profile.bless:slot==null?list:list[index];
     let choices=pool||all(data||SKIN[tab]);
+    if(key==='equip')choices=slot<2?attackCards:buffCards;   // 1・2枠目は攻撃の塔、3・4枠目はバフの塔
     if(data===HERO||data===GOD)choices=choices.filter(i=>profile.unlocked(tab,i));
     const place=slot==null?'':slotName(key,slot,build.hand)+(handKey(key)?'目　':'の');
     pane={key,slot,index,list,current,data,choices,filter:0,page:Math.max(0,Math.floor(choices.indexOf(current)/limit)),
-      title:place+name+'を変更'};
+      title:place+(key==='equip'?slot<2?'攻撃の塔':'バフの塔':name)+'を変更'};
   }
   function view(tab){
     if(!pane)return {title:'編成',html:overview(tab,build,recent),done:'この編成で決定'};
@@ -136,7 +131,7 @@ export function createLoadout(build,save){
     const done='編成に戻る';
     if(key==='sets')return {title,done,html:presets(tab,pane.confirm,pane.status)};
     const count=Math.ceil(choices.length/limit);
-    const help=key==='traps'?'各1台。もう一度押すと足元に移動':key==='pets'?'ビーバーがいない時は自分で納品':key==='equip'?'つみき砲・ネジ工場・ベルトは標準装備':'';
+    const help=key==='traps'?'各1台。もう一度押すと足元に移動':key==='pets'?'ビーバーがいない時は自分で納品':key==='equip'?(pane.slot<2?'輪の中の敵を撃つ塔。':'輪の中の味方を強くする・支える塔。')+'つみき砲とネジ工場は いつも持っていく':'';
     const nav=count>1?'<div class="kitPager"><button data-turn="-1" aria-label="前の候補">‹ 前へ</button>'+
       '<span aria-live="polite">'+(page+1)+' / '+count+'</span><button data-turn="1" aria-label="次の候補">次へ ›</button></div>':'';
     return {title,done,html:worn(pane,tab)+(key==='traps'?trapTabs(pane.filter):'')+
@@ -170,6 +165,7 @@ export function createLoadout(build,save){
         pane.confirm=j;pane.status='セット '+(j+1)+' を上書きしますか？';return;
       }
       if(!profile.preset(d.store!=null?'store':'load',tab,j,build))return;
+      build.hand.splice(0,8,...deckHand(build.hand));   // 前の版のセットも「攻撃2・バフ2」に ならべなおす
       save();
       if(d.store!=null){
         pane.confirm=null;pane.status='セット '+(j+1)+(profile.persistent?' に保存しました':' に今回だけ保存しました');return;

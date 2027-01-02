@@ -33,8 +33,9 @@ export function economy(sim,map,T,setup) {
     earn(n);
     s.ev.push({k:'coin',x:e.x,y:e.y,n});
   };
+  // ひらめき（たまると特典をえらぶ）は外した（1/2 オペレーターをシンプルに）＝ T.faith が false の間は たまらない。
   E.progress=n=>{
-    if(r.draw>=6) return;
+    if(!T.faith||r.draw>=6) return;
     r.faith=Math.min(E.threshold()*2,r.faith+n);
     if(r.faith>=E.threshold()&&!r.choice) {
       const rnd=rnd32(map.seed^((1+r.draw)*43277)), pool=PERK.map((_,i)=>i).filter(i=>r.perks[i]<3);

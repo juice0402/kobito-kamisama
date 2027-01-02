@@ -58,17 +58,14 @@ export function trail(g,screen,ring,S){
       const [x,y]=sim.at(sim.enemyRoad+s.first.lane,9);
       if((s.t<6||S.card===6)&&!sim.canBuild(x,y,6)){
         ring(x,y,1.05,light);
-        if(!state.blocks){state.blocks=true;bounce('#rail [data-page="2"]');}
+        if(!state.blocks){state.blocks=true;bounce('#cards [data-card="6"]');}
       }
     }
     if(s.phase)return;
     const ready=sim.resNodes.slice(0,2).some(n=>!I.check(n,5));
     if(!state.factory&&ready){
       state.factory=true;state.readyUntil=s.t+4;
-      if(S.page!==2)bounce('#rail [data-page="2"]');
-    }
-    if(state.factory&&ready&&S.page===2&&!state.card){
-      state.card=true;bounce('#cards [data-card="5"]');
+      bounce('#opLine');
     }
   }
   function ground(sim,p,hero){

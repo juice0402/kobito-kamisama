@@ -2,7 +2,7 @@
 //   棚から ひっぱって置く・設備を ひっぱって引っこし・同じ おもちゃに重ねて強化。
 // 送る発注は 今までと同じ [0,カード,x,y(,元x,元y)]。置けるかは sim.canBuild に聞くだけ＝強さと通信は変えない。
 import {distance} from './economy.js';
-import {equipment,miracles} from './data/builds.js';
+import {equipment,miracles,towerCards} from './data/builds.js';
 import {TUNE} from './data/tune.js';
 
 export const START=12;              // これより動いたら「ひっぱった」（px）
@@ -30,8 +30,22 @@ export function toyAt(sim,S,views,x,y){
   return best;
 }
 
+// どの塔にも「とどく輪」がある：撃つ塔＝弾がとどく遠さ・強くする塔と設備＝効く広さ（マス）。輪のない物は 0
+const kindOf=card=>TUNE.towerKinds.find(k=>k?.card===card);
+// 置いてある攻撃の塔が どのカードの塔か（ふつうの攻撃塔は 0）
+export const towerCard=o=>o.kind?TUNE.towerKinds[o.kind].card:0;
+export function reachOf(sim,card){
+  if(card===6)return TUNE.blockRange;
+  if(card===0)return TUNE.turretRange;
+  if(kindOf(card))return kindOf(card).range;
+  return equipment.includes(card)?sim.industry.radius({id:card,level:1}):0;
+}
+// もう置いてある塔の輪（強化・支援の輪の中では のびる）
+export const reachNow=(sim,o)=>o.id!==undefined?sim.industry.radius(o):
+  (o.type===-1?TUNE.blockRange:(o.kind?TUNE.towerKinds[o.kind].range:TUNE.turretRange)+(o.up?TUNE.upgradeRange:0))+sim.industry.aura(9,o)*TUNE.towerReach;
+
 // 重ねられる種類：攻撃塔・ネジ工場・持ちこんだ設備（罠・つみき砲・ベルト・ミラクルは重ねない）
-const stacks=card=>card===5||equipment.includes(card);
+const stacks=card=>card===5||equipment.includes(card)||towerCards.includes(card);
 
 // 重ねる相手：ねらいの いちばん近くが 同じ種類の おもちゃなら、その場所（＝「強化」の発注になる）
 export function stackAt(sim,card,x,y){
@@ -42,7 +56,7 @@ export function stackAt(sim,card,x,y){
     return node>=0&&sim.s.trip.rigs.some(o=>o.node===node)?sim.resNodes[node]:null;
   }
   const u=I.near(here);
-  return u&&(u.id===undefined?card===0:u.id===card)&&distance(u,here)<TUNE.turretGap?u:null;
+  return u&&(u.id===undefined?towerCard(u)===card:u.id===card)&&distance(u,here)<TUNE.turretGap?u:null;
 }
 
 // その場所で 変わる わけ。ほかの わけ（ネジ不足・上限・待ち時間）は どこへ動かしても置けない
@@ -69,7 +83,7 @@ export function reachGuide(){
     // 重ねられる相手（同じ種類・まだ強くできる・ネジが足りる）
     const offer=p=>{if(!sim.canBuild(p.x,p.y,1))G.stacks.push(p.x,p.y);};
     if(card===5)for(const o of sim.s.trip.rigs)offer(sim.resNodes[o.node]);
-    else if(card===0){for(const o of sim.s.turrets)if(!o.type)offer(o);}
+    else if(card===0||towerCards.includes(card)){for(const o of sim.s.turrets)if(!o.type&&towerCard(o)===card)offer(o);}
     else for(const o of sim.s.run.stations)if(o.id===card)offer(o);
     return G;
   };

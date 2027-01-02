@@ -1,6 +1,5 @@
 // 全体図の砲身と工場、拠点の紙吹雪。送信済みの発射・進軍・耐久と自軍の模型だけを見る。
-import {leadGun,lines,covers,linkReach} from '../dispatch.js';
-import {gear,gold,mint,navy,ivory,brass,aqua,ink,both,TAU} from './shape.js';
+import {gear,gold,mint,navy,ivory,brass,aqua,both,TAU} from './shape.js';
 
 import {facility,hands,RISE,riseOf,risers} from './workshop.js';
 const cog=s=>gear(s,0,0,0,.34);
@@ -10,13 +9,6 @@ function motor(b){
     b.box(i*.5,.18,0,.3,.28,.74,navy,.04);
     b.box(i*.5,.32,.05,.23,.12,.53,mint,.02);
     b.box(i*.5,.33,.3,.24,.12,.12,ivory,.02);
-  }
-}
-function fins(b){
-  b.box(0,.57,-.46,.63,.36,.27,ink,.04);
-  for(const i of both){
-    b.box(i*.49,.63,-.44,.47,.27,.25,mint,.04);
-    b.box(i*.68,.78,-.44,.19,.28,.24,ivory,.025);
   }
 }
 function cartridge(b){
@@ -29,12 +21,12 @@ function chip(b){b.box(0,0,0,.35,.13,.22,aqua,.01);}
 function foil(b){b.box(0,0,0,.27,.18,.36,ivory,.025);}
 
 export function commandToys(p){
-  let sim,lead,reach,quiet,volley=0,started=false,health,celebrate=-1;
-  function reset(){sim=lead=null;started=false;celebrate=-1;}
+  let sim,quiet,volley=0,started=false,health,celebrate=-1;
+  function reset(){sim=null;started=false;celebrate=-1;}
   function begin(next,reduce){
     if(sim!==next){reset();sim=next;}
     const {s}=sim;
-    quiet=reduce;lead=leadGun(s);reach=linkReach(lines(s));volley=0;
+    quiet=reduce;volley=0;
     // 区間の切替やボス討伐を防衛成功と数えない。攻め込まれずに全部の道が静まったときだけ。
     if(!started&&s.run.alert){started=true;health=s.hp;}
     if(started&&!s.run.alert&&!s.run.gates){
@@ -51,13 +43,14 @@ export function commandToys(p){
   }
   function gun(o,r){
     // 親子の相対位置は発射元のまま。着弾点へは伸ばさない。
-    if(o===lead)p.add('relayFins',fins,0,0,0,0,1.18);
-    if(o.type<=0&&covers(lead,o,reach))p.add('relayMotor',motor);
+    // 強くする塔（時計台・トーテム・アンテナ）の輪の中にいる塔には、ミントのモーターがつく（字は出さない）。
+    const I=sim.industry;
+    if(o.type<=0&&(I.aura(7,o)||I.aura(8,o)||I.aura(9,o)))p.add('relayMotor',motor);
     if(quiet||o.type>0||r<=.02||volley>=6||sim.s.trip.warning)return;
     volley++;
     const travel=1-r;
     p.add('relayFlash',spark,0,o.type===-1?.63:.89,.82+travel*1.24,0,Math.min(1,r*2));
-    if(o===lead||o.up){
+    if(o.up){
       for(const i of both)p.add('winChip',chip,i*(.17+travel*.62),.8+travel*.64,.75+travel*.5,i*travel*3,r,travel*4);
     }
   }

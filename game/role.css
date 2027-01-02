@@ -1,19 +1,17 @@
 /* カード5枚の手前に棚。島は棚の上端までに収める。 */
 :root{--bot-h:172px;--deck:96px}
 #rail{position:absolute;z-index:4;display:none;left:50%;transform:translateX(-50%);gap:5px}
-.v-kami:not(.title) #rail{display:grid;grid-template-columns:1fr 1fr 1fr 1.65fr;
+.v-kami:not(.title) #rail{display:grid;grid-template-columns:minmax(0,1fr);
   width:min(94%,558px);bottom:calc(var(--sb) + var(--deck) + 18px)}
 #rail button,#ask{position:relative;pointer-events:auto;min-height:44px;border:0;
  color:#fffcf5;background:var(--case) center/100% 100% no-repeat;filter:var(--cast);
  text-shadow:0 1px 1px #150e0d;padding:4px 7px;font-size:13px}
 #rail button:active,#wallet:active{transform:translateY(2px)}
-#rail button[aria-pressed=true],#ask.on,#rail #grace.ready{
+#rail button[aria-pressed=true],#ask.on{
  background-image:var(--press);color:#391b0a;text-shadow:0 1px #ffe5a5}
-#rail #grace{display:flex;align-items:center;justify-content:center;gap:3px;background-image:var(--ribbon);padding-bottom:6px}
-#grace:after{content:"";position:absolute;height:4px;bottom:5px;border-radius:3px;width:76%;background:linear-gradient(90deg,#79ffe2 var(--faith),#121c36 var(--faith))}
-#grace i{width:26px}
+/* 棚は1段に5枚（つみき砲＋攻撃の塔2＋バフの塔2）。値段が2種類のときは2行に折る。 */
 .card span{font-size:clamp(10px,3.15vw,14px)}
-.card small{font-size:clamp(10px,2.8vw,12px);padding-inline:2px}
+.card small{font-size:clamp(10px,2.8vw,12px);padding-inline:2px;white-space:normal;line-height:1.08;text-align:center}
 .card.cooling i{filter:saturate(.2);opacity:.64}
 .v-kami #hint:not([hidden]){bottom:calc(var(--sb) + var(--deck) + 67px)}
 #wallet{pointer-events:auto;flex:none;color:var(--gold);font-size:16px;gap:1px}
@@ -41,7 +39,6 @@
 @media(max-width:380px){
  #wallet{padding:0 8px;font-size:14px}
  #rail button{font-size:12px}
- #grace i{width:21px}
  .card small,.card.poor small{font-size:10px;letter-spacing:-.5px;padding-inline:0}
  #workshop .wide button{font-size:12px}
  #workshop .wide button:has(i){grid-template-columns:27px 1fr;padding:4px}

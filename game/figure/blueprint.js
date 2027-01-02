@@ -1,9 +1,10 @@
 // 指を離す前に見せる模型。位置は発注と同じ丸め結果で、sim・便りに残さない。
 import {T} from '../../engine/core.js'
-import {miracles} from '../data/builds.js'
+import {miracles,towerCards} from '../data/builds.js'
+import {TUNE} from '../data/tune.js'
 import {Shape} from './shape.js'
 import {geometry} from './batch.js'
-import {facility,trap,gunBase,turret} from './workshop.js'
+import {facility,trap,gunBase,turret,risers,RISE} from './workshop.js'
 
 export function planAt(sim,card,x,y,from){
   if(card<0||miracles.includes(card))return null
@@ -15,7 +16,7 @@ export function planAt(sim,card,x,y,from){
     const spot=source.node!=null?sim.resNodes[source.node]:source
     if(!from){x=spot.x;y=spot.y}
     level=(source.level||1)+(card===1?1:0)
-    card=source.node!=null?5:source.id??0
+    card=source.node!=null?5:source.id??(source.kind?TUNE.towerKinds[source.kind].card:0)
   }else if(card===5||card===13){
     const node=I.depositAt({x,y})
     if(node<0)return null
@@ -53,6 +54,12 @@ export function blueprint(scene){
         const k=id===6?-1:0
         part(group,s=>gunBase(s,k),0,grey)
         part(group,s=>turret(s,k),k===-1?.559:.735,grey)
+      }else if(towerCards.includes(id)){
+        // 攻撃の塔の種類＝その砲の模型を 台にのせた形（戦場の figure/stage.js と同じ）
+        const k=TUNE.towerKinds.find(o=>o?.card===id).gun+1
+        part(group,risers[0],0,grey)
+        part(group,s=>gunBase(s,k),RISE,grey)
+        part(group,s=>turret(s,k),RISE+.735,grey)
       }else if(id===2)part(group,s=>trap(s,0),0,grey)
       else part(group,s=>facility(s,id),0,grey)
       plans.set(key,group)
@@ -70,7 +77,7 @@ export function blueprint(scene){
     // 重ねるときは 相手の上に浮かせて、トントンと のせる手つきを見せる
     const hop=spot.lift?spot.lift+(still?.matches?0:.16*Math.sin(performance.now()*.011)):0
     root.position.set(spot.x,.105+hop,spot.y)
-    const scale=spot.card===2?1:spot.card===6||spot.card===0?1.07*1.59:1.532*(1+.049*(spot.level-1))
+    const scale=spot.card===2?1:spot.card===6||spot.card===0||towerCards.includes(spot.card)?1.07*1.59:1.532*(1+.049*(spot.level-1))
     root.scale.setScalar(scale)
   }
   // はじめて つまんだ こまで シェーダーを作ると、その こまが 一瞬 止まる。出撃の はじめに、大きさ0の模型を 1こまだけ描いて 先に作らせる。

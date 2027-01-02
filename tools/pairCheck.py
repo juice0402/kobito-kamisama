@@ -112,25 +112,24 @@ async def main():
             await A.wait_for_function('!document.querySelector("#pinArrow").hidden')   # こびとの 画面に ピンへの 矢印
             # 中身：こびと役の 鉄が 神さまの 画面にも・神さまが 砲台を 頼む → 2人とも 建つ・通常兵は地上だけに映る
             await A.evaluate('window.__k.sim.s.res[1] = 5'); await B.wait_for_function('document.querySelector("#nWood").textContent === "5"', timeout=8000)
-            await B.click('#cards .card:nth-child(1)')
+            await B.click('#cards [data-card="0"]')
             pt = await B.evaluate('(() => { const k = window.__k, r = k.S.map.roads[k.sim.enemyRoad].pts[10], [X, Z] = k.S.world.toWorld(r[0] + 1.7, r[1]); return k.views.C.project({ x: X, y: 0, z: Z }); })()')
             await B.mouse.click(pt[0], pt[1]); await A.wait_for_function('window.__k.sim.s.turrets.length === 1', timeout=8000); await B.wait_for_function('window.__k.sim.s.turrets.length === 1 && window.__k.sim.s.res[1] === 3', timeout=8000)
             ok(await A.evaluate('__k.sim.s.res[1]') == 3 and not await B.evaluate('__k.pin.visible && __k.S.pin.x > 900'), '砲台の 値段が 引かれない')
-            await B.click('#cards .card:nth-child(2)')
+            # 同じ塔の上へ もう1つ＝重ねて強化（「強化」のカードは なくした）
             await B.mouse.click(*pt)
             for pg in (A,B):
                 await pg.wait_for_function('__k.sim.s.turrets[0]?.up && __k.sim.s.res[1] === 1', timeout=8000)
-            await B.click('#cards .card:nth-child(2)')
+            await B.click('#cards [data-card="0"]')
+            ok(await B.evaluate('__k.S.card===-1 && __k.sim.s.turrets.length===1'), '重ねたのに 塔が ふえた・札が はずれない')
             await A.click('#wallet')
             await A.click('[data-tab="2"]')
             ok(not await A.locator('#workBody [data-region]').count(),'作戦から順番を変更できない')
             route=await A.evaluate('__k.sim.s.trip.route.slice()')
             await A.click('#workDone')
-            await B.click('#grace')
-            await B.click('[data-bless="1"]')
-            await B.click('#workDone')
+            ok(not await B.locator('#grace,#rail [data-page],#opGuard,#opAid').count(), 'オペレーターの画面に 外したボタンが のこっている')
             for pg in (A,B):
-                await pg.wait_for_function('r=>__k.sim.s.trip.route.join()===r.join() && __k.sim.s.run.bless===1',arg=route,timeout=8000)
+                await pg.wait_for_function('r=>__k.sim.s.trip.route.join()===r.join()',arg=route,timeout=8000)
             await A.evaluate('(() => { const k = window.__k, c = { kx: k.kobito.x, ky: k.kobito.y, bx: k.kobito.x, by: k.kobito.y }; k.sim.s.left=0; for (let i = 0; i < 40; i++) k.sim.step(.05, c); })()')
             await B.wait_for_function('window.__k.sim.s.run.alert>0 && __k.sim.s.enemies.length===0 && __k.simView.count().enemies===0 && window.__k.sim.s.wave === 1', timeout=8000)
             ok(await A.evaluate('__k.sim.s.enemies.length') > 0, 'こびと役に 敵が いない')
@@ -165,7 +164,7 @@ async def main():
             ok(await role(B) == 'kami' and await B.evaluate('__k.S.seed') == sa[0], '読みこみ直しても 同じ 席・同じ 地図')
             await B.wait_for_function('window.__k.kobito.net', timeout=8000)
             pb = await B.evaluate('[__k.kobito.net.x, __k.kobito.net.y]'); ok(abs(pa[0] - pb[0]) < .15, 'もどった あと こびとの 位置が 届く')
-            await B.wait_for_function('window.__k.sim.s.turrets[0]?.up && __k.sim.s.run.bless===1 && window.__k.sim.s.wave === 1', timeout=8000)   # 世界の ようすも もどる
+            await B.wait_for_function('window.__k.sim.s.turrets[0]?.up && window.__k.sim.s.wave === 1', timeout=8000)   # 世界の ようすも もどる
             ok(await B.evaluate('__k.sim.s.run.coins')==coins, '再接続時にコインがずれた')
             await B.wait_for_function(farm_ok,timeout=8000)
             ok(await B.evaluate('__k.sim.s.trip.ranks.join()==="0,4,0,0,1,0"'),'復帰後もLv.5とLv.2の2枠を保持')
@@ -183,22 +182,17 @@ async def main():
             ok(placed == await B.evaluate('__k.sim.s.traps[0]') and await B.evaluate('__k.sim.s.run.trapCd[1]>0'),
                '罠の位置・種類・待ち時間が一致しない')
             ok(not await B.is_visible('#acts'), '神さまに足元の設置ボタンが表示された')
-            # オペレーターの指示をパイロット端末で確定。同じ搬送路への二重課金はしない。
-            await A.evaluate("""() => {
-              const {sim}=__k,s=sim.s;
-              s.run.stations.push({x:sim.home.x+5,y:sim.home.y,id:7,level:3});
-              s.run.belts.push(sim.resNodes.findIndex(n=>n.res==='wood'));
-              s.res[2]=1;s.res[3]=0;
-            }""")
-            await B.wait_for_function('__k.sim.s.run.stations[0]?.level===3 && __k.sim.s.res[2]===1',timeout=8000)
-            await B.click('#grace')
-            await B.click('[data-tab="1"]')
-            await B.click('[data-mod="0-1"]',timeout=8000)
-            await B.wait_for_function('__k.sim.s.run.stations[0].mod===1',timeout=8000)
-            await B.click('[data-express="0"]',timeout=8000)
+            # オペレーターの ただ1つのボタン（ネジの自動採掘）をパイロット端末で確定。1回押したら1件だけ・二重に引かない。
+            await A.evaluate("""() => { const s=__k.sim.s; s.res[0]=4; s.res[1]=0; }""")
+            await B.wait_for_function('!opLine.disabled && __k.sim.s.res[0]===4',timeout=8000)
+            await B.click('#opLine')
             for pg in (A,B):
-                await pg.wait_for_function('__k.sim.s.run.freight===1&&__k.sim.s.res[2]===0&&__k.sim.s.run.stations[0].mod===1',timeout=8000)
-            await B.click('#workDone')
+                await pg.wait_for_function('__k.sim.s.trip.rigs.length===1 && __k.sim.s.res[0]===2',timeout=8000)
+            await B.wait_for_function('!opLine.disabled',timeout=8000)
+            await B.click('#opLine')
+            for pg in (A,B):
+                await pg.wait_for_function('__k.sim.s.trip.rigs.length===2 && __k.sim.s.res[0]===0',timeout=8000)
+            ok(await B.evaluate('opLine.disabled') and await A.evaluate('__k.sim.s.run.served')==await B.evaluate('__k.sim.s.run.served'), 'ネジがないのに ボタンが押せる・受けた発注の数がずれた')
             print('FINISH PAIR OK')
             # 初期方面と違う地域へ。相手にもその場にいるボスと、撤退時の傷が届く。
             i = await A.evaluate("""() => {
@@ -281,12 +275,12 @@ async def main():
             await A.wait_for_function('__k.S.labels?.length')
             await A.mouse.click(*await A.evaluate('[__k.S.labels[0].x,__k.S.labels[0].y]'))
             await B.wait_for_function('__k.sim.s.run.request && __k.sim.s.run.request.id===undefined')
-            await B.click('#cards .card:first-child')
+            await B.click('#cards [data-card="0"]')
             await B.wait_for_function('__k.S.labels?.length')
             pt=await B.evaluate('[__k.S.labels[0].x,__k.S.labels[0].y]')
             await B.mouse.click(*pt)
             ok(await B.evaluate('__k.sim.s.turrets.length===1 && !__k.sim.s.enemies[0].cap.broken'),'選択中の誤建設防止')
-            await B.click('#cards .card:first-child')
+            await B.click('#cards [data-card="0"]')
             await B.mouse.click(*pt)
             await A.wait_for_function('__k.sim.s.enemies[0]?.cap.who===2')
             await A.evaluate("""() => {

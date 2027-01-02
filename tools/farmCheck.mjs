@@ -16,7 +16,7 @@ export function checkFarm(ok) {
   };
   // 全種類を対象にする戦闘試験は、通常の開幕を経て巣がそろってから始める。
   const hunt=()=>{const a=make();run(a,map.spawn,7);return a;};
-  ok(NET.ver==='k28','永続罠とバディの通信版');
+  ok(NET.ver==='k29','通信の版（オペレーターをシンプルに）');
   const starts=new Set();
   for(const [W,H] of [[36,56],[48,80],[T.mapW,T.mapH],[64,110]])for(let seed=1;seed<=40;seed++){
     const m=makeMap(seed,{W,H}),a=createSim(m,T),b=createSim(m,T),c=a.s.farm.camps;

@@ -1,6 +1,5 @@
 // type 0=資源で建てた攻撃塔、-1=つみき砲、1〜8=こびとの装備。
 // 手動回収と上限時の入替で、装填・故障・妨害の残り時間は同じ枠に引き継ぐ。
-import {leadGun,lines,covers,linkReach} from './dispatch.js';
 import {traps,boostHit} from './traps.js';
 import {buddies} from './buddies.js';
 import {tidy} from './tidy.js';
@@ -40,7 +39,7 @@ export function arsenal(sim,map,T) {
     if(!t||s.phase)return;
     t.keep=!t.keep;
   };
-  B.add=(p,type)=>{
+  B.add=(p,type,kind=0)=>{   // kind＝攻撃の塔の種類（tune の towerKinds・type 0 のときだけ）
     const pred=type>0?mobile:basic, reserve=type>0?r.bag:r.blocks;
     const max=type>0?B.limit():T.blockMax;
     const n=type===0?0:counts(pred);
@@ -58,6 +57,7 @@ export function arsenal(sim,map,T) {
     } else if(n+reserve.length>=max)delay=Math.max(delay,reserve.shift());
     const t={...p,type,keep:type>0&&distance(p,sim.home)<=T.guardRadius&&counts(t=>mobile(t)&&t.keep)<max-1,cd:delay,a:0,broken:0,jam:0,grace:0};
     if(mobile(t))t.expires=s.t+T.mobileLife;
+    if(kind&&!type)t.kind=kind;
     s.turrets.push(t);
   };
   B.recall=block=>{
@@ -105,7 +105,7 @@ export function arsenal(sim,map,T) {
   };
   const freeze=(e,n)=>{e.slow=Math.max(e.slow||0,n);};
   B.trigger=sim.gadgets.fire;
-  let targets=[],lead,reach=0,linkedBoost=0,armor=0;
+  let targets=[];
   const target=(t,range,prefer)=>{
     let best=null,score=Infinity;
     for(const e of targets) {
@@ -123,17 +123,9 @@ export function arsenal(sim,map,T) {
     if(e.dig||e.hp<=0)return;
     const before=e.hp;
     dmg*=boostHit(s,e);
-    if(t.type<=0&&e.kind!==2&&e.wild===undefined&&!e.robot){
-      // 時間で増す襲撃兵の装甲。指揮範囲では貫通。罠・バディ・パイロットは従来通り。
-      if(covers(lead,t,reach))dmg*=1+linkedBoost;
-      else if(!t.type)dmg*=1-armor;
-    }
     const weak=t.type===8&&!!(e.cap?.weak||e.weak||e.kind===2&&a.opening);
     if(e.kind===2){
       if(a.opening>0)dmg*=T.openingBonus;
-      if(t.type!==undefined&&covers(lead,e,reach)&&covers(lead,t,reach)){
-        dmg*=mobile(t)?1+T.bossAssist*(a.opening?2:1):1+linkedBoost;
-      }
       if(e.duel&&!a.opening&&!e.freeze){
         const dot=Math.sin(e.duel.face)*(t.x-e.x)+Math.cos(e.duel.face)*(t.y-e.y);
         // 盾は正面だけ。囲んで反対側のゼンマイを狙える。
@@ -148,9 +140,32 @@ export function arsenal(sim,map,T) {
     if(source&&e.hp<before)sim.buddies.touch(e,source);
     e.push=Math.atan2(e.x-from.x,e.y-from.y);
     // このコマの描画専用。追撃・連鎖の始点は実際に当たった相手から取る。
+    // t は 塔とは かぎらない（バディの蜜の破裂では 敵が始点＝kind は敵の種類）。塔の種類の表は、オペレーターの塔（type 0）のときだけ引く。
     if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y,
-      gun:t.type,echo:from!==t,back,ultra:mobile(t)&&gunRank(s,t.type-1)===T.rankMax,
+      gun:t.type===0&&T.towerKinds[t.kind]?T.towerKinds[t.kind].gun+1:t.type,echo:from!==t,back,ultra:mobile(t)&&gunRank(s,t.type-1)===T.rankMax,
       hit:e.hp<before,finish:e.hp<=0,weak,high:e.kind===2||!!e.cap});
+  }
+  // 攻撃の塔の種類ごとの効き（パイロットの砲の「強化なし」と同じ形）：1 まわりも爆発・2 連鎖・3 遅くする・5 貫く
+  function towerEffect(t,e,amount,gun,range){
+    if(gun===3)freeze(e,1.3);
+    else if(gun===2){
+      let prev=e;
+      const seen=[e];
+      for(let i=0;i<2;i++){
+        const o=targets.find(v=>!v.dig&&v.hp>0&&!seen.includes(v)&&distance(v,prev)<3.2);
+        if(!o)break;
+        hit(t,o,amount*.8,prev,8);seen.push(o);prev=o;
+      }
+    }else if(gun===1){
+      for(const o of targets)if(o!==e&&o.hp>0&&distance(o,e)<=2.5)hit(t,o,amount*.85,e,8);
+    }else if(gun===5){
+      const dx=Math.sin(t.a),dy=Math.cos(t.a);
+      for(const o of targets){
+        if(o===e||o.hp<=0)continue;
+        const x=o.x-t.x,y=o.y-t.y,along=x*dx+y*dy;
+        if(along>0&&along<=range&&Math.abs(x*dy-y*dx)<.85)hit(t,o,amount*.8,t,8);
+      }
+    }
   }
   const attack=(t,dt)=>{
     if(t.broken>0){
@@ -161,23 +176,32 @@ export function arsenal(sim,map,T) {
     t.cd=Math.max(0,t.cd-dt*(t.ink?.5:1)*sim.events.reload(t));
     if(!targets.length)return;
     const personal=mobile(t),index=t.type-1;
+    const spec=!t.type&&T.towerKinds[t.kind]||null;   // 攻撃の塔の種類（ふつうの攻撃塔・つみき砲・パイロットの砲は null）
     let dmg,cd,reach;
     if(personal)[dmg,cd,reach]=T.gunStats[index];
     else if(basic(t)){dmg=T.blockDamage;cd=T.blockInterval;reach=T.blockRange;}
+    else if(spec){dmg=spec.dmg*(t.up?T.towerUp:1);cd=spec.cd;reach=spec.range+(t.up?T.upgradeRange:0);}
     else{
       dmg=T.turretDmg+(t.up?T.upgradeDamage:0);cd=T.turretCd;
       reach=T.turretRange+(t.up?T.upgradeRange:0);
     }
     const rank=personal?gunRank(s,index):0,custom=rank>=T.customAt;
     const field=personal?sim.gadgets.gun(t):null;
-    const range=sim.events.range(t,reach+(field?.range||0)+(custom?(index===5?2:index===4?.8:0):0)+(personal?I.aura(9,t)*2+(a.hero===9&&distance(t,sim.home)<=T.guardRadius?2:0):0));
+    const range=sim.events.range(t,reach+(field?.range||0)+(custom?(index===5?2:index===4?.8:0):0)+(personal?I.aura(9,t)*2+(a.hero===9&&distance(t,sim.home)<=T.guardRadius?2:0):I.aura(9,t)*T.towerReach));
     const e=target(t,range,index===7?o=>o.cap?.weak:null);
     if(!e)return;
     t.a=Math.atan2(e.x-t.x,e.y-t.y);
     if(t.cd>0)return;
     let amount=dmg;
     t.cd=cd;t.flash=.24;
-    if(!personal){hit(t,e,dmg,t,8);return;}
+    if(!personal){
+      // 強くする塔の輪の中では、オペレーターの塔も強くなる（時計台＝連射・トーテム＝威力・アンテナ＝射程）。
+      t.cd/=1+I.aura(7,t)*T.towerFast+(r.god===0?T.quickTower:0);   // 速攻タイプ＝塔の連射が少し速い
+      amount=dmg*(1+I.aura(8,t)*T.towerStrong);
+      hit(t,e,amount,t,8);
+      if(spec)towerEffect(t,e,amount,spec.gun,range);
+      return;
+    }
     const big=I.aura(15,t),fast=I.aura(7,t),strong=I.aura(8,t);
     t.cd/=Math.min(3,1+field.fast+sim.buddies.rate(t)+(sim.farm.active(RED)?T.farmRate:0)+fast*.45+.09*rank+.28*E.bonus(1)+(I.cheer(t)?.26:0));
     amount*=(rank===T.rankMax?2.84:1+.14*rank)*Math.min(3,1+s.farm.power*T.farmPower+strong*.38+big*.22+(r.god===6?.2:0));
@@ -221,11 +245,6 @@ export function arsenal(sim,map,T) {
     }
   };
   B.tick=(dt,ctx)=>{
-    lead=sim.coop.drill?null:leadGun(s);
-    const power=lead?lines(s):0;
-    reach=linkReach(power,T);
-    linkedBoost=T.relayBoost+power*T.lineBoost;
-    armor=sim.coop.drill?0:T.towerArmor*Math.min(1,Math.max(0,(s.t-T.armorBegin)/(T.armorFull-T.armorBegin)));
     const pilot={x:ctx.kx,y:ctx.ky};
     sim.tidy.tick(dt,pilot);
     targets=sim.farm.targets.length?s.enemies.concat(sim.farm.targets):s.enemies;

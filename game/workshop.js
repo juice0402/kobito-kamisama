@@ -8,7 +8,7 @@ import { toyOf } from './data/captains.js';
 import { t } from './data/text.js';
 import { paintIcons,modelArt } from './icons.js';
 import { TUNE } from './data/tune.js';
-import { GUN,GRACE,PERK,CARDS,defaultBuild } from './data/builds.js';
+import { GUN,GRACE,PERK,CARDS,defaultBuild,deckHand } from './data/builds.js';
 
 import {profile,validSide} from './profile.js';
 import {screws,gears,priceText} from './materials.js';
@@ -20,6 +20,7 @@ try {
   if(validSide(v,0)&&validSide(v,1)&&profile.unlocked(0,v.hero)&&profile.unlocked(1,v.god)) {
     for(const k of Object.keys(setup))setup[k]=v[k];
   }
+  setup.hand=deckHand(setup.hand);   // 前の版で保存した手札も「攻撃2・バフ2」に ならべなおす
 } catch { /* 保存できないブラウザもページ内で遊べる */ }
 
 const icon=id=>'<i data-art="'+id+'"></i>';
@@ -182,7 +183,6 @@ export function mountWorkshop(S,getSim,act,reset,toast){
   $('upgradeBtn').onclick=()=>{
     if(S.playing&&S.view==='kobito'&&S.ask==null&&getSim().economy.home())show(0,false,null,true);
   };
-  $('grace').onclick=()=>show();
   $('ask').onclick=()=>{
     if(S.ask!=null){S.ask=null;toast(t('cancel'));}
     else if(!getSim().s.run.ask){S.ask=0;toast(t('sendSignal'));}

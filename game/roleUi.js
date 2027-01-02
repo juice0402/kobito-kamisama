@@ -2,8 +2,7 @@ import {statusEffects} from './statusEffects.js';
 import {silhouettes,signalAt} from './fieldMarks.js';
 import {mountArc} from './skillArc.js';
 import {paintIcons,modelArt} from './icons.js';
-import {turnHand} from './motion.js';
-import {CARDS,GUN,TRAP,GRACE,miracles,pageCards} from './data/builds.js';
+import {CARDS,GUN,TRAP} from './data/builds.js';
 import {t} from './data/text.js';
 const $=id=>document.getElementById(id);
 import {shortage,priceText} from './materials.js';
@@ -57,13 +56,6 @@ export function mountRoles(S,getSim,ui,reset) {
     if(previous!==el.dataset.art&&S.view==='kobito'&&battle===getSim())
       keys.move(el,['translateY(5px) rotate(-17deg) scale(.57)','translateY(-3px) rotate(7deg) scale(1.09)','none'],214);
   };
-  const pages=[...document.querySelectorAll('#rail [data-page]')];
-  pages.forEach((page,i)=>page.onclick=()=>{
-    const dir=Math.sign(i-S.page);
-    reset(); S.page=i;S.card=-1;S.from=null;
-    ui.hand(pageCards(getSim().s.trip.hand,i),S);ui.view(S);
-    turnHand(dir);
-  });
   const request=$('request');
   // 残り秒数の丸めとは別に、進行中の枠だけをゲーム内時間で刻む。
   function pin(sim,views){
@@ -106,13 +98,6 @@ export function mountRoles(S,getSim,ui,reset) {
   }
   function update(sim,blocked,vein,trapBlocked) {
     const {s,arsenal:B,economy:E}=sim,r=s.run;
-    pages.forEach((b,i)=>b.setAttribute('aria-pressed',S.page===i));
-    const bless=$('grace');
-    art(bless.querySelector('i'),GRACE[r.bless][2]);
-    bless.querySelector('b').textContent=r.choice?'ひらめき':r.lock?Math.ceil(r.lock)+'秒':'サポート';
-    bless.setAttribute('aria-label','サポート '+GRACE[r.bless][0]+(r.choice?' ひらめきあり':''));
-    bless.classList.toggle('ready',!!r.choice);
-    bless.style.setProperty('--faith',(r.draw===6?100:Math.min(100,r.faith*100/E.threshold()))+'%');
     $('baseHp').classList.toggle('threat',r.sector===1&&r.alert===2);
     const w=$('wallet');
     const upgrade=$('upgradeBtn'),near=E.home();
@@ -148,16 +133,14 @@ export function mountRoles(S,getSim,ui,reset) {
     for(const c of document.querySelectorAll('#cards .card')){
       const id=+c.dataset.card,price=sim.industry.cost(id);
       const poor=!!shortage(s.res,price);
-      const wait=miracles.includes(id)?r.miracle:id===27?r.move:0;
-      // 初回描画・ページ切替で一斉に跳ねない。手持ちが実費に届いた一瞬だけ。
+      // 初回描画で一斉に跳ねない。手持ちが実費に届いた一瞬だけ。
       const old=funded.get(c);
-      if(old?.id===id&&old.poor&&!poor&&!wait&&S.view==='kami'&&old.page===S.page)
+      if(old?.id===id&&old.poor&&!poor&&S.view==='kami'&&old.sky)
         keys.move(c.querySelector('svg'),['none','translateY(-5px) scale(1.09)','translateY(1px) scale(.98)','none'],310);
-      funded.set(c,{id,poor,page:S.view==='kami'?S.page:-1});
-      const text=wait?Math.ceil(wait)+'秒':id===1?'対象を選択':id===27?(S.from?'行き先':'対象を選択'):priceText(price);
+      funded.set(c,{id,poor,sky:S.view==='kami'});
+      const text=priceText(price).replace('歯車','\u200b歯車');
       c.querySelector('small').textContent=(poor?'×':'')+text;
       c.classList.toggle('poor',!!poor);
-      c.classList.toggle('cooling',!!wait);
       c.setAttribute('aria-label',CARDS[id][0]+' '+text+(poor?' 不足':''));
     }
     $('mining').textContent=vein?.res<2&&!r.stock[vein.node]?'ネジを回収中':vein?.res>=2?'ゼンマイ工房・歯車を回収中':t('mining');

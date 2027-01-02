@@ -1,7 +1,7 @@
 // k9 の判定を時間固定で点検。ブラウザやネットワークがなくても実行できる。
 import {makeMap} from '../game/mapgen.js';
 import {TUNE as T} from '../game/data/tune.js';
-import {defaultBuild,validHand,pageCards,miracles,equipment} from '../game/data/builds.js';
+import {defaultBuild,validHand,shelf,miracles,equipment} from '../game/data/builds.js';
 import {createSim} from '../game/sim.js';
 import {acceptOrder} from '../game/economy.js';
 
@@ -53,8 +53,8 @@ export function checkEconomy(ok) {
   {
     const {hand}=defaultBuild();
     ok(validHand(hand)&&!validHand([0,...hand.slice(0,7)])&&!validHand([...hand.slice(0,7),8]),'設備と奇跡の枠');
-    const all=[0,1,2].flatMap(i=>pageCards(hand,i));
-    ok(all.length===15 && [...hand,1,2,5,6,13,27].every(x=>all.includes(x)),'5枚×3段');
+    const all=shelf(hand);
+    ok(all.length===5&&all[0]===6&&hand.slice(0,4).every(x=>all.includes(x))&&!hand.slice(4).some(x=>all.includes(x)),'棚は1段5枚：つみき砲＋攻撃2＋バフ2');
     const sim=make(), {s,arsenal:B}=sim, pts=sites(sim);
     for(let i=0;i<3;i++)ok(!B.drop(...pts[i]),'資源なしの足元投下');
     const first=s.turrets[0];first.cd=1.42;
@@ -65,7 +65,7 @@ export function checkEconomy(ok) {
     for(let i=5;i<8;i++)ok(!sim.build(...pts[i],6),'無料のつみき砲');
     s.turrets[3].cd=1.6;
     ok(B.recall(true)&&!sim.build(...pts[8],6)&&s.turrets.at(-1).cd===1.6,'つみき砲の回収と再装填');
-    ok(!sim.build(...pts[9],6)&&s.turrets.length===6&&!s.res.some(Boolean),'無料枠は別、どちらも3基');
+    ok(!sim.build(...pts[9],6)&&s.turrets.length===3+T.blockMax&&s.turrets.filter(t=>t.type===-1).length===1&&!s.res.some(Boolean),'無料枠は別：タレット3基と つみき砲1基');
     ok(sim.build(...pts[9],1)==='pickUpgrade'&&sim.build(...pts[10])==='needIron','無料砲を強化しない');
     copy(sim,'異なる砲台');
   }
@@ -106,6 +106,7 @@ export function checkEconomy(ok) {
     s.res=[4,3,0,0];
     if(who==='足元')sim.arsenal.drop(e.x,e.y);
     if(who==='攻撃塔'||who==='つみき')sim.build(...sim.at(sim.enemyRoad,16),who==='つみき'?6:0);
+    if(who==='つみき')e.hp=T.blockDamage;   // つみき砲は激弱＝1発で倒せる相手で「報酬が一度だけ」を見る
     if(who==='落雷')sim.build(e.x,e.y,3);
     if(who==='巻込'){const c=put(sim,4,19);sim.captains.tap(c.x,c.y);}
     const paid=s.res.join();
@@ -123,17 +124,12 @@ export function checkEconomy(ok) {
     E.tick(.05,base);
     ok(A.grow(4)&&A.grow(4)&&A.grow(1)&&!A.grow(6)&&r.spent===28&&r.coins+r.spent===90,'個別の強化と支払');
     ok(E.ask(map.spawn.x,map.spawn.y)&&!E.ask(map.spawn.x,map.spawn.y)&&E.bless(3)&&!E.bless(2)&&r.request.id===undefined&&!r.request.done,'印の合図・加護の切替待ち');
-    E.fulfil();ok(r.faith===2,'二重達成なし');
-    E.progress(16);
-    ok(new Set(r.choice).size===3,'信仰の3択');
+    E.fulfil();E.progress(16);
+    ok(r.request.done&&r.faith===0&&!r.choice,'ひらめきは外した（たまらない・3択は出ない）');
     copy(sim,'成長・お願い');
     advance(sim,5.2);ok(E.bless(2),'加護の切替');
-    for(let i=0;i<6;i++){
-      E.progress(E.threshold());
-      const id=r.choice[0];
-      ok(E.pick(id,i)&&!E.pick(id,i),'重複した選択を破棄');
-    }
-    ok(!r.choice&&r.perks.reduce((n,k)=>n+k,0)===6,'信仰の上限');
+    E.progress(E.threshold());
+    ok(!r.choice&&!E.pick(0,0)&&!r.perks.some(Boolean),'特典は 0 のまま');
     const fresh=make().s;
     ok(!fresh.run.coins&&!fresh.trip.ranks.some(Boolean)&&!fresh.run.draw&&!fresh.res.some(Boolean),'再出発でリセット');
   }

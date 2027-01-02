@@ -28,7 +28,7 @@ import { drillSeed } from './coop.js';
 import { createSim } from './sim.js';
 
 import { mountWorkshop, setup } from './workshop.js';
-import { DEFAULT_HAND, validHand, GOD, pageCards } from './data/builds.js';
+import { DEFAULT_HAND, validHand, GOD, shelf, deckHand } from './data/builds.js';
 import { acceptOrder,num } from './economy.js';
 import { mountRoles } from './roleUi.js';
 import { battleFx,toyClicks } from './battleFx.js';
@@ -75,7 +75,7 @@ const curtain=()=>{ if(cutIn&&S.playing&&!S.practice&&!S.drill)opening.play(); }
 function newWorld(seed,run) {
   opening.stop(); room.reset(); S.coopRun=run;
   S.round=S.solo?'s'+Date.now().toString(36)+'.'+(++round):'p'+seed+'.'+run;
-  work.close(); deckReady=false;seq=0;lastPin=-9;S.page=0;S.from=null;S.ask=null;
+  work.close(); deckReady=false;seq=0;lastPin=-9;S.from=null;S.ask=null;
   if(S.drill){seed=drillSeed;S.practice=true;}
   S.seed = seed; S.card = -1; S.cores = 0; ui.reset();
   const {map,plan,key}=loader.take(seed);
@@ -162,11 +162,11 @@ function hud() {
   panel(sim);
   const sig = [r.guns,r.traps,Math.ceil(r.trapCd[0]),Math.ceil(r.trapCd[1]),trapBlocked,s.tidy?.slot,s.tidy?.phase,r.pets,s.trip.ranks,r.coins,r.perks,r.bless,
     r.faith,r.choice,Math.ceil(r.lock),Math.ceil(r.ask),Math.ceil(r.move),Math.ceil(r.miracle),sim.economy.home(),
-    s.res,S.view,S.page,S.ask,S.from?.x,sim.arsenal.count(),sim.arsenal.limit(),...s.trip.hand,s.trip.hero,
+    s.res,S.view,S.ask,S.from?.x,sim.arsenal.count(),sim.arsenal.limit(),...s.trip.hand,s.trip.hero,
     Math.ceil(s.trip.ice),blocked,s.cores,...s.deposits,s.hp,TUNE.homeHp,s.phase,r.sector,r.alert,
     near,vein?.node,vein && !r.stock[vein.node],TUNE.turretCost,host(),S.solo].join();
   if (sig === hudSig) return; hudSig = sig;
-  ui.hand(pageCards(s.trip.hand,S.page),S);
+  ui.hand(shelf(s.trip.hand),S);
   kobito.equip(r.pets);
   kobito.model.userData.hero(s.trip.hero);
   if (S.cores !== s.cores) {
@@ -223,7 +223,7 @@ const pair = mountPair({
     if (m.k === 'pin') placePin(+m.x, +m.y, true);
     else if (m.k === 'st') { if (S.role==='kami' && m.seed===S.seed && sim.load(m)){if(sim.s.t>4)opening.stop();if(num(m.skin,3))S.skin=m.skin;seq=Math.max(seq,sim.s.run.served)} }
     else if (m.k==='hand' && host() && m.seed===S.seed && !deckReady && validHand(m.hand) && num(m.god,GOD.length)) {
-      deckReady=true; if(num(m.bless,5))sim.s.run.bless=m.bless; sim.s.run.god=m.god; sim.s.trip.hand=[...m.hand]; sendState(true);
+      deckReady=true; if(num(m.bless,5))sim.s.run.bless=m.bless; sim.s.run.god=m.god; sim.s.trip.hand=deckHand(m.hand); sendState(true);
     } else if(m.k==='cmd' && host() && m.seed===S.seed && Number.isSafeInteger(m.seq) && m.seq>sim.s.run.served) {
       if(!acceptOrder(sim,m))pair.sendWorld({k:'denied',seq:m.seq});
       sendState(true);
