@@ -182,7 +182,7 @@ checkCaptains(ok);
   s.res=[15,15,2,0];s.run.coins=21;
   ok(A.grow(0) && A.grow(1) && A.grow(2) && !A.grow(2) && !s.run.coins && s.res[2]===2,'強化はお金のみ');
   const r=map.roads[sim.enemyRoad].pts;
-  ok(!sim.build(...r[12]) && !sim.build(...r[12],1) && sim.build(...r[12],1)==='maxTower' && s.res[1]===11,'強化の二重課金なし');
+  ok(!sim.build(...r[12]) && !sim.build(...r[12],1) && sim.build(...r[12],1)==='maxTower' && s.res[1]===10,'強化の二重課金なし');
   ok(!sim.build(...r[17],4),'灯台の建設');
   a.ice=4;run(sim,3.2,()=>({...ctx,kx:r[17][0],ky:r[17][1]}));
   ok(!a.ice,'灯台の減速解除');

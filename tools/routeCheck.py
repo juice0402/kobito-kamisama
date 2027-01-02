@@ -72,9 +72,14 @@ async def check_route(pg, base, ok):
     await pg.wait_for_function('__k.sim.s.first.found===2')
     await pg.wait_for_function('__k.sim.s.res[0]+__k.sim.s.res[1]>=2', timeout=90000)
     await pg.click('#mapBtn')
-    # ネジ工場は ただ1つのボタンから（産地は ボタンが えらぶ）
-    await pg.wait_for_function('!opLine.disabled')
+    # 最初の納品はネジ（開幕の案内の先の産地）：棚の攻撃塔を払える。自動化（生産のページ）は 歯車がいるので まだ押せない。
+    await pg.wait_for_function('__k.sim.s.res[1]>=2 && !document.querySelector(\'#cards [data-card="0"]\').classList.contains("poor")')
     await pg.click('#opLine')
+    await pg.wait_for_function('app.classList.contains("p-line") && [...document.querySelectorAll("#lines .line")].every(e=>e.disabled)')
+    # 歯車が届くと、生産のボタン（産地ごと）から工場を建てられる
+    await pg.evaluate('__k.sim.s.res[2]=2')
+    await pg.wait_for_function('!document.querySelector(\'#lines .line[data-res="1"]\').disabled')
+    await pg.click('#lines .line[data-res="1"]')
     await pg.wait_for_function('__k.sim.s.trip.rigs.length===1')
     ok(await pg.evaluate('__k.sim.s.wave===0 && __k.simView.count().wild===0'),
        '出発前にネジ工場を建設・通常巣の個体を非表示')

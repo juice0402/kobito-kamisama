@@ -170,7 +170,7 @@ export function modelArt(data,i,fallback){
   return art[key]?key:data[i][2]||fallback;
 }
 Object.assign(art,{
-  base:art.place0,wood:art.part0,iron:art.part1,worker:art.hero0,beaver:art.pet0,turtle:art.pet1,
+  base:art.place0,wood:art.part0,iron:art.part1,res0:art.part4,res1:art.part0,res2:art.part1,res3:art.part5,worker:art.hero0,beaver:art.pet0,turtle:art.pet1,
   gun:art.gun0,cannon:art.gun1,spring:art.trap0,flashTrap:art.trap1,iceTrap:art.trap2,baitTrap:art.trap3,
   tower:art.tower0,lamp:art.tower4
 });

@@ -1,9 +1,9 @@
 import { paintIcons,modelArt } from './icons.js';
 import { applyText, t } from './data/text.js';
-import {screws,gears} from './materials.js';
 import {CARDS} from './data/builds.js';
 
 const $ = id => document.getElementById(id);
+const PURSE=['nWood','nIron','nGold','nCrystal'];   // 資源の札（つみき・ネジ・歯車・ビー玉）
 
 export function mountUi(h) {
   const app = $('app'), toastEl = $('toast'); let toastT = 0;
@@ -49,9 +49,11 @@ export function mountUi(h) {
     base.setAttribute('aria-valuenow',o.hp);
     base.setAttribute('aria-valuemax',o.hpMax);
     $('life').textContent=o.hp+'/'+o.hpMax;
-    const res=o.res||[o.wood,o.iron,0,0],delivery=[screws(o.deposits),gears(res)];
-    $('nWood').textContent=screws(res); $('nIron').textContent=gears(res); $('mining').hidden = !o.near;
-    ['nWood','nIron'].forEach((id,i) => {
+    // 資源は4種類（つみき・ネジ／歯車・ビー玉）。届いた種類の札だけ光る（基本は納品の数・貴重は手持ちがふえたとき）。
+    const res=o.res||[o.wood,o.iron,0,0],delivery=[o.deposits[0],o.deposits[1],res[2],res[3]];
+    PURSE.forEach((id,i)=>{const el=$(id),text=String(res[i]||0);if(el.textContent!==text)el.textContent=text;});
+    $('mining').hidden = !o.near;
+    PURSE.forEach((id,i) => {
       if (delivered && delivered[i] < delivery[i]) {
         const el = $(id).parentElement;
         el.classList.remove('delivered'); void el.offsetWidth; el.classList.add('delivered');

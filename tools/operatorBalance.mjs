@@ -1,23 +1,21 @@
 // 同じシードと地上の作戦で、オペレーターの判断だけを変える。入力成功は5秒に1回まで。
-// off＝何もしない・stop＝4分で手を止める・keep＝最後まで（攻撃塔と工場）・buff＝keep＋強くする塔（トーテム → 時計台）・
-// mix＝keep で、攻撃塔の2基に1基を砲撃塔にする（はじめの手札の攻撃の塔2種類）。
-// node tools/operatorBalance.mjs 24 off stop keep buff mix
+// off＝何もしない・stop＝4分で手を止める・keep＝最後まで（攻撃塔＝ネジ・砲撃塔＝つみき・工場）・buff＝keep＋強くする塔（トーテム → 時計台）。
+// 地上の相棒（tools/patrol.mjs）は 基本資源2種類を掘り、ボスへ向かう前に 歯車・ビー玉の産地へ より道する。
+// node tools/operatorBalance.mjs 24 off stop keep buff
 import {makeMap} from '../game/mapgen.js';
 import {createSim} from '../game/sim.js';
 import {TUNE} from '../game/data/tune.js';
 import {patrol} from './patrol.mjs';
 
 const modes=process.argv.slice(3);
-for(const mode of modes.length?modes:['off','stop','keep','buff','mix']){
+for(const mode of modes.length?modes:['off','stop','keep','buff']){
   const results=[];
   for(let seed=1;seed<=Number(process.argv[2]||12);seed++){
     const map=makeMap(seed),sim=createSim(map,TUNE),{s}=sim;
     let last=-10,actions=0,buffs=0;
     const build=sim.build;
-    let towers=0;
     sim.build=(...args)=>{
       if(s.t-last<4.999)return 'wait';
-      if(mode==='mix'&&!(args[2]||0)&&!sim.canBuild(args[0],args[1],28)&&towers++%2)args[2]=28;
       const why=build(...args);
       if(!why){last=s.t;actions++;}
       return why;
@@ -37,7 +35,7 @@ for(const mode of modes.length?modes:['off','stop','keep','buff','mix']){
       }
       engineer();
     };
-    const {won,hp,seconds}=patrol(sim,map,[0,1,2,3].map(i=>(i+seed)%4),{operator});
+    const {won,hp,seconds}=patrol(sim,map,[0,1,2,3].map(i=>(i+seed)%4),{operator,early:true});
     results.push({seed,won,hp,seconds,actions,buffs});
   }
   const med=k=>{const a=results.map(r=>r[k]).sort((a,b)=>a-b);return (a[(a.length-1)>>1]+a[a.length>>1])/2;};

@@ -1,6 +1,6 @@
 // 最初の遠征。進行フラグではなく、見えた物に一度だけ反応する表示。
 import {TUNE as T} from './data/tune.js';
-import {screws} from './materials.js';
+import {basics} from './materials.js';
 const navy='#23384b',gold='#ffd45a',light='#fff4cd',mint='#86f2ce';
 const tau=Math.PI*2;
 function bounce(selector){
@@ -48,7 +48,7 @@ export function trail(g,screen,ring,S){
         g.setLineDash([4,4]);ring(n.x,n.y,2.3,mint);g.setLineDash([]);
       }
     }
-    const load=screws(r.pouch)>0?hero:b.st===2&&b.res<2&&b.carry?b:null;
+    const load=basics(r.pouch)>0?hero:b.st===2&&b.res<2&&b.carry?b:null;
     if(load){
       const [x,y]=screen(load.x,load.y,1);
       screw(x+9,y-10,.97);
@@ -82,7 +82,7 @@ export function trail(g,screen,ring,S){
       }
     }
     if(s.wave>1)return;
-    const carrying=screws(r.pouch);
+    const carrying=basics(r.pouch);
     if(carrying){
       const [x,y]=screen(hero.x,hero.y,.83);
       screw(x+22,y,1.24);

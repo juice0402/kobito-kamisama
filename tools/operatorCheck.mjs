@@ -9,7 +9,7 @@ import {T as Three} from '../engine/core.js';
 import {createKobito} from '../game/kobito.js';
 import {defaultBuild,shelf,DEFAULT_HAND,deckHand,validHand,attackCards,buffCards,towerCards} from '../game/data/builds.js';
 import {stackAt,reachOf,reachNow} from '../game/grab.js';
-import {screws,gears} from '../game/materials.js';
+import {basics,rares} from '../game/materials.js';
 
 const map=makeMap(7),make=()=>createSim(map,T);
 const build=(sim,q)=>assert.equal(sim.build(q.x,q.y,q.id),'');
@@ -35,26 +35,30 @@ assert.equal(T.blockMax,1);
     assert.equal(guns.length,1);
     assert.deepEqual([guns[0].x,guns[0].y],[q.x,q.y]);
   }
-  assert.equal(screws(s.res),0);
+  assert.equal(basics(s.res),0);
   const mine=make();
   mine.s.run.stock[0]=0;
   assert.equal(production(mine).node,1);
   const f=production(host);
   assert.ok(host.build(f.x,f.y,f.id));
   assert.equal(s.trip.rigs.length,0);
-  s.res[0]=80;s.res[2]=2;
+  // 自動化は貴重資源で払う：基本資源だけでは 工場を建てられない（歯車がいる）・基本資源は へらない
+  s.res[0]=s.res[1]=80;
+  assert.equal(host.build(f.x,f.y,f.id),'needOre');
+  s.res[2]=s.res[3]=20;
   for(const id of [5,5,13,13,...Array(8).fill(1)]){
-    const q=production(host),n=screws(s.res),g=gears(s.res);
+    const q=production(host),n=basics(s.res),g=rares(s.res);
     assert.equal(q.id,id);
     build(host,q);
-    assert.equal(screws(s.res),n-screws(q.price));
-    assert.equal(gears(s.res),g-gears(q.price));
+    assert.equal(basics(s.res),n-basics(q.price));
+    assert.equal(rares(s.res),g-rares(q.price));
     assert.ok(copy.load(host.snap()));
     assert.deepEqual(production(copy),production(host));
   }
   assert.deepEqual(s.trip.rigs.map(o=>o.level),[5,5]);
   assert.equal(production(host),undefined);
-  assert.equal(gears(s.res),0);
+  // 貴重資源の使い道（産地2つぶん）：歯車＝工場2・ベルト1・Lv.2 1・Lv.4 1・Lv.5 2／ビー玉＝Lv.3 1・Lv.4 1・Lv.5 2
+  assert.deepEqual(s.res,[80,80,20-14,20-8]);
 }
 
 // 1発を比べる。ほかの砲を装填中にし、バディを射程外に置く。aura＝[設備の番号, はなれ, Lv]。
@@ -97,17 +101,19 @@ assert.ok(Math.abs(shot({kind:2,aura:[8,2]})-shot({kind:2})*up(1)/100)<=1);
 {
   const hand=deckHand([29,31,8,7,0,28,3,18]);   // 電撃塔・貫通塔（攻撃塔・砲撃塔は うめ草＝しくみの上では置ける）
   const sim=createSim(map,T,{hand}),{s}=sim,[x,y]=sim.at(sim.enemyRoad,14).map(v=>Math.round(v*10)/10);
-  s.res=[0,40,0,0];
+  s.res=[40,40,0,0];
   assert.equal(sim.build(x+2,y,30),'unavailable');
   assert.equal(sim.build(x+2,y,29),'');assert.equal(sim.build(x+4,y,31),'');
   assert.deepEqual(s.turrets.map(o=>[o.type,o.kind]),[[0,2],[0,4]]);
-  assert.equal(s.res[1],40-4-4);
+  assert.deepEqual(s.res,[38,34,0,0]);   // 電撃塔＝ネジ4・貫通塔＝つみき2＋ネジ2（置くのは基本資源だけ）
   const copy=createSim(map,T,{hand});
   assert.ok(copy.load(sim.snap()));
   assert.deepEqual(copy.s.turrets.map(o=>[o.type,o.kind,o.x,o.y]),s.turrets.map(o=>[o.type,o.kind,o.x,o.y]));
   assert.equal(stackAt(copy,29,x+2,y),copy.s.turrets[0]);assert.equal(stackAt(copy,31,x+2,y),null);assert.equal(stackAt(copy,0,x+2,y),null);
   assert.equal(reachOf(sim,29),T.towerKinds[2].range);assert.equal(reachNow(sim,s.turrets[1]),T.towerKinds[4].range);
-  assert.equal(sim.build(x+2,y,1),'');assert.ok(s.turrets[0].up&&s.res[1]===40-8-T.towerUpCost);
+  // 強化には貴重資源がいる（電撃塔＝ネジ3＋ビー玉1。歯車では払えない）
+  s.res[2]=4;assert.equal(sim.build(x+2,y,1),'needCrystal');
+  s.res[3]=4;assert.equal(sim.build(x+2,y,1),'');assert.ok(s.turrets[0].up);assert.deepEqual(s.res,[38,31,4,3]);
   assert.equal(reachNow(sim,s.turrets[0]),T.towerKinds[2].range+T.upgradeRange);
 }
 // foes＝[横のはなれ, 縦のはなれ]。はじめの1体を ねらう。返すのは それぞれの へった体力（×100）と、はじめの1体の「遅い」の秒
@@ -150,7 +156,7 @@ const K=T.towerKinds,near=(a,b)=>Math.abs(a-b)<=1;
     sim.step(.05,{kx:k.x,ky:k.y,bx:v.x,by:v.y,tx:m.x,ty:m.y,moving:k.moving>.02,mates:k.mates});
     v.busy=b.st>0;if(v.busy){v.x=b.x;v.y=b.y;v.face=b.f;}
     step(.05);s.ev.length=0;
-    if(!first&&screws(s.res))first=s.t;
+    if(!first&&basics(s.res))first=s.t;
   }
   assert.ok(first>0&&first<T.firstWave);
   assert.ok(s.trip.ranks[0]>0&&s.run.earned>0);

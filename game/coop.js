@@ -69,7 +69,7 @@ export function cooperation(sim,map,T,setup,stops){
   const [x,y]=sim.at(r,9);
   // 練習場の備え付けは常設の攻撃塔。パイロットの設置枠を使わない。
   sim.arsenal.add({x:x-2.5,y:y-.5},0);
-  s.left=0;s.res[0]=6;s.farm.next=91;
+  s.left=0;s.res[0]=3;s.res[1]=4;s.farm.next=91;
   co.start=19;
   const [px,py]=sim.at(r,co.start);
   co.spawn={x:px-3.4,y:py+3.8};

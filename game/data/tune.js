@@ -39,11 +39,17 @@ export const TUNE = {
   homeShop:6, rankPrices, rankMax:rankPrices.length, customAt:3, rewards:[2,6,18],
   stash:999, workshopMax:12, auraRadius:5.8, blessingWait:5, barrierWait:14, faithStep:18, faithAdd:17,
   giftTime:21, signalWait:4, signalTime:6, moveWait:4, transferTime:2.8,
-  rigIntervals:[5,3.5,2.5,2,1.5], rigPrices:[2,3,4,6], rigFuel:40, rigBackup:5, scrapHits:3,
+  rigIntervals:[5,3.5,2.5,2,1.5], rigFuel:40, rigBackup:5, scrapHits:3,
   miracleWait:12, miracleTime:6, auraMax:1.6, shotMax:28,
-  // [木材、鉄、金鉱石、水晶] の順。未指定は0。
-  prices:{7:[3],8:[0,3],9:[3,1],10:[4],11:[2,3],12:[4,2],13:[3,1],14:[4,0,0,1],15:[3,3,1],16:[2,2],
-    17:[3,4,0,1],21:[0,4],22:[2,4,1],23:[4,3,1],26:[3,2],28:[0,4],29:[0,4],30:[0,3],31:[0,4]},
+  // 値段は [つみき、ネジ、歯車、ビー玉] の順（未指定は0）。種類ごとに払う（まとめ払いなし）。基本＝つみき・ネジ／貴重＝歯車・ビー玉。
+  // 置くのは基本資源・自動化（工場・ベルト）と とくべつな塔の強化には貴重資源がいる（しょーくん 1/2）。ふつうの攻撃塔と設備 Lv.2 の強化は基本資源だけ＝貴重資源がなくても守れる。
+  // 自動化（工場・ベルト・工場の強化）は 貴重資源だけで払う＝基本資源が0でも、歯車が届けば自動採掘を始められる（基本がなくて詰まらない）。
+  // 歯車＝工場（2）・ベルト（1）と 物理の塔の強化／ビー玉＝電撃・冷凍の塔と 設備・工場の上の段。歯車6こで、基本資源2つを自動化できる。
+  // 塔は材料で分ける：ネジの塔＝攻撃塔・電撃塔／つみきの塔＝砲撃塔・冷凍塔（貫通塔は両方）。はじめの編成（攻撃塔＋砲撃塔）は つみきもネジも使う。
+  prices:{7:[3],8:[0,3],9:[3,1],10:[4],11:[2,3],12:[4,2],13:[0,0,1],14:[4,0,0,1],15:[3,3,1],16:[2,2],
+    17:[3,4,0,1],21:[0,4],22:[2,4,1],23:[4,3,1],26:[3,2],28:[4],29:[0,4],30:[3],31:[2,2]},
+  // 強化の値段：攻撃塔（upgradePrice）・設備（facilityUp＝Lv.2・Lv.3）・工場（rigPrice＝建てる・rigUp＝Lv.2〜5）。攻撃の塔の種類は towerKinds の up。
+  upgradePrice:[0,3], facilityUp:[[2,2],[3,3,0,1]], rigPrice:[0,0,2], rigUp:[[0,0,1],[0,0,0,1],[0,0,1,1],[0,0,2,2]],
   // 砲台
   // 強くする塔（時計台 7・トーテム 8・アンテナ 9）の輪が、オペレーターの塔（つみき砲・攻撃塔）にも効く強さ。
   // I.aura は Lv.1 で 1・Lv.3 で 1.5。つみき砲は無料・1基だけ・激弱（blockMax・blockDamage）。
@@ -51,11 +57,11 @@ export const TUNE = {
   // 攻撃の塔の種類（オペレーター）。kind 0 は ふつうの攻撃塔（turretDmg など）。kind 1〜 は パイロットの砲と同じ効き方で、弱めで ずっと残る。
   // gun＝砲の番号（gunStats と同じ並び：1 大砲・2 テスラ・3 冷凍砲・5 バリスタ）。値段は prices、強化（重ねる）は 威力 ×towerUp・輪 +upgradeRange。
   towerKinds:[null,
-    {card:28,gun:1,dmg:1.5,cd:1.8,range:4.6},    // 砲撃塔：当たった所のまわり 2.5マスにも 85%
-    {card:29,gun:2,dmg:.85,cd:1.1,range:4.2},    // 電撃塔：近くの敵 2体へ 80% ずつ連鎖
-    {card:30,gun:3,dmg:.45,cd:1,range:4.6},      // 冷凍塔：当てた敵を 1.3秒 遅くする
-    {card:31,gun:5,dmg:1.7,cd:1.7,range:6.6}],   // 貫通塔：一直線に貫く（ほかの敵に 80%）・輪が広い
-  towerUp: 1.8, towerUpCost: 3,
+    {card:28,gun:1,dmg:1.5,cd:1.8,range:4.6,up:[3,0,1]},     // 砲撃塔：当たった所のまわり 2.5マスにも 85%
+    {card:29,gun:2,dmg:.85,cd:1.1,range:4.2,up:[0,3,0,1]},   // 電撃塔：近くの敵 2体へ 80% ずつ連鎖
+    {card:30,gun:3,dmg:.45,cd:1,range:4.6,up:[2,0,0,1]},     // 冷凍塔：当てた敵を 1.3秒 遅くする
+    {card:31,gun:5,dmg:1.7,cd:1.7,range:6.6,up:[2,1,1]}],    // 貫通塔：一直線に貫く（ほかの敵に 80%）・輪が広い
+  towerUp: 1.8,
   faith: false,      // ひらめき（特典の3択）。false＝外してある
   turretCost: 2,     // 砲台の値段（ネジ）
   turretRange: 4.6,  // 届く遠さ（マス）
@@ -76,9 +82,9 @@ export const TUNE = {
   // 出発準備・旅の中だけの成長
   runnerBoost: .24, minerBoost: .7,
   buddyCarry: 1,
-  upgradeCost: 2, upgradeRadius: 1.9, upgradeDamage: 1, upgradeRange: .85,
+  upgradeRadius: 1.9, upgradeDamage: 1, upgradeRange: .85,
   lampCost: 4, lampMax: 3, lampRange: 4.5,
-  rigCost: 2, rigRange: 3.6, rigTime: 5,
+  rigRange: 3.6, rigTime: 5,
   // 巨人の予告から着弾まで。氷雪＝減速、溶岩＝長めの妨害、密林＝広域、遺跡＝短い予告
   openingTime:2.6, openingBonus:1.32,
   strikeReach: 7, strikeRadius: 1.7, strikeWait: 1.6, strikeGap: 4.4,

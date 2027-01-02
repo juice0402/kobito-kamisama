@@ -112,7 +112,7 @@ export function airmail(sim,map,T){
         for(const e of troops)shove(e,3.7);
         break;
       case 6:
-        if(!beat){if(back)s.res[0]+=3;else sim.economy.award(6,p);}
+        if(!beat){if(back){s.res[0]+=2;s.res[1]++;}else sim.economy.award(6,p);}
         break;
       case 7:
         if(!beat){if(back)r.miracle=0;else r.trapCd.fill(0);}

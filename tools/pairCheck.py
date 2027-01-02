@@ -111,7 +111,7 @@ async def main():
             qa, qb = await A.evaluate('__k.S.pin'), await B.evaluate('__k.S.pin'); ok(qa == qb, f'ピンの 場所が そろわない {qa} {qb}')
             await A.wait_for_function('!document.querySelector("#pinArrow").hidden')   # こびとの 画面に ピンへの 矢印
             # 中身：こびと役の 鉄が 神さまの 画面にも・神さまが 砲台を 頼む → 2人とも 建つ・通常兵は地上だけに映る
-            await A.evaluate('window.__k.sim.s.res[1] = 5'); await B.wait_for_function('document.querySelector("#nWood").textContent === "5"', timeout=8000)
+            await A.evaluate('window.__k.sim.s.res[1] = 5'); await B.wait_for_function('document.querySelector("#nIron").textContent === "5"', timeout=8000)
             await B.click('#cards [data-card="0"]')
             pt = await B.evaluate('(() => { const k = window.__k, r = k.S.map.roads[k.sim.enemyRoad].pts[10], [X, Z] = k.S.world.toWorld(r[0] + 1.7, r[1]); return k.views.C.project({ x: X, y: 0, z: Z }); })()')
             await B.mouse.click(pt[0], pt[1]); await A.wait_for_function('window.__k.sim.s.turrets.length === 1', timeout=8000); await B.wait_for_function('window.__k.sim.s.turrets.length === 1 && window.__k.sim.s.res[1] === 3', timeout=8000)
@@ -119,7 +119,7 @@ async def main():
             # 同じ塔の上へ もう1つ＝重ねて強化（「強化」のカードは なくした）
             await B.mouse.click(*pt)
             for pg in (A,B):
-                await pg.wait_for_function('__k.sim.s.turrets[0]?.up && __k.sim.s.res[1] === 1', timeout=8000)
+                await pg.wait_for_function('__k.sim.s.turrets[0]?.up && __k.sim.s.res[1] === 0', timeout=8000)   # 攻撃塔の強化＝ネジ3
             await B.click('#cards [data-card="0"]')
             ok(await B.evaluate('__k.S.card===-1 && __k.sim.s.turrets.length===1'), '重ねたのに 塔が ふえた・札が はずれない')
             await A.click('#wallet')
@@ -182,17 +182,18 @@ async def main():
             ok(placed == await B.evaluate('__k.sim.s.traps[0]') and await B.evaluate('__k.sim.s.run.trapCd[1]>0'),
                '罠の位置・種類・待ち時間が一致しない')
             ok(not await B.is_visible('#acts'), '神さまに足元の設置ボタンが表示された')
-            # オペレーターの ただ1つのボタン（ネジの自動採掘）をパイロット端末で確定。1回押したら1件だけ・二重に引かない。
-            await A.evaluate("""() => { const s=__k.sim.s; s.res[0]=4; s.res[1]=0; }""")
-            await B.wait_for_function('!opLine.disabled && __k.sim.s.res[0]===4',timeout=8000)
+            # オペレーターの「生産」のページ（産地ごとのボタン）をパイロット端末で確定。1回押したら1件だけ・二重に引かない。自動化は歯車で払う（工場＝歯車2）。
+            await A.evaluate("""() => { const s=__k.sim.s; s.res[0]=0; s.res[1]=0; s.res[2]=4; }""")
             await B.click('#opLine')
-            for pg in (A,B):
-                await pg.wait_for_function('__k.sim.s.trip.rigs.length===1 && __k.sim.s.res[0]===2',timeout=8000)
-            await B.wait_for_function('!opLine.disabled',timeout=8000)
-            await B.click('#opLine')
-            for pg in (A,B):
-                await pg.wait_for_function('__k.sim.s.trip.rigs.length===2 && __k.sim.s.res[0]===0',timeout=8000)
-            ok(await B.evaluate('opLine.disabled') and await A.evaluate('__k.sim.s.run.served')==await B.evaluate('__k.sim.s.run.served'), 'ネジがないのに ボタンが押せる・受けた発注の数がずれた')
+            for i in (0,1):
+                await B.wait_for_function(f'app.classList.contains("p-line") && !document.querySelector(\'#lines .line[data-res="{i}"]\').disabled && __k.sim.s.res[2]==={4-2*i}',timeout=8000)
+                await B.click(f'#lines .line[data-res="{i}"]')
+                for pg in (A,B):
+                    await pg.wait_for_function(f'__k.sim.s.trip.rigs.length==={i+1} && __k.sim.s.res[2]==={2-2*i}',timeout=8000)
+            await B.wait_for_function('[...document.querySelectorAll("#lines .line")].every(e=>e.disabled)',timeout=8000)
+            ok(await A.evaluate('__k.sim.s.run.served')==await B.evaluate('__k.sim.s.run.served'), '歯車がないのに ボタンが押せる・受けた発注の数がずれた')
+            await B.click('#opTower')
+            await B.wait_for_function('!app.classList.contains("p-line")')
             print('FINISH PAIR OK')
             # 初期方面と違う地域へ。相手にもその場にいるボスと、撤退時の傷が届く。
             i = await A.evaluate("""() => {

@@ -11,7 +11,7 @@ import { TUNE } from './data/tune.js';
 import { GUN,GRACE,PERK,CARDS,defaultBuild,deckHand } from './data/builds.js';
 
 import {profile,validSide} from './profile.js';
-import {screws,gears,priceText} from './materials.js';
+import {rares,priceText,RES_NAME} from './materials.js';
 
 const $=id=>document.getElementById(id), key='kobito.workshop.build.1';
 export const setup=defaultBuild();
@@ -45,13 +45,13 @@ function strategy(sim,kami){
   const ids=new Set([...(sim.waves[s.wave]?.leaders||[]),...s.enemies.filter(e=>e.cap).map(e=>e.kind)]);
   return (ids.size?title('中隊長と弱点')+[...ids].map(i=>note('【'+toyOf[i].icon+'】'+toyOf[i].name+' ・ '+toyOf[i].attack+' ／ '+toyOf[i].weak)).join(''):'')+
     note(t('captainHelp'))+title('作戦メモ　'+s.cores+'/'+regions.length)+
-    note('左右のネジは建設に。上下のゼンマイ工房で歯車を集めて上位設備を作ろう。')+
+    note('左右の つみき・ネジは建設に。上下の産地で 歯車・ビー玉を集めて、強化と自動化に使おう。')+
     note(biome?boss+' ・ '+hint+' 回避か落雷で反撃のチャンス。':
       '四隅を歩くボスに挑もう。主力をLv.3まで育てて、背後から近づくと有利だよ。')+
     note('ボスが追うのをやめて'+TUNE.bossGrace+'秒後に少しずつ回復。倒した地域からの襲撃は止まるよ。')+
     note('金色の道が次の襲撃。時間がたつほど激しくなるよ。ボス戦でも拠点を守ろう。カードを外すとピンを置けるよ。');
 }
-const purse=s=>'<div class="purse">コイン '+s.run.coins+'　ネジ '+screws(s.res)+'　歯車 '+gears(s.res)+'</div>';
+const purse=s=>'<div class="purse">コイン '+s.run.coins+RES_NAME.map((n,i)=>'　'+n+' '+s.res[i]).join('')+'</div>';
 function kit(sim) {
   const B=sim.arsenal;
   return title('タレットの保護　'+B.count()+'/'+B.limit())+note('タレットは保護中も'+TUNE.mobileLife+'秒で分解。上限では保護していない古い順に入替。トイベースから'+TUNE.guardRadius+'マス以内は自動保護。')+
@@ -71,10 +71,10 @@ function blessings(sim) {
 }
 function facilities(sim){
   const s=sim.s,r=s.run,blocks=s.turrets.filter(t=>t.type===-1).length;
-  const rigs=s.trip.rigs.map(f=>note((sim.resNodes[f.node].x<sim.home.x?'西のネジ工場':'東のネジ工場')+' Lv.'+f.level+'　残り '+r.stock[f.node]+
+  const rigs=s.trip.rigs.map(f=>note(RES_NAME[['wood','iron'].indexOf(sim.resNodes[f.node].res)]+'工場'+' Lv.'+f.level+'　残り '+r.stock[f.node]+
     (f.level>=4?' 自動転送':r.belts.includes(f.node)?' ベルト搬送':'')+(f.level<5?'　次 '+priceText(sim.industry.cost(1,sim.resNodes[f.node])):'　自家生産')));
   const lines=r.belts.map((i,j)=>btn('data-express="'+j+'"',(sim.resNodes[i].x<sim.home.x?'西':'東')+'のベルト',
-    express(r,j)?'速達中':'速達へ ・ 歯車1','belt',express(r,j),express(r,j)||!gears(s.res)));
+    express(r,j)?'速達中':'速達へ ・ 歯車1','belt',express(r,j),express(r,j)||!rares(s.res)));
   const high=r.stations.map((f,i)=>{
     if(f.level<3)return '';
     const label=CARDS[f.id][0]+' #'+(i+1)+' ・ '+(f.y<sim.home.y?'北':'南')+(f.x<sim.home.x?'西':'東');
@@ -82,8 +82,8 @@ function facilities(sim){
       btn('data-mod="'+i+'-'+n+'"',specs[n],n===1?'タレットを加速':'範囲拡大',n===1?'fire':'antenna')));
   }).join('');
   return purse(s)+title('基本設備')+btn('data-block','つみき砲を回収　'+blocks+'/'+TUNE.blockMax,'一番古いものから','blocks',false,!blocks)+
-    rigs.join('')+note('基本のネジ工場はネジの産地に。強化で増産、Lv.4で転送、Lv.5で枯渇後も生産。ベルトは資源専用。')+
-    (lines.length?row(lines)+note('速達は搬送枠が倍に。産地のネジ工場が加速し、発電所と組むとさらに増産。'):'')+
+    rigs.join('')+note('工場は つみき・ネジの産地に。強化で増産、Lv.4で転送、Lv.5で枯渇後も生産。ベルトは資源専用。')+
+    (lines.length?row(lines)+note('速達は搬送枠が倍に。産地の工場が加速し、発電所と組むとさらに増産。'):'')+
     (high?title('Lv.3 の分岐 ・ 各設備で一度だけ')+high:note('Lv.3 の支援設備で応援か広域を選べます。'))+
     note('支援設備は同種の一番強い効果を適用。強化は対象を選択、移設は対象→移設先。')+
     title('ツールボックスと基本の道具')+'<div class="legend">'+[...s.trip.hand,1,2,5,6,13,27].map(i=>'<div>'+icon(modelArt(CARDS,i))+'<b>'+CARDS[i][0]+'</b>'+CARDS[i][1]+'</div>').join('')+'</div>';

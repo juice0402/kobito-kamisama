@@ -126,16 +126,16 @@ async def hud_art(pg,ok):
       const skin=(el,part=null)=>getComputedStyle(el,part).backgroundImage.includes('data:image/svg+xml');
       const bar=document.getElementById('statusBar');
       const els=[...bar.children].filter(el=>el.clientWidth>0);
-      const old=[nWood.textContent,nIron.textContent,wallet.querySelector('b').textContent];
-      nWood.textContent=nIron.textContent='999'; wallet.querySelector('b').textContent='1234';
+      const purse=[nWood,nIron,nGold,nCrystal],old=[...purse.map(e=>e.textContent),wallet.querySelector('b').textContent];
+      purse.forEach(e=>{e.textContent='999'}); wallet.querySelector('b').textContent='1234';
       const bounds=els.map(e=>e.getBoundingClientRect());
       const fit=els.every((e,i)=>e.scrollWidth<=e.clientWidth+1 && bounds[i].right<=innerWidth-8 &&
         (!i||bounds[i-1].right<=bounds[i].left) && (!e.matches('button')||bounds[i].height>=44));
       const gauge=hpFill.parentElement.clientWidth>35 && life.getBoundingClientRect().left>=baseHp.querySelector('small').getBoundingClientRect().right-1;
       const bad=fit&&gauge?[]:els.map(e=>[e.id||e.className,e.clientWidth,e.scrollWidth,e.clientHeight]);
-      [nWood.textContent,nIron.textContent,wallet.querySelector('b').textContent]=old;
+      purse.forEach((e,i)=>{e.textContent=old[i]}); wallet.querySelector('b').textContent=old[4];
       return [bad,fit,gauge,bar.offsetHeight<=48, !document.querySelector('#waveNote,.nCore,#mates'),sheet.length===1, [...document.querySelectorAll('[data-art]')].filter(el=>el.clientWidth>0).every(drawn),
-        skin(baseHp), ...(__k.S.view==='kami'?[skin(nWood.parentElement),cards.querySelectorAll('.card use').length===5]:
+        skin(baseHp), ...(__k.S.view==='kami'?[skin(document.getElementById('purse')),cards.querySelectorAll('.card use').length>=5]:
         [skin(stick),skin(stick.firstElementChild,'::after'),[...acts.children].every(b=>getComputedStyle(b,'::after').backgroundImage.includes('gradient')&&drawn(b.querySelector('i'))),hpFill.parentElement.clientWidth>12])];
     }""")
     ok(not state[0] and all(state[1:]),f'{pg.viewport_size} ゲージ・ボタン枠・共通の絵 {state}')
@@ -280,10 +280,10 @@ async def main():
         ok(hits == await pg.evaluate('__k.sim.veins.map(v=>v.hits)'), '離れても掘り続けた')
         ok(await pg.evaluate('(() => { const s = window.__k.sim.s; return s.piles[1] + s.bv.carry + s.res[1]; })()') >= 1, '掘っても 鉄が 出ない')
         await pg.evaluate('(() => { const k = window.__k, c = { kx: k.kobito.x, ky: k.kobito.y, bx: k.kobito.x, by: k.kobito.y }; for (let i = 0; i < 600; i++) k.sim.step(.05, c); })()')
-        try: await pg.wait_for_function('+document.querySelector("#nWood").textContent >= 1', timeout=8000)   # 数は 次の こまで 変わる（おそい 機械でも 待つ）
+        try: await pg.wait_for_function('+document.querySelector("#nIron").textContent >= 1', timeout=8000)   # 数は 次の こまで 変わる（おそい 機械でも 待つ）
         except Exception: pass
-        ok(await pg.evaluate('window.__k.sim.s.res[1]') >= 1 and int(await pg.inner_text('#nWood')) >= 1, 'ビーバーが 運んでも ネジの 数が ふえない')
-        ok(await pg.evaluate('nWood.parentElement.classList.contains("delivered") && !nIron.parentElement.classList.contains("delivered")'), '納品の印が違う')
+        ok(await pg.evaluate('window.__k.sim.s.res[1]') >= 1 and int(await pg.inner_text('#nIron')) >= 1, 'ビーバーが 運んでも ネジの 数が ふえない')
+        ok(await pg.evaluate('nIron.parentElement.classList.contains("delivered") && ![nWood,nGold,nCrystal].some(e=>e.parentElement.classList.contains("delivered"))'), '納品の印が違う')
         # 砲台：全体図で カードを えらんで 道の そばを タップ → 建つ・鉄が へる。鉄が ないと 建たない
         await pg.evaluate('window.__k.sim.s.res=[0,2,0,0]'); await pg.click('#mapBtn'); await pg.click('#cards [data-card="0"]')
         pt = await pg.evaluate('(() => { const k = window.__k, r = k.S.map.roads[k.sim.enemyRoad].pts[10], [X, Z] = k.S.world.toWorld(r[0] + 1.7, r[1]); return k.views.C.project({ x: X, y: 0, z: Z }); })()')

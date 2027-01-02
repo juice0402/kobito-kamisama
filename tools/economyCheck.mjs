@@ -152,23 +152,29 @@ export function checkEconomy(ok) {
     advance(sim,1);ok(!s.run.pouch[2]&&s.res[2]===1,'ビーバーなしで納品');
   }
   {
-    const sim=make(),s=sim.s,r=s.run,n=sim.resNodes[1];
+    // ネジの産地（左右のどちらかは島ごとに変わる）。自動化は貴重資源で払う：工場＝歯車2・ベルト＝歯車1・Lv.2＝歯車1・Lv.3＝ビー玉1・Lv.4＝歯車1＋ビー玉1・Lv.5＝歯車2＋ビー玉2
+    const sim=make(),s=sim.s,r=s.run,k=sim.resNodes.findIndex(o=>o.res==='iron'),n=sim.resNodes[k];
     s.res=[60,60,0,0];
     const build=id=>sim.build(n.x,n.y,id);
-    ok(!build(5)&&!build(13)&&build(13)==='beltExists','ベルトの二重建築防止');
+    ok(build(5)==='needOre','歯車なしでは工場を建てられない');
+    s.res[2]=3;
+    ok(!build(5)&&!build(13)&&build(13)==='beltExists'&&!s.res[2]&&s.res[0]===60&&s.res[1]===60,'ベルトの二重建築防止');
     const pt=sites(sim)[0];sim.arsenal.drop(...pt);
     const before=s.res[1];advance(sim,12);
     ok(s.turrets[0].x===pt[0] && s.turrets[0].y===pt[1],'ベルト運搬中でもタレットは固定');
     advance(sim,12);
-    const total=()=>s.res[1]-before+s.piles[1]+s.bv.carry+r.stock[1];
+    const total=()=>s.res[1]-before+s.piles[k]+s.bv.carry+r.stock[k];
     ok(total()===T.rigFuel && s.res[1]>before && !s.turrets.length,'タレットの分解後も採掘・ベルト・ビーバーで保存');
+    s.res[2]=2;s.res[3]=2;
     for(let i=2;i<=4;i++)ok(!build(1)&&s.trip.rigs[0].level===i,'採掘機 Lv.'+i);
-    r.stock[1]=0;
-    ok(build(1)==='needOre','金鉱石なしでは最終段階に進まない');
-    s.res[2]=1;
-    ok(!build(1)&&build(1)==='maxTower'&&!s.res[2],'Lv.5の資源消費');
+    r.stock[k]=0;
+    ok(build(1)==='needOre'&&!s.res[3],'金鉱石なしでは最終段階に進まない');
+    s.res[2]=2;
+    ok(build(1)==='needCrystal','ビー玉なしでも最終段階に進まない');
+    s.res[3]=2;
+    ok(!build(1)&&build(1)==='maxTower'&&!s.res[2]&&!s.res[3],'Lv.5の資源消費');
     const iron=s.res[1];advance(sim,10);
-    ok(s.res[1]>iron&&r.stock[1]===0,'枯渇後の低速生産');
+    ok(s.res[1]>iron&&r.stock[k]===0,'枯渇後の低速生産');
     copy(sim,'産業');
   }
   {

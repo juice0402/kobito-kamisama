@@ -31,18 +31,49 @@
 #opDeck svg,#btnPeek svg{width:100%;height:auto;max-height:38px}
 #opDeck b{align-self:end;font-weight:900}
 #opDeck small{align-self:start;font-size:clamp(10px,2.79vw,12px);color:var(--sub);font-weight:800}
-#rail #opDeck #opLine{justify-self:center;width:min(100%,330px);grid-template-columns:clamp(30px,9vw,40px) auto;justify-content:center;column-gap:8px;text-align:left}
-#rail #opDeck #opLine:disabled{--tile:#233f57;--rim:#52718b;--sub:#b3c9d8;color:#bfd2e1;opacity:1}
-#opDeck button:disabled i{filter:grayscale(.6);opacity:.72}
-#rail #opDeck[data-focus=line] #opLine:enabled{
- --tile:#ffd45a;--rim:#fff1b2;--sub:#6d390e;color:#38231c;text-shadow:0 1px #fff3be
+/* ページの切りかえ（塔｜生産）。えらんでいるほうが明るい。「生産」に払える1件があれば印・工場がまだ無ければ黄色。 */
+#opTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;justify-self:center;width:min(100%,330px)}
+#rail #opDeck #opTabs button{grid-template-columns:clamp(24px,7vw,32px) auto;justify-content:center;column-gap:6px;min-height:44px;
+ --tile:#233f57;--rim:#52718b;color:#c9dbe8}
+#opTabs i{grid-row:auto}
+#opTabs b{align-self:center}
+#opTabs svg{max-height:30px}
+#rail #opDeck #opTabs button[aria-selected=true]{--tile:#2f6d8c;--rim:#fff2cb;color:#fffae9;box-shadow:inset 0 2px #ffffff40,inset 0 -3px #091d3438,0 2px #091c32}
+#opTabs button[aria-selected=false] i{filter:grayscale(.45);opacity:.8}
+#opDeck:is([data-focus=ready],[data-focus=first]) #opLine[aria-selected=false]:after{content:'';position:absolute;top:5px;right:7px;width:9px;height:9px;border-radius:50%;
+ background:#86f2ce;box-shadow:0 0 0 2px #10304b}
+#rail #opDeck[data-focus=first] #opTabs #opLine[aria-selected=false]{
+ --tile:#ffd45a;--rim:#fff1b2;color:#38231c;text-shadow:0 1px #fff3be
 }
+#rail #opDeck[data-focus=first] #opLine[aria-selected=false] i{filter:none;opacity:1}
+/* 生産のページ：棚と同じ場所に、産地ごとのボタンが2つ（つみき・ネジ）。 */
+.v-kami.p-line #cards{display:none}
+.v-kami.p-line #lines{display:grid;grid-template-columns:1fr 1fr;gap:clamp(6px,2vw,12px);bottom:calc(var(--sb) + 12px);width:min(94%,558px)}
+.operatorPanel #app.v-kami #lines{z-index:5}
+#lines .line{height:var(--deck);min-width:0;display:grid;grid-template-columns:clamp(34px,11vw,52px) minmax(0,1fr);align-items:center;column-gap:5px;
+ padding:4px 8px 4px 6px;border-radius:14px;border:2px solid #fff1b2;text-align:left;line-height:1.2;white-space:nowrap;
+ background:linear-gradient(#ffe07a,#f5b73a);color:#38231c;text-shadow:0 1px #fff3be;
+ box-shadow:inset 0 2px #fff6cf,inset 0 -4px #c9861f,0 3px #7a4a12;font-size:clamp(12px,3.6vw,16px)}
+#lines .line i{grid-row:span 2;display:grid;place-items:center}
+#lines .line>i svg{width:100%;height:auto;max-height:calc(var(--deck) - 26px)}
+#lines .line b{align-self:end;font-weight:900;overflow:hidden;text-overflow:ellipsis}
+#lines .line small{align-self:start;display:flex;align-items:center;flex-wrap:wrap;gap:1px 2px;font-size:clamp(11px,3.1vw,14px);font-weight:800}
+#lines .line em{font-style:normal;font-size:.86em;padding:0 4px;margin-right:2px;border-radius:5px;background:#38231c2e}
+#lines .line:disabled{background:linear-gradient(#405976,#20314a);border-color:#8ea7ba;color:#c6d6e2;text-shadow:0 1px #0b2036;
+ box-shadow:inset 0 1px #e5eef533,0 3px 0 #1b273d;opacity:1}
+#lines .line:disabled em{background:#ffffff1f}
+#lines .line:disabled>i{filter:grayscale(.55);opacity:.8}
+#lines .line:active:not(:disabled){transform:translateY(2px)}
+#lines .line:focus-visible{outline:3px solid white}
 #opDeck button:focus-visible{outline:3px solid white}
 .operatorPanel #app.v-kami #hint:not([hidden]){bottom:calc(var(--sb) + var(--bot-h) - 33px);z-index:5}
 /* 縦長の画面では上の効果欄（55〜99px）にも場所を空け、両端の島の縮尺と合図の照準を保つ。 */
 @media(orientation:portrait) and (min-height:740px){:root.operatorPanel{--top-h:102px}}
-@media(min-width:680px){:root.operatorPanel{--bot-h:210px;--deck:104px}#rail #opDeck button{min-height:51px}}
+@media(min-width:680px){:root.operatorPanel{--bot-h:210px;--deck:104px}#rail #opDeck button{min-height:51px}.v-kami.p-line #lines{width:min(78%,594px)}}
 @media(max-width:355px){
+ #lines .line{font-size:11px;padding:3px 4px 3px 3px;column-gap:3px;grid-template-columns:29px minmax(0,1fr)}
+ #lines .line small{font-size:10px}
+ #lines .line em{padding:0 2px;margin-right:1px}
  #rail #opDeck button{font-size:11.5px;padding-inline:1px;column-gap:0;grid-template-columns:21px 1fr}
  #opDeck small{font-size:10px;letter-spacing:-.35px}
 }

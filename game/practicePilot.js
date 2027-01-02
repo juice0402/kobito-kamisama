@@ -79,11 +79,15 @@ export function practicePilot(sim,map,k){
     const camps=s.farm.camps;
     yield* farm(camps[0]);
     yield* farm(camps[1]);
-    const nearest=sim.veins.filter(v=>v.res<2).sort((a,b)=>distance(k,a)-distance(k,b));
-    for(const v of nearest){
+    // 基本資源は2種類（つみき・ネジ）：近い産地 → もう片方 の順に掘る。
+    const near=(a,b)=>distance(k,a)-distance(k,b);
+    const basic=sim.veins.filter(v=>v.res<2).sort(near);
+    let first=true;
+    for(const node of [...new Set(basic.map(v=>v.node))]){
+      const v=basic.find(o=>o.node===node);
       if(!(yield* walk(v,1.34))||!sim.vein(k.x,k.y))continue;
       B.drop(k.x,k.y,0);
-      yield* wait(30);break;
+      yield* wait(first?22:14);first=false;
     }
     yield* equip();
     for(const n of [9,13]){
@@ -91,9 +95,15 @@ export function practicePilot(sim,map,k){
       if(yield* walk({x,y}))B.drop(k.x,k.y,0);
     }
     yield* farm(camps[0]);yield* equip();
+    // 貴重資源（歯車・ビー玉）は手で掘るだけ：ボスへ向かう とちゅうで、そのボスと同じがわ（上か下）の産地へ より道する。
+    function* dig(post){
+      const v=sim.veins.filter(o=>o.res>1).sort((a,b)=>distance(post,a)-distance(post,b))[0];
+      if(v&&(yield* walk(v,1.34))&&sim.vein(k.x,k.y))yield* wait(8);
+    }
     let turn=0;
     while(s.cores<4){
       const i=s.trip.route[s.cores],post=sim.posts.posts[i];
+      yield* dig(post);
       yield* walk(post,1.4);
       while(!A.cleared(i)){
         const boss=s.enemies.find(e=>e.kind===2);

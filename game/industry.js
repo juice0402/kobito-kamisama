@@ -46,16 +46,18 @@ export function industry(sim,map,T) {
     if(card===2) base=[T.trapCost];
     if(card===3) base=[T.boltCost];
     if(card===4) base=[T.lampCost];
-    if(card===5) base=[0,T.rigCost];
+    if(card===5) base=T.rigPrice;
     if(card===1) {
       const u=p&&I.target(p);
       if(!u) return null;
-      if(u.node!==undefined) base=u.level===4?[T.rigPrices[3],0,1]:[0,T.rigPrices[u.level-1]];
-      else if(u.id!==undefined) base=u.level===1?[3,2]:[3,3,0,1];
-      else base=[0,u.kind?T.towerUpCost:T.upgradeCost];
+      // いちばん上の段（これ以上 強化できない）は 値段なし＝[]。
+      if(u.node!==undefined) base=T.rigUp[u.level-1]||[];
+      else if(u.id!==undefined) base=T.facilityUp[u.level-1]||[];
+      else base=(u.kind?T.towerKinds[u.kind]?.up:T.upgradePrice)||[];
     }
-    const cut=(r.god===2?1:0)+r.perks[2];
-    return base.map((n,i)=>i>1||!n?n:Math.max(1,n-cut));
+    // 値引きは1回だけ：基本資源（つみき・ネジ）の多いほうから引く。貴重資源は引かない。
+    const cut=(r.god===2?1:0)+r.perks[2],at=(base[0]||0)>(base[1]||0)?0:1;
+    return Array.from({length:4},(_,i)=>{const n=base[i]||0;return i===at&&n?Math.max(1,n-cut):n;});
   };
   I.spot=(p,skip)=>{
     const {x,y}=p;
