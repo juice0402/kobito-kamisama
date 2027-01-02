@@ -12,8 +12,14 @@ import {zoning,plant,finishZones,openUp} from './biomes.js';
 export const TILE = { sea: 0, land: 1, road: 2, plaza: 3, site: 4 };
 export const BIOME = { grass: 0, lava: 1, ice: 2, jungle: 3, ruins: 4 };
 export const BOSS_BIOMES = ['lava', 'ice', 'jungle', 'ruins'];
-export const COMMON = ['wood', 'iron'];      // 左右：神さまが自動採掘タワーを建てられる（あとの段）
-export const RARE = ['gold', 'crystal'];     // 上下：貴重資源（名前は仮）
+export const COMMON = ['wood', 'iron'];      // 左右：基本資源（つみき・ネジ。オペレーターが工場で自動採掘できる）
+export const RARE = ['gold', 'crystal'];     // 上下：貴重資源（歯車・ビー玉。手で掘るだけ）
+// 最初に襲撃が来る道（raids.js の firstRoads と同じ乱数・ふつうの出撃のとき）。道 0・2 は左がわ、1・3 は右がわ。
+export function firstLane(seed) {
+  const random = rnd32(seed ^ 0xb04d5eed), route = [0, 1, 2, 3];
+  for (let i = 3; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [route[i], route[j]] = [route[j], route[i]]; }
+  return route[0];
+}
 
 export {rnd32};
 export function hash(s, x, y) {
@@ -44,6 +50,8 @@ export function makeMap(seed, o = {}) {
   // 行き先 8つ（順番は いつも 同じ：ボス4・一般2・貴重2）
   const home = { id: 'home', kind: 'home', x: cx, y: cy, rad: 4.6 };
   const bb = shuffle(BOSS_BIOMES), cm = shuffle(COMMON), ra = shuffle(RARE), nodes = [home];
+  // 開幕の案内が向かう産地（最初に襲撃が来る道のがわ）は ネジにする＝最初の納品で 攻撃塔（ネジ2）を置ける。つみきは反対がわ。
+  if (cm[firstLane(seed) % 2] !== 'iron') cm.reverse();
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy], i) => nodes.push({
     id: 'boss' + i, kind: 'boss', biome: bb[i], dir: [sx, sy], rad: 4.6,
     x: cx + sx * W / 2 * .68 + jit(1.2), y: cy + sy * H / 2 * .76 + jit(1.5),

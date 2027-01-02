@@ -121,7 +121,7 @@ export function showroom(){
   const background=roomArt();
   const blue=new T.Color(0x102c46),soft=new T.Color(0xb8e3cc),peach=new T.Color(0xffcea9);
   function model({group:g,id:i},time,skin,yaw,z=0,size=1){
-    const t=time,w=sin(5*t),base=g==='place'?[.429,1.32,1.83,.763][i]:g==='part'&&i<2?2.37:g==='wild'&&i===12?1.19:scale[g];
+    const t=time,w=sin(5*t),base=g==='place'?[.429,1.32,1.83,.763][i]:g==='part'&&(i<2||i>3)?2.37:g==='wild'&&i===12?1.19:scale[g];
     const n=size*base;
     if(g==='hero')return hero(p,{face:yaw,moving:.51},0,0,t,false,i,skin);
     if(g==='pet')return pal(p,{id:i,face:yaw},0,0,t,.6,0,0);
@@ -164,7 +164,7 @@ export function showroom(){
       if(i===1)p.add('bench',s=>{s.box(0,.736,0,1.936,.21,1.172,'b97645',.082);for(const a of both)s.box(.712*a,.367,0,.226,.735,.989,'9f633e',.04);gear(s,0,1.219,0,.46)});
       if(i===2)p.add('cog',s=>resource(s,'gold'));
       if(i===3){p.add('box',s=>chest(s,red,false));p.add('lid',s=>chest(s,red,true),0,1.128,-.878,0,1,-.884*(1+sin(2*t)))}
-    }else if(g==='part'&&i<2)p.add('part'+i,s=>resource(s,i?'gold':'iron'));
+    }else if(g==='part'&&(i<2||i>3))p.add('part'+i,s=>resource(s,['iron','gold',,,'wood','crystal'][i]));
     else p.add('medal'+(g==='award'?5:i),s=>badge(s,g==='award'?5:i),0,.042+.057*w,0);
   }
   const chosen={moving:0};

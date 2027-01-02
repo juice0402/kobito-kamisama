@@ -11,16 +11,35 @@ import {front,gold,ink,navy,side} from './shape.js'
 const {sin,cos,PI,min,max,floor,hypot,atan2}=Math
 export const HARVEST_PIPS=4
 // かけらの色：ネジ（木・鉄の場所）は銀、歯車は こはく色
-export const CHIP=['cce4ee','cce4ee','e0a63a','e0a63a']
+export const CHIP=['e0ad6e','cce4ee','e0a63a','7fa8f5']
 // 放り出されてから荷台に着くまで（秒）：ポイっ → はずむ → ひと息 → 荷台へ
 export const TOSS=.36,BOUNCE=.2,REST=.14,HOP=.34
 const pip=c=>s=>{s.lit=true;s.box(0,0,.92,.2,.1,.12,c)}
 const pipOn=pip('ffffff'),pipOff=pip('17304f')
 const halo=s=>{s.lit=true;s.ring(0,0,0,.5,.045,'ffffff',null,16)}
 
-// 掘る物：ネジの山・歯車の山。当たり（半径 .5）に合わせて、足もとは 1.1 くらい。
+// ビー玉：太い段と細い段を重ねて 丸く見せる（d＝さしわたし）
+const marble=(s,x,y,z,d,c,fine)=>{
+  if(fine){s.cyl(x,y,z,d,d*.36,c,null,d*.08,8);s.cyl(x,y,z,d*.84,d*.66,c,null,d*.08,8);s.cyl(x,y,z,d*.54,d*.9,c,null,d*.08,8)}
+  else{s.cyl(x,y,z,d,d*.44,c,null,d*.1,8);s.cyl(x,y,z,d*.68,d*.86,c,null,d*.1,8)}
+}
+// 掘る物：つみきの山・ネジの山（基本）／歯車の山・ビー玉の山（貴重）。当たり（半径 .5）に合わせて、足もとは 1.1 くらい。
 export function mound(s,res,dry=false){
-  if(res==='wood'||res==='iron'){
+  if(res==='wood'){
+    // 木のつみき。かれた山は、くすんだ色（のこりが もどれば 木の色にもどる）
+    const [low,mid,high,top]=dry?['7d675a','8c7466','a38a78','b8a390']:['a9713f','c98f55','dba66a','efc78d']
+    s.box(0,.11,0,1.12,.22,.92,low,.04)
+    s.box(-.27,.35,-.06,.48,.26,.46,mid,.04,[0,.3,0]);s.box(.28,.35,.02,.44,.26,.42,high,.04,[0,-.25,0])
+    s.box(.02,.61,0,.5,.26,.44,top,.04,[0,.62,0]);s.cyl(.02,.85,0,.32,.22,mid,null,.03,8)
+    // 手前に ころがった2こ（四角と丸）
+    s.box(.42,.1,.58,.34,.2,.22,high,.04,[0,.4,0]);s.cyl(-.46,.12,.52,.24,.22,top,side,.02,8)
+  }else if(res==='crystal'){
+    // うけ皿に もった ビー玉（青のガラス。水色や黄色は ほかの役わりの色なので使わない）
+    s.cyl(0,.08,0,1.16,.16,navy,null,.035,12)
+    marble(s,-.3,.36,.08,.5,'3f74d9');marble(s,.28,.34,-.12,.46,'6c9cf0');marble(s,.04,.32,.36,.42,'cfe0ff')
+    marble(s,0,.72,.02,.56,'4f86ee',true);s.box(-.13,.92,.17,.14,.06,.08,'f4f9ff',0)
+    marble(s,.52,.16,.5,.26,'6c9cf0')
+  }else if(res==='iron'){
     // かれた山は、さびた色（のこりが もどれば銀色にもどる）
     const [low,mid,high,head]=dry?['7d675a','8c7466','a38a78','c4ad98']:['6f8ea9','86a3ba','a3bccd','dce8f1']
     s.cyl(0,.11,0,1.14,.22,low);s.cyl(.05,.31,-.03,.8,.2,mid);s.cyl(-.03,.49,.02,.48,.16,high)

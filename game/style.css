@@ -31,7 +31,7 @@ button:disabled{cursor:default}
 [data-art]{display:block;flex:none;width:30px}
 [data-art] svg{display:block;width:100%;filter:drop-shadow(0 2px 1px #0c1a32a8)}
 /* 拠点と視点ごとの手持ちを一列に。透明な部分の下も設置対象から除く。 */
-.top,#cards,#acts,#stick,#mining,#hint{position:absolute;display:none;z-index:3}
+.top,#cards,#lines,#acts,#stick,#mining,#hint{position:absolute;display:none;z-index:3}
 .top{display:flex;left:var(--sl);right:var(--sr);top:calc(var(--st) + 9px);
  align-items:center;padding:0 var(--pad);gap:clamp(4px,1.5vw,10px);font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip,.hp,.pill{display:none;align-items:center;justify-content:center;min-height:44px;gap:4px;
@@ -39,6 +39,22 @@ button:disabled{cursor:default}
  border:0;color:#fffdf8;font-size:16px;text-shadow:0 1px 2px #08070c}
 /* 所持数は縮めず、拠点ゲージの長さだけで残り幅に合わせる。 */
 .resource{flex:none}
+/* 資源は4種類：1つの台に 2段（上＝基本の つみき・ネジ／下＝貴重の 歯車・ビー玉）。せまい画面でも 拠点ゲージを つぶさない。 */
+#purse{display:none;flex:none;grid-template-columns:auto auto;align-content:center;min-height:44px;gap:0 clamp(5px,1.8vw,12px);padding:2px 9px;
+ background:var(--case) center/100% 100% no-repeat;filter:var(--cast)}
+.v-kami #purse{display:grid}
+#purse .resource{justify-content:flex-start;min-height:0;height:19px;padding:0;gap:2px;background:none;filter:none;font-size:13px}
+#purse .resource i{width:17px}
+#purse .rare{color:#ffe9a8}
+/* 値段の札（materials.js の payHtml）：資源の絵＋数。足りない種類は うすい赤。 */
+.pay{display:inline-flex;align-items:center;gap:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pay+.pay{margin-left:3px}
+.pay i{display:inline-grid;width:15px;height:15px;flex:none}
+.pay svg{width:100%;height:100%}
+.pay.no{color:#ffb4a4}
+.poor small .pay.no{color:#fff;font-weight:900}
+.poor small .pay:not(.no){opacity:.78}
+.pay.no i{filter:grayscale(.7);opacity:.75}
 .chip i,.pill i{width:26px}
 .chip small{font-size:12px;color:#fff0c8}
 .hp{display:flex;flex:0 1 184px;margin-right:auto;padding:0 13px 0 0;gap:1px}
@@ -69,7 +85,7 @@ button:disabled{cursor:default}
 #endBox p{margin:0 0 14px;font-size:13px;line-height:1.5}
 
 /* 神さまの手札。琺瑯の色面に鋼の枠、選んだ札だけ金の二重枠。 */
-#cards,#acts,#stick,#hint,#mining{left:50%;transform:translateX(-50%)}
+#cards,#lines,#acts,#stick,#hint,#mining{left:50%;transform:translateX(-50%)}
 .v-kami #cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.8vw,12px);bottom:calc(var(--sb) + 12px);width:min(94%,558px)}
 .card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #ffdf95;text-shadow:0 1px 2px #0b2036;padding:0;touch-action:none;font-size:clamp(11px,3.3vw,15px);white-space:nowrap}
 .card{--hi:#7ae8f5;--mid:#1e93b8;--lo:#13597d;height:var(--deck);gap:2px;justify-content:flex-end;padding:3px 2px 5px;border-radius:13px;background:linear-gradient(#4b4a54,#202027 75%,#101019) padding-box,var(--steel) border-box;border-color:transparent;box-shadow:0 0 0 1px #241d1a,0 3px #30282b,0 5px 3px #21151c80,inset 0 0 0 1px #12101b;transition:transform .15s}
@@ -116,7 +132,7 @@ button:disabled{cursor:default}
 #title{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;padding:calc(var(--st) + 18px) 16px calc(var(--sb) + 18px);background:linear-gradient(#142a4169,#10263cca);text-align:center;overflow:auto}
 .title #title{display:flex}
 #title>*{flex-shrink:0}
-.title :is(.top,#cards,#stick,#acts,#hint,#mining,#endBox){display:none!important}
+.title :is(.top,#cards,#lines,#stick,#acts,#hint,#mining,#endBox){display:none!important}
 #title i{width:86px;margin-bottom:-28px;z-index:1;transform:rotate(-7deg)}
 #title h1{position:relative;margin:0;font-size:clamp(26px,8vw,44px);line-height:1.15;letter-spacing:.02em;color:#fff7c7;text-shadow:0 3px #673016,1px 0 #673016,-1px 0 #673016;
  border:0;padding:21px 27px 16px;filter:var(--cast);background:var(--ribbon) center/100% 100% no-repeat}
@@ -140,8 +156,7 @@ button:disabled{cursor:default}
  #homeBtn{width:44px;padding:0}
  #homeBtn span,.resource small{display:none}
  .hp{flex-basis:164px}
- .resource{padding:0 7px;gap:2px;font-size:14px}
- .resource i{width:22px}
+ #purse .resource{font-size:12.5px}
 }
 @media(max-width:490px){
  .top{gap:4px}
@@ -160,8 +175,9 @@ button:disabled{cursor:default}
  .hp>i{width:34px;padding:4px}
  .gauge small{font-size:10px}
  #life{font-size:11px}
- .resource{padding:0 4px;gap:1px;font-size:12px}
- .resource i{width:18px}
+ #purse{padding:2px 6px}
+ #purse .resource{font-size:12px}
+ #purse .resource i{width:15px}
  .poor small{font-size:10px;padding:1px 2px}
 }
 @media(max-height:660px){

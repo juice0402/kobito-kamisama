@@ -5,7 +5,7 @@ import {paintIcons,modelArt} from './icons.js';
 import {CARDS,GUN,TRAP} from './data/builds.js';
 import {t} from './data/text.js';
 const $=id=>document.getElementById(id);
-import {shortage,priceText} from './materials.js';
+import {shortage,priceText,payHtml,RES_NAME} from './materials.js';
 export {priceText};
 
 function art(el,id) {
@@ -138,12 +138,13 @@ export function mountRoles(S,getSim,ui,reset) {
       if(old?.id===id&&old.poor&&!poor&&S.view==='kami'&&old.sky)
         keys.move(c.querySelector('svg'),['none','translateY(-5px) scale(1.09)','translateY(1px) scale(.98)','none'],310);
       funded.set(c,{id,poor,sky:S.view==='kami'});
-      const text=priceText(price).replace('歯車','\u200b歯車');
-      c.querySelector('small').textContent=(poor?'×':'')+text;
+      // 値段は 資源の絵＋数（4種類）。足りない種類だけ色を変える。
+      const small=c.querySelector('small'),html=payHtml(price,s.res);
+      if(small.dataset.html!==html){small.dataset.html=html;small.innerHTML=html;paintIcons(small);}
       c.classList.toggle('poor',!!poor);
-      c.setAttribute('aria-label',CARDS[id][0]+' '+text+(poor?' 不足':''));
+      c.setAttribute('aria-label',CARDS[id][0]+' '+priceText(price)+(poor?' 不足':''));
     }
-    $('mining').textContent=vein?.res<2&&!r.stock[vein.node]?'ネジを回収中':vein?.res>=2?'ゼンマイ工房・歯車を回収中':t('mining');
+    $('mining').textContent=vein?RES_NAME[vein.res]+'を回収中':t('mining');
   }
   return {update,pin};
 }

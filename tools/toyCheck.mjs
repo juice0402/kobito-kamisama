@@ -40,10 +40,11 @@ assert(!known('king0')&&known('hero9')&&known('award1'));
 sim.s.enemies.push({kind:2,x:0,y:0},{kind:1,x:0,y:0,style:'soldier'});
 observe(sim,saved,true,map);
 assert(known('king0')&&!known('enemy0'));
+// 資源は4種類を べつべつに払う（つみきの代わりにネジ・歯車の代わりにビー玉は出せない）
 const res=[0,7,4,0];
-assert(!spend(res,[2,0,0,5]));assert.deepEqual(res,[0,7,4,0]);
-assert(spend(res,[2,4,1,2]));assert.deepEqual(res,[0,1,1,0]);
-assert.equal(priceText([2,4,1,2]),'ネジ6歯車3');
+assert(!spend(res,[2,0,0,0]));assert(!spend(res,[0,4,1,2]));assert.deepEqual(res,[0,7,4,0]);
+assert(spend(res,[0,4,1,0]));assert.deepEqual(res,[0,3,3,0]);
+assert.equal(priceText([2,4,1,2]),'つみき2 ネジ4 歯車1 ビー玉2');
 assert(!createProfile({getItem(){throw Error()}}).persistent);
 assert.equal(createProfile({getItem:()=>'{bad'}).medals,0);
 console.log('TOY OK',entries.length,'items');

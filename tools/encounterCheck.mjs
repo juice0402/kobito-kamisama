@@ -118,7 +118,7 @@ for(let id=1;id<=rounds;id++){
   const x=index%map.W,y=index/map.W|0;
   assert.equal(B.trap(0,x,y),'');
   assert.equal(sim.build(x,y,2),'bNear');
-  sim.s.traps=[];sim.s.res[1]=2;
+  sim.s.traps=[];sim.s.res[0]=2;
   assert.equal(sim.build(x,y,2),'');
   assert.equal(B.canTrap(1,-1,y),'bSea');
 }

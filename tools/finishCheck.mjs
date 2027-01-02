@@ -6,7 +6,7 @@ import {acceptOrder} from '../game/economy.js';
 import {royals,zones} from '../game/royals.js';
 import {createProfile} from '../game/profile.js';
 import {observe,entries,catalogRows} from '../game/data/collection.js';
-import {gears} from '../game/materials.js';
+import {rares} from '../game/materials.js';
 
 const map=makeMap(7),make=setup=>createSim(map,T,setup);
 const clone=m=>JSON.parse(JSON.stringify(m));
@@ -92,10 +92,10 @@ assert(volley(7,3,1)>volley(7,3)*2);
   assert(!op(2,5,0,3)&&op(3,5,0,1)&&!op(4,5,0,2)&&!op(5,5,0,1));
   const radius=sim.industry.radius(r.stations[1]);
   assert(op(6,5,1,2)&&sim.industry.radius(r.stations[1])>radius&&sim.industry.cheer(p));
-  assert(!op(7,6,0));s.res=[20,0,0,0];
+  assert(!op(7,6,0));s.res=[20,20,3,0];   // ベルト（歯車1）と工場（歯車2）で 歯車を使いきる
   assert(!sim.build(p.x,p.y,13)&&!sim.build(p.x,p.y,5));
-  assert(!op(8,6,0));s.res[3]=2;
-  assert(op(9,6,0)&&!op(9,6,0)&&!op(10,6,0)&&gears(s.res)===1);
+  assert(!op(8,6,0));s.res[2]=2;
+  assert(op(9,6,0)&&!op(9,6,0)&&!op(10,6,0)&&rares(s.res)===1);
   s.piles[n]=8;s.t=1;
   sim.industry.tick(1);
   assert(s.trip.rigs[0].left<T.rigTime-2);
@@ -111,7 +111,7 @@ assert(volley(7,3,1)>volley(7,3)*2);
   for(let i=0;i<300;i++){s.t+=.1;sim.industry.tick(.1);}
   const count=8+T.rigFuel-r.stock[n]-s.piles[n];
   assert.equal(s.deposits[1],Math.floor(count*1.75));
-  assert.equal(gears(s.res),1);
+  assert.equal(rares(s.res),1);
   mirror(sim);
   const fresh=make();
   assert(!fresh.s.run.freight&&!fresh.s.trip.ranks.some(Boolean)&&!fresh.s.run.stations.length);
@@ -132,7 +132,7 @@ console.log('FINISH OK 地域4×通常・怒り、回避・妨害、砲種8、�
 // 経路だけの検査に加え、任意で実際の移動、接触、納品と初隊への発砲を調べる。
 if(process.argv.includes('--walk')){
   const {createKobito}=await import('../game/kobito.js');
-  const {screws}=await import('../game/materials.js');
+  const {basics}=await import('../game/materials.js');
   const world={toWorld:(x,y)=>[x,y]}
   let m
   const k=createKobito(null,()=>m,()=>world,true)
@@ -182,13 +182,13 @@ if(process.argv.includes('--walk')){
       while(!pig.back&&b.t<16)step()
       if(pig.back)s.hs++
       go(p.entry)
-      const ore=()=>screws(r.pouch)+b.piles[p.index]+screws(b.res)+(b.bv.carry||0)
+      const ore=()=>basics(r.pouch)+b.piles[p.index]+basics(b.res)+(b.bv.carry||0)
       while(ore()<2&&b.t<34)step()
       if(ore()>=2)s.reached++
       s.hi=Math.max(s.hi,b.t)
       for(const q of p.walk.slice(6))go(q)
-      while(screws(b.res)<2&&b.t<35)step()
-      if(screws(b.res)>=2&&b.t<T.firstWave)s.deliver++
+      while(basics(b.res)<2&&b.t<35)step()
+      if(basics(b.res)>=2&&b.t<T.firstWave)s.deliver++
       if(a.trip.grow(0))s.spent++
       // ファームで使った砲は20秒で分解。初隊の出現後、同じ場所に強化済みの砲を再投下。
       while(!b.wave&&b.t<69&&!b.phase)step()

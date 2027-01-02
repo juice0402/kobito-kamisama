@@ -1,6 +1,7 @@
 // 方眼に沿った移動、採取、罠、装備と防衛は本編と同じ時計。端末操作や会話の待ち時間は含まない。
 import {walkable} from '../game/mapgen.js';
 import {distance} from '../game/economy.js';
+import {production} from '../game/dispatch.js';
 
 export function walker(map){
   const {W,H}=map, land=new Uint8Array(W*H);
@@ -23,7 +24,9 @@ export function walker(map){
 }
 
 // あらかじめ決めたテスト用の訪問順。ゲームに予約やコイン、特別な装備は渡さない。
-export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050,operator}={}){
+// early＝はじめの基本資源のあと、すぐ歯車を取りに行く（人の遊び方に近い。強さをはかる operatorBalance 用）。
+// 点検では使わない：歯車の産地のそばで 別のボスに見つかると、「着いた順にボス戦」の前提がくずれるため。
+export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050,operator,early=false}={}){
   const {s,arsenal:B,trip:A,posts,economy:E}=sim,r=s.run,a=s.trip;
   const p={...map.spawn},dt=.05;
   let revision=-1,walk,manual=-1;
@@ -60,6 +63,9 @@ export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050,opera
       if(!rig&&!sim.build(n.x,n.y,5))return;
       if(rig&&rig.level<4&&towers.length>=4&&!sim.build(n.x,n.y,1))return;
     }
+    // 塔が4基そろったら、次の自動化の1件（工場 → ベルト → 強化）の分は 使わずに取っておく（歯車が届いたら すぐ建てられる）。
+    const next=towers.length>=4?production(sim):null,keep=next?next.price:[0,0,0,0];
+    const spare=price=>!!price&&price.every((n,i)=>!n||s.res[i]-n>=keep[i]);
     const live=open(),ranked=[...live].sort((i,j)=>{
       const score=k=>towers.filter(t=>t.i===k).length-(lanes.includes(k)?1:0);
       return score(i)-score(j);
@@ -69,10 +75,11 @@ export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050,opera
       if(num>=5)continue;
       for(const k of [14,17,11,20,8,6,22]){
         const [x,y]=sim.at(sim.enemyRoad+i,k);
-        if(!sim.build(x,y,0)){towers.push({i,x,y});return;}
+        // ネジなら攻撃塔・つみきなら砲撃塔（はじめの編成の2種類）。払えるほうを置く。
+        for(const card of [0,28])if(spare(sim.industry.cost(card))&&!sim.build(x,y,card)){towers.push({i,x,y});return;}
       }
     }
-    for(const t of towers)if(live.includes(t.i)&&!sim.build(t.x,t.y,1))return;
+    for(const t of towers)if(live.includes(t.i)&&spare(sim.industry.cost(1,t))&&!sim.build(t.x,t.y,1))return;
   }
   function tick(moving=false){
     if(over())return;
@@ -120,19 +127,27 @@ export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050,opera
       B.trap(1,p.x,p.y);
       rest(7);
     }
-    const veins=sim.veins.filter(v=>v.res<2).sort((a,b)=>distance(p,a)-distance(p,b));
-    for(const v of veins)if(go(v,1.52)&&sim.vein(p.x,p.y)){
-      if(r.pets.includes(0))rest(30);
+    // 基本資源は2種類（つみき・ネジ）：近い産地 → もう片方 の順に掘る。自動化に使う歯車は、上下の産地まで取りに行く。
+    const near=(a,b)=>distance(p,a)-distance(p,b);
+    const veins=sim.veins.filter(v=>v.res<2).sort(near);
+    let first=true;
+    for(const node of [...new Set(veins.map(v=>v.node))]){
+      const v=veins.find(o=>o.node===node);
+      if(!go(v,1.52)||!sim.vein(p.x,p.y))continue;
+      if(r.pets.includes(0))rest(first?22:14);
       else{
-        manual=v.node;
-        rest(13);
+        if(first)manual=v.node;
+        rest(first?13:9);
         go(map.spawn);
-        go(v,1.52);
-        rest(7);
+        if(first){go(v,1.52);rest(7);}
       }
-      break;
+      first=false;
     }
     shop();
+    if(early){
+      const v=sim.veins.filter(o=>o.res===2).sort(near)[0];
+      if(v&&go(v,1.52)&&sim.vein(p.x,p.y)){rest(r.pets.includes(0)?9:5);shop();}
+    }
     // 一次帰還時に防衛し、さらにネズミを狩ってから出発。
     const lane=sim.enemyRoad+s.first.lane;
     for(const n of [9,13]){
@@ -146,6 +161,11 @@ export function patrol(sim,map,order,{plan='farm',sample=()=>{},limit=1050,opera
   for(const id of order){
     if(over())break;
     const target=posts.posts[id],pads=[];
+    // 貴重資源（歯車・ビー玉）は手で掘るだけ：ボスへ向かう とちゅうで、そのボスと同じがわ（上か下）の産地へ より道する。
+    if(plan!=='rush'&&plan!=='hold'){
+      const v=sim.veins.filter(o=>o.res>1).sort((a,b)=>distance(target,a)-distance(target,b))[0];
+      if(v&&go(v,1.52)&&sim.vein(p.x,p.y)){rest(r.pets.includes(0)?8:5);if(!r.pets.includes(0))go(map.spawn);}
+    }
     for(const radius of [3,2.25,3.8,4.5]){
       for(let j=0;j<12;j++){
         const q={x:Math.round(target.x+Math.sin(j*Math.PI/6)*radius),y:Math.round(target.y+Math.cos(j*Math.PI/6)*radius)};

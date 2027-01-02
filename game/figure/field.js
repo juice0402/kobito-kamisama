@@ -126,7 +126,18 @@ export function grove(s,k){
 }
 
 export function resource(s,res,dry=false){
-  if(res==='wood'||res==='iron'){
+  if(res==='wood'){
+    // つみき：木のブロック2つと 丸い1つ（かれた場所は くすんだ色）
+    const [a,b,c]=dry?['8c7466','a38a78','b8a390']:['c98f55','dba66a','efc78d']
+    s.box(0,.2,0,.78,.4,.52,a,.05)
+    s.box(-.13,.58,0,.42,.36,.42,b,.05,[0,.5,0])
+    s.cyl(.25,.51,.12,.32,.22,c,null,.03,8)
+  }else if(res==='crystal'){
+    // ビー玉：青いガラス玉と 白い つや
+    s.cyl(0,.43,0,.84,.3,'4f86ee',null,.06,10);s.cyl(0,.43,0,.7,.56,'4f86ee',null,.06,10);s.cyl(0,.43,0,.45,.76,'4f86ee',null,.06,10)
+    s.cyl(0,.43,0,.86,.09,'8fb6ff',null,.03,10)
+    s.box(-.15,.72,.17,.16,.07,.1,'f4f9ff',0)
+  }else if(res==='iron'){
     // かれた場所は、さびた色（のこりが もどれば銀色にもどる）
     s.cyl(0,.35,0,.32,.59,dry?'8c7466':'7a99b4',null,0,8)
     for(let i=0;i<3;i++)s.cyl(0,.158+.152*i,0,.407,.077,dry?'b39a86':'cce4ee',[.11,0,.09],0,8)

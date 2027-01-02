@@ -1,9 +1,10 @@
 // 地形の成立と戦闘の成否を分ける。実画面は routeCheck.py。
 import assert from 'node:assert/strict';
-import {makeMap,walkable,TILE} from '../game/mapgen.js';
+import {makeMap,walkable,TILE,firstLane} from '../game/mapgen.js';
+import {firstRoads} from '../game/raids.js';
 import {createSim} from '../game/sim.js';
 import {TUNE as T} from '../game/data/tune.js';
-import {screws} from '../game/materials.js';
+import {basics} from '../game/materials.js';
 import {distance as gap} from '../game/economy.js';
 import {MOUSE,PIG} from '../game/data/farm.js';
 import {nearestCamp} from '../game/fieldMarks.js';
@@ -138,6 +139,12 @@ assert(first>=34.99&&first<35.1&&shots.length===8);
 console.log('ROUTE geometry',valid,'clearance',minGap.toFixed(3),'range 4.9 / 3.7',coverage,short);
 console.log('ROUTE mouse',clears,'depart',first.toFixed(2),'redeploy hits 7 SE',shots.join(' '));
 
+// 最初に襲撃が来る道のがわの産地は ネジ（開幕の案内の先で ネジが届き、攻撃塔を置ける）。反対がわが つみき。
+for(let seed=1;seed<=24;seed++){
+  const map=makeMap(seed),lane=firstRoads(seed,map.nodes.filter(n=>n.kind==='boss').map(n=>n.biome),{})[0];
+  assert.equal(lane,firstLane(seed));
+  assert.deepEqual([map.nodes[5+lane%2].res,map.nodes[6-lane%2].res],['iron','wood']);
+}
 let latest=0,delivered=0;
 for(const lane of [0,1,2,3])for(const beaver of [true,false])for(const god of [0,2]){
   const map=makeMap(7),sim=trip(map,lane,0,{pets:beaver?[0,1]:[1,3],god});
@@ -146,8 +153,9 @@ for(const lane of [0,1,2,3])for(const beaver of [true,false])for(const god of [0
   assert.equal(sim.trip.lane(),sim.enemyRoad+lane);
   assert.equal(JSON.stringify(s.farm.camps),before);
   const n=sim.resNodes[p.index],den=s.farm.camps[0],pig=s.farm.camps[1];
-  const cost=screws(sim.industry.cost(5));
-  assert.equal(cost,god===2?1:2);
+  // 最初のひと掘りは 基本資源2こ（攻撃塔1基ぶん。建築タイプは1こ安い）。工場（自動化）は 歯車で払うので、開幕では まだ建てられない。
+  const cost=2;
+  assert.deepEqual([sim.industry.cost(5),sim.industry.cost(0)],[[0,0,2,0],[0,god===2?1:2,0,0]]);
   assert.equal(sim.build(...sim.at(lane,9),6),'');
   assert(sim.canBuild(n.x,n.y,5));
   walk(sim,o,p.gate,true);
@@ -170,22 +178,25 @@ for(const lane of [0,1,2,3])for(const beaver of [true,false])for(const god of [0
     sim.mine(o.x,o.y);tick(sim,o,true);
     if(v.hits===1){
       assert.equal(s.first.found,1<<p.index);
-      assert(sim.canBuild(n.x,n.y,5)&&!screws(s.res));
+      assert(sim.canBuild(n.x,n.y,5)&&!basics(s.res));
       assert(copy.load(sim.snap())&&copy.first.lane===lane&&!copy.s.enemies.length);
       assert.deepEqual(copy.s.first,s.first);
     }
   }
   assert(v.hits>=T.mineHits*cost&&s.t<T.firstWave);
   latest=Math.max(latest,s.t);
-  if(!beaver)assert(screws(s.run.pouch)>=cost);
+  if(!beaver)assert(basics(s.run.pouch)>=cost);
   walk(sim,o,p.trap,true);walk(sim,o,p.second,true);walk(sim,o,p.mouse,true);walk(sim,o,p.gate,true);
   walk(sim,o,map.spawn,true);
-  while(screws(s.res)<cost&&s.t<34.9)tick(sim,o,true);
+  while(basics(s.res)<cost&&s.t<34.9)tick(sim,o,true);
   delivered=Math.max(delivered,s.t);
   assert(s.t<T.firstWave&&sim.trip.grow(0));
   const snap=sim.snap();
-  assert(copy.load(snap)&&copy.load(snap)&&!copy.canBuild(n.x,n.y,5));
+  assert(copy.load(snap)&&copy.load(snap)&&copy.canBuild(n.x,n.y,5));
+  assert.deepEqual(copy.s.res,s.res);
   assert(!copy.load({...snap,j:16})&&!copy.load({...snap,j:-1}));
+  // ここからは 工場のしくみ：歯車と もう片方の基本資源が届いたことにして建てる
+  sim.industry.cost(5).forEach((v,i)=>{s.res[i]=Math.max(s.res[i],v);});
   assert.equal(sim.build(n.x,n.y,5),'');
   assert.equal(sim.build(n.x,n.y,5),'rigExists');
   assert(copy.load(sim.snap())&&copy.s.trip.rigs.length===1);

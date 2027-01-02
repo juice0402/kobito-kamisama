@@ -53,7 +53,7 @@ async def check_grab(pg, base, ok):
         ok(b['lift'] and b['bad'] is False and b['stacks'] == 2, tag + '重ねる予告が出ない ' + json.dumps(b))
         await drop()
         b = await state()
-        ok(len(b['towers']) == 1 and b['towers'][0][2] and b['res'][1] == 26, tag + '重ねても 強化されない ' + json.dumps(b))
+        ok(len(b['towers']) == 1 and b['towers'][0][2] and b['res'][1] == 25, tag + '重ねても 強化されない ' + json.dumps(b))
         # 設備を ひっぱる＝引っこし。元の場所へ もどすと やめる
         await pg.mouse.move(tw[0], tw[1] - 3); await pg.mouse.down()
         await pg.mouse.move(tw[0] + 60, tw[1] + 70, steps=6); await pg.mouse.move(tw[0] + 2, tw[1] + 56, steps=6); await drop()
