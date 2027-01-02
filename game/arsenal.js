@@ -170,7 +170,7 @@ export function arsenal(sim,map,T) {
     t.cd=cd;t.flash=.24;
     if(!personal){
       // 強くする塔の輪の中では、オペレーターの塔も強くなる（時計台＝連射・トーテム＝威力・アンテナ＝射程）。
-      t.cd/=1+I.aura(7,t)*T.towerFast;
+      t.cd/=1+I.aura(7,t)*T.towerFast+(r.god===0?T.quickTower:0);   // 速攻タイプ＝塔の連射が少し速い
       hit(t,e,dmg*(1+I.aura(8,t)*T.towerStrong),t,8);return;
     }
     const big=I.aura(15,t),fast=I.aura(7,t),strong=I.aura(8,t);

@@ -44,10 +44,7 @@ async def check_motion(pg,ok):
         await tap('#mapBtn','#viewFrame');
         for(const a of anim())a.currentTime=75;
         if(!free('#viewFrame')||getComputedStyle(boxMotion).visibility!=='hidden')bad.push('全体図への切替');
-        const card=q('.card'),pos=card.getBoundingClientRect();
-        await tap('#rail [data-page="1"]','.card>i');
-        const end=card.getBoundingClientRect();
-        if(end.x!==pos.x||end.y!==pos.y||__k.S.page!==1)bad.push('手札の位置');
+        if(document.querySelector('#rail [data-page]')||document.querySelectorAll('#cards .card').length!==7)bad.push('棚は1段（タブなし）');
         await tap('#backBtn','#viewFrame');
         await tap('#homeBtn','#boxMotion');
         if(!app.classList.contains('title')||__k.S.playing)bad.push('ホームへ戻る');

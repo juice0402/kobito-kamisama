@@ -56,13 +56,11 @@ function pilotKit(b,recent){
     b[key].map((id,n)=>slot(key,n,id,b,recent)).join(''),key==='pets'?'自動で行動':'')).join('');
 }
 function operatorKit(b,recent){
-  // 全体図の棚と同じ並び：無料のつみき砲（固定）＋設備6。保存する8枠（設備6＋いまは使わないスペシャル2）の形は そのまま。
-  const row=section('hand','棚の塔',shelf(b.hand).map(id=>{
-    const n=b.hand.indexOf(id);
-    if(n<0)return '<div class="kitFixed" aria-label="'+CARDS[id][0]+'（固定）">'+
-      art(CARDS,id)+'<b>'+CARDS[id][0]+'</b></div>';
-    return slot('equip',n,id,b,recent);
-  }).join(''),'<i class="kitLock" aria-hidden="true"></i>固定');
+  // 全体図の棚（無料のつみき砲＋設備6）と同じ順。指で押せる大きさを保つため、編成では 設備6を 3つずつ2段に ならべる。
+  // 保存する8枠（設備6＋いまは使わないスペシャル2）の形は そのまま。
+  const row=[0,3].map(k=>section('hand',k?'棚の塔（右）':'棚の塔（左）',
+    b.hand.slice(k,k+3).map((id,i)=>slot('equip',k+i,id,b,recent)).join(''),
+    k?'':'<i class="kitLock" aria-hidden="true"></i>つみき砲は いつも左はし')).join('');
   const [name,hint]=GRACE[profile.bless];
   return row+'<button class="kitSupport" data-open="initial">'+
     '<span>サポート</span>'+art(GRACE,profile.bless)+'<b>'+name+'</b><small>'+hint+'</small></button>';

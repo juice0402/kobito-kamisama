@@ -48,8 +48,8 @@ assert.equal(T.blockMax,1);
 }
 
 // 1発を比べる。ほかの砲を装填中にし、バディを射程外に置く。aura＝[設備の番号, はなれ, Lv]。
-function shot({t=0,gun=0,kind=0,aura,far=1,drill=false,cd=false}={}){
-  const sim=createSim(map,T,{drill:drill?3:0}),{s,arsenal:B}=sim;
+function shot({t=0,gun=0,kind=0,aura,far=1,drill=false,cd=false,god=1}={}){
+  const sim=createSim(map,T,{drill:drill?3:0,god}),{s,arsenal:B}=sim;
   const r=sim.enemyRoad,[x,y]=sim.at(r,14);
   s.t=t;
   if(aura)s.run.stations.push({x:x-aura[1],y,id:aura[0],level:aura[2]||1,cd:0});
@@ -76,6 +76,7 @@ assert.ok(Math.abs(shot({gun:-1,aura:[8,2]})-T.blockDamage*up(1))<=1);
 // 時計台（7）＝連射・アンテナ（9）＝射程
 assert.equal(shot({cd:true}),Math.round(T.turretCd*1000));
 assert.equal(shot({cd:true,aura:[7,2]}),Math.round(T.turretCd*1000/(1+T.towerFast)));
+assert.equal(shot({cd:true,god:0}),Math.round(T.turretCd*1000/(1+T.quickTower)));   // 速攻タイプ
 assert.equal(shot({far:T.turretRange+.6}),0);
 assert.equal(shot({far:T.turretRange+.6,aura:[9,2]}),100);
 // ほかの設備（発電所 11 など）は 塔を強くしない・ボスにも同じ強さ

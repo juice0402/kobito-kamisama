@@ -88,7 +88,7 @@ export function battleFx(canvas,S,views,scene) {
     // オペレーターが つまんでいる間だけ：置ける地面と 重ねられる相手
     if(S.grab&&S.view==='kami')reachFx(S.grab,ground,S.time||0);
     // えらんだ塔の「とどく輪」（置けない所では灰色）
-    if(S.reach&&S.view==='kami')ground?.ring(S.reach.x,S.reach.y,S.reach.r,S.reach.bad?'#c9d3dc':'#86f2ce',1,S.reach.bad?.55:.95,null,2.5);
+    if(S.reach&&S.view==='kami')ground?.ring(S.reach.x,S.reach.y,S.reach.r,S.reach.bad?'#c9d3dc':'#86f2ce',1,S.reach.bad?.6:1,null,3);
     // 全体図には道しるべを出さない。地上の道の矢印（襲撃が来る道の予告）は残す。
     if(S.view!=='kami')route(sim);
     hints(sim,dt);

@@ -47,7 +47,7 @@ export const TUNE = {
   // 砲台
   // 強くする塔（時計台 7・トーテム 8・アンテナ 9）の輪が、オペレーターの塔（つみき砲・攻撃塔）にも効く強さ。
   // I.aura は Lv.1 で 1・Lv.3 で 1.5。つみき砲は無料・1基だけ・激弱（blockMax・blockDamage）。
-  towerFast: .5, towerStrong: .6, towerReach: 1.2,
+  towerFast: .5, towerStrong: .6, towerReach: 1.2, quickTower: .15,
   faith: false,      // ひらめき（特典の3択）。false＝外してある
   turretCost: 2,     // 砲台の値段（ネジ）
   turretRange: 4.6,  // 届く遠さ（マス）

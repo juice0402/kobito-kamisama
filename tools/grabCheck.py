@@ -14,12 +14,12 @@ async def check_grab(pg, base, ok):
         await pg.goto(base + '?scene=operator&seed=7&dev=1')
         await pg.wait_for_function('window.__boot && __k.drawn>0 && __k.S.view==="kami"')
         await pg.evaluate('__k.sim.s.res=[30,30,5,5]')
-        await pg.wait_for_function('!document.querySelector("#cards .card").classList.contains("poor")')
+        await pg.wait_for_function('!document.querySelector(\'#cards [data-card="0"]\').classList.contains("poor")')
         state = lambda: pg.evaluate(STATE)
         where = lambda p: pg.evaluate(PROJECT, p)
         tag = f'{w}x{h} つまむ：'
         ok(await pg.evaluate('+getComputedStyle(cards).zIndex>+getComputedStyle(rail).zIndex'), tag + '棚のカードが 操作盤の地に かくれる')
-        box = await pg.locator('#cards .card:first-child').bounding_box()
+        box = await pg.locator('#cards [data-card="0"]').bounding_box()
         cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
         async def pull(x, y, steps=8):
             await pg.mouse.move(cx, cy); await pg.mouse.down()
@@ -27,8 +27,8 @@ async def check_grab(pg, base, ok):
         async def drop():
             await pg.mouse.up(); await pg.wait_for_timeout(250)
         # タップは今までどおり：えらぶ・もう一度で はずす
-        await pg.click('#cards .card:first-child'); ok((await state())['card'] == 0, tag + 'タップで えらべない')
-        await pg.click('#cards .card:first-child'); ok((await state())['card'] == -1, tag + 'もう一度のタップで はずれない')
+        await pg.click('#cards [data-card="0"]'); ok((await state())['card'] == 0, tag + 'タップで えらべない')
+        await pg.click('#cards [data-card="0"]'); ok((await state())['card'] == -1, tag + 'もう一度のタップで はずれない')
         # 棚から ひっぱり出す：指の少し上に模型・字は出ない・置ける地面が光る
         spot = await pg.evaluate('(()=>{const k=__k,r=k.S.map.roads[k.sim.enemyRoad].pts[12];return [r[0]+2.2,r[1]]})()')
         pt = await where(spot)
