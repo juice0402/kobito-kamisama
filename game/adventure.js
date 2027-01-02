@@ -3,7 +3,7 @@ import {firstRoads} from './raids.js';
 import {royalId,zones} from './royals.js';
 // 1回の攻略で共有する選択、成長、建物、巨人戦。判定はこびと側だけが進める。
 import {RABBIT} from './data/farm.js';
-import {DEFAULT_HAND,validHand} from './data/builds.js';
+import {deckHand} from './data/builds.js';
 
 const dist = (obj,x,y) => Math.hypot(obj.x-x,obj.y-y);
 
@@ -13,7 +13,7 @@ export function adventure(sim, map, T, setup) {
   const hero = setup.hero ?? 0;
   const route=firstRoads(map.seed,regions,setup);
   const a = s.trip = {
-    hero, hand:[...(validHand(setup.hand)?setup.hand:DEFAULT_HAND)], route,
+    hero, hand:deckHand(setup.hand), route,
     arena:-1,arrival:0,wounds:[null,null,null,null],
     grace:0, ice:0, opening:0,
     rigs:[], warning:null, cooldown:0, bolt:null, impact:null, serial:0

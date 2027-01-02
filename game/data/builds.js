@@ -36,16 +36,37 @@ export const CARDS=[
  ['巨大化','タレットと爆風を拡大','expand'],['充電所','タレット復帰を短縮','battery'],['複製工場','タレットの追撃を追加','copy'],
  ['テープ','セロハンテープでトイベースを修理','heart'],['時止め','敵を一時停止','clock'],['追い風','移動と運搬を高速化','wind'],
  ['磁石','周囲のネジをまとめて回収','magnet'],['ドローン','ネジを空輸','bee'],['玩具工場','近くの敵に玩具兵を送る','blocks'],
- ['ひと吹き','息を吹きかけて敵を押し戻す','return'],['無敵','パイロットを一時保護','shield'],['修理場','近所の故障を修理','upgrade'],['移設','設備か攻撃塔をつまみ、移転先をタップ','map']
+ ['ひと吹き','息を吹きかけて敵を押し戻す','return'],['無敵','パイロットを一時保護','shield'],['修理場','近所の故障を修理','upgrade'],['移設','設備か攻撃塔をつまみ、移転先をタップ','map'],
+ // 28〜：攻撃の塔の種類（パイロットの砲を、オペレーターの塔としても えらべる。強さは tune の towerKinds・絵は その砲の絵）
+ ['砲撃塔','当たった所のまわりも爆発','gun1'],['電撃塔','近くの敵へ次つぎ連鎖','gun2'],
+ ['冷凍塔','当てた敵を遅くする','gun3'],['貫通塔','一直線に貫く。輪が広い','gun5']
 ];
 export const equipment=[0,4,7,8,9,10,11,12,14,15,16,17,21,22,23,26];
 export const miracles=[3,18,19,20,24,25];
 export const common=[1,2,5,6,13,27];
-export const DEFAULT_HAND=[0,4,7,8,11,12,3,18];
+// 棚の5枚＝つみき砲＋攻撃の塔2種類＋バフの塔2種類（1/2 しょーくん「5枚くらいで・つみき1＋攻撃2＋バフ2」）。
+// 手札の形（設備6＋いまは使わないスペシャル2の8枚）は セーブと通信のために そのまま：はじめの4枠が 攻撃2・バフ2、あとの2枠は うめ草。
+export const towerCards=[28,29,30,31];
+export const attackCards=[0,...towerCards,23];
+export const buffCards=equipment.filter(i=>!attackCards.includes(i));
+const deckable=[...equipment,...towerCards];
+export const DEFAULT_HAND=[0,28,8,7,11,12,3,18];
 export const validHand=h=>Array.isArray(h)&&h.length===8&&new Set(h).size===8&&
-  h.every((v,i)=>(i<6?equipment:miracles).includes(v));
+  h.every((v,i)=>(i<6?deckable:miracles).includes(v));
+// どんな手札（前の版で保存した物も）でも、はじめの4枠を「攻撃2・バフ2」に ならべなおす。2回かけても同じ。
+export function deckHand(h){
+  // 前の版の はじめの編成のままなら、新しい はじめの編成にする。
+  const own=!validHand(h)||h.join()==='0,4,7,8,11,12,3,18'?DEFAULT_HAND:h,six=own.slice(0,6);
+  const pick=(pool,spare)=>{
+    const a=six.filter(i=>pool.includes(i)).slice(0,2);
+    for(const i of spare)if(a.length<2&&!a.includes(i))a.push(i);
+    return a;
+  };
+  const front=[...pick(attackCards,[0,28]),...pick(buffCards,[8,7])];
+  const rest=[...new Set([...six,...deckable])].filter(i=>!front.includes(i)).slice(0,2);
+  return [...front,...rest,own[6],own[7]];
+}
 export const validPair=(a,max,n=2)=>Array.isArray(a)&&a.length===n&&new Set(a).size===n&&a.every(i=>Number.isInteger(i)&&i>=0&&i<max);
-// 全体図の棚は1段：無料のつみき砲＋編成の設備6（1/2 オペレーターをシンプルに）。
-// 手札の形（設備6＋スペシャル2の8枚）はセーブと通信のために そのまま。スペシャル・ばね罠・強化・移設は 棚に ならべない。
-export const shelf=h=>[6,...h.slice(0,6)];
+// 全体図の棚は1段5枚：無料のつみき砲＋攻撃の塔2＋バフの塔2。スペシャル・ばね罠・強化・移設は 棚に ならべない。
+export const shelf=h=>[6,h[0],h[1],h[2],h[3]];
 export const defaultBuild=()=>({hero:0,god:0,buddy:0,guns:[0,1],pets:[0,1],traps:[0,1],hand:[...DEFAULT_HAND],order:null});

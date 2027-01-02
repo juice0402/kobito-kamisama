@@ -100,12 +100,12 @@ async def check_loadout_slots(pg,ok):
         const tab=i=>workTabs.children[i].click();
         function checkHand(){
             const rows=all('.hand .kitSlots');
-            // 全体図の棚と同じ順の 設備6（3つずつ2段）。つみき砲は いつも持っている。スペシャルの枠は ない。
-            if(rows.length!==2||all('.kitFixed').length||all('[data-slot^="pray-"]').length||all('[data-slot^="equip-"]').length!==6)
-                bad.push('棚の設備6（スペシャルの枠なし）');
+            // 全体図の棚と同じ順：攻撃の塔2・バフの塔2（つみき砲は いつも持っていく）。スペシャルの枠は ない。
+            if(rows.length!==2||all('.kitFixed').length||all('[data-slot^="pray-"]').length||all('[data-slot^="equip-"]').length!==4)
+                bad.push('攻撃の塔2・バフの塔2（スペシャルの枠なし）');
             rows.forEach((r,i)=>{
                 const names=[...r.querySelectorAll('b')].map(v=>v.textContent);
-                if(names.join()!==shelf(setup.hand).slice(1+3*i,4+3*i).map(id=>CARDS[id][0]).join())bad.push('棚の順 '+i);
+                if(names.join()!==shelf(setup.hand).slice(1+2*i,3+2*i).map(id=>CARDS[id][0]).join())bad.push('棚の順 '+i);
             });
         }
         const equipped=setup.traps[1];
@@ -206,7 +206,7 @@ async def check_loadout(pg,ok):
                         if(buttons.some((b,i)=>i&&(b.left<buttons[i-1].right-1||Math.abs(b.top-buttons[0].top)>1)))
                             return '左からタレット2・罠2';
                     }
-                    const slots=tab?['god','equip-0','equip-5','initial']:['hero','guns-0','traps-0','pets-2'];
+                    const slots=tab?['god','equip-0','equip-3','initial']:['hero','guns-0','traps-0','pets-2'];
                     for(const key of [...slots,'skin','sets']){
                         const button=key==='sets'?openSets:q('[data-open="'+key+'"],[data-slot="'+key+'"]');
                         button.click();

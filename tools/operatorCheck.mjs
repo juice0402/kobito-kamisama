@@ -7,13 +7,23 @@ import {production} from '../game/dispatch.js';
 import {practicePilot,trainingKit} from '../game/practicePilot.js';
 import {T as Three} from '../engine/core.js';
 import {createKobito} from '../game/kobito.js';
-import {defaultBuild,shelf,DEFAULT_HAND} from '../game/data/builds.js';
+import {defaultBuild,shelf,DEFAULT_HAND,deckHand,validHand,attackCards,buffCards,towerCards} from '../game/data/builds.js';
+import {stackAt,reachOf,reachNow} from '../game/grab.js';
 import {screws,gears} from '../game/materials.js';
 
 const map=makeMap(7),make=()=>createSim(map,T);
 const build=(sim,q)=>assert.equal(sim.build(q.x,q.y,q.id),'');
-// 棚は1段：つみき砲＋編成の設備6（スペシャル・ばね罠・強化・移設のカードは ならばない）。
-assert.deepEqual(shelf(DEFAULT_HAND),[6,...DEFAULT_HAND.slice(0,6)]);
+// 棚は1段5枚：つみき砲＋攻撃の塔2＋バフの塔2（スペシャル・ばね罠・強化・移設のカードは ならばない）。
+assert.deepEqual(shelf(DEFAULT_HAND),[6,0,28,8,7]);
+assert.deepEqual(T.towerKinds.slice(1).map(k=>k.card),towerCards);
+for(const h of [DEFAULT_HAND,[0,4,7,8,11,12,3,18],[4,7,8,9,10,11,19,20],[23,31,30,29,28,0,24,25],[9,29,0,21,22,26,3,18],null]){
+  const d=deckHand(h),s=shelf(d);
+  assert.ok(validHand(d)&&s.length===5&&new Set(s).size===5);
+  assert.ok(attackCards.includes(s[1])&&attackCards.includes(s[2])&&buffCards.includes(s[3])&&buffCards.includes(s[4]));
+  assert.deepEqual(deckHand(d),d);                       // 2回かけても同じ
+}
+assert.deepEqual(deckHand([0,4,7,8,11,12,3,18]),DEFAULT_HAND);   // 前の版の はじめの編成は、新しい はじめの編成に
+assert.deepEqual(shelf(deckHand([9,29,0,21,22,26,3,18])),[6,29,0,9,21]);   // えらんだ順を まもる
 assert.equal(T.blockMax,1);
 {
   const host=make(),copy=make(),s=host.s;
@@ -83,6 +93,48 @@ assert.equal(shot({far:T.turretRange+.6,aura:[9,2]}),100);
 assert.equal(shot({aura:[11,2]}),100);
 assert.ok(Math.abs(shot({kind:2,aura:[8,2]})-shot({kind:2})*up(1)/100)<=1);
 
+// 攻撃の塔の種類：手札にある種類だけ置ける・写しにも種類が届く・種類ごとの効き・重ねるのは同じ種類だけ
+{
+  const hand=deckHand([29,31,8,7,0,28,3,18]);   // 電撃塔・貫通塔（攻撃塔・砲撃塔は うめ草＝しくみの上では置ける）
+  const sim=createSim(map,T,{hand}),{s}=sim,[x,y]=sim.at(sim.enemyRoad,14).map(v=>Math.round(v*10)/10);
+  s.res=[0,40,0,0];
+  assert.equal(sim.build(x+2,y,30),'unavailable');
+  assert.equal(sim.build(x+2,y,29),'');assert.equal(sim.build(x+4,y,31),'');
+  assert.deepEqual(s.turrets.map(o=>[o.type,o.kind]),[[0,2],[0,4]]);
+  assert.equal(s.res[1],40-4-4);
+  const copy=createSim(map,T,{hand});
+  assert.ok(copy.load(sim.snap()));
+  assert.deepEqual(copy.s.turrets.map(o=>[o.type,o.kind,o.x,o.y]),s.turrets.map(o=>[o.type,o.kind,o.x,o.y]));
+  assert.equal(stackAt(copy,29,x+2,y),copy.s.turrets[0]);assert.equal(stackAt(copy,31,x+2,y),null);assert.equal(stackAt(copy,0,x+2,y),null);
+  assert.equal(reachOf(sim,29),T.towerKinds[2].range);assert.equal(reachNow(sim,s.turrets[1]),T.towerKinds[4].range);
+  assert.equal(sim.build(x+2,y,1),'');assert.ok(s.turrets[0].up&&s.res[1]===40-8-T.towerUpCost);
+  assert.equal(reachNow(sim,s.turrets[0]),T.towerKinds[2].range+T.upgradeRange);
+}
+// foes＝[横のはなれ, 縦のはなれ]。はじめの1体を ねらう。返すのは それぞれの へった体力（×100）と、はじめの1体の「遅い」の秒
+function volley(kind,foes,{up=false,aura}={}){
+  const sim=createSim(map,T),{s,arsenal:B}=sim,r=sim.enemyRoad,[x,y]=sim.at(r,14);
+  if(aura)s.run.stations.push({x:x-2,y,id:aura,level:1,cd:0});
+  B.add({x,y},0,kind);
+  Object.assign(s.turrets.at(-1),{cd:0,up});
+  const list=foes.map(([dx,dy],i)=>({x:x+dx,y:y+dy,r,p:14+i,kind:0,freeze:0,hp:100,max:100,id:i+1}));
+  s.enemies.push(...list);
+  B.tick(.01,{kx:0,ky:0,bx:0,by:0,tx:0,ty:0});
+  return [...list.map(e=>Math.round((100-e.hp)*100)),list[0].slow||0];
+}
+const K=T.towerKinds,near=(a,b)=>Math.abs(a-b)<=1;
+{
+  const [a,b,c]=volley(1,[[1,0],[2.5,0],[1,4]]);          // 砲撃塔：まわり 2.5マスにも 85%
+  assert.ok(near(a,K[1].dmg*100)&&near(b,K[1].dmg*85)&&c===0);
+  const [d,e,f,g]=volley(2,[[1,0],[3,0],[3,2.5],[-3.5,-3]]);   // 電撃塔：近くの2体へ 80% ずつ
+  assert.ok(near(d,K[2].dmg*100)&&near(e,K[2].dmg*80)&&near(f,K[2].dmg*80)&&g===0);
+  const [h,,slow]=volley(3,[[1,0],[1.5,0]]);                 // 冷凍塔：遅くする
+  assert.ok(near(h,K[3].dmg*100)&&slow===1.3);
+  const [i,j,k]=volley(4,[[2,0],[5,0],[3,2]]);               // 貫通塔：一直線に 80%・線の外は当たらない
+  assert.ok(near(i,K[4].dmg*100)&&near(j,K[4].dmg*80)&&k===0);
+  assert.ok(near(volley(1,[[1,0]],{up:true})[0],K[1].dmg*T.towerUp*100));           // 重ねて強化
+  assert.ok(near(volley(2,[[1,0]],{aura:8})[0],K[2].dmg*(1+T.towerStrong)*100));   // トーテムの輪
+}
+
 // 地上の相棒は実際に歩いて採取し、ビーバーに運ばせ、コインで強化する。
 {
   const kit=trainingKit({...defaultBuild(),hero:5,god:3,bless:2,pets:[2,6,7]});
@@ -103,4 +155,4 @@ assert.ok(Math.abs(shot({kind:2,aura:[8,2]})-shot({kind:2})*up(1)/100)<=1);
   assert.ok(first>0&&first<T.firstWave);
   assert.ok(s.trip.ranks[0]>0&&s.run.earned>0);
 }
-console.log('つみき砲1基・自動採掘の次の1件・強くする塔の輪・等速の相棒 OK');
+console.log('つみき砲1基・棚5枚（攻撃2・バフ2）・塔の種類4つ・自動採掘の次の1件・強くする塔の輪・等速の相棒 OK');

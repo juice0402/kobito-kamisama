@@ -28,7 +28,7 @@ import { drillSeed } from './coop.js';
 import { createSim } from './sim.js';
 
 import { mountWorkshop, setup } from './workshop.js';
-import { DEFAULT_HAND, validHand, GOD, shelf } from './data/builds.js';
+import { DEFAULT_HAND, validHand, GOD, shelf, deckHand } from './data/builds.js';
 import { acceptOrder,num } from './economy.js';
 import { mountRoles } from './roleUi.js';
 import { battleFx,toyClicks } from './battleFx.js';
@@ -223,7 +223,7 @@ const pair = mountPair({
     if (m.k === 'pin') placePin(+m.x, +m.y, true);
     else if (m.k === 'st') { if (S.role==='kami' && m.seed===S.seed && sim.load(m)){if(sim.s.t>4)opening.stop();if(num(m.skin,3))S.skin=m.skin;seq=Math.max(seq,sim.s.run.served)} }
     else if (m.k==='hand' && host() && m.seed===S.seed && !deckReady && validHand(m.hand) && num(m.god,GOD.length)) {
-      deckReady=true; if(num(m.bless,5))sim.s.run.bless=m.bless; sim.s.run.god=m.god; sim.s.trip.hand=[...m.hand]; sendState(true);
+      deckReady=true; if(num(m.bless,5))sim.s.run.bless=m.bless; sim.s.run.god=m.god; sim.s.trip.hand=deckHand(m.hand); sendState(true);
     } else if(m.k==='cmd' && host() && m.seed===S.seed && Number.isSafeInteger(m.seq) && m.seq>sim.s.run.served) {
       if(!acceptOrder(sim,m))pair.sendWorld({k:'denied',seq:m.seq});
       sendState(true);

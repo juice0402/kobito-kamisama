@@ -27,7 +27,7 @@ async def check_motion(pg,ok):
         await tap('#album [data-home]','#mainNav');
         await tap('#btnPrep','#workshop');
         await tap('#workTabs [data-tab="1"]','.kitSlots .mini');
-        await tap('[data-slot="equip-0"]','.kitChoices .mini');
+        await tap('[data-slot="equip-2"]','.kitChoices .mini');   // バフの塔の候補は 6つより多い＝ページがある
         await tap('[data-turn="1"]','.kitChoices .mini');
         await tap('#workDone','.kitSlots .mini');
         const closed=new Promise(done=>workshop.addEventListener('close',done,{once:true}));
@@ -44,7 +44,7 @@ async def check_motion(pg,ok):
         await tap('#mapBtn','#viewFrame');
         for(const a of anim())a.currentTime=75;
         if(!free('#viewFrame')||getComputedStyle(boxMotion).visibility!=='hidden')bad.push('全体図への切替');
-        if(document.querySelector('#rail [data-page]')||document.querySelectorAll('#cards .card').length!==7)bad.push('棚は1段（タブなし）');
+        if(document.querySelector('#rail [data-page]')||document.querySelectorAll('#cards .card').length!==5)bad.push('棚は1段5枚（タブなし）');
         await tap('#backBtn','#viewFrame');
         await tap('#homeBtn','#boxMotion');
         if(!app.classList.contains('title')||__k.S.playing)bad.push('ホームへ戻る');

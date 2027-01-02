@@ -135,7 +135,7 @@ async def hud_art(pg,ok):
       const bad=fit&&gauge?[]:els.map(e=>[e.id||e.className,e.clientWidth,e.scrollWidth,e.clientHeight]);
       [nWood.textContent,nIron.textContent,wallet.querySelector('b').textContent]=old;
       return [bad,fit,gauge,bar.offsetHeight<=48, !document.querySelector('#waveNote,.nCore,#mates'),sheet.length===1, [...document.querySelectorAll('[data-art]')].filter(el=>el.clientWidth>0).every(drawn),
-        skin(baseHp), ...(__k.S.view==='kami'?[skin(nWood.parentElement),cards.querySelectorAll('.card use').length===7]:
+        skin(baseHp), ...(__k.S.view==='kami'?[skin(nWood.parentElement),cards.querySelectorAll('.card use').length===5]:
         [skin(stick),skin(stick.firstElementChild,'::after'),[...acts.children].every(b=>getComputedStyle(b,'::after').backgroundImage.includes('gradient')&&drawn(b.querySelector('i'))),hpFill.parentElement.clientWidth>12])];
     }""")
     ok(not state[0] and all(state[1:]),f'{pg.viewport_size} ゲージ・ボタン枠・共通の絵 {state}')

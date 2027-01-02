@@ -39,7 +39,7 @@ export function arsenal(sim,map,T) {
     if(!t||s.phase)return;
     t.keep=!t.keep;
   };
-  B.add=(p,type)=>{
+  B.add=(p,type,kind=0)=>{   // kind＝攻撃の塔の種類（tune の towerKinds・type 0 のときだけ）
     const pred=type>0?mobile:basic, reserve=type>0?r.bag:r.blocks;
     const max=type>0?B.limit():T.blockMax;
     const n=type===0?0:counts(pred);
@@ -57,6 +57,7 @@ export function arsenal(sim,map,T) {
     } else if(n+reserve.length>=max)delay=Math.max(delay,reserve.shift());
     const t={...p,type,keep:type>0&&distance(p,sim.home)<=T.guardRadius&&counts(t=>mobile(t)&&t.keep)<max-1,cd:delay,a:0,broken:0,jam:0,grace:0};
     if(mobile(t))t.expires=s.t+T.mobileLife;
+    if(kind&&!type)t.kind=kind;
     s.turrets.push(t);
   };
   B.recall=block=>{
@@ -140,8 +141,30 @@ export function arsenal(sim,map,T) {
     e.push=Math.atan2(e.x-from.x,e.y-from.y);
     // このコマの描画専用。追撃・連鎖の始点は実際に当たった相手から取る。
     if(s.shots.length<T.shotMax)s.shots.push({x:from.x,y:from.y,ex:e.x,ey:e.y,
-      gun:t.type,echo:from!==t,back,ultra:mobile(t)&&gunRank(s,t.type-1)===T.rankMax,
+      gun:t.kind?T.towerKinds[t.kind].gun+1:t.type,echo:from!==t,back,ultra:mobile(t)&&gunRank(s,t.type-1)===T.rankMax,
       hit:e.hp<before,finish:e.hp<=0,weak,high:e.kind===2||!!e.cap});
+  }
+  // 攻撃の塔の種類ごとの効き（パイロットの砲の「強化なし」と同じ形）：1 まわりも爆発・2 連鎖・3 遅くする・5 貫く
+  function towerEffect(t,e,amount,gun,range){
+    if(gun===3)freeze(e,1.3);
+    else if(gun===2){
+      let prev=e;
+      const seen=[e];
+      for(let i=0;i<2;i++){
+        const o=targets.find(v=>!v.dig&&v.hp>0&&!seen.includes(v)&&distance(v,prev)<3.2);
+        if(!o)break;
+        hit(t,o,amount*.8,prev,8);seen.push(o);prev=o;
+      }
+    }else if(gun===1){
+      for(const o of targets)if(o!==e&&o.hp>0&&distance(o,e)<=2.5)hit(t,o,amount*.85,e,8);
+    }else if(gun===5){
+      const dx=Math.sin(t.a),dy=Math.cos(t.a);
+      for(const o of targets){
+        if(o===e||o.hp<=0)continue;
+        const x=o.x-t.x,y=o.y-t.y,along=x*dx+y*dy;
+        if(along>0&&along<=range&&Math.abs(x*dy-y*dx)<.85)hit(t,o,amount*.8,t,8);
+      }
+    }
   }
   const attack=(t,dt)=>{
     if(t.broken>0){
@@ -152,9 +175,11 @@ export function arsenal(sim,map,T) {
     t.cd=Math.max(0,t.cd-dt*(t.ink?.5:1)*sim.events.reload(t));
     if(!targets.length)return;
     const personal=mobile(t),index=t.type-1;
+    const spec=!t.type&&T.towerKinds[t.kind]||null;   // 攻撃の塔の種類（ふつうの攻撃塔・つみき砲・パイロットの砲は null）
     let dmg,cd,reach;
     if(personal)[dmg,cd,reach]=T.gunStats[index];
     else if(basic(t)){dmg=T.blockDamage;cd=T.blockInterval;reach=T.blockRange;}
+    else if(spec){dmg=spec.dmg*(t.up?T.towerUp:1);cd=spec.cd;reach=spec.range+(t.up?T.upgradeRange:0);}
     else{
       dmg=T.turretDmg+(t.up?T.upgradeDamage:0);cd=T.turretCd;
       reach=T.turretRange+(t.up?T.upgradeRange:0);
@@ -171,7 +196,10 @@ export function arsenal(sim,map,T) {
     if(!personal){
       // 強くする塔の輪の中では、オペレーターの塔も強くなる（時計台＝連射・トーテム＝威力・アンテナ＝射程）。
       t.cd/=1+I.aura(7,t)*T.towerFast+(r.god===0?T.quickTower:0);   // 速攻タイプ＝塔の連射が少し速い
-      hit(t,e,dmg*(1+I.aura(8,t)*T.towerStrong),t,8);return;
+      amount=dmg*(1+I.aura(8,t)*T.towerStrong);
+      hit(t,e,amount,t,8);
+      if(spec)towerEffect(t,e,amount,spec.gun,range);
+      return;
     }
     const big=I.aura(15,t),fast=I.aura(7,t),strong=I.aura(8,t);
     t.cd/=Math.min(3,1+field.fast+sim.buddies.rate(t)+(sim.farm.active(RED)?T.farmRate:0)+fast*.45+.09*rank+.28*E.bonus(1)+(I.cheer(t)?.26:0));

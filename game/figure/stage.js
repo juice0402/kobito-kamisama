@@ -298,17 +298,23 @@ export function figureView(stage,S,k){
       const q=guns.get(id)||{size:.43,a:o.a}
       guns.set(id,q);q.shown=true
       q.size=min(1.07,q.size+dt*4.25);q.a=approach(q.a,o.a,dt*19)
-      const r=max(0,((o.flash||0)-.08)/.16),kick=barrel(type,r,reduced?.matches)
+      // 攻撃の塔の種類は、その砲の模型を 台（アイボリー）にのせて見せる。強化すると さらに ミントの台が1段
+      const look=type===0&&o.kind?TUNE.towerKinds[o.kind].gun+1:type
+      const r=max(0,((o.flash||0)-.08)/.16),kick=barrel(look,r,reduced?.matches)
       const size=q.size*(sky?1.59:1)*(type>0&&sim.gadgets.giant(o)?1.35:type>0&&sim.industry.aura(15,o)?1.4:1)
       p.shade(x,z,.815*size)
       const squash=type>0&&action?action.press(o):0
-      const up=type===0&&o.up?riseOf(sky)*size:0   // 強化した攻撃塔は 台に のる
-      if(up){p.at(x,.062,z,0,size);p.add('riser1',risers[1],0,0,0,0,1,0,0,1,up/size/RISE)}
+      const rise=riseOf(sky)*size,steps=type===0?(o.kind?1:0)+(o.up?1:0):0,up=steps*rise
+      if(steps){
+        p.at(x,.062,z,0,size)
+        if(o.kind)p.add('riser0',risers[0],0,0,0,0,1,0,0,1,rise/size/RISE)
+        if(o.up)p.add('riser1',risers[1],0,o.kind?rise/size:0,0,0,1,0,0,1,rise/size/RISE)
+      }
       p.at(x,.062+up,z,q.a,size,0,o.broken?1.057:0,1+squash*.33,1-squash,1+squash*.33)
       if(type)pieces.track(id,null,x,z)
-      p.add('base'+type,b=>gunBase(b,type))
+      p.add('base'+look,b=>gunBase(b,look))
       if(dashboard)command.gun(o,r)
-      p.add('gun'+type,b=>turret(b,type),0,type===-1?.559:.735,-kick*.176,0,1,-kick*.167,o.jam?.67:o.ink?-.3:0)
+      p.add('gun'+look,b=>turret(b,look),0,look===-1?.559:.735,-kick*.176,0,1,-kick*.167,o.jam?.67:o.ink?-.3:0)
       p.watch()
       const rank=type>0?gunRank(s,type-1):0
       if(o.up||rank)p.add('halo',halo,0,.331,0,0,.689)

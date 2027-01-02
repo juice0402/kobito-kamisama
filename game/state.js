@@ -1,4 +1,4 @@
-// k29（永続罠とバディ・形は k28 と同じで、塔の決まりだけ変わった）。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
+// k29（永続罠とバディ・塔の便りに「攻撃の塔の種類」を足した）。戦闘はパイロット側で進める。オペレーターは絶対値を受け取り、間の動きだけを補間する。
 // 座標を0.1マスに丸め2軸を1整数にする。マップ上限64×110マス。
 import {TRAP,validPair,validHand,HERO,GOD,GRACE,PET_SLOT,PERK,equipment} from './data/builds.js';
 import {royalState} from './royalState.js';
@@ -15,7 +15,8 @@ const event=e=>e?[e.id,pos(e)]:[];
 const read=v=>v.length?{id:v[0],...xy(v[1])}:null;
 const timers=['lock','shield','wind','miracle','ask','move','gift','ship'];
 const keys=['coins','earned','spent','faith','draw','god','bless','active','alert','sector','served','paid','chosen','bonusWood','bonusIron','trapSlot','freight','cargo0','cargo1'];
-const flags=t=>((t.type||0)+1)+16*(+!!t.up+2*(+!!t.flash+2*ten(t.broken||0)))+8192*Math.round((t.a+Math.PI)*5);
+// 下の4ビット＝種類+1・強化・発射・故障・向き（5ビット）・その上（2^19〜）＝攻撃の塔の種類（tune の towerKinds）
+const flags=t=>((t.type||0)+1)+16*(+!!t.up+2*(+!!t.flash+2*ten(t.broken||0)))+8192*Math.round((t.a+Math.PI)*5)+524288*(t.kind||0);
 
 export function state(sim,map,T){
   const {s,waves,resNodes,captains:C}=sim,a=s.trip,r=s.run;
@@ -160,7 +161,7 @@ export function state(sim,map,T){
        bag.length>T.mobileMax+4||blocks.length>T.blockMax||where.length!==2)return;
     if(en.length%7||en.length>7*(1+T.capLimit)||tw.length%2||tw.length>2*(T.turretMax+T.mobileMax+4+T.blockMax)||
        tr.length>T.trapMax+2||!validKit(m.gt,A[0],tr,traps,pets,en)||cd.some(v=>v<0||v>ten(T.trapWait))||
-       !tw.every((n,i)=>i%2?n>=0&&n%16<=9:point(n))||!C.valid(m.c,en,tw.length/2))return;
+       !tw.every((n,i)=>i%2?n>=0&&n%16<=9&&(n<524288||n%16===1&&n>>19<T.towerKinds.length):point(n))||!C.valid(m.c,en,tw.length/2))return;
     if(!sim.life.mail.valid(m.am,A[0],point,xy)||!sim.life.mills.valid(m.ml,A[0]))return;
     if(!sim.life.valid(m.lf,en,A[0],rigs)||!validShow(m.q,en,A[0])||!sim.posts.valid(m.o,route,A[9],A[0],en)||!royals.valid(m,en,point))return;
     const mobileCount=tw.reduce((n,v,i)=>n+Number(i%2===1&&v%16>1),0);
@@ -205,7 +206,8 @@ export function state(sim,map,T){
     let cursor=0;
     s.turrets=Array.from({length:tw.length/2},(_,i)=>{
       const info=tw[2*i+1];
-      const t={...xy(tw[i*2]),type:info%16-1,up:!!(info&16),flash:info&32?.24:0,broken:((info>>6)&127)/10,a:(info>>13)/5-Math.PI};
+      const t={...xy(tw[i*2]),type:info%16-1,up:!!(info&16),flash:info&32?.24:0,broken:((info>>6)&127)/10,a:((info>>13)&63)/5-Math.PI};
+      if(info>>19)t.kind=info>>19;
       if(t.type>0)t.expires=m.life[cursor++]/10;
       return t;
     });

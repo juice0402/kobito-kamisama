@@ -54,7 +54,7 @@ export function checkEconomy(ok) {
     const {hand}=defaultBuild();
     ok(validHand(hand)&&!validHand([0,...hand.slice(0,7)])&&!validHand([...hand.slice(0,7),8]),'設備と奇跡の枠');
     const all=shelf(hand);
-    ok(all.length===7&&all[0]===6&&hand.slice(0,6).every(x=>all.includes(x))&&!hand.slice(6).some(x=>all.includes(x)),'棚は1段：つみき砲＋設備6');
+    ok(all.length===5&&all[0]===6&&hand.slice(0,4).every(x=>all.includes(x))&&!hand.slice(4).some(x=>all.includes(x)),'棚は1段5枚：つみき砲＋攻撃2＋バフ2');
     const sim=make(), {s,arsenal:B}=sim, pts=sites(sim);
     for(let i=0;i<3;i++)ok(!B.drop(...pts[i]),'資源なしの足元投下');
     const first=s.turrets[0];first.cd=1.42;

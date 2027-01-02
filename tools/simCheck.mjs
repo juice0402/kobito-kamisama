@@ -176,7 +176,7 @@ checkEconomy(ok);
 import {checkCaptains} from './captainCheck.mjs';
 checkCaptains(ok);
 {
-  const map=makeMap(5), T=TUNE, sim=createSim(map,T,{hero:1}),{s,trip:A}=sim;
+  const map=makeMap(5), T=TUNE, sim=createSim(map,T,{hero:1,hand:[0,28,4,7,8,11,3,18]}),{s,trip:A}=sim;   // 灯台（4）を持っていく編成
   const ctx={kx:map.cx,ky:map.cy,bx:map.cx,by:map.cy}, a=s.trip;
   ok(A.speed()>T.speed && !('life' in a)&&!('down' in a) && !A.grow(0),'走り屋、強化不足');
   s.res=[15,15,2,0];s.run.coins=21;

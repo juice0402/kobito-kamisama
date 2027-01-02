@@ -1,7 +1,7 @@
 import {express,cargoKey} from './mods.js';
 // 建築・生産・奇跡の共通判定。座標はすべて0.1マス単位。
 import { TILE,walkable } from './mapgen.js';
-import {common,equipment,miracles} from './data/builds.js';
+import {common,equipment,miracles,towerCards} from './data/builds.js';
 import {shortage,spend} from './materials.js';
 import {distance} from './economy.js';
 
@@ -33,6 +33,7 @@ export function industry(sim,map,T) {
   };
   const rigAt=p=>a.rigs.find(o=>o.node===depositAt(p));
   const paid=()=>s.turrets.filter(t=>!t.type);
+  const kindOf=card=>Math.max(0,T.towerKinds.findIndex(k=>k?.card===card));   // 攻撃の塔の種類（ふつうの攻撃塔は 0）
   I.near=p=>nearest([...paid(),...r.stations],p,T.upgradeRadius);
   I.target=p=>{
     const t=I.near(p),rig=rigAt(p);
@@ -51,7 +52,7 @@ export function industry(sim,map,T) {
       if(!u) return null;
       if(u.node!==undefined) base=u.level===4?[T.rigPrices[3],0,1]:[0,T.rigPrices[u.level-1]];
       else if(u.id!==undefined) base=u.level===1?[3,2]:[3,3,0,1];
-      else base=[0,T.upgradeCost];
+      else base=[0,u.kind?T.towerUpCost:T.upgradeCost];
     }
     const cut=(r.god===2?1:0)+r.perks[2];
     return base.map((n,i)=>i>1||!n?n:Math.max(1,n-cut));
@@ -104,7 +105,7 @@ export function industry(sim,map,T) {
       const why=I.spot(p);
       if(why)return why;
       if(card===2 && s.traps.filter(o=>!o.pilot).length>=T.trapMax)return 'bTrapMax';
-      if(card===0 && paid().length>=T.turretMax)return 'bMax';
+      if((card===0||towerCards.includes(card)) && paid().length>=T.turretMax)return 'bMax';
       if(equipment.includes(card)&&card && r.stations.length>=T.workshopMax)return 'bMax';
       if(card===4 && r.stations.filter(t=>t.id===4).length>=T.lampMax)return 'maxLamp';
     }
@@ -149,7 +150,7 @@ export function industry(sim,map,T) {
     if(!(r.god===5 && card===1 && ++r.paid%4===0))spend(s.res,cost);
     if(card===27){
       Object.assign(I.near(from),p); r.move=T.moveWait;
-    } else if(card===0 || card===6) sim.arsenal.add(p,card===6?-1:0);
+    } else if(card===0 || card===6 || towerCards.includes(card)) sim.arsenal.add(p,card===6?-1:0,kindOf(card));
     else if(card===1){
       const t=I.target(p);
       if(t.level)t.level++;else t.up=true;

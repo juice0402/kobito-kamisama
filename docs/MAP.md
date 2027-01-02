@@ -101,7 +101,7 @@
 
 ## 出発と戦闘（NET.ver は k29）
 - game/data/builds.js はこびと・神さま・装備・カードの台帳。ID は配列順。game/workshop.js、workshop.css が出発準備と旅の中のメニュー。編成は kobito.workshop.build.1 に保存。旧編成とマイセットの order は互換用に残し、出発時に適用しない。ソロの作戦中は停止、加護・信仰の選択中は進行。ふたりのときは常に進む。
-- game/roleUi.js と role.css は役別の表示と棚。**全体図の棚は1段＝無料のつみき砲＋編成の設備6**（builds.js の shelf(hand)・タブなし）。game/supportView.js は設備の模型、砂ぼこり、ベルト。
+- game/roleUi.js と role.css は役別の表示と棚。**全体図の棚は1段5枚＝無料のつみき砲＋攻撃の塔2＋バフの塔2**（builds.js の shelf(hand)・deckHand が手札を「攻撃2・バフ2」に ならべなおす・タブなし）。攻撃の塔の種類（カード 28〜31＝砲撃・電撃・冷凍・貫通）は tune の towerKinds：塔の kind に入り（arsenal.js の add・attack の towerEffect）、便りは state.js の flags の上の桁、模型は figure/stage.js が その砲を台にのせて描く（カードの絵は その砲の絵＝図鑑と catalog.webp には まだ足していない）。game/supportView.js は設備の模型、砂ぼこり、ベルト。
 - **オペレーターをシンプルに（1/2・docs/OPERATOR.md）**：やることは「塔をつまんで置く」だけ・どの塔にも輪。game/operator.js の操作盤は ボタン1つ（ネジの自動採掘＝game/dispatch.js の production が決める「次の1件」）と 1行の案内。えらんだ塔の「とどく輪」は grab.js の reachOf・reachNow → controls.js が S.reach に入れて battleFx.js が描く。強くする塔（時計台 7・トーテム 8・アンテナ 9）の輪は arsenal.js の attack で オペレーターの塔にも効く（tune の towerFast・towerStrong・towerReach）。輪の中の塔には figure/dispatch.js が ミントのモーターをつける
 - **しくみには残っているが、画面からは使えない物（もどすときの入口）**：スペシャル（カード 3・18・19・20・24・25＝industry.js の miracle）・ばね罠（カード 2）・サポートの切りかえと ひらめき（economy.js の bless・pick。ひらめきは tune の faith が false の間 たまらない）・設備の Lv.3 の分岐と ベルトの速達・つみき砲の回収（workshop.js の blessings・facilities＝入口だった「サポート」のボタンを外したので開けない）。手札の形（設備6＋スペシャル2の8枚）は セーブと通信のために そのまま
 - game/statusEffects.js はトイベースの耐久値の下にサポート・ワイルドトイの効果をまとめる。常時は絵のみ、時間制はゲーム内の残り秒数を併記。2種類の追い風は同じ絵に集約し、パイロットはタップで説明を確認できる。頭上の文字と輪は表示しない。
@@ -173,7 +173,7 @@
 - game/itinerary.js は気候・便の時刻と荷物。game/airmail.js は着地できる足場、選択、応援、帰り便の迎撃と救援。game/fieldLife.js から呼ぶ。game/figure/airmail.js の模型・動き・天気は計算を変えない。game/arsenal.js は修理と罠、game/sim.js は手掘りと分裂前の中隊長の追撃。
 - node tools/itineraryCheck.mjs と tools/seedCheck.py は通常の仕組み・画面の点検から実行。tools/figureCheck.mjs で全便の模型、tools/pairCheck.py で交代後の選択、tools/chaosCheck.mjs でランダムな受取を検査。
 
-## ふたりの同期（NET.ver は k29・便りの形は k28 と同じで、塔の決まりだけ変わった）
+## ふたりの同期（NET.ver は k29・塔の便りに「攻撃の塔の種類」を足した）
 
 - st.am は通常 [救援済み便番号、未使用なら0]。配達中だけ続けて便番号、2地点の圧縮座標、状態（下位2ビットは未選択0・選択1/2、4が連携、8が浮き輪）、受取時刻と拠点での作動時刻（各×10、未作動0）。荷物と初動の時刻・色はタネから復元。写しでは報酬・ダメージ・修理を繰り返さない。
 
