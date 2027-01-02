@@ -5,6 +5,7 @@
 import asyncio, functools, http.server, pathlib, sys, threading
 from playwright.async_api import async_playwright
 from operatorCheck import check_operator
+from grabCheck import check_grab
 from seedCheck import check_seed
 from roomCheck import check_room, check_loadout, check_result_layout
 from finishCheck import check_finish
@@ -383,6 +384,7 @@ async def main():
         await check_strongholds(pg,base,ok)
         await check_polish(pg,base,ok)
         await check_operator(pg,base,ok)
+        await check_grab(pg,base,ok)
         await pg.close(); await b.close()
     srv.shutdown()
     for e in errs[:8]: bad.append('ページの エラー：' + e)

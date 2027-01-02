@@ -79,6 +79,8 @@
 - game/models.js：動く物の形（ペンギン・ビーバー・カメ・コアの結晶・神さまのピン）
 - game/views.js：2つのカメラ。set('kobito'|'kami', pos)・follow(pos, dt)・ground(画面の点)。影の範囲もここ。全体図は陸地と画面の比率で俯角を調整。横長のときは北を右にして投影とタップをそろえる。地上は短辺のマス数と TUNE.tilePx で近づきすぎを防ぐ
 - game/controls.js：固定スティック。こびとの攻撃はボタンを押した瞬間に足元へ砲台を1基投下。無料。置けないときは理由を表示。神さまのカードは指で場所を指定・端へ戻して取り消し。game/icons.js：拠点、扉、合図、資源、砲台、罠などの共通絵と、金属枠・スティックの部品。起動時に一度だけSVGの絵を登録し、表示は参照を切り替える。
+- **game/grab.js：オペレーターの「つまむ」手つき（1/2・画面の中だけ＝通信と強さは変えない）**。棚のカードを ひっぱり出して地面へ（shelf）・設備を ひっぱって引っこし（move＝移設と同じ発注）・同じ おもちゃに重ねると強化（強化と同じ発注）。指の受け口は controls.js の mountPlacement（drag.mode＝tap・shelf・move。タップで えらぶ → 地面をタップ も 今までどおり）。grab.js は lifted（ねらいを指の少し上へ）・toyAt（指の下の ひっぱれる物）・stackAt（重ねる相手）・reachGuide（置ける地面を ます目で聞く → S.grab）・reachFx（battleFx.js から呼ぶ・figure/groundFx.js の tiles でミントの面）。つまんでいる間は #hint の字を出さない・置けない所は 模型が灰色（figure/blueprint.js の dull＝色だけ ぬりかえた形を 同じ材料で）・重ねる所は 模型が相手の上に浮く（spot.lift）。棚から出した絵は #held（operator.css）。点検は tools/grabCheck.py（playCheck.py から）
+- 強化した回数は 背の高さで見せる：figure/workshop.js の risers（積み木の台）を、設備とネジ工場は figure/dispatch.js の stations、攻撃塔は figure/stage.js が 強化のぶんだけ下に重ねる（全体図は riseOf で高め）。全体図の「Lv.」の字（supportView.js）は やめた
 - game/ui.js：画面のわくの出し入れ（#app の class：title・v-kobito・v-kami・r-kami・slow）
 - game/style.css：画面のわく。--top-h・--bot-h はカメラが読む（px の数字だけで書く）
 - game/data/tune.js：**数字の表**（TUNE）と調整パネルの行（TUNE_ROWS）・決まりの数（RULE）

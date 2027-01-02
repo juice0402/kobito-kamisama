@@ -36,7 +36,7 @@ import {hero,footRing} from './cast.js'
 import {boot,mitten,key,dress} from './toys.js'
 import {poseWild} from './wildToys.js'
 import {bodyFor,reserveArmy} from './army.js'
-import {castle,hands,flag,gunBase,turret} from './workshop.js'
+import {castle,hands,flag,gunBase,turret,RISE,riseOf,risers} from './workshop.js'
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
 const {min,max,hypot,sin,cos,abs,atan2,PI}=Math
 const approach=(a,b,r)=>a+atan2(sin(b-a),cos(b-a))*min(1,r)
@@ -302,7 +302,9 @@ export function figureView(stage,S,k){
       const size=q.size*(sky?1.59:1)*(type>0&&sim.gadgets.giant(o)?1.35:type>0&&sim.industry.aura(15,o)?1.4:1)
       p.shade(x,z,.815*size)
       const squash=type>0&&action?action.press(o):0
-      p.at(x,.062,z,q.a,size,0,o.broken?1.057:0,1+squash*.33,1-squash,1+squash*.33)
+      const up=type===0&&o.up?riseOf(sky)*size:0   // 強化した攻撃塔は 台に のる
+      if(up){p.at(x,.062,z,0,size);p.add('riser1',risers[1],0,0,0,0,1,0,0,1,up/size/RISE)}
+      p.at(x,.062+up,z,q.a,size,0,o.broken?1.057:0,1+squash*.33,1-squash,1+squash*.33)
       if(type)pieces.track(id,null,x,z)
       p.add('base'+type,b=>gunBase(b,type))
       if(dashboard)command.gun(o,r)
@@ -379,6 +381,6 @@ export function figureView(stage,S,k){
     digs.draw(p,sim,k,cx,cy,dt,t,sky,resource)
     machines(sim);pieces.finish(dt);fx(s,sim);p.flush()
   }
-  return {build,plan,reset,draw,warm:()=>{rays.warm();p.warm()},loadTest:n=>{stress=min(64,max(0,n|0))},
+  return {build,plan,reset,draw,warm:()=>{rays.warm();p.warm();draft.warm()},loadTest:n=>{stress=min(64,max(0,n|0))},
     count:()=>({patrolling,enemies:seen,wild:animals,parts:parts.length,loose:pieces.count(),rays:rays.count(),turrets:guns.size,stress})}
 }

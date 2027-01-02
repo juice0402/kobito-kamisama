@@ -2,6 +2,9 @@
 import {front,side,both,ink,navy,oak,brass,gold,lemon,red,mint,aqua,ivory,gear,TAU} from './shape.js'
 const {sin,cos,PI}=Math
 const blue='3072a0', tile='c02d40', stone='ffdea4'
+// 強化した回数だけ 下に重なる 積み木の台（Lv の字を出さずに、背の高さで強さを見せる）。全体図では 高さをのばす。
+export const RISE=.3, riseOf=sky=>sky?.56:RISE
+export const risers=[s=>s.cyl(0,RISE/2,0,1.38,RISE,ivory),s=>s.cyl(0,RISE/2,0,1.38,RISE,mint)]
 export function castle(s){
   // 回転盤に載る木のお城。外周の塔を低くして裏側に抜ける姿も見せる。
   s.cyl(0,.158,0,4.75,.27,oak,null,.07,32)

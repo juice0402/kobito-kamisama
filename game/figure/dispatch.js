@@ -2,7 +2,7 @@
 import {leadGun,lines,covers,linkReach} from '../dispatch.js';
 import {gear,gold,mint,navy,ivory,brass,aqua,ink,both,TAU} from './shape.js';
 
-import {facility,hands} from './workshop.js';
+import {facility,hands,RISE,riseOf,risers} from './workshop.js';
 const cog=s=>gear(s,0,0,0,.34);
 
 function motor(b){
@@ -71,7 +71,11 @@ export function commandToys(p){
       const x=o.x-cx,z=o.y-cy
       if(!local(x,z))return
       p.shade(x,z,.978)
-      p.at(x,.067,z,0,(sky?1.532:1)*(1+.049*(level-1))*(cover(x,z,1)?.51:1))
+      const size=(sky?1.532:1)*(1+.049*(level-1))*(cover(x,z,1)?.51:1),rise=riseOf(sky)
+      p.at(x,.067,z,0,size)
+      // 強化のたびに 台が1段 重なって、背がのびる
+      for(let i=1;i<level;i++)p.add('riser'+(i&1),risers[i&1],0,(i-1)*rise,0,0,1,0,0,1,rise/RISE)
+      if(level>1)p.at(x,.067+(level-1)*rise*size,z,0,size)
       p.add('station'+id,b=>facility(b,id))
       if(dashboard&&connected)factory(working,t)
       if(o.mod)p.add('mod'+o.mod,b=>b.ring(0,0,0,.766,.063,o.mod===1?gold:mint),0,.172,0)

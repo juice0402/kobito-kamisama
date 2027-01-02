@@ -11,6 +11,7 @@ import {cue,stars,ping} from './coopView.js';
 import { fieldHints } from './farmView.js';
 import { terrainFx } from './supportView.js';
 import { captainSignals } from './captainView.js';
+import { reachFx } from './grab.js';
 export function battleFx(canvas,S,views,scene) {
   const ground=scene?groundFx(scene,views.C):null;
   const g=canvas.getContext('2d');
@@ -74,7 +75,7 @@ export function battleFx(canvas,S,views,scene) {
     S.battleFocus=focus(sim.s,dt,S.view==='kami');
     // 静止時に加護を毎コマ描き直さない。地上は追従カメラが止まったときだけ再利用。
     const r=sim.s.run;
-    if(!sweeping(sim)&&!r.request&&!a.warning&&!a.opening&&!flashes.length&&!hasCaptain&&!r.belts.length&&!r.stations.length&&!r.alert&&!a.rigs.length){
+    if(!sweeping(sim)&&!S.grab&&!r.request&&!a.warning&&!a.opening&&!flashes.length&&!hasCaptain&&!r.belts.length&&!r.stations.length&&!r.alert&&!a.rigs.length){
       const [x,y]=screen(r.heroX,r.heroY);
       const key=[S.view,canvas.width,canvas.height,Math.round(x),Math.round(y),cores,a.route,sim.raids.warning(),S.card,S.page,sim.s.res,sim.s.first.found,r.pouch,sim.s.bv.st,sim.s.turrets.length,Math.floor(sim.s.t),sim.s.farm.engaged,sim.s.farm.until].join();
       if(idle===key)return;
@@ -84,6 +85,8 @@ export function battleFx(canvas,S,views,scene) {
     ground?.begin(S.world);
     S.markBoxes=silhouettes(sim.s,screen,S.view==='kami');
     terrainFx(g,sim,screen,ring,S);
+    // オペレーターが つまんでいる間だけ：置ける地面と 重ねられる相手
+    if(S.grab&&S.view==='kami')reachFx(S.grab,ground,S.time||0);
     // 全体図には道しるべを出さない。地上の道の矢印（襲撃が来る道の予告）は残す。
     if(S.view!=='kami')route(sim);
     hints(sim,dt);
